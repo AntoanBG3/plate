@@ -80,6 +80,8 @@
         renderPending();
     }
 
+    const reportOutcomes = new Map();
+
     // "next" carries on with the queue, "stop" waits for the next retry.
     async function send(item) {
         let response;
@@ -101,11 +103,13 @@
         }
 
         if (response.ok) {
+            if (reportOutcomes.has(item.key)) reportOutcomes.set(item.key, "sent");
             told = null;
             remove(item.key);
             return "next";
         }
         if (response.status === 409) {
+            if (reportOutcomes.has(item.key)) reportOutcomes.set(item.key, "paused");
             if (queue.durable) {
                 queue.pause();
                 window.gymToast && window.gymToast(t("Your sign-in changed. Reload this page before sending pending changes."));
@@ -118,8 +122,9 @@
             return "stop"; // signed out (sends after logging in), too many, or the server is restarting
         }
         // Will never succeed (invalid, or the parse is gone): drop it and say why.
+        if (reportOutcomes.has(item.key)) reportOutcomes.set(item.key, "rejected");
         remove(item.key);
-        const text = response.status === 400 ? await response.text() : "";
+        const text = response.status === 400 ? await response.text().catch(() => "") : "";
         if (window.gymToast) {
             window.gymToast(text || t("Something went wrong ({0}). Try again.", response.status));
         }
@@ -382,17 +387,18 @@
             offlineNote.hidden = online;
         }
 
-        const onChange = async () => {
+        let resizing = null;
+        const onChange = () => {
             const file = input.files && input.files[0];
-            if (!file) {
-                return;
-            }
-            try {
-                setShot(await shrink(file));
-            } catch {
+            if (!file) return;
+            const work = shrink(file).then(next => {
+                if (resizing === work) setShot(next);
+            }).catch(() => {
+                if (resizing !== work) return;
                 setShot(null);
                 window.gymToast && window.gymToast(t("Couldn't read that picture. Try a screenshot."));
-            }
+            });
+            resizing = work;
         };
         input.addEventListener("change", onChange);
 
@@ -447,6 +453,11 @@
             event.preventDefault();
             const button = event.submitter || form.querySelector("button[type=submit]");
             const clientField = form.querySelector('input[name="clientId"]');
+            if (resizing) {
+                button.disabled = true;
+                await resizing;
+                button.disabled = false;
+            }
             if (!pendingClientId) {
                 if (!form.reportValidity()) {
                     return;
@@ -464,10 +475,23 @@
             }
             const clientId = pendingClientId;
             button.disabled = true;
+            reportOutcomes.set(clientId, "queued");
             await drain();
+            const outcome = reportOutcomes.get(clientId);
+            reportOutcomes.delete(clientId);
             button.disabled = false;
-            if (!loadQueue().some((q) => q.key === clientId)) {
+            if (outcome === "sent") {
                 done();
+                return;
+            }
+            if (outcome === "rejected") {
+                unlockReport();
+                clientField.value = uuid();
+                queued.hidden = true;
+                return;
+            }
+            if (outcome === "paused" || !signedIn()) {
+                queued.hidden = true;
                 return;
             }
             if (!queue.durable) {
@@ -516,7 +540,10 @@
             return;
         }
         reported.add(key);
-        const error = { message: String(message).slice(0, 500), stack: String(stack || "").slice(0, 3000), page: location.pathname + location.search };
+        const path = location.pathname;
+        const sensitive = /^(?:\/(join|reset)\/|\/admin\/(?:invites|users)(?:\/|$))/i;
+        if (sensitive.test(path) || sensitive.test(new URLSearchParams(location.search).get("returnUrl") || "")) return;
+        const error = { message: String(message).slice(0, 500), stack: String(stack || "").slice(0, 3000), page: path + location.search };
         const recent = read(sessionStorage, ERRORS_KEY, []);
         recent.push({ message: error.message, page: error.page, at: new Date().toISOString() });
         write(sessionStorage, ERRORS_KEY, recent.slice(-5));

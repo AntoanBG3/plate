@@ -1,10 +1,11 @@
 @model OnboardingPage
 @{
     ViewData["Title"] = L["Set up"];
+    ViewData["Page"] = "welcome";
     ViewData["HideTabs"] = true;
     ViewData["Depth"] = 0;
     var returnUrl = (string)ViewData["ReturnUrl"]!;
-    var formOnly = ViewData["ShowForm"] is true || !Model.Available;
+    var formOnly = ViewData["ShowForm"] is true || !Model.Available || Model.LimitReached;
     var formUrl = "/welcome?form=true" + (returnUrl == "/today" ? "" : "&returnUrl=" + Uri.EscapeDataString(returnUrl));
     var name = Model.Draft.Name;
 }
@@ -38,6 +39,10 @@
             <h1 class="large-title">@L["Your profile"]</h1>
             <p class="subhead">@L["This sets your starting calorie and protein targets. They adapt as you log food and weight."]</p>
         </header>
+        @if (ViewData["SetupError"] is Plate.Core.Text.LocalText error)
+        {
+            <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[error]</span></div>
+        }
         <partial name="_SetupForm" model="new SetupFormModel(Model.Draft, null, Model.CurrentYear, returnUrl, Summary: false)" />
         <form method="post" asp-antiforgery="true" action="/welcome/skip" class="setup-skip">
             <input type="hidden" name="returnUrl" value="@returnUrl" />

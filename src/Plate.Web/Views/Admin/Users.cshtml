@@ -1,6 +1,7 @@
 @model AdminUsersPage
 @{
     ViewData["Title"] = "Users";
+    ViewData["Page"] = "admin-users";
     ViewData["BackUrl"] = "/admin";
     ViewData["BackLabel"] = "Admin";
     static string Day(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";

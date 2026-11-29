@@ -17,11 +17,13 @@ namespace Plate.Web.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.Join)]
 [LanguageFromRequest]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class JoinController(InviteService invites, SignInManager<AppUser> signIn) : Controller
 {
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         Response.Headers["X-Robots-Tag"] = "noindex";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         base.OnActionExecuting(context);
     }
 

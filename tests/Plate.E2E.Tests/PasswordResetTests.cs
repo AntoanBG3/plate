@@ -123,7 +123,7 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
             .Should().BeTrue("the link card does not overflow at 390 px");
 
         var revokeButton = phone.Page.Locator(".feedback-item", new() { HasText = targetEmail }).Locator("button", new() { HasText = "Revoke" });
-        (await revokeButton.BoundingBoxAsync())!.Height.Should().BeGreaterThanOrEqualTo(44);
+        (await revokeButton.EvaluateAsync<double>("button => button.offsetHeight")).Should().BeGreaterThanOrEqualTo(44);
         await revokeButton.TapAsync();
         await sheet.Locator(".sheet-panel").WaitForAsync();
         await phone.AnimationsDoneAsync("#confirm-sheet .sheet-panel");

@@ -36,7 +36,7 @@
                 <div class="list">
                     <div class="field-row stacked">
                         <label for="name" class="sr-only">@L["Name"]</label>
-                        <input id="name" type="text" name="name" value="@Model.Name" autocomplete="given-name" maxlength="100" placeholder="@L["Name"]" required autofocus />
+                        <input id="name" type="text" name="name" value="@Model.Name" autocomplete="given-name" maxlength="@Plate.Core.Domain.ProfileLimits.MaxNameLength" placeholder="@L["Name"]" required autofocus />
                     </div>
                     <div class="field-row stacked">
                         <label for="email" class="sr-only">@L["Email"]</label>

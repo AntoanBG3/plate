@@ -41,7 +41,22 @@ public record OnboardingForm(
     decimal? TargetRatePercentPerWeek,
     decimal? ProteinGramsPerKg,
     int? InitialMaintenanceKcal,
-    string? TimeZoneId);
+    string? TimeZoneId)
+{
+    public OnboardingDraft Draft() => new()
+    {
+        Name = DisplayName?.Trim(),
+        Sex = Sex,
+        BirthYear = BirthYear,
+        HeightCm = HeightCm,
+        WeightKg = WeightKg,
+        ActivityLevel = ActivityLevel,
+        Goal = Goal,
+        RatePercentPerWeek = TargetRatePercentPerWeek,
+        ProteinGramsPerKg = ProteinGramsPerKg,
+        StartingMaintenanceKcal = InitialMaintenanceKcal,
+    };
+}
 
 /// <summary>
 /// The first sign-in setup chat (SPEC 6.4). The server keeps the draft; the model only proposes values, which are
@@ -121,17 +136,7 @@ public class OnboardingService(
     /// <summary>Saves the summary through the same checks as Settings, logs the weight if it changed, and ends the setup.</summary>
     public async Task FinishAsync(OnboardingForm form, CancellationToken ct)
     {
-        var draft = new OnboardingDraft
-        {
-            Name = form.DisplayName?.Trim(),
-            Sex = form.Sex,
-            BirthYear = form.BirthYear,
-            HeightCm = form.HeightCm,
-            WeightKg = form.WeightKg,
-            ActivityLevel = form.ActivityLevel,
-            Goal = form.Goal,
-            RatePercentPerWeek = form.TargetRatePercentPerWeek,
-        };
+        var draft = form.Draft();
         if (!draft.IsComplete)
         {
             throw new ValidationException("Fill in every field to finish, or skip for now.");
@@ -149,7 +154,6 @@ public class OnboardingService(
 
         var latest = await bodyweights.LatestAsync(ct);
         var now = time.GetUtcNow();
-        var today = await profiles.TodayAsync(ct);
         await profiles.UpdateAsync(p =>
         {
             p.DisplayName = draft.Name ?? "";
@@ -159,14 +163,14 @@ public class OnboardingService(
             p.ActivityLevel = draft.ActivityLevel;
             var previousGoal = p.Goal;
             p.Goal = draft.Goal!.Value;
-            CutCheck.GoalChanged(p, previousGoal, today);
-            p.TargetRatePercentPerWeek = draft.Goal == Goal.Maintain ? 0 : draft.RatePercentPerWeek ?? 0;
-            p.ProteinGramsPerKg = form.ProteinGramsPerKg;
-            p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
             if (IsTimeZone(form.TimeZoneId))
             {
                 p.TimeZoneId = form.TimeZoneId!;
             }
+            CutCheck.GoalChanged(p, previousGoal, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
+            p.TargetRatePercentPerWeek = draft.Goal == Goal.Maintain ? 0 : draft.RatePercentPerWeek ?? 0;
+            p.ProteinGramsPerKg = form.ProteinGramsPerKg;
+            p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
 
             p.OnboardedAt = now;
         }, ct);
@@ -219,16 +223,17 @@ public class OnboardingService(
 
     private async Task<OnboardingPage> PageForAsync(OnboardingChat? chat, OnboardingDraft draft, CancellationToken ct)
     {
-        var year = time.GetUtcNow().Year;
+        var today = await profiles.TodayAsync(ct);
+        var messages = chat is null ? [] : Read<List<ChatLine>>(chat.Messages) ?? [];
         return new OnboardingPage(
-            await assistant.IsAvailableAsync(ct),
+            (chat is null || messages.Count > 0) && await assistant.IsAvailableAsync(ct),
             chat is not null,
-            chat is null ? [] : Read<List<ChatLine>>(chat.Messages) ?? [],
+            messages,
             chat is null ? [] : Read<List<string>>(chat.QuickReplies) ?? [],
             draft,
-            Preview(draft, await profiles.GetAsync(ct), DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime)),
+            Preview(draft, await profiles.GetAsync(ct), today),
             chat?.Turns >= MaxTurns,
-            year);
+            today.Year);
     }
 
     /// <summary>The targets the draft would give today, once there is enough to compute them.</summary>

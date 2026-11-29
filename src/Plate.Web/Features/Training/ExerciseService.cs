@@ -26,6 +26,11 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
 
     public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
     {
+        if (!Enum.IsDefined(primary) || !Enum.IsDefined(equipment) || secondary.Any(m => !Enum.IsDefined(m)))
+        {
+            throw new ValidationException("Choose a valid muscle and equipment.");
+        }
+
         var clean = await CheckNameAsync(name, null, ct);
         var exercise = new Exercise
         {

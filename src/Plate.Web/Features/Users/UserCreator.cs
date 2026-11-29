@@ -16,7 +16,7 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
     /// </summary>
     public async Task<UserCreation> CreateUserAsync(string email, string displayName, string password, Language language, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 100)
+        if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > ProfileLimits.MaxNameLength)
         {
             return new(null, [NameLength]);
         }
@@ -34,7 +34,7 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
         return new(user, []);
     }
 
-    private static string NameLength => "Name must be 1 to 100 characters.";
+    private static string NameLength => "Name must be 1 to 50 characters.";
 
     // Identity's own descriptions are English only; the errors a new account can hit get our sentences.
     private static string Message(IdentityError error) => error.Code switch

@@ -167,6 +167,10 @@
         const first = event.detail.errors && event.detail.errors[0];
         if (form.matches && form.matches(AUTOSAVE) && first) {
             // The app's own words where a field has them (data-missing), else the browser's.
+            if (first.elt.name === "targetRatePercentPerWeek" && form.gymChanged?.name === "goal") {
+                first.elt.focus();
+                return;
+            }
             showError(form, first.elt, (first.validity.valueMissing && first.elt.dataset.missing) || first.message);
         }
     });
@@ -432,13 +436,18 @@
             return;
         }
         rate.disabled = goal === "Maintain";
+        rate.max = goal === "Bulk" ? "0.5" : "1";
+        if (rate.disabled) rate.setCustomValidity("");
         rate.required = !rate.disabled;
         rate.placeholder = rate.dataset["hint" + goal] || "";
     };
     const syncRates = () => document.querySelectorAll("form:has([data-rate-row])").forEach(syncRate);
     document.addEventListener("change", (event) => {
         if (event.target.name === "goal" && event.target.form) {
-            syncRate(event.target.form);
+            const form = event.target.form;
+            syncRate(form);
+            const rate = form.querySelector("[data-rate-row] input");
+            if (form.id === "goal-form" && rate?.required && !rate.value) rate.focus();
         }
     });
     // The browser's own bubble on a plain form (setup) uses the app's words too.

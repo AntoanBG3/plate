@@ -23,6 +23,7 @@ public class ResetController(PasswordResetService resets, SignInManager<AppUser>
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         Response.Headers["X-Robots-Tag"] = "noindex";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
         base.OnActionExecuting(context);
     }
 
