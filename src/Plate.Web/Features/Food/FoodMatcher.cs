@@ -358,19 +358,20 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         // Cyrillic is noise, and a supported match needs no help.
         if (rank && usual is null && !local.Supported && BulgarianLatin.ToCyrillic(item.NameOriginal) is { } reading)
         {
-            scored.AddRange(await ScoreLanguageAsync(reading, bulgarian: true, item.State, ct));
+            scored.AddRange(await ScoreLanguageAsync(reading, bulgarian: true, item.State, Typed(item, reading) + " " + item.Preparation, ct));
             local = new Candidates(item, usual, Top(scored, item, rankDepth, reading), [], reading);
         }
 
         if (!askModel || usual is not null || local.Supported && local.Best is { Food.Own: true })
             return local;
 
+        var typed = Typed(item, local.Reading);
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
         if (local.Reading is { } r)
             found.AddRange(await foods.SearchAsync(r, ShortlistSize, ShortlistThreshold, ct));
-        return local with { Shortlist = Shortlist(found, Typed(item, local.Reading)) };
+        return local with { Shortlist = Shortlist(found, typed) };
     }
 
     /// <returns>The row, and which path chose it (reported by the benchmark).</returns>
@@ -627,13 +628,14 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <summary>Rank's scores, unsorted, across the English search and, for text in another language, the original-name search.</summary>
     private async Task<List<(FoodMatch Food, double Score)>> ScoreAsync(ParsedFoodItem item, CancellationToken ct)
     {
-        var scored = await ScoreLanguageAsync(item.NameEn, bulgarian: false, item.State, ct);
+        var typed = Typed(item) + " " + item.Preparation;
+        var scored = await ScoreLanguageAsync(item.NameEn, bulgarian: false, item.State, typed, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
-            scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, ct));
+            scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, typed, ct));
         return scored;
     }
 
-    private async Task<List<(FoodMatch Food, double Score)>> ScoreLanguageAsync(string query, bool bulgarian, FoodState state, CancellationToken ct)
+    private async Task<List<(FoodMatch Food, double Score)>> ScoreLanguageAsync(string query, bool bulgarian, FoodState state, string typed, CancellationToken ct)
     {
         var scored = new List<(FoodMatch Food, double Score)>();
         var lookup = ProductVariants.LookupName(query);
@@ -641,6 +643,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         {
             var name = bulgarian ? food.NameBg : food.Name;
             if (string.IsNullOrWhiteSpace(name) || MatchesOnlyItsUse(food, query, bulgarian)
+                || UnrequestedCanned(food, typed)
                 || !ProductVariants.Compatible(name, food.Brand, query)
                 || !bulgarian && ProductVariants.MatchesOnlyItsMaker(food.Name, FoodWords(query)))
                 continue;
@@ -648,6 +651,48 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
 
         return scored;
+    }
+
+    private static readonly string[] CannedRequestWords =
+        ["canned", "tinned", "jarred", "syrup", "water pack", "juice pack", "консерв", "компот", "сироп", "буркан"];
+
+    private static readonly string[] FreshRequestWords =
+        ["fresh", "пресен", "прясна", "прясно", "пресни"];
+
+    /// <summary>
+    /// Canned fruit in water/juice/syrup and canned entrees, salads or soups are not substitutes for fresh or homemade
+    /// foods unless the user asked for canned (feedback #6: "600g fruit salad" became "Плодова салата, консерва във вода"
+    /// even after the decider said none). Pantry staples normally sold tinned (tomato sauce, anchovies, sauerkraut) stay.
+    /// </summary>
+    internal static bool UnrequestedCanned(FoodMatch food, string typed)
+    {
+        if (food.Own)
+        {
+            return false;
+        }
+
+        var foodNames = (food.Name + " | " + food.NameBg).ToLowerInvariant();
+        if (!foodNames.Contains("canned") && !foodNames.Contains("консерв"))
+        {
+            return false;
+        }
+
+        var q = typed.ToLowerInvariant();
+        if (CannedRequestWords.Any(q.Contains))
+        {
+            return false;
+        }
+
+        if (FreshRequestWords.Any(w => Words(q).Contains(w)))
+        {
+            return true;
+        }
+
+        return foodNames.Contains("water pack") || foodNames.Contains("juice pack") || foodNames.Contains("syrup")
+            || foodNames.Contains("консерва във вода") || foodNames.Contains("консерва в плодов сок") || foodNames.Contains("сироп")
+            || foodNames.Contains("canned entree")
+            || foodNames.Contains("salad") || foodNames.Contains("салата")
+            || foodNames.Contains("soup") || foodNames.Contains("супа");
     }
 
     /// <summary>Rank's candidates, best first.</summary>
