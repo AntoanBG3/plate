@@ -122,7 +122,7 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
                 ["type"] = "json_schema",
                 ["json_schema"] = new JsonObject { ["name"] = "food_names", ["strict"] = true, ["schema"] = Schema.DeepClone() },
             },
-            ["provider"] = new JsonObject { ["require_parameters"] = true, ["sort"] = "latency" },
+            ["provider"] = new JsonObject { ["require_parameters"] = true },
         };
         if (info?.SupportsTemperature == true)
         {
