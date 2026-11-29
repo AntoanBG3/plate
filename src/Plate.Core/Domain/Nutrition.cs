@@ -136,6 +136,9 @@ public class FoodLogEntry
     /// <summary>The text parse this entry came from, so it can be reported later (SPEC 11).</summary>
     public int? ParseRunId { get; set; }
 
+    /// <summary>The position in the original parse, kept when the entry's food changes.</summary>
+    public int? ParseItemIndex { get; set; }
+
     /// <summary>
     /// How the food is, shown beside its name ("raw", "boiled", "dried"), in the language it was logged in. Set for parsed
     /// entries; for others the raw or cooked state is read from the linked food's name when shown.
