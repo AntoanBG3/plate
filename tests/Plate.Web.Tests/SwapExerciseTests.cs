@@ -1,7 +1,9 @@
+using System.Net;
 using FluentAssertions;
 using Plate.Web.Features;
 using Plate.Web.Features.Training;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Plate.Web.Tests;
 
@@ -65,5 +67,41 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
 
         await other.Invoking(x => x.Sessions.SwapExerciseAsync(seId, inclineId, default)).Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task Soft_nav_get_swap_with_logged_sets_redirects_instead_of_returning_plain_400()
+    {
+        using var app = new AppFactory(fixture);
+        var (email, password) = await app.CreateUserAsync();
+        var client = app.NewClient();
+        await AppFactory.LoginAsync(client, email, password);
+        var token = await AppFactory.TokenAsync(client, "/train");
+
+        var start = await AppFactory.PostAsync(client, "/train/start", token, new());
+        var sessionUrl = start.Headers.Location!.OriginalString;
+        var sessionId = int.Parse(sessionUrl.Split('/').Last());
+
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Plate.Web.Data.AppDbContext>();
+        var bench = await db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        await AppFactory.PostAsync(client, $"/train/sessions/{sessionId}/exercises", token, new() { ["exerciseId"] = bench.Id.ToString() });
+        var seId = await db.SessionExercises.IgnoreQueryFilters().Where(e => e.SessionId == sessionId).Select(e => e.Id).SingleAsync();
+        await AppFactory.PostAsync(client, "/train/sets", token, new()
+        {
+            ["clientId"] = Guid.NewGuid().ToString(),
+            ["sessionExerciseId"] = seId.ToString(),
+            ["weightKg"] = "60",
+            ["reps"] = "8",
+            ["isWarmup"] = "false",
+        });
+
+        var req = new HttpRequestMessage(HttpMethod.Get, $"/train/session-exercises/{seId}/swap");
+        req.Headers.Add("X-Gym-Nav", "1");
+        req.Headers.Referrer = new Uri($"http://localhost{sessionUrl}");
+        var response = await client.SendAsync(req);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().EndWith(sessionUrl);
     }
 }

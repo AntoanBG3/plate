@@ -48,22 +48,23 @@ public class WeeklySummaryService(
             return new WeeklySummaryState(stored, false);
         }
 
-        var canWrite = await writer.IsAvailableAsync(ct) && (await FactsAsync(monday, ct)).HasEnough;
+        var canWrite = await writer.IsAvailableAsync(ct) && await HasEnoughDataAsync(monday, profile, ct);
         return new WeeklySummaryState(null, canWrite);
     }
 
     /// <summary>Writes and stores last week's summary if there is none in the account's language; null when it can't.</summary>
     public async Task<WeeklySummary?> WriteAsync(CancellationToken ct)
     {
-        var state = await StateAsync(ct);
-        if (state.Stored is not null || !state.CanWrite)
-        {
-            return state.Stored;
-        }
-
         var profile = await profiles.GetAsync(ct);
+        if (!profile.WeeklySummaryEnabled) return null;
         var monday = await LastMondayAsync(ct);
-        var result = await writer.WriteAsync(await FactsAsync(monday, ct), profile.Language == Language.Bulgarian, ct);
+        var existing = await db.WeeklySummaries.AsNoTracking().SingleOrDefaultAsync(s => s.WeekStart == monday, ct);
+        if (existing?.Language == profile.Language) return existing;
+        if (!await writer.IsAvailableAsync(ct)) return null;
+
+        var facts = await FactsAsync(monday, ct);
+        if (!facts.HasEnough) return null;
+        var result = await writer.WriteAsync(facts, profile.Language == Language.Bulgarian, ct);
         if (result.Text is not { } text)
         {
             log.LogWarning("Weekly summary not written: {Error}", result.Error?.Format);
@@ -103,7 +104,8 @@ public class WeeklySummaryService(
         var macros = lastDay < await profiles.TodayAsync(ct)
             ? (await targets.ForDateAsync(lastDay, ct)).Targets?.Macros
             : (await targets.ForTodayAsync(ct)).Macros;
-        var foodWeek = macros is null ? null : WeeklyNutrition.Between(await food.DaysBetweenAsync(monday, until, ct), macros, monday, until);
+        var intake = await food.DaysBetweenAsync(monday, until, ct);
+        var foodWeek = macros is null ? null : WeeklyNutrition.Between(intake, macros, monday, until);
 
         var weighIns = await bodyweights.WeighInsAsync(ct);
         var inWeek = weighIns.Count(w => w.Date >= monday && w.Date < until);
@@ -111,16 +113,10 @@ public class WeeklySummaryService(
         var trendStart = TrendWeight.On(weighIns, monday.AddDays(-1)) ?? TrendWeight.On(weighIns, monday);
         (decimal, decimal)? trend = trendStart is { } s && trendEnd is { } e ? (decimal.Round(s, 1), decimal.Round(e, 1)) : null;
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(profile.TimeZoneId);
-        var since = new DateTimeOffset(monday.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var before = new DateTimeOffset(until.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var sessions = (await db.Sessions.AsNoTracking()
-                .Include(x => x.Exercises).ThenInclude(x => x.Sets)
-                .Include(x => x.Exercises).ThenInclude(x => x.Exercise)
-                .Where(x => x.EndedAt != null && x.StartedAt >= since && x.StartedAt < before)
-                .ToListAsync(ct))
-            .Where(x => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(x.StartedAt, zone).DateTime) is var d && d >= monday && d < until)
-            .ToList();
+        var sessions = await SessionsInWeek(monday, profile.TimeZoneId).AsNoTracking()
+            .Include(x => x.Exercises).ThenInclude(x => x.Sets)
+            .Include(x => x.Exercises).ThenInclude(x => x.Exercise)
+            .ToListAsync(ct);
 
         var records = new List<string>();
         foreach (var session in sessions)
@@ -140,7 +136,7 @@ public class WeeklySummaryService(
             monday,
             profile.Goal,
             profile.TargetRatePercentPerWeek,
-            profile.DietBreakUntil is { } breakUntil && breakUntil >= monday,
+            CutCheck.BreakOverlaps(profile, monday, until.AddDays(-1)),
             foodWeek,
             macros,
             trend,
@@ -148,7 +144,25 @@ public class WeeklySummaryService(
             sessions.Count,
             working.Count,
             records,
-            muscles);
+            muscles,
+            intake.Count(d => d.Totals.Kcal >= AdaptiveMaintenance.MinLoggedKcal));
+    }
+
+    private async Task<bool> HasEnoughDataAsync(DateOnly monday, UserProfile profile, CancellationToken ct)
+    {
+        var until = monday.AddDays(7);
+        return await SessionsInWeek(monday, profile.TimeZoneId).AnyAsync(ct)
+            || await db.Bodyweights.CountAsync(w => w.Date >= monday && w.Date < until, ct) >= WeekFacts.MinWeighIns
+            || await db.FoodLog.Where(e => e.Date >= monday && e.Date < until).GroupBy(e => e.Date)
+                .CountAsync(day => day.Sum(e => e.Kcal) >= AdaptiveMaintenance.MinLoggedKcal, ct) >= WeeklyNutrition.MinLoggedDays;
+    }
+
+    private IQueryable<WorkoutSession> SessionsInWeek(DateOnly monday, string zoneId)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
+        var from = TimeZoneInfo.ConvertTimeToUtc(monday.ToDateTime(TimeOnly.MinValue), zone);
+        var until = TimeZoneInfo.ConvertTimeToUtc(monday.AddDays(7).ToDateTime(TimeOnly.MinValue), zone);
+        return db.Sessions.Where(x => x.EndedAt != null && x.StartedAt >= from && x.StartedAt < until);
     }
 
     private async Task<DateOnly> LastMondayAsync(CancellationToken ct) => IsoWeek.Of(await profiles.TodayAsync(ct)).Previous().Monday;

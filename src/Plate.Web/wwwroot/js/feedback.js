@@ -388,13 +388,20 @@
         }
 
         let resizing = null;
+        let resizeFailed = false;
         const onChange = () => {
             const file = input.files && input.files[0];
             if (!file) return;
+            resizeFailed = false;
             const work = shrink(file).then(next => {
-                if (resizing === work) setShot(next);
+                if (resizing === work) {
+                    resizing = null;
+                    setShot(next);
+                }
             }).catch(() => {
                 if (resizing !== work) return;
+                resizing = null;
+                resizeFailed = true;
                 setShot(null);
                 window.gymToast && window.gymToast(t("Couldn't read that picture. Try a screenshot."));
             });
@@ -404,6 +411,8 @@
 
         const onRemove = (event) => {
             if (event.target.closest("[data-shot-remove]")) {
+                resizing = null;
+                resizeFailed = false;
                 setShot(null);
             }
         };
@@ -457,6 +466,10 @@
                 button.disabled = true;
                 await resizing;
                 button.disabled = false;
+                if (resizeFailed) {
+                    resizeFailed = false;
+                    return;
+                }
             }
             if (!pendingClientId) {
                 if (!form.reportValidity()) {

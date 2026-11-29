@@ -100,7 +100,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
 - `WeeklySummaryEnabled` (default true; 6.5)
-- `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
+- `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
 - `DefaultWeightIncrementKg` (default 2.5)
 - `BarWeightKg` (default 20) and `PlatesKg` (the plates the gym has; default 25, 20, 15, 10, 5, 2.5, 1.25), used by the plate calculator
 
@@ -213,6 +213,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `AiModel` (nullable; the OpenRouter parser model id for AI-parsed entries, so a shift in estimates after a model change can be traced; an estimate's values come from the estimator model recorded on its parse run, 6.1 step 6)
 - `MatchModel` (nullable; the decision model version that chose the matched food or decided there is none, for the same reason; null when the database ranking decided)
 - `Status` (nullable, up to 30 characters; how the food is, shown beside its name: "raw", "boiled", "dried", in the language it was logged in. Set for parsed entries and kept when a meal is copied; other entries show raw or cooked read from the linked food's name)
+- `ParseRunId` (nullable, set null on delete) and `ParseItemIndex` (nullable; the item's position in the original parse, kept across food changes so repeat changes still update `UsualFood`)
 - `CreatedAt`
 
 **FoodLogRequest** (user-owned, section 8)
@@ -264,7 +265,7 @@ Epley: `e1RM = weight * (1 + reps / 30)`. Only calculate for working sets with r
 
 ### 5.3 Weekly volume
 
-Working sets per muscle per ISO week. A set counts 1.0 toward the exercise's primary muscle and 0.5 toward each secondary muscle.
+Working sets per muscle per ISO week. A set belongs to the local week in which its workout started. A set counts 1.0 toward the exercise's primary muscle and 0.5 toward each secondary muscle.
 
 ### 5.4 Trend weight
 
@@ -489,7 +490,7 @@ A short note on Today about the previous Monday to Sunday: what went well, up to
 
 **Enough to say.** Only with at least 3 days of food logged (200 kcal or more), or a finished workout, or 3 weigh-ins in the week. Otherwise nothing is written for that week.
 
-**The facts sent.** No name, email or notes (exercise names are sent, including custom ones): the goal and weekly rate; food (logged days, averages of kcal, protein, fat, carbs, fiber and saturated fat against the targets in force, the days protein reached its minimum, using 5.8 with the week as its range); body (trend weight at the start and end of the week, weigh-in count); training (finished sessions, working sets, new e1RM records by exercise name, the most trained muscles); and whether a diet break ran. Today's targets stand in for the week's.
+**The facts sent.** No name, email or notes (exercise names are sent, including custom ones): the goal and weekly rate; food (logged days, averages of kcal, protein, fat, carbs, fiber and saturated fat against the targets in force, the days protein reached its minimum, using 5.8 with the week as its range); body (trend weight at the start and end of the week, weigh-in count); training (finished sessions, working sets, new e1RM records by exercise name, the most trained muscles); and whether an active or recently completed diet break overlapped the week. Today's targets stand in for the week's.
 
 **Model call.** `IWeeklySummaryWriter` in Core, `OpenRouterWeeklySummaryWriter` in Integrations, with the same request shape, structured output, timeout, retry and error handling as the setup chat (6.4). Schema: `summary` (string), `tips` (array of strings), `motivation` (string). The answer is trimmed to the lengths above, empty tips are dropped, and an empty summary counts as a failure. A fourth AI task, `weekly`, has its own model setting; unset, it uses the parser's model, and off turns the summary off for every account.
 
@@ -582,7 +583,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
 - Weekly volume per muscle group as a bar chart for the current and previous week.
-- Calories: daily intake versus target for the last 4 weeks, with the maintenance estimate as a line.
+- Calories: daily intake versus target for the last 4 weeks, with the maintenance estimate as a line. The calorie and protein averages count completed days with at least 200 kcal logged.
 - Protein: daily intake against the minimum and aim for the same 4 weeks, and the This week card (5.8).
 
 ### Settings
@@ -871,6 +872,13 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 18: Recipes
 - `Recipe` and `RecipeIngredient` (section 4), `RecipeMath` (5.12), the recipe page and the Recipes group on the Recent tab (section 7), recipes in search, Recent and parsing, export and account deletion.
 - **Done when:** the Core tests for 5.12 pass; on an iPhone at 390 px, in English and Bulgarian, a recipe typed as text with a cooked weight saves, "мусака 350г" parses to it, and logging it from Recent adds its values; editing it leaves yesterday's entry unchanged; it works without a key; and the user isolation tests cover recipes.
+
+### Phase 19: Audit fixes
+
+- Keep logged sets and typed form values safe during autosave, offline sending and validation. Wait for a session's queued sets before finishing it.
+- Validate external product values before caching. Preserve barcode, unit and parse-row identity across repeat logging, and keep the most recent completed diet break dates for weekly summaries.
+- Preserve upload response policies and keep account-link tokens out of onboarding redirects and client diagnostics.
+- Keep food review and workout controls usable at narrow phone widths. Use the workout's local start date for History and weekly volume.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

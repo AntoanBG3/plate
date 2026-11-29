@@ -81,7 +81,8 @@ public static class CutCheck
 
         if (p.DietBreakUntil is { } until && today > until)
         {
-            (p.CutStartedOn, p.DietBreakUntil) = (until.AddDays(1), null);
+            RecordBreak(p, until.AddDays(1));
+            p.CutStartedOn = until.AddDays(1);
             return true;
         }
 
@@ -94,16 +95,43 @@ public static class CutCheck
         return false;
     }
 
-    public static void StartBreak(UserProfile p, DateOnly today) => p.DietBreakUntil = BreakUntil(today);
+    public static void StartBreak(UserProfile p, DateOnly today)
+    {
+        if (OnBreak(p, today)) return;
+        RecordBreak(p, today);
+        p.DietBreakUntil = BreakUntil(today);
+    }
 
-    public static void EndBreak(UserProfile p, DateOnly today) => (p.CutStartedOn, p.DietBreakUntil) = (today, null);
+    public static void EndBreak(UserProfile p, DateOnly today)
+    {
+        if (p.DietBreakUntil is null) return;
+        RecordBreak(p, today);
+        p.CutStartedOn = today;
+    }
+
+    public static bool BreakOverlaps(UserProfile p, DateOnly first, DateOnly last) =>
+        (p.DietBreakUntil is { } until && until >= first && until.AddDays(1 - BreakDays) <= last)
+        || (p.LastDietBreakStartedOn <= last && p.LastDietBreakEndedOn >= first);
+
+    private static void RecordBreak(UserProfile p, DateOnly resumed)
+    {
+        if (p.DietBreakUntil is not { } until) return;
+        var start = until.AddDays(1 - BreakDays);
+        var end = resumed <= until ? resumed.AddDays(-1) : until;
+        if (end >= start)
+        {
+            (p.LastDietBreakStartedOn, p.LastDietBreakEndedOn) = (start, end);
+        }
+        p.DietBreakUntil = null;
+    }
 
     /// <summary>After a goal change: a new cut starts today; leaving a cut clears its dates.</summary>
     public static void GoalChanged(UserProfile p, Goal previous, DateOnly today)
     {
         if (p.Goal != Goal.Cut)
         {
-            (p.CutStartedOn, p.DietBreakUntil) = (null, null);
+            RecordBreak(p, today);
+            p.CutStartedOn = null;
         }
         else if (previous != Goal.Cut || p.CutStartedOn is null)
         {

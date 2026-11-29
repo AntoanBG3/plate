@@ -22,7 +22,7 @@
             window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname);
             return;
         }
-        if (xhr.status === 400 && event.detail.elt.matches?.("form[data-autosave]")) {
+        if (xhr.status >= 400 && xhr.status < 500 && xhr.status !== 429 && event.detail.elt.matches?.("form[data-autosave]")) {
             return; // shown under the field (the autosave handlers below)
         }
         window.gymToast(xhr.status === 400 && xhr.responseText ? xhr.responseText : t("Something went wrong ({0}). Try again.", xhr.status));
@@ -56,7 +56,13 @@
         if (theme) {
             document.documentElement.dataset.theme = theme;
         }
-        form.requestSubmit();
+        if (form.hasAttribute("data-soft-get") && window.gymNav) {
+            const url = new URL(form.action);
+            url.search = new URLSearchParams(new FormData(form)).toString();
+            window.gymNav(url.href, { keepScroll: true });
+        } else {
+            form.requestSubmit();
+        }
     });
 
     // Destructive and final forms ask first, in the app's own sheet (SPEC 7). Capture phase, so it runs before the busy
@@ -167,7 +173,7 @@
         const first = event.detail.errors && event.detail.errors[0];
         if (form.matches && form.matches(AUTOSAVE) && first) {
             // The app's own words where a field has them (data-missing), else the browser's.
-            if (first.elt.name === "targetRatePercentPerWeek" && form.gymChanged?.name === "goal") {
+            if (first.elt.name === "targetRatePercentPerWeek" && first.validity.valueMissing && form.gymChanged?.name === "goal") {
                 first.elt.focus();
                 return;
             }
@@ -510,10 +516,11 @@
     // Decimal text fields accept both keyboards' separators. The browser ignores min/max on text inputs.
     const decimalField = 'input[type="text"][inputmode="decimal"]:is([min], [max])';
     function validateDecimal(field) {
-        const value = Number(field.value.trim().replace(",", "."));
+        const trimmed = field.value.trim();
+        const value = Number(trimmed.replace(",", "."));
         const below = field.min && value < Number(field.min);
         const above = field.max && value > Number(field.max);
-        field.setCustomValidity(!field.value || !Number.isFinite(value) || field.readOnly || (!below && !above) ? ""
+        field.setCustomValidity(!trimmed || !Number.isFinite(value) || field.readOnly || (!below && !above) ? ""
             : below ? t("Enter {0} or more.", field.min) : t("Enter {0} or less.", field.max));
     }
 

@@ -334,7 +334,7 @@
             const samePage = shown.href === location.href;
             // A change that comes back to the same page keeps the user's place on it (Phase 11), also when the page
             // comes back under a fuller address (a food deleted on /food returns to /food?date=...).
-            if (keepScroll && samePlace) {
+            if (keepScroll && (samePlace || (!posted && finalUrl.pathname === location.pathname))) {
                 scrollY = window.scrollY;
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;

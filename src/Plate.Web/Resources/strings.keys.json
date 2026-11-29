@@ -27,7 +27,8 @@
   "1 set": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
-    "src/Plate.Web/Views/Train/History.cshtml"
+    "src/Plate.Web/Views/Train/History.cshtml",
+    "wwwroot/js"
   ],
   "1 set is saved on this phone and will send when the connection is back.": [
     "wwwroot/js"
@@ -1305,6 +1306,9 @@
   "Log a few workouts to see your strength trend.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Log a set with added weight and 1 to 12 reps to see an estimate.": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
   "Log food": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1550,9 +1554,6 @@
   ],
   "No sets": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
-  ],
-  "No sets of 1 to 12 reps logged for this exercise yet.": [
-    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "No snacks were logged the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
@@ -3387,6 +3388,9 @@
   "{0} of {1} kcal": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+  ],
+  "{0} of {1} kcal eaten": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "{0} passkeys": [
     "src/Plate.Web/Views/Settings/Index.cshtml"

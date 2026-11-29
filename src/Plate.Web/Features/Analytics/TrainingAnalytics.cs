@@ -10,7 +10,7 @@ public record PersonalRecord(string ExerciseName, decimal E1rmKg, decimal? Previ
 
 public record E1rmPoint(DateOnly Date, decimal E1rmKg);
 
-public record ExerciseOption(int Id, string Name, bool IsCustom = false);
+public record ExerciseOption(int Id, string Name, bool IsCustom = false, bool HasE1rm = false);
 
 public record VolumeComparison(IsoWeek ThisWeek, IReadOnlyList<(Muscle Muscle, decimal ThisWeek, decimal LastWeek)> Muscles);
 
@@ -83,7 +83,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                 .Max();
 
             // The first time an exercise is done is not a record, just a baseline.
-            if (previous is not null && best > previous)
+            if (previous is not null && Round(best.Value) > Round(previous.Value))
             {
                 records.Add(new PersonalRecord(group.First().Exercise.Name, Round(best.Value), Round(previous.Value), group.First().Exercise.OwnerUserId is not null));
             }
@@ -99,7 +99,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     {
         var exerciseIds = session.Exercises.Select(e => e.ExerciseId).Distinct().ToList();
         var done = (await db.Sets
-            .Where(s => !s.IsWarmup
+            .Where(s => !s.IsWarmup && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12
                 && exerciseIds.Contains(s.SessionExercise.ExerciseId)
                 && s.SessionExercise.SessionId != session.Id
                 && s.SessionExercise.Session.StartedAt < session.StartedAt)
@@ -119,11 +119,10 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct) =>
         (await db.Sets
             .Where(s => !s.IsWarmup)
-            .Select(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, IsCustom = s.SessionExercise.Exercise.OwnerUserId != null })
-            .Distinct()
+            .GroupBy(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, s.SessionExercise.Exercise.OwnerUserId })
+            .Select(g => new ExerciseOption(g.Key.ExerciseId, g.Key.Name, g.Key.OwnerUserId != null,
+                g.Any(s => s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
             .ToListAsync(ct))
-        .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
-        .Select(e => new ExerciseOption(e.ExerciseId, e.Name, e.IsCustom))
         .ToList();
 
     /// <summary>Best e1RM per session for one exercise, oldest first.</summary>
@@ -157,11 +156,11 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         var since = new DateTimeOffset(lastWeek.Monday.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
         var rows = await db.Sets
-            .Where(s => !s.IsWarmup && s.CompletedAt >= since)
-            .Select(s => new { s.CompletedAt, s.SessionExercise.Exercise.PrimaryMuscle, s.SessionExercise.Exercise.SecondaryMuscles })
+            .Where(s => !s.IsWarmup && s.SessionExercise.Session.StartedAt >= since)
+            .Select(s => new { s.SessionExercise.Session.StartedAt, s.SessionExercise.Exercise.PrimaryMuscle, s.SessionExercise.Exercise.SecondaryMuscles })
             .ToListAsync(ct);
 
-        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(LocalDate(r.CompletedAt, zone), r.PrimaryMuscle, r.SecondaryMuscles)));
+        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(LocalDate(r.StartedAt, zone), r.PrimaryMuscle, r.SecondaryMuscles)));
         var current = weeks.GetValueOrDefault(thisWeek) ?? [];
         var previous = weeks.GetValueOrDefault(lastWeek) ?? [];
 

@@ -18,6 +18,7 @@ public sealed class ScriptedAssistant : IOnboardingAssistant
     private readonly Queue<OnboardingFields> script = new();
 
     public bool Available { get; set; } = true;
+    public string? NextError { get; set; }
     public List<OnboardingContext> Asked { get; } = [];
 
     public ScriptedAssistant Then(OnboardingFields fields)
@@ -31,6 +32,12 @@ public sealed class ScriptedAssistant : IOnboardingAssistant
     public Task<OnboardingTurn> NextAsync(OnboardingContext context, CancellationToken ct)
     {
         Asked.Add(context);
+        if (NextError is { } error)
+        {
+            NextError = null;
+            return Task.FromResult(new OnboardingTurn(null, OnboardingFields.None, [], error, "test/model"));
+        }
+
         var fields = script.Count > 0 ? script.Dequeue() : OnboardingFields.None;
         return Task.FromResult(new OnboardingTurn($"Reply {Asked.Count}", fields, ["Male", "Female"], null, "test/model"));
     }
@@ -267,5 +274,20 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         preview.Macros!.ProteinMinG.Should().Be(130);
         preview.ProteinG.Should().Be(175, "Auto on a cut is 2.2 g/kg of 80 kg");
         preview.Macros.FatMinG.Should().BeLessThan(preview.Macros.FatMaxG);
+    }
+
+    [Fact]
+    public async Task A_failed_first_turn_leaves_no_empty_chat_so_the_user_can_retry()
+    {
+        var client = await NewUserAsync();
+        var token = await AppFactory.TokenAsync(client, "/welcome");
+        assistant.NextError = "The assistant is busy.";
+
+        var start = await PostFormAsync(client, "/welcome/start", token);
+        start.Headers.Location!.OriginalString.Should().Be("/welcome?form=true");
+
+        var (_, chats, _) = await StoredAsync(client);
+        chats.Should().Be(0);
+        (await client.GetStringAsync("/welcome")).Should().Contain("set you up");
     }
 }

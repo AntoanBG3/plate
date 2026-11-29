@@ -162,6 +162,18 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["private_foods.csv"].Should().Contain($"{food.Id},Леща чорба,").And.Contain(",Recipe");
     }
 
+    [Fact]
+    public async Task Empty_templates_are_included_in_the_export()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.Templates.Add(new WorkoutTemplate { UserId = s.UserId, Name = "Mobility", SortOrder = 0 });
+        await s.Db.SaveChangesAsync();
+
+        var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
+
+        files["templates.csv"].Should().Contain("Mobility,false,,,,,,,\r\n");
+    }
+
     /// <summary>File name to text, after checking each file starts with the UTF-8 byte order mark.</summary>
     internal static Dictionary<string, string> Unzip(byte[] zipBytes)
     {
