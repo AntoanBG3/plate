@@ -519,7 +519,7 @@ cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
 ### Data export and offline safety
 
 - **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, feedback reports, label scans (without photos), AI call logs, and profile preferences.
-- **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
+- **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Finishing a workout first sends its queued sets. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
 
 ---
 

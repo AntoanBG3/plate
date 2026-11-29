@@ -33,18 +33,10 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     {
         if (Request.Headers.ContainsKey("HX-Request"))
         {
-            try
-            {
-                await templates.RenameAsync(id, name, ct);
-                var saved = (await templates.GetAsync(id, ct)).Name;
-                // site.js puts the new name in the page's titles.
-                Response.Headers["HX-Trigger"] = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object> { ["gym:renamed"] = new { name = saved } });
-                return PartialView("_TemplateNameForm", new TemplateNameFormViewModel(id, saved, Saved: true));
-            }
-            catch (ValidationException ex)
-            {
-                return PartialView("_TemplateNameForm", new TemplateNameFormViewModel(id, name ?? "", ex.Text));
-            }
+            await templates.RenameAsync(id, name, ct);
+            var saved = (await templates.GetAsync(id, ct)).Name;
+            Response.Headers["HX-Trigger"] = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object> { ["gym:renamed"] = new { name = saved } });
+            return NoContent();
         }
 
         await templates.RenameAsync(id, name, ct);
@@ -119,21 +111,12 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     public async Task<IActionResult> UpdateExercise(int id, int workingSets, int repMin, int repMax, decimal? weightIncrementKg, int restSeconds, CancellationToken ct)
     {
         var input = new TemplateExerciseInput(workingSets, repMin, repMax, weightIncrementKg, restSeconds);
+        await templates.UpdateExerciseAsync(id, input, ct);
         if (Request.Headers.ContainsKey("HX-Request"))
         {
-            // Saved on change from the page: send the form back, marked saved, or with the error and what was typed.
-            try
-            {
-                await templates.UpdateExerciseAsync(id, input, ct);
-                return PartialView("_TemplateExerciseForm", new TemplateExerciseFormViewModel(await templates.GetExerciseAsync(id, ct), (await profiles.GetAsync(ct)).DefaultWeightIncrementKg, Saved: true));
-            }
-            catch (ValidationException ex)
-            {
-                return PartialView("_TemplateExerciseForm", new TemplateExerciseFormViewModel(await templates.GetExerciseAsync(id, ct), (await profiles.GetAsync(ct)).DefaultWeightIncrementKg, input, ex.Text));
-            }
+            return NoContent();
         }
 
-        await templates.UpdateExerciseAsync(id, input, ct);
         TempData.Focus($"te-{id}");
         return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
     }

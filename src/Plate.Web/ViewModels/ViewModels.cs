@@ -46,10 +46,9 @@ public record TodayViewModel(
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
-/// <param name="JustSaved">The row comes back from an in-place edit, so it shows "Saved" for a moment.</param>
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, bool JustSaved = false, int? Number = null, bool Carried = false)
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false)
 {
     public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null) =>
         new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target);
@@ -70,7 +69,8 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, ProgressionSuggestion?> Suggestions,
     IReadOnlyDictionary<int, UserExerciseSettings> Settings,
     decimal ProfileBarKg,
-    IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime)
+    IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
+    IReadOnlySet<int> ExercisesWithSets)
 {
     /// <param name="index">The card's place in the session, which decides the Move up and Move down items.</param>
     public ExerciseCardViewModel CardFor(SessionExercise exercise, int index)
@@ -83,7 +83,8 @@ public record SessionViewModel(
             PlateMath.BarFor(exercise.Exercise.Equipment, settings?.BarWeightKg, ProfileBarKg),
             IsFirst: index == 0,
             IsLast: index == Session.Exercises.Count - 1,
-            LastTime: LastTime.GetValueOrDefault(exercise.Id));
+            LastTime: LastTime.GetValueOrDefault(exercise.Id),
+            CanSwap: !ExercisesWithSets.Contains(exercise.Id));
     }
 }
 
@@ -94,7 +95,8 @@ public record ExerciseCardViewModel(
     decimal? BarKg = null,
     bool IsFirst = true,
     bool IsLast = true,
-    IReadOnlyList<LoggedSet>? LastTime = null)
+    IReadOnlyList<LoggedSet>? LastTime = null,
+    bool CanSwap = true)
 {
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };
@@ -152,20 +154,15 @@ public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(in
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo);
 
-/// <summary>One exercise's fields in the template editor; after a refused change, what was typed and why.</summary>
-public record TemplateExerciseFormViewModel(
-    TemplateExercise Item,
-    decimal DefaultIncrementKg,
-    Plate.Web.Features.Training.TemplateExerciseInput? Posted = null,
-    Plate.Core.Text.LocalText? Error = null,
-    bool Saved = false);
+/// <summary>One exercise's fields in the template editor.</summary>
+public record TemplateExerciseFormViewModel(TemplateExercise Item, decimal DefaultIncrementKg);
 
 public record AdminUnlockViewModel(string ReturnUrl, bool HasPasskey);
 
 /// <summary>Settings' protein note with today's numbers; sent out of band after the profile saves itself.</summary>
 public record ProteinNoteViewModel(UserProfile Profile, Plate.Web.Features.Food.DailyTargets? Targets, bool OutOfBand = false);
 
-public record TemplateNameFormViewModel(int TemplateId, string Name, Plate.Core.Text.LocalText? Error = null, bool Saved = false);
+public record TemplateNameFormViewModel(int TemplateId, string Name);
 
 public record QuickAddViewModel(DateOnly Date, Meal Meal);
 

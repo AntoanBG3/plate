@@ -83,6 +83,7 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.GoAsync($"/train/templates/{template}");
         (await Card(phone.Page).Locator("input[name=repMin]").InputValueAsync()).Should().Be("8", "nothing invalid was saved");
-        phone.ShouldHaveNoErrors();
+        phone.Errors.Should().OnlyContain(error => error.Contains("status of 400", StringComparison.Ordinal)
+            || error.StartsWith("Response Status Error Code 400 from /train/templates/exercises/", StringComparison.Ordinal));
     }
 }

@@ -702,6 +702,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .set-status .icon { width: 14px; height: 14px; }
 /* A logged set being edited in place (session.js): one status line under the fields while saving, briefly once saved,
    and until it is sent when saving failed. The check button turns into a hollow "save" until then. */
+.set-content > [data-autosave-error] { grid-column: 2 / -1; }
 .set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; }
 .set-save > span { display: none; align-items: center; gap: 4px; }
 .set-save .icon { width: 14px; height: 14px; }

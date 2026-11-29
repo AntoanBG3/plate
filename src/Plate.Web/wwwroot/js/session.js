@@ -72,6 +72,7 @@
 
     function markPending(form, item) {
         form.classList.add("pending");
+        form.closest(".exercise")?.querySelector("[data-swap-exercise]")?.setAttribute("hidden", "");
         // Looks logged straight away; "Waiting for signal" only appears if the server hasn't answered soon.
         setTimeout(() => {
             if (form.isConnected && form.classList.contains("pending")) {
@@ -125,28 +126,38 @@
         }
     }
 
-    let sending = false;
+    let sending = null;
 
-    async function flush() {
-        if (sending || !queue.active()) {
-            return;
-        }
-        sending = true;
-        try {
-            for (const item of loadQueue()) {
-                if (!queue.active()) {
-                    break;
+    function flush(onlySession = null) {
+        if (sending || !queue.active()) return sending || Promise.resolve();
+        sending = (async () => {
+            await null;
+            // A legacy item can remain after a failed storage handoff. Try it once per drain.
+            const attempted = new Set();
+            try {
+                while (queue.active()) {
+                    const item = loadQueue().find(q => !attempted.has(q.clientId)
+                        && (typeof onlySession !== "number" || q.sessionId === onlySession));
+                    if (!item) break;
+                    attempted.add(item.clientId);
+                    if (await send(item) === "stop") break;
                 }
-                const result = await send(item);
-                if (result === "stop") {
-                    break;
-                }
+            } finally {
+                sending = null;
+                updateStatus();
             }
-        } finally {
-            sending = false;
-            updateStatus();
-        }
+        })();
+        return sending;
     }
+
+    const hasSessionSets = id => loadQueue().some(item => item.sessionId === id);
+    window.gymFlushSets = async () => {
+        const id = sessionId;
+        if (id === null || !hasSessionSets(id)) return true;
+        await sending;
+        if (hasSessionSets(id)) await flush(id);
+        return !hasSessionSets(id);
+    };
 
     function removeFromQueue(clientId) {
         saveQueue(loadQueue().filter((q) => q.clientId !== clientId));
@@ -241,11 +252,17 @@
             // Will never succeed: invalid values, or the exercise was removed. Drop it and say so.
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
-            if (row) {
+            const card = row?.closest(".exercise");
+            if (row?.hasAttribute("data-pending-overflow")) {
+                row.remove();
+            } else if (row) {
                 row.classList.remove("pending");
                 row.querySelectorAll("input, button").forEach((el) => { el.disabled = false; });
             }
-            row && row.classList.remove("is-waiting");
+            row?.classList.remove("is-waiting");
+            if (card && !card.querySelector(".set-row:is(.pending, .done)")) {
+                card.querySelector("[data-swap-exercise]")?.removeAttribute("hidden");
+            }
             toast(response.status === 400 ? html || t("That set was not valid.") : t("That set's exercise no longer exists."));
             return "next";
         }
@@ -281,6 +298,7 @@
         const item = {
             clientId: form.querySelector('input[name="clientId"]').value,
             sessionId,
+            slot: Array.from(form.parentElement.children).indexOf(form),
             sessionExerciseId: Number(form.querySelector('input[name="sessionExerciseId"]').value),
             // A comma typed on the Bulgarian keypad is stored with a dot, like every number in the app.
             weightKg: form.querySelector('input[name="weightKg"]').value.trim().replace(",", "."),
@@ -333,6 +351,8 @@
         }
 
         const queue = loadQueue();
+        const drafts = read(DRAFTS_KEY, {});
+        const cutoff = Date.now() - DRAFT_DAYS * 86400000;
         const kept = [];
         for (const item of queue) {
             const existing = rowFor(item.clientId);
@@ -345,10 +365,22 @@
             }
 
             const container = document.getElementById((item.isWarmup ? "warmups-" : "rows-") + item.sessionExerciseId);
-            const blank = container && container.querySelector("form[data-log-set]:not(.pending)");
-            if (blank) {
-                markPending(blank, item);
+            if (!container) continue;
+            const rows = Array.from(container.children);
+            const vacant = (row, i) => row?.matches("form[data-log-set]:not(.pending)")
+                && !(drafts[draftKey(container, i)]?.at > cutoff);
+            const preferred = Number.isInteger(item.slot) && vacant(rows[item.slot], item.slot) ? rows[item.slot] : null;
+            let blank = preferred || rows.find(vacant);
+            if (!blank) {
+                const template = document.getElementById("pending-set-row");
+                blank = template.content.firstElementChild.cloneNode(true);
+                blank.dataset.pendingOverflow = "";
+                blank.classList.toggle("warmup", item.isWarmup);
+                blank.elements.sessionExerciseId.value = item.sessionExerciseId;
+                blank.elements.isWarmup.value = String(item.isWarmup);
+                container.append(blank);
             }
+            markPending(blank, item);
         }
         saveQueue(kept);
         updateStatus();
@@ -429,6 +461,7 @@
         const row = event.target.closest("form[data-log-set]");
         if (row && row.parentElement) {
             saveDrafts(row.parentElement);
+            if (document.getElementById("rest-timer")?.hidden === false) showNext();
         }
     });
 
@@ -443,6 +476,7 @@
                 }
                 saveDrafts(rows);
             });
+            if (document.getElementById("rest-timer")?.hidden === false) showNext();
         });
         document.querySelectorAll(".rows").forEach((rows) => rowsObserver.observe(rows, { childList: true }));
     }
@@ -476,8 +510,8 @@
         // iOS only lets audio start from a tap, so create and resume the context on the check button.
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-            if (audio.state === "suspended") {
-                audio.resume();
+            if (audio.state === "suspended" || audio.state === "interrupted") {
+                audio.resume().catch(() => {});
             }
         } catch {
             audio = null;
@@ -485,7 +519,7 @@
     }
 
     function beep() {
-        if (!audio) {
+        if (audio?.state !== "running") {
             return;
         }
         const start = audio.currentTime;
@@ -580,16 +614,6 @@
             sheet.classList.toggle("done", remaining === 0);
         }
 
-        if (remaining === 0 && !state.beeped) {
-            state.beeped = true;
-            write(REST_KEY, state);
-            beep();
-            const live = document.getElementById("rest-live");
-            if (live) {
-                live.textContent = t("Rest over");
-            }
-        }
-
         // Clear a finished timer after a few seconds so it doesn't linger.
         if (remaining === 0 && Date.now() - state.end > 4000) {
             write(REST_KEY, null);
@@ -598,6 +622,16 @@
                 window.gymSheet.hide(document.getElementById("rest-sheet"));
             }
             return false;
+        }
+
+        if (remaining === 0 && !state.beeped) {
+            state.beeped = true;
+            write(REST_KEY, state);
+            beep();
+            const live = document.getElementById("rest-live");
+            if (live) {
+                live.textContent = t("Rest over");
+            }
         }
 
         return true;
