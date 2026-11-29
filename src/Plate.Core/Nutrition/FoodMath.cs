@@ -21,6 +21,7 @@ public record Totals(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal Fat
 
 public static class FoodMath
 {
+    public const decimal MinGrams = 0.1m;
     public const decimal MaxGrams = 3000m;
 
     /// <summary>Totals for a portion, rounded to 0.1.</summary>
@@ -46,8 +47,8 @@ public static class FoodMath
     }
 
     public static LocalText? ValidateGrams(decimal grams) =>
-        grams is <= 0 or > MaxGrams
-            ? new LocalText("Grams must be above 0 and at most {0}.", MaxGrams.ToString("0", System.Globalization.CultureInfo.InvariantCulture))
+        grams is < MinGrams or > MaxGrams
+            ? new LocalText("The amount must be between 0.1 and {0}.", MaxGrams.ToString("0", System.Globalization.CultureInfo.InvariantCulture))
             : null;
 
     /// <summary>Returns an error message, or null when the values are acceptable.</summary>
@@ -60,7 +61,8 @@ public static class FoodMath
             return "Nutrition values can't be negative.";
         }
 
-        if (per100.Kcal > 900 || per100.Protein + per100.Carbs + per100.Fat > 100.5m)
+        if (per100.Kcal > 900 || per100.Protein > 100.5m || per100.Carbs > 100.5m || per100.Fat > 100.5m
+            || per100.Protein + per100.Carbs + per100.Fat > 100.5m)
         {
             return "Values per 100 g are impossible (over 900 kcal or over 100 g of macros).";
         }
@@ -105,6 +107,21 @@ public static class FoodMath
 
         var f = toGrams / fromGrams;
         return new Totals(R(totals.Kcal * f), R(totals.ProteinG * f), R(totals.CarbsG * f), R(totals.FatG * f), R(totals.FiberG * f), R(totals.SaturatedFatG * f));
+    }
+
+    /// <summary>Reconstructs a valid basis from totals already rounded to a tenth of a gram or calorie.</summary>
+    public static Per100g FromRoundedPortion(Totals totals, decimal grams)
+    {
+        if (grams <= 0) return new Per100g(0, 0, 0, 0);
+        var scale = 100m / grams;
+        var macros = totals.ProteinG + totals.CarbsG + totals.FatG;
+        var macroScale = macros > 0 ? Math.Min(scale, 100.5m / macros) : scale;
+        var protein = Math.Floor(totals.ProteinG * macroScale * 100) / 100;
+        var carbs = Math.Floor(totals.CarbsG * macroScale * 100) / 100;
+        var fat = Math.Floor(totals.FatG * macroScale * 100) / 100;
+        return new Per100g(Math.Min(900, Math.Round(totals.Kcal * scale, 1)), protein, carbs, fat,
+            totals.FiberG is { } fiber ? Math.Min(fiber * scale, 100) : null,
+            totals.SaturatedFatG is { } saturated ? Math.Min(saturated * scale, fat + 0.5m) : null);
     }
 
     /// <summary>The per-100 g values of a stored food.</summary>

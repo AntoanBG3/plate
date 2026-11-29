@@ -113,7 +113,7 @@ window.gymModule("label", (root) => {
                 detector = new api.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
             }
             const codes = await detector.detect(await createImageBitmap(blob));
-            return codes.length ? codes[0].rawValue : null;
+            return codes.length ? (window.gymBarcodeDigits?.(codes[0]) ?? codes[0].rawValue) : null;
         } catch {
             return null;
         }
@@ -248,6 +248,7 @@ window.gymModule("label", (root) => {
             const placed = document.importNode(fresh, true);
             (slot || host).querySelectorAll("[data-label-panel]").forEach(forget);
             if (slot) {
+                trigger.closest(".label-pick")?.setAttribute("hidden", "");
                 slot.replaceChildren(placed);
             } else {
                 host.replaceWith(placed);

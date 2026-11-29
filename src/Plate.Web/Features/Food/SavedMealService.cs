@@ -71,10 +71,12 @@ public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimePro
             var item = saved.Items[i];
             var quick = item.Grams <= 0;
             var to = quick ? 0 : grams.ElementAtOrDefault(i) ?? item.Grams;
-            if (!quick && (to <= 0 || to > FoodMath.MaxGrams))
+            if (!quick && FoodMath.ValidateGrams(to) is { } error)
             {
-                throw new ValidationException(new LocalText("{0}: {1}", item.Description, FoodMath.Validate(to, new Per100g(0, 0, 0, 0))!));
+                throw new ValidationException(new LocalText("{0}: {1}", item.Description, error));
             }
+
+            to = Math.Round(to, 1, MidpointRounding.AwayFromZero);
 
             var totals = FoodMath.Scale(new Totals(item.Kcal, item.ProteinG, item.CarbsG, item.FatG, item.FiberG, item.SaturatedFatG), item.Grams, to);
             db.FoodLog.Add(new FoodLogEntry
@@ -83,7 +85,7 @@ public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimePro
                 Date = date,
                 Meal = meal,
                 Description = item.Description,
-                Grams = Math.Round(to, 1),
+                Grams = to,
                 Unit = item.Unit,
                 Kcal = totals.Kcal,
                 ProteinG = totals.ProteinG,

@@ -38,7 +38,7 @@ public static class Barcodes
     public static string Normalize(string? code)
     {
         var digits = new string((code ?? "").Where(char.IsAsciiDigit).ToArray());
-        if (digits.Length == 8 && !IsValid(digits) && digits[0] is '0' or '1' && ExpandUpcE(digits) is { } upcA && IsValid(upcA))
+        if (digits.Length == 8 && !IsValid(digits) && ExpandUpcE(digits) is { } upcA)
         {
             return upcA;
         }
@@ -47,7 +47,18 @@ public static class Barcodes
     }
 
     /// <summary>UPC-E to UPC-A: the zeros the short form leaves out go back, by the rule its sixth digit sets.</summary>
-    private static string? ExpandUpcE(string e)
+    public static string? ExpandUpcE(string? e)
+    {
+        if (e is not { Length: 8 } || e[0] is not ('0' or '1') || !e.All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+
+        var expanded = ExpandDigits(e);
+        return IsValid(expanded) ? expanded : null;
+    }
+
+    private static string ExpandDigits(string e)
     {
         var (n, d, check) = (e[0], e[1..7], e[7]);
         var body = d[5] switch

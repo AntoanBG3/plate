@@ -217,7 +217,8 @@ public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? Ai
 
 /// <param name="AddedByAnother">The food is a shared manual one another account added (SPEC 7).</param>
 /// <param name="LastGrams">This account's last amount for the product (SPEC 5.10), or null.</param>
-public record BarcodeViewModel(DateOnly Date, Meal Meal, string Code, Plate.Web.Features.Food.BarcodeResult Result, bool AddedByAnother = false, bool LabelAvailable = false, decimal? LastGrams = null);
+public record BarcodeViewModel(DateOnly Date, Meal Meal, string Code, Plate.Web.Features.Food.BarcodeResult Result, bool AddedByAnother = false, bool LabelAvailable = false, decimal? LastGrams = null,
+    string? SearchQuery = null, ManualFoodFormModel? Manual = null, Plate.Core.Text.LocalText? Error = null);
 
 /// <summary>The manual food form (SPEC 7), on the Manual tab, after a barcode miss, and filled from a label photo (6.6).</summary>
 /// <param name="Barcode">A scanned code, sent as a hidden field after a barcode miss.</param>
@@ -243,7 +244,9 @@ public record ManualFoodFormModel(
     string? InvalidField = null,
     bool Submitted = false,
     FoodUnit? Unit = null,
-    string? DeclinedBarcode = null);
+    string? DeclinedBarcode = null,
+    string? AttemptedGrams = null,
+    string? AttemptedServing = null);
 
 /// <summary>A food the app already has for a barcode in the manual form, offered instead of a new one (SPEC 7).</summary>
 /// <param name="Own">The user's own private food; rejecting it clears the barcode, since one account can't have two foods with it.</param>

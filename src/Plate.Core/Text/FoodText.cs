@@ -21,6 +21,8 @@ public static partial class FoodText
         return rest.Length == 0 ? text : rest;
     }
 
+    public static bool HasLeadingAmount(string text) => LeadingAmount().IsMatch(text);
+
     /// <summary>
     /// The name as a food diary shows it: the first letter upper case ("голям дюнер" becomes "Голям дюнер"), the rest as
     /// written, so brands and abbreviations keep their case.

@@ -6,8 +6,10 @@
     var amount = Model.LastGrams ?? item?.DefaultServingGrams ?? item?.PieceGrams ?? 100;
     ViewData["Page"] = "food-barcode";
     ViewData["Title"] = item?.DisplayName() ?? L["Barcode"];
-    ViewData["BackUrl"] = $"/food/add?date={date}&meal={Model.Meal}&tab=barcode";
-    ViewData["BackLabel"] = L["Scan"];
+    ViewData["BackUrl"] = Model.SearchQuery is { } query
+        ? $"/food/add?date={date}&meal={Model.Meal}&tab=search&q={Uri.EscapeDataString(query)}&off=true"
+        : $"/food/add?date={date}&meal={Model.Meal}&tab=barcode";
+    ViewData["BackLabel"] = Model.SearchQuery is null ? L["Scan"] : L["Search"];
 }
 @if (item is not null)
 {
@@ -39,7 +41,7 @@
             <p class="section-footer">@L["Open Food Facts has no name for this product. The name you give it is saved for everyone."]</p>
         }
         <div class="list">
-            <div class="field-row"><label for="grams">@L["How much?"]</label><input id="grams" class="num" type="text" name="grams" value="@amount.Kg()" min="1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required autofocus="@(!item.Unnamed)" /><span class="unit">@L.Unit(item.Unit)</span></div>
+            <div class="field-row"><label for="grams">@L["How much?"]</label><input id="grams" class="num" type="text" name="grams" value="@amount.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required autofocus="@(!item.Unnamed)" /><span class="unit">@L.Unit(item.Unit)</span></div>
         </div>
         @if (Model.LastGrams is not null)
         {
@@ -64,8 +66,12 @@ else
             _ => L["This product isn't in Open Food Facts. Enter it from the label once and it's saved for everyone."],
         })</p>
     </header>
+    @if (Model.Error is { } error)
+    {
+        <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[error]</span></div>
+    }
     <div data-module="label">
-        <partial name="_ManualFoodForm" model="new ManualFoodFormModel(Model.Date, Model.Meal, Model.Code, null, BarcodeField: false, LabelAvailable: Model.LabelAvailable)" />
+        <partial name="_ManualFoodForm" model="@(Model.Manual ?? new ManualFoodFormModel(Model.Date, Model.Meal, Model.Code, null, BarcodeField: false, LabelAvailable: Model.LabelAvailable))" />
     </div>
 }
 

@@ -8,7 +8,7 @@ public class BarcodeNormalizeTests
 {
     [Theory]
     [InlineData("04252614", "042100005264")] // UPC-E, last digit 1: manufacturer 421, product 526
-    [InlineData("01234505", "012000003455")] // last digit 5: manufacturer 12345, product 5
+    [InlineData("01234505", "012000003455")] // last digit 0
     [InlineData("01234531", "012300000451")] // last digit 3
     [InlineData("01234543", "012340000053")] // last digit 4
     public void A_upc_e_code_is_expanded_to_its_upc_a(string upcE, string upcA)
@@ -16,6 +16,13 @@ public class BarcodeNormalizeTests
         var normalized = Barcodes.Normalize(upcE);
         normalized.Should().Be(upcA);
         Barcodes.IsValid(normalized).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Ambiguous_ean8_has_an_upca_fallback()
+    {
+        Barcodes.Normalize("01234565").Should().Be("01234565");
+        Barcodes.ExpandUpcE("01234565").Should().Be("012345000065");
     }
 
     [Theory]
