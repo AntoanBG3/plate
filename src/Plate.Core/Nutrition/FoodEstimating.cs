@@ -23,6 +23,9 @@ public record FoodEstimates(IReadOnlyList<Per100g?> Values, string Model);
 /// </summary>
 public interface IFoodEstimator
 {
+    /// <summary>Whether an estimator model and key are configured, so unmatched rows should be estimated.</summary>
+    Task<bool> IsEnabledAsync(CancellationToken ct) => Task.FromResult(true);
+
     /// <param name="text">Everything the user typed, as context.</param>
     /// <returns>
     /// One answer per request, in order, with null or missing values where it gave none (a failed call gives none at

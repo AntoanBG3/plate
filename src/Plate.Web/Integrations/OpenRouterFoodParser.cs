@@ -186,7 +186,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                 ["type"] = "json_schema",
                 ["json_schema"] = new JsonObject { ["name"] = "food_items", ["strict"] = true, ["schema"] = Schema.DeepClone() },
             },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
+            ["provider"] = new JsonObject { ["require_parameters"] = true, ["sort"] = "latency" },
         };
         if (info?.SupportsTemperature == true)
         {

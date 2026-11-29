@@ -34,6 +34,7 @@ public static class ScriptText
         "These values are estimated from the recipe, not read from a label.",
         "Counted as weighed after cooking.",
         "Counted as weighed before cooking.",
+        "The detailed estimate didn't come back, so these are rough numbers. Check them.",
         // session.js
         "This browser can't save pending changes. Keep this page open until they are sent.",
         "Your sign-in changed. Reload this page before sending pending changes.",

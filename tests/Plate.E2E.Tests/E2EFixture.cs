@@ -51,6 +51,7 @@ public sealed class E2EFixture : IAsyncLifetime
         {
             s.AddScoped<Plate.Core.Nutrition.IFoodParser, StubFoodParser>();
             s.AddScoped<Plate.Core.Nutrition.IFoodNamer, StubFoodNamer>();
+            s.AddScoped<Plate.Core.Nutrition.IFoodEstimator, StubFoodEstimator>();
             s.AddScoped<Plate.Core.Onboarding.IOnboardingAssistant, StubOnboardingAssistant>();
             s.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, StubWeeklySummaryWriter>();
             s.AddHttpContextAccessor();

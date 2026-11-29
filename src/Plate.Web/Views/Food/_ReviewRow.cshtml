@@ -60,6 +60,10 @@
     <div class="result-notes footnote">
         @* The full database name under the short one, so it's clear which food the numbers are. *@
         <span data-using @(item.MatchedName is null ? "hidden" : null)>@(item.MatchedName is null ? "" : L["Database: {0}", item.MatchedName])</span>
+        @if (Model.Estimating)
+        {
+            <span class="estimating-note" data-estimating>@L["Refining estimate..."]</span>
+        }
         @foreach (var note in item.Notes)
         {
             <span data-note>@L[note]</span>

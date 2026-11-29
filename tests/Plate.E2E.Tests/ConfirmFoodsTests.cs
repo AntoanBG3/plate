@@ -177,4 +177,32 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         (saved.Kcal / 2).Should().BeLessThan(200, "the cooked values were saved");
         phone.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task An_unmatched_row_refines_asynchronously_without_clobbering_typed_grams(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await phone.GoAsync("/food/add?meal=Lunch&tab=text");
+        await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("slow banana and zorblax");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
+
+        // Check foods renders right away with the unmatched row refining in the background.
+        var unmatched = phone.Page.Locator(".result").Nth(1);
+        var grams = unmatched.Locator("input[name$='Grams']");
+        await grams.FillAsync("200");
+
+        // Wait for the background estimator to finish and clear the indicator.
+        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('[data-estimating]')", null, new() { Timeout = 10_000 });
+        (await grams.InputValueAsync()).Should().Be("200", "grams edited while the estimate was in flight are preserved");
+        (await unmatched.Locator("[data-totals]").TextContentAsync()).Should().Be("480 kcal · 28.0 g protein", "totals recompute against the user's 200 g");
+        (await unmatched.Locator("input[name$='Kcal']").InputValueAsync()).Should().Be("240");
+
+        // Reloading the review keeps the persisted estimate without restarting the background request.
+        await phone.Page.ReloadAsync();
+        (await phone.Page.Locator("[data-estimating]").CountAsync()).Should().Be(0);
+        (await phone.Page.Locator(".result").Nth(1).Locator("input[name$='Kcal']").InputValueAsync()).Should().Be("240");
+        phone.ShouldHaveNoErrors();
+    }
 }

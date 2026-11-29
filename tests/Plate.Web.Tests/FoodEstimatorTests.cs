@@ -185,6 +185,58 @@ public class FoodEstimatorTests(PostgresFixture fixture) : IClassFixture<Postgre
             await s.Db.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
         }
     }
+
+    [Fact]
+    public async Task CreateReview_defers_estimating_and_EstimateReview_runs_once_and_persists()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Estimator.Answer = _ => new FoodEstimates([Kebab], "test/estimator");
+
+        var draft = await s.ParseRuns.CreateReviewAsync(new DateOnly(2026, 11, 29), Plate.Core.Domain.Meal.Lunch, Text, default);
+
+        draft.PendingEstimate.Should().BeTrue("unmatched rows refine in the background on Check foods");
+        s.Estimator.Calls.Should().BeEmpty("CreateReviewAsync returns before calling the estimator");
+        draft.Items[1].Per100.Should().NotBe(Kebab, "rough parser numbers stand until the estimate arrives");
+
+        var updates = await s.ParseRuns.EstimateReviewAsync(draft.ParseRunId!.Value, draft.RequestId, default);
+        updates.Should().ContainSingle();
+        updates![0].Index.Should().Be(1);
+        updates[0].Per100.Should().Be(Kebab);
+        updates[0].EstimateModel.Should().Be("test/estimator");
+        s.Estimator.Calls.Should().ContainSingle();
+
+        // Reloading Check foods or calling EstimateReviewAsync again reuses the persisted estimate without a second AI call.
+        var reloaded = await s.ParseRuns.ReviewAsync(draft.ParseRunId, draft.RequestId, default);
+        reloaded!.PendingEstimate.Should().BeFalse();
+        reloaded.Items[1].Per100.Should().Be(Kebab);
+        var again = await s.ParseRuns.EstimateReviewAsync(draft.ParseRunId.Value, draft.RequestId, default);
+        again.Should().ContainSingle().Which.Per100.Should().Be(Kebab);
+        s.Estimator.Calls.Should().ContainSingle("a reload never triggers a second estimator call");
+    }
+
+    [Fact]
+    public async Task EstimateReview_enforces_ownership_and_skips_already_confirmed_runs()
+    {
+        await using var owner = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        owner.Estimator.Answer = _ => new FoodEstimates([Kebab], "test/estimator");
+
+        var draft = await owner.ParseRuns.CreateReviewAsync(new DateOnly(2026, 11, 29), Plate.Core.Domain.Meal.Dinner, Text, default);
+
+        // Another user gets null (404).
+        (await other.ParseRuns.EstimateReviewAsync(draft.ParseRunId!.Value, draft.RequestId, default)).Should().BeNull();
+        // Wrong requestId gets null (404).
+        (await owner.ParseRuns.EstimateReviewAsync(draft.ParseRunId.Value, Guid.NewGuid(), default)).Should().BeNull();
+
+        // Saving before the estimate completes skips running the estimator.
+        var saved = draft.Items.Select(i => new SavedItem(true, i.Description, i.Grams, i.Per100, i.FoodItemId)).ToList();
+        await owner.ParseRuns.ConfirmAsync(draft.ParseRunId, saved, default);
+        await owner.Db.SaveChangesAsync();
+
+        var afterConfirm = await owner.ParseRuns.EstimateReviewAsync(draft.ParseRunId.Value, draft.RequestId, default);
+        afterConfirm.Should().BeEmpty();
+        owner.Estimator.Calls.Should().BeEmpty();
+    }
 }
 
 public class OpenRouterFoodEstimatorTests

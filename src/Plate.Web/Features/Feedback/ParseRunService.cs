@@ -36,25 +36,78 @@ public record ResolvedRow(string Description, decimal Grams, Per100g Per100, int
 /// <summary>One submitted row as stored in <see cref="ParseRun.Saved"/>.</summary>
 public record SavedRow(bool Included, string Description, decimal Grams, Per100g Per100, int? FoodItemId, ParseCorrection Corrections);
 
+/// <summary>Updated values for one unmatched row after the background estimator finishes.</summary>
+public record EstimatedRowUpdate(int Index, Per100g Per100, IReadOnlyList<LocalText> Notes, string? EstimateModel);
+
+/// <summary>
+/// Serializes concurrent background estimate requests for the same <see cref="ParseRun"/> so reloading Check foods
+/// mid-estimate never fires a second estimator model call.
+/// </summary>
+public sealed class EstimateCoordinator
+{
+    private readonly Dictionary<int, Entry> entries = [];
+
+    private sealed class Entry
+    {
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public int Waiters;
+    }
+
+    public async Task<T> RunAsync<T>(int runId, Func<Task<T>> work, CancellationToken ct)
+    {
+        Entry entry;
+        lock (entries)
+        {
+            if (!entries.TryGetValue(runId, out entry!))
+            {
+                entries[runId] = entry = new Entry();
+            }
+
+            entry.Waiters++;
+        }
+
+        await entry.Gate.WaitAsync(ct);
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            entry.Gate.Release();
+            lock (entries)
+            {
+                entry.Waiters--;
+                if (entry.Waiters == 0)
+                {
+                    entries.Remove(runId);
+                    entry.Gate.Dispose();
+                }
+            }
+        }
+    }
+}
+
 /// <summary>
 /// Parses typed food and records the run: what the parser and matcher suggested and, on confirm, what the user
 /// saved and how it differs (SPEC 11). Recording never gets in the way of logging food.
 /// </summary>
 public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodParser parser, FoodMatcher matcher, IFoodNamer namer, TimeProvider time, ILogger<ParseRunService> log,
-    IMemoryCache cache, RepeatLoggingService? repeat = null, IFoodEstimator? estimator = null)
+    IMemoryCache cache, RepeatLoggingService? repeat = null, IFoodEstimator? estimator = null, EstimateCoordinator? estimates = null)
 {
     public async Task<ConfirmViewModel> CreateReviewAsync(DateOnly date, Meal meal, string text, CancellationToken ct)
     {
         var id = Guid.NewGuid();
-        var (result, items, runId) = await ParseAsync(text, ct, new ReviewDestination(id, date, meal));
-        var draft = new ConfirmViewModel(date, meal, text, result.Model, items, result.Error, runId, id);
+        var (result, items, runId) = await ParseAsync(text, ct, new ReviewDestination(id, date, meal), deferEstimate: true);
+        var pendingEstimate = runId is not null && estimator is not null
+            && FoodEstimation.Needed(items, result.Items) && await estimator.IsEnabledAsync(ct);
+        var draft = new ConfirmViewModel(date, meal, text, result.Model, items, result.Error, runId, id, PendingEstimate: pendingEstimate);
         // If best-effort recording failed, the user can still open and save the review.
         if (runId is null && items.Count > 0)
             cache.Set((currentUser.UserId, id), draft, TimeSpan.FromHours(12));
         return draft;
     }
 
-    public async Task<ParseOutcome> ParseAsync(string text, CancellationToken ct, ReviewDestination? review = null)
+    public async Task<ParseOutcome> ParseAsync(string text, CancellationToken ct, ReviewDestination? review = null, bool deferEstimate = false)
     {
         var total = Stopwatch.StartNew();
         var clock = Stopwatch.StartNew();
@@ -73,13 +126,16 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         }
 
         // The namer names the rows matched to a database food and the estimator fills the rows with none, so neither
-        // needs the other's answer and the user waits for the slower of the two, not both.
+        // needs the other's answer and the user waits for the slower of the two, not both. When deferEstimate is true
+        // (Check foods web flow), the estimator runs asynchronously after Check foods renders so the user isn't blocked.
         // Cached short names and already-short database names skip the model call (SPEC 6.1).
         var matched = items;
         var language = Localization.Localizer.IsBulgarian ? "bg" : "en";
         var (proposed, toName) = await PrepareNamingAsync(matched, language, ct);
         var naming = toName.Count > 0 ? TimedAsync(() => namer.NameAsync(toName.Select(x => x.Request).ToList(), ct)) : null;
-        var estimating = estimator is not null && FoodEstimation.Needed(matched, result.Items) ? TimedAsync(() => FoodEstimation.ApplyAsync(estimator, text, result.Items, matched, nearby, ct)) : null;
+        var estimating = !deferEstimate && estimator is not null && FoodEstimation.Needed(matched, result.Items)
+            ? TimedAsync(() => FoodEstimation.ApplyAsync(estimator, text, result.Items, matched, nearby, ct))
+            : null;
         if (naming is not null && estimating is not null)
         {
             await Task.WhenAll(naming, estimating);
@@ -175,6 +231,11 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             return new ParseOutcome(result, items, null);
         }
 
+        if (deferEstimate && FoodEstimation.Needed(items, result.Items))
+        {
+            cache.Set(("estimate-nearby", currentUser.UserId, run.Id), nearby, TimeSpan.FromMinutes(15));
+        }
+
         return new ParseOutcome(result, items, run.Id);
     }
 
@@ -185,13 +246,92 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     {
         if (runId is null) return cache.Get<ConfirmViewModel>((currentUser.UserId, id));
         var run = await db.ParseRuns.Where(r => r.Id == runId)
-            .Select(r => new { r.Text, r.AiModel, r.Resolved }).SingleOrDefaultAsync(ct);
+            .Select(r => new { r.Text, r.AiModel, r.Parsed, r.Resolved, r.EstimateMs, r.ConfirmedAt }).SingleOrDefaultAsync(ct);
         var rows = FeedbackJson.Read<List<ResolvedRow>>(run?.Resolved);
         if (rows?.FirstOrDefault()?.Review is not { } destination || destination.Id != id) return null;
-        var items = rows.Select(r => new ConfirmItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
+        var items = ToConfirmItems(rows);
+        var parsed = FeedbackJson.Read<List<ParsedFoodItem>>(run!.Parsed) ?? [];
+        var pendingEstimate = run.EstimateMs is null && run.ConfirmedAt is null && estimator is not null
+            && FoodEstimation.Needed(items, parsed) && await estimator.IsEnabledAsync(ct);
+        return new(destination.Date, destination.Meal, run.Text, run.AiModel, items, destination.Warning, runId, id, PendingEstimate: pendingEstimate);
+    }
+
+    /// <summary>
+    /// Runs the food estimator asynchronously for unmatched rows on Check foods (SPEC 6.1 step 6), stores the updated
+    /// values and <see cref="ParseRun.EstimateMs"/> on the run, and returns the updated unmatched rows. Idempotent: a
+    /// reload or concurrent request never fires a second estimator call.
+    /// </summary>
+    public async Task<IReadOnlyList<EstimatedRowUpdate>?> EstimateReviewAsync(int runId, Guid id, CancellationToken ct)
+    {
+        Task<IReadOnlyList<EstimatedRowUpdate>?> Execute() => EstimateReviewCoreAsync(runId, id, ct);
+        return estimates is null ? await Execute() : await estimates.RunAsync(runId, Execute, ct);
+    }
+
+    private async Task<IReadOnlyList<EstimatedRowUpdate>?> EstimateReviewCoreAsync(int runId, Guid id, CancellationToken ct)
+    {
+        var run = await db.ParseRuns.AsNoTracking().Where(r => r.Id == runId)
+            .Select(r => new { r.Id, r.Text, r.Parsed, r.Resolved, r.EstimateMs, r.ConfirmedAt }).SingleOrDefaultAsync(ct);
+        var rows = FeedbackJson.Read<List<ResolvedRow>>(run?.Resolved);
+        if (run is null || rows?.FirstOrDefault()?.Review is not { } destination || destination.Id != id)
+        {
+            return null;
+        }
+
+        var items = ToConfirmItems(rows);
+        var parsed = FeedbackJson.Read<List<ParsedFoodItem>>(run.Parsed) ?? [];
+        if (run.ConfirmedAt is not null)
+        {
+            return [];
+        }
+
+        if (run.EstimateMs is not null || estimator is null || !FoodEstimation.Needed(items, parsed))
+        {
+            return UnmatchedUpdates(items);
+        }
+
+        var nearby = cache.TryGetValue(("estimate-nearby", currentUser.UserId, runId), out List<IReadOnlyList<NearbyFood>>? cachedNearby) && cachedNearby is not null
+            ? cachedNearby
+            : await LoadNearbyFromTraceAsync(rows, ct);
+        var (updated, estimateMs) = await TimedAsync(() => FoodEstimation.ApplyAsync(estimator, run.Text, parsed, items, nearby, ct));
+        var updatedRows = rows.Select((row, n) =>
+        {
+            var item = updated[n];
+            return row with
+            {
+                Per100 = item.Per100,
+                Notes = item.Notes.Select(note => note.ToString()).ToList(),
+                ReviewNotes = item.Notes,
+                EstimateModel = item.EstimateModel,
+            };
+        }).ToList();
+
+        var resolvedJson = FeedbackJson.Write(updatedRows);
+        await db.ParseRuns.Where(r => r.Id == runId && r.ConfirmedAt == null && r.EstimateMs == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Resolved, resolvedJson).SetProperty(r => r.EstimateMs, estimateMs), ct);
+        cache.Remove(("estimate-nearby", currentUser.UserId, runId));
+        return UnmatchedUpdates(updated);
+    }
+
+    private static List<ConfirmItem> ToConfirmItems(IReadOnlyList<ResolvedRow> rows) =>
+        rows.Select(r => new ConfirmItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
             r.MatchedName, r.Confidence, r.ReviewNotes ?? [], r.MatchModel, r.Typed ?? "", r.State,
             Status: r.Status, Usual: r.Usual, Count: r.Count, Choice: r.Choice, EstimateModel: r.EstimateModel)).ToList();
-        return new(destination.Date, destination.Meal, run!.Text, run.AiModel, items, destination.Warning, runId, id);
+
+    private static List<EstimatedRowUpdate> UnmatchedUpdates(IReadOnlyList<ConfirmItem> items) =>
+        items.Select((item, n) => (item, n))
+            .Where(x => x.item.FoodItemId is null && x.item.Confidence == Confidence.Low)
+            .Select(x => new EstimatedRowUpdate(x.n, x.item.Per100, x.item.Notes, x.item.EstimateModel))
+            .ToList();
+
+    private async Task<List<IReadOnlyList<NearbyFood>>> LoadNearbyFromTraceAsync(IReadOnlyList<ResolvedRow> rows, CancellationToken ct)
+    {
+        var ids = rows.SelectMany(r => r.Match?.Top ?? []).Select(t => t.Id).Distinct().ToList();
+        var foods = ids.Count == 0
+            ? new Dictionary<int, FoodItem>()
+            : await db.FoodItems.AsNoTracking().Where(f => ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id, ct);
+        return rows.Select(r => (IReadOnlyList<NearbyFood>)(r.Match?.Top ?? [])
+            .Select(t => foods.TryGetValue(t.Id, out var f) ? new NearbyFood(Localization.FoodNames.DisplayName(f), f.Per100()) : null)
+            .OfType<NearbyFood>().ToList()).ToList();
     }
 
     /// <summary>

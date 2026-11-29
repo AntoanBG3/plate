@@ -657,7 +657,7 @@
         const using = row.querySelector("[data-using]");
         using.textContent = t("Database: {0}", match.name);
         using.hidden = false;
-        row.querySelectorAll("[data-note]").forEach((note) => note.remove());
+        row.querySelectorAll("[data-note], [data-estimating]").forEach((note) => note.remove());
         // Notes about the new food (its counted amount, estimated values), kept with it so a restored review shows them too.
         const changeButton = row.querySelector("[data-change-food]");
         for (const text of match.notes || []) {
@@ -776,6 +776,7 @@
                     if (field.type === "checkbox") field.checked = draft.fields[field.name];
                     else field.value = draft.fields[field.name];
                 }
+                if (draft.editedNutrition) row.dataset.userEditedNutrition = "1";
                 if (draft.match) showChosenFood(row, draft.match);
                 syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
@@ -787,11 +788,87 @@
             drafts[id] = rows.map(row => ({
                 fields: Object.fromEntries(fields(row).map(f => [f.name, f.type === "checkbox" ? f.checked : f.value])),
                 match: row.dataset.chosenFood ? JSON.parse(row.dataset.chosenFood) : null,
+                editedNutrition: row.dataset.userEditedNutrition === "1",
             }));
             try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(drafts).slice(-8)))); } catch {}
         }
-        form.addEventListener("input", save);
+        const onInput = (event) => {
+            if (event.target.closest?.(".per100")) {
+                const row = event.target.closest("[data-row]");
+                if (row) {
+                    row.dataset.userEditedNutrition = "1";
+                    row.querySelector("[data-estimating]")?.remove();
+                }
+            }
+            save();
+        };
+        form.addEventListener("input", onInput);
         form.addEventListener("change", save);
+
+        // Background food estimator (SPEC 6.1 step 6): refines unmatched rows without blocking Check foods or clobbering user edits.
+        const estimateUrl = root.dataset.estimateUrl;
+        const controller = estimateUrl ? new AbortController() : null;
+        const onSubmit = () => controller?.abort();
+        if (controller) {
+            form.addEventListener("submit", onSubmit);
+            const replaceNotes = (row, notes) => {
+                row.querySelectorAll("[data-note]").forEach(n => n.remove());
+                const changeButton = row.querySelector("[data-change-food]");
+                for (const text of notes || []) {
+                    const span = document.createElement("span");
+                    span.dataset.note = "";
+                    span.textContent = text;
+                    changeButton.before(span);
+                }
+            };
+            const applyRoughFallback = () => {
+                const fallback = t("The detailed estimate didn't come back, so these are rough numbers. Check them.");
+                rows.forEach(row => {
+                    const badge = row.querySelector("[data-estimating]");
+                    if (!badge) return;
+                    badge.remove();
+                    if (row.dataset.userEditedNutrition === "1" || row.querySelector('[name$=".FoodItemId"]')?.value) return;
+                    const existing = Array.from(row.querySelectorAll("[data-note]")).map(n => n.textContent);
+                    if (!existing.includes(fallback)) replaceNotes(row, [...existing, fallback]);
+                });
+            };
+            fetch(estimateUrl, {
+                headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+                signal: controller.signal,
+            }).then(res => {
+                if (!res.ok) throw new Error(String(res.status));
+                return res.json();
+            }).then(data => {
+                root.querySelectorAll("[data-estimating]").forEach(el => el.remove());
+                for (const u of data.rows || []) {
+                    const row = rows[u.index];
+                    if (!row || row.dataset.userEditedNutrition === "1" || row.querySelector('[name$=".FoodItemId"]')?.value) continue;
+                    const i = row.dataset.row;
+                    const set = (field, value) => {
+                        const input = row.querySelector(`[name="items[${i}].${field}"]`);
+                        if (input) input.value = value ?? "";
+                    };
+                    set("Kcal", u.kcal);
+                    set("Protein", u.protein);
+                    set("Carbs", u.carbs);
+                    set("Fat", u.fat);
+                    set("Fiber", u.fiber);
+                    set("SaturatedFat", u.saturatedFat);
+                    row.dataset.per100 = `${u.kcal},${u.protein}`;
+                    replaceNotes(row, u.notes);
+                    row.querySelector('[name$=".Grams"]')?.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+            }).catch(() => {
+                if (!controller.signal.aborted) applyRoughFallback();
+            });
+        }
+
+        return () => {
+            controller?.abort();
+            form.removeEventListener("input", onInput);
+            form.removeEventListener("change", save);
+            form.removeEventListener("submit", onSubmit);
+        };
     });
 
     // A new invite link in the admin area (English only): copy it, or hand it to the phone's share sheet.

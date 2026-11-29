@@ -26,6 +26,7 @@ public class FoodController(
     ProfileService profiles,
     UserTime userTime,
     Plate.Web.Data.ICurrentUser currentUser,
+    Localizer localizer,
     TimeProvider time) : Controller
 {
     private static readonly string[] Tabs = ["text", "barcode", "search", "recent", "manual"];
@@ -120,6 +121,32 @@ public class FoodController(
         }
         var draft = await parseRuns.ReviewAsync(run, id, ct);
         return draft is null ? NotFound() : View("Confirm", await WithUnitsAsync(draft, ct));
+    }
+
+    [HttpGet("review/{id:guid}/estimate")]
+    public async Task<IActionResult> Estimate(Guid id, int run, CancellationToken ct)
+    {
+        var updates = await parseRuns.EstimateReviewAsync(run, id, ct);
+        if (updates is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return Json(new
+        {
+            rows = updates.Select(u => new
+            {
+                index = u.Index,
+                kcal = u.Per100.Kcal.Kg(),
+                protein = u.Per100.Protein.Kg(),
+                carbs = u.Per100.Carbs.Kg(),
+                fat = u.Per100.Fat.Kg(),
+                fiber = u.Per100.Fiber?.Kg() ?? "",
+                saturatedFat = u.Per100.SaturatedFat?.Kg() ?? "",
+                notes = u.Notes.Select(n => localizer[n]).ToList(),
+            }),
+        });
     }
 
     [HttpPost("confirm")]

@@ -18,7 +18,7 @@
     <div class="banner is-error" role="alert" style="margin-top: var(--s-4)">@Ui.Icon("alert")<span>@L[Model.Warning]</span></div>
 }
 
-<div data-module="food-review">
+<div data-module="food-review" data-estimate-url="@(Model.PendingEstimate && Model.ParseRunId is { } runId ? Url.Action("Estimate", "Food", new { id = Model.RequestId, run = runId }) : null)">
 <form data-module="@(Model.ParseRunId is null ? null : "parse-rating")" data-run="@Model.ParseRunId" method="post" asp-antiforgery="true" action="/food/confirm" style="margin-top: var(--s-5)">
     <input type="hidden" name="requestId" value="@Model.RequestId" />
     @if (Model.ParseRunId is not null)
@@ -37,7 +37,8 @@
     <div class="list">
         @for (var i = 0; i < Model.Items.Count; i++)
         {
-            <partial name="_ReviewRow" model="new ReviewRowModel(Model.Items[i], i.ToString(System.Globalization.CultureInfo.InvariantCulture), i, Model.ParseRunId is not null, Millilitres: Model.UnitOf(Model.Items[i]) == Plate.Core.Domain.FoodUnit.Millilitres)" />
+            var estimating = Model.PendingEstimate && Model.Items[i].FoodItemId is null && Model.Items[i].Confidence == Confidence.Low;
+            <partial name="_ReviewRow" model="new ReviewRowModel(Model.Items[i], i.ToString(System.Globalization.CultureInfo.InvariantCulture), i, Model.ParseRunId is not null, Millilitres: Model.UnitOf(Model.Items[i]) == Plate.Core.Domain.FoodUnit.Millilitres, Estimating: estimating)" />
         }
     </div>
     <p class="section-footer">@L["Database values come from USDA or foods you saved. AI estimates are the model's own numbers; check them against the label if you can."]</p>

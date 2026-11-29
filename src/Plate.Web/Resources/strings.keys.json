@@ -1982,6 +1982,9 @@
   "Reference {0}": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
+  "Refining estimate...": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+  ],
   "Region": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
@@ -2600,7 +2603,8 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "The detailed estimate didn't come back, so these are rough numbers. Check them.": [
-    "src/Plate.Web/Features/Food/FoodMatcher.cs"
+    "src/Plate.Web/Features/Food/FoodMatcher.cs",
+    "wwwroot/js"
   ],
   "The dish": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
