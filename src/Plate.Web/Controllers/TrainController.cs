@@ -1,3 +1,4 @@
+using Plate.Core.Time;
 using Plate.Core.Training;
 using Plate.Web.Features;
 using Plate.Core.Text;
@@ -18,11 +19,30 @@ public class TrainController(
     TrainingAnalytics analytics,
     ExerciseSettingsService settings,
     ProfileService profiles,
+    TimeProvider clock,
     Localizer localizer) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
         View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct)));
+
+    [HttpGet("plans")]
+    public async Task<IActionResult> Plans(CancellationToken ct)
+    {
+        var profile = await profiles.GetAsync(ct);
+        var today = UserClock.Today(clock.GetUtcNow(), profile.TimeZoneId);
+        var recommended = StarterPlans.Recommend(profile.BirthYear, today.Year);
+        return View(new StarterPlansViewModel(StarterPlans.All, recommended.Id));
+    }
+
+    [HttpPost("plans")]
+    public async Task<IActionResult> ApplyPlan(string planId, CancellationToken ct)
+    {
+        var plan = StarterPlans.Find(planId) ?? throw new NotFoundException("Starting plan not found.");
+        await templates.CreateFromStarterPlanAsync(plan.Id, name => localizer[name], ct);
+        TempData.Notice(new LocalText("Added {0}.", localizer[plan.Name]));
+        return Redirect("/train");
+    }
 
     [HttpPost("start")]
     public async Task<IActionResult> Start(int? templateId, CancellationToken ct)
@@ -46,7 +66,8 @@ public class TrainController(
             await settings.ForAsync(session.Exercises.Select(e => e.ExerciseId), ct),
             (await profiles.GetAsync(ct)).BarWeightKg,
             guidance.LastTime,
-            await sessions.ExercisesWithSetsAsync(id, ct)));
+            await sessions.ExercisesWithSetsAsync(id, ct),
+            session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null));
     }
 
     [HttpGet("sessions/{id:int}/summary")]

@@ -14,8 +14,8 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
 
 ## Features
 
-- **Workout logging:** Reusable templates, freestyle sessions, 91 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
-- **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary).
+- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 91 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
+- **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary) with a shaded 10–20 sets reference band.
 - **Food logging:** Five input paths in one tabbed flow:
   - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving.
   - **Scan:** Self-hosted WASM barcode scanner (EAN-13, EAN-8, UPC-A, UPC-E) with photo fallback, Open Food Facts API v3 lookup and shared caching, and "Add and scan another" chaining.
