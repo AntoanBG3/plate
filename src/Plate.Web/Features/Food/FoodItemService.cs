@@ -24,6 +24,8 @@ public record FoodMatch(int Id, string Name, string? NameBg, string? Brand, deci
 
 public record BarcodeResult(LookupStatus Status, FoodItem? Item);
 
+public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? OldName, string? OldNameBg, bool Updated);
+
 public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase)
 {
     /// <summary>
@@ -323,6 +325,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var item = new FoodItem
         {
             Name = Clip(p.Name),
+            NameBg = p.NameBg is null ? null : Clip(p.NameBg),
             Brand = p.Brand is null ? null : Clip(p.Brand),
             Barcode = Barcodes.IsValid(p.Barcode) ? p.Barcode : null,
             KcalPer100g = p.Per100.Kcal,
@@ -340,6 +343,61 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         db.FoodItems.Add(item);
         await db.SaveChangesAsync(ct);
         return item;
+    }
+
+    /// <summary>
+    /// Re-fetches a shared Open Food Facts product by barcode and updates its cached names, brand and nutrition in place
+    /// (past log entries keep their snapshots). Refuses non-OFF shared items so manual label entries are never overwritten.
+    /// </summary>
+    public async Task<BarcodeRefreshResult> RefreshOpenFoodFactsAsync(string rawCode, CancellationToken ct)
+    {
+        var barcode = Barcodes.Normalize(rawCode);
+        if (!Barcodes.IsValid(barcode))
+        {
+            throw new ValidationException("That isn't a valid EAN or UPC barcode.");
+        }
+
+        var existing = await db.FoodItems.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(f => f.Barcode == barcode && f.OwnerUserId == null, ct);
+        if (existing is not null && existing.Source != FoodSource.OpenFoodFacts)
+        {
+            throw new ValidationException($"Barcode {barcode} is a {existing.Source} item, not an Open Food Facts cache row.");
+        }
+
+        var lookup = await foodDatabase.GetByBarcodeAsync(barcode, ct);
+        if (lookup.Product is not { } p)
+        {
+            return new BarcodeRefreshResult(lookup.Status, existing, existing?.Name, existing?.NameBg, false);
+        }
+
+        if (FoodMath.Validate(100, p.Per100) is not null)
+        {
+            return new BarcodeRefreshResult(LookupStatus.NoNutrition, existing, existing?.Name, existing?.NameBg, false);
+        }
+
+        if (existing is null)
+        {
+            var created = await CacheAsync(p, ct);
+            return new BarcodeRefreshResult(LookupStatus.Found, created, null, null, true);
+        }
+
+        var oldName = existing.Name;
+        var oldNameBg = existing.NameBg;
+        existing.Name = Clip(p.Name);
+        existing.NameBg = p.NameBg is null ? null : Clip(p.NameBg);
+        existing.Brand = p.Brand is null ? null : Clip(p.Brand);
+        existing.KcalPer100g = p.Per100.Kcal;
+        existing.ProteinPer100g = p.Per100.Protein;
+        existing.CarbsPer100g = p.Per100.Carbs;
+        existing.FatPer100g = p.Per100.Fat;
+        existing.FiberPer100g = p.Per100.Fiber;
+        existing.SaturatedFatPer100g = p.Per100.SaturatedFat;
+        existing.DefaultServingGrams = p.ServingGrams;
+        existing.PieceGrams = p.PieceGrams;
+        existing.PackGrams = p.PackGrams;
+        existing.Unnamed = p.Unnamed;
+        await db.SaveChangesAsync(ct);
+        return new BarcodeRefreshResult(LookupStatus.Found, existing, oldName, oldNameBg, true);
     }
 
     /// <summary>

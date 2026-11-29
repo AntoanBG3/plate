@@ -14,6 +14,9 @@ public static class FoodNames
     /// <summary>The Bulgarian name for a Bulgarian interface when the food has one.</summary>
     public static string DisplayName(this Plate.Core.Domain.FoodItem item) =>
         Localizer.IsBulgarian && !string.IsNullOrEmpty(item.NameBg) ? item.NameBg : item.Name;
+
+    public static string DisplayName(this Plate.Core.Nutrition.ProductInfo product) =>
+        Localizer.IsBulgarian && !string.IsNullOrEmpty(product.NameBg) ? product.NameBg : product.Name;
 }
 
 public class Localizer

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Cli;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
@@ -340,6 +341,31 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var audit = new StringWriter();
         (await AdminCommand.RunAsync(app.Services, ["admin", "audit", "--since", "1h"], audit)).Should().Be(0);
         audit.ToString().Should().Contain("cli  key-set").And.Contain("cli  key-remove").And.Contain($"cli  role-grant  {email}");
+    }
+
+    [Fact]
+    public async Task Admin_refresh_barcode_updates_cached_OFF_names_and_writes_audit_entry()
+    {
+        var off = new FakeFoodDatabase();
+        const string code = "20002183";
+        off.Products[code] = new ProductLookup(LookupStatus.Found,
+            new ProductInfo(code, "Fiocchi di latte", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200));
+        await using var app = new AppFactory(fixture, services: s => s.AddSingleton<IFoodDatabase>(off));
+
+        using (var scope = app.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<Plate.Web.Features.Food.FoodItemService>().LookupBarcodeAsync(code, default);
+        }
+
+        off.Products[code] = new ProductLookup(LookupStatus.Found,
+            new ProductInfo(code, "Cottage cheese", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200, NameBg: "Зърнесто прясно сирене"));
+        var output = new StringWriter();
+        (await AdminCommand.RunAsync(app.Services, ["admin", "refresh-barcode", code], output)).Should().Be(0);
+        output.ToString().Should().Contain("Fiocchi di latte -> Cottage cheese / Зърнесто прясно сирене");
+
+        var audit = new StringWriter();
+        (await AdminCommand.RunAsync(app.Services, ["admin", "audit", "--since", "1h"], audit)).Should().Be(0);
+        audit.ToString().Should().Contain($"cli  barcode-refresh  {code}");
     }
 
     [Fact]

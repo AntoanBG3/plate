@@ -171,7 +171,7 @@
                             {
                                 <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(Model.Query)">
                                     <span class="row-main">
-                                        <span class="row-title" style="display: block">@p.Name</span>
+                                        <span class="row-title" style="display: block">@p.DisplayName()</span>
                                         <span class="row-sub" style="display: block">@(p.Brand is null ? "" : p.Brand + " · ")@L["{0} kcal per 100 g", Math.Round(p.Per100.Kcal)]</span>
                                     </span>
                                     @Ui.Icon("chevron", "row-chevron")
