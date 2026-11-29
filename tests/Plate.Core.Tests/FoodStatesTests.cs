@@ -99,4 +99,13 @@ public class MeatStatesTests
     [InlineData("Rice vinegar")]
     public void Pastes_cakes_and_vinegar_are_not_dry_staples(string name) =>
         FoodStates.Staple(name).Should().BeNull();
+
+    [Theory]
+    [InlineData("басмати ориз сготвен", "basmati rice, cooked", FoodState.Cooked)]
+    [InlineData("сварен басмати ориз", "basmati rice", FoodState.Cooked)]
+    [InlineData("ориз басмати", "basmati rice, dry", FoodState.Raw)]
+    [InlineData("ориз басмати сух", "basmati rice", FoodState.Raw)]
+    [InlineData("басмати ориз", "basmati rice, cooked", FoodState.NotApplicable)]
+    public void Stated_state_reads_explicit_cooked_or_dry_words(string typed, string? nameEn, FoodState expected) =>
+        FoodStates.StatedState(typed, nameEn).Should().Be(expected);
 }

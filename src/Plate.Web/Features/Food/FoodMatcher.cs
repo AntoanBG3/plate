@@ -205,10 +205,24 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             // A poultry cut is weighed raw or cooked as often as rice (QA 2026-11-24 M7). Only a raw word settles it:
             // "на скара" says how it was made, not when it was weighed.
             var meat = staple is null ? FoodStates.Meat(item.NameEn) ?? FoodStates.Meat(item.NameOriginal) : null;
-            if (!item.GramsStated || row.FoodItemId is not { } id || recipes.Contains(id)
-                || staple is not null && (FoodStates.Stated(typed) || FoodStates.SaysDry(item.NameEn))
-                || meat is not null && FoodStates.StatesRaw(typed)
-                || (staple ?? meat) is not { } kind)
+            if (row.FoodItemId is not { } id || recipes.Contains(id) || (staple ?? meat) is not { } kind)
+            {
+                continue;
+            }
+
+            var stated = staple is not null
+                ? FoodStates.Stated(typed) || FoodStates.SaysDry(item.NameEn)
+                : FoodStates.StatesRaw(typed);
+            var askChoice = item.GramsStated && !stated;
+            if (!askChoice && !stated)
+            {
+                continue;
+            }
+
+            var desired = stated
+                ? (staple is not null ? FoodStates.StatedState(typed, item.NameEn) : FoodState.Raw)
+                : item.State;
+            if (!askChoice && (row.Usual || row.Own || desired == FoodState.NotApplicable))
             {
                 continue;
             }
@@ -228,7 +242,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 // A plain cut typed ("chicken breast 200g grilled") but the ranking matched a product made from it (a deli
                 // roll): the plain cut in the parser's reading, raw unless it said cooked, is what was meant (QA 2026-11-24
                 // M7). A pick of the matching model's stands: it saw the products and chose.
-                var reading = item.State == FoodState.Cooked ? FoodState.Cooked : FoodState.Raw;
+                var reading = desired == FoodState.Cooked ? FoodState.Cooked : FoodState.Raw;
                 if (!found.TryGetValue((kind, reading), out var plain))
                 {
                     found[(kind, reading)] = plain = await MeatCounterpartAsync(kind, reading, ct);
@@ -248,6 +262,11 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             }
 
             var other = current == FoodState.Raw ? FoodState.Cooked : FoodState.Raw;
+            if (!askChoice && desired != other)
+            {
+                continue;
+            }
+
             if (!found.TryGetValue((kind, other), out var counterpart))
             {
                 found[(kind, other)] = counterpart = staple is not null ? await CounterpartAsync(staple, other, ct) : await MeatCounterpartAsync(kind, other, ct);
@@ -259,19 +278,23 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             }
 
             var mine = new ChoiceFood(id, row.MatchedName ?? row.Description, row.Per100, current);
-            if (item.State == other && !row.Usual && !row.Own)
+            if (desired == other && !row.Usual && !row.Own)
             {
-                var notes = row.Notes.Append(new LocalText(other == FoodState.Cooked ? CookedNote : DryNote)).ToList();
+                var notes = askChoice
+                    ? row.Notes.Append(new LocalText(other == FoodState.Cooked ? CookedNote : DryNote)).ToList()
+                    : row.Notes.ToList();
                 result[n] = Matched(item, counterpart, row.Grams, Confidence.Medium, notes, row.MatchModel) with
                 {
-                    Choice = new StateChoice(other, mine), State = other,
+                    Choice = askChoice ? new StateChoice(other, mine) : null,
+                    State = other,
                 };
             }
-            else
+            else if (askChoice)
             {
                 result[n] = row with
                 {
-                    Choice = new StateChoice(current, new ChoiceFood(counterpart.Id, counterpart.DisplayName, counterpart.Per100, other)), State = current,
+                    Choice = new StateChoice(current, new ChoiceFood(counterpart.Id, counterpart.DisplayName, counterpart.Per100, other)),
+                    State = current,
                 };
             }
         }
@@ -753,7 +776,10 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     internal static double Rank(FoodMatch food, string query, FoodState state, bool bulgarian = false)
     {
         var name = (bulgarian ? food.NameBg ?? "" : food.Name).ToLowerInvariant();
-        var nameState = FoodStates.FromName(name);
+        var isStaple = FoodStates.Staple(food.Name) is not null || FoodStates.Staple(food.NameBg) is not null;
+        var nameState = isStaple
+            ? FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g)
+            : FoodStates.FromName(name);
         var cooked = nameState == FoodState.Cooked;
         var raw = nameState == FoodState.Raw;
         var score = food.Score + (food.Own ? 0.15 : 0);
@@ -804,7 +830,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             FoodState.Raw when cooked => -0.2,
             FoodState.Cooked when cooked => 0.1,
             FoodState.Cooked when raw => -0.2,
-            FoodState.NotApplicable when raw => 0.05, // fruit and vegetables are usually eaten as they are
+            FoodState.NotApplicable when raw && !isStaple => 0.05, // fruit and vegetables are usually eaten as they are
             _ => 0,
         };
 
