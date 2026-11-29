@@ -28,19 +28,23 @@ async function server() {
 test("a deploy's outage and version change are measured", async () => {
     const { run } = await probe();
     const s = await server();
-    const at = (ms, mode) => setTimeout(() => { s.state.mode = mode; }, ms);
-    at(300, "refuse");
-    at(600, "hang");
-    at(900, "503");
-    at(1200, "B");
+    const remainingModes = ["refuse", "hang", "503", "B"];
+    const stop = { requested: false };
     try {
-        const result = await run({ url: s.url, seconds: 1.6, intervalMs: 50, timeoutMs: 120, out: null, ssh: null }, () => {});
+        // Change modes only after the probe records a sample, so a slow runner cannot skip a phase.
+        const result = await run({ url: s.url, seconds: 15, intervalMs: 50, timeoutMs: 2000, out: null, ssh: null }, () => {
+            if (remainingModes.length) s.state.mode = remainingModes.shift();
+            else stop.requested = true;
+        }, stop);
         const sum = result.summary;
         assert.deepEqual(sum.versions, ["A", "B"]);
-        assert.ok(sum.statuses["200"] > 0 && sum.statuses["0"] > 0 && sum.statuses["503"] > 0, JSON.stringify(sum.statuses));
-        assert.ok(result.samples.some((x) => x.error === "timeout"), "a request that never answers is a timeout");
-        assert.equal(sum.outages.length, 1, "one outage from the first refusal to the first good answer of B");
-        assert.ok(sum.longestOutageSeconds >= 0.7 && sum.longestOutageSeconds <= 1.3, `outage ${sum.longestOutageSeconds} s`);
+        assert.deepEqual(result.samples.map((sample) => sample.status), [200, 0, 0, 503, 200]);
+        assert.equal(result.samples[2].error, "timeout", "a request that never answers is a timeout");
+        assert.deepEqual(sum.statuses, { "200": 2, "0": 2, "503": 1 });
+        const [, refusal, , , recovery] = result.samples;
+        const outageSeconds = (Date.parse(recovery.at) - Date.parse(refusal.at)) / 1000;
+        assert.deepEqual(sum.outages, [{ from: refusal.at, to: recovery.at, seconds: outageSeconds }]);
+        assert.equal(sum.longestOutageSeconds, outageSeconds);
         assert.equal(sum.stillDown, false);
         assert.ok(sum.ttfbMs.median !== null);
     } finally {
