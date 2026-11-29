@@ -367,14 +367,14 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 ```
 
 - Passwords require at least 12 characters. Five failed attempts lock the account for 15 minutes, alongside per-IP (10 / 5 min) and global (30 / 15 min) login rate limits. Failed attempts log under `Failed sign-in`.
-- `reset-password` clears lockouts and rotates the security stamp (signing out all sessions); existing passkeys remain valid.
+- `reset-password` (over SSH, required for `Dev` accounts) and single-use 24-hour reset links from **Admin → Users** (for non-`Dev` accounts) clear lockouts and rotate the security stamp (signing out all sessions); existing passkeys remain valid. Reset links show the account's email so users who forgot both username and password can recover their account without email infrastructure.
 - `delete-user` prompts to re-enter the email (or accepts `--yes`), refuses to remove the last `Dev` account, deletes all user-owned rows, and preserves shared foods and audit logs.
 - On first sign-in, accounts land on `/welcome` for the setup chat (or plain form if AI onboarding is off); it can be re-run later from **Settings**.
 - Users can register Face ID / Touch ID passkeys under **Settings → Sign-in & security**.
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, invites, a read-only user list, and the audit log. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, invites, the user list (with one-time password reset links for non-`Dev` accounts), and the audit log. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 

@@ -129,7 +129,10 @@ public sealed class ErrorCaptureHandler(ErrorRecorder recorder) : IExceptionHand
         return false;
     }
 
-    /// <summary>An invite link's path is its secret (SPEC 9), so the error log keeps only the route.</summary>
+    /// <summary>An invite or reset link's path is its secret (SPEC 9), so the error log keeps only the route.</summary>
     public static string? Redact(string? path) =>
-        path is not null && path.StartsWith("/join/", StringComparison.OrdinalIgnoreCase) ? "/join/{token}" : path;
+        path is null ? null
+        : path.StartsWith("/join/", StringComparison.OrdinalIgnoreCase) ? "/join/{token}"
+        : path.StartsWith("/reset/", StringComparison.OrdinalIgnoreCase) ? "/reset/{token}"
+        : path;
 }

@@ -1,25 +1,64 @@
-@model List<AdminUserRow>
+@model AdminUsersPage
 @{
     ViewData["Title"] = "Users";
     ViewData["BackUrl"] = "/admin";
     ViewData["BackLabel"] = "Admin";
+    static string Day(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";
 }
 <header class="page-head">
     <h1 class="large-title">Users</h1>
 </header>
 <partial name="_AdminNav" />
 
+@if (Model.Created is { } created)
+{
+    <section class="section">
+        <h2 class="section-title">Reset link for @created.Name</h2>
+        <div class="list" data-module="invite-link" data-link="@created.Link">
+            <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
+            <div class="row invite-actions">
+                <button type="button" class="btn btn-secondary" data-copy>Copy</button>
+                <button type="button" class="btn btn-primary" data-share hidden>Share</button>
+            </div>
+        </div>
+        <p class="section-footer">Shown only now; only its hash is stored. Valid until @Day(created.ExpiresAt) for @created.Email. Send it yourself: the app sends no email.</p>
+    </section>
+}
+
 <section class="section">
     <div class="list">
-        @foreach (var u in Model)
+        @foreach (var u in Model.Users)
         {
-            <div class="row">
-                <span class="row-main">
+            <div class="feedback-item">
+                <div>
                     <span class="row-title">@u.Name@(u.Dev ? " · Dev" : "")</span>
                     <span class="row-sub admin-text" style="display: block">@u.Email · @(u.Passkeys == 1 ? "1 passkey" : $"{u.Passkeys} passkeys")@(u.LastReport is { } last ? $" · last report {last.ToUniversalTime():d MMM}" : "")@(u.InviteNote is { } note ? $" · invited: {note}" : "")</span>
-                </span>
+                </div>
+                @if (!u.Dev)
+                {
+                    <div class="feedback-head" style="flex-wrap: wrap">
+                        @if (u.OpenReset is { } open)
+                        {
+                            <span class="footnote">reset link until @Day(open.ExpiresAt)</span>
+                            <div style="display: flex; gap: var(--s-3)">
+                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a new @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email? The open link will stop working.">
+                                    <button type="submit" class="btn btn-plain" style="padding: 0">New link</button>
+                                </form>
+                                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once.">
+                                    <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">Revoke</button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email?">
+                                <button type="submit" class="btn btn-plain" style="padding: 0">Reset link</button>
+                            </form>
+                        }
+                    </div>
+                }
             </div>
         }
     </div>
-    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Roles, password resets and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
+    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev password resets, roles and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
 </section>

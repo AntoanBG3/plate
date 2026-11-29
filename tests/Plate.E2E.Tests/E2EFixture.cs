@@ -42,6 +42,7 @@ public sealed class E2EFixture : IAsyncLifetime
             ["RateLimits:LoginGlobalPerWindow"] = "10000",
             ["RateLimits:PasskeyOptionsPerWindow"] = "10000",
             ["RateLimits:JoinPerWindow"] = "10000",
+            ["RateLimits:ResetPerWindow"] = "10000",
         };
         factory = new AppFactory(db, settings: settings);
         BaseUrl = StartOnLoopback(factory);

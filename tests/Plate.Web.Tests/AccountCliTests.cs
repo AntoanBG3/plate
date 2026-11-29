@@ -170,6 +170,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             (await db.FoodLogRequests.IgnoreQueryFilters().AnyAsync(r => r.UserId == id)).Should().BeFalse("request receipts go with the account");
             (await db.Recipes.IgnoreQueryFilters().AnyAsync(r => r.FoodItem.OwnerUserId == id)).Should().BeFalse("recipes go with the account");
             (await db.RecipeIngredients.IgnoreQueryFilters().AnyAsync(i => i.Recipe.FoodItem.OwnerUserId == id)).Should().BeFalse();
+            (await db.PasswordResets.AnyAsync(r => r.UserId == id)).Should().BeFalse("password reset links go with the account");
             (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.UserDelete && a.Target == id && a.Detail == doomed)).Should().BeTrue();
         }
 
@@ -221,6 +222,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         };
         var recipeFood = new FoodItem { Name = "Family musaka", OwnerUserId = userId, AddedByUserId = userId, Source = FoodSource.Recipe, KcalPer100g = 150 };
         db.AddRange(feedback, error, new OnboardingChat { UserId = userId }, scan,
+            new PasswordReset { TokenHash = PasswordResetRules.NewToken().Hash, UserId = userId, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(24) },
             new AiCall { UserId = userId, At = DateTimeOffset.UtcNow, Task = "parser", Model = "test/model", Cost = 0.0001m, DurationMs = 900 },
             new Recipe { FoodItem = recipeFood, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [new RecipeIngredient { Description = "potatoes", Grams = 800, FoodItemId = privateFood.Id, KcalPer100g = 77 }] });
         await db.SaveChangesAsync();

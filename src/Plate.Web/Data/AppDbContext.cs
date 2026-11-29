@@ -47,6 +47,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<OnboardingChat> OnboardingChats => Set<OnboardingChat>();
     public DbSet<WeeklySummary> WeeklySummaries => Set<WeeklySummary>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -446,6 +447,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.CreatedByUserId).HasMaxLength(450);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.RedeemedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.CreatedAt);
+        });
+
+        // Password reset links (SPEC 9 and 12): not user-facing data, only the developer creates and revokes them.
+        // Deleting the target account cascades its reset links; CreatedByUserId has no foreign key, like Invite.
+        builder.Entity<PasswordReset>(e =>
+        {
+            e.Property(x => x.TokenHash).HasMaxLength(32);
+            e.Property(x => x.CreatedByUserId).HasMaxLength(450);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasIndex(x => x.CreatedAt);
         });
 

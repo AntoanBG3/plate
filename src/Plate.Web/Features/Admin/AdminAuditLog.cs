@@ -55,6 +55,9 @@ public static class AuditActions
     public const string InviteRevoke = "invite-revoke";
     public const string InviteRedeem = "invite-redeem";
     public const string PasswordReset = "password-reset";
+    public const string PasswordResetLinkCreate = "reset-link-create";
+    public const string PasswordResetLinkRevoke = "reset-link-revoke";
+    public const string PasswordResetLinkUse = "reset-link-use";
     public const string UserDelete = "user-delete";
     public const string LabelPhotoDownload = "label-photo-download";
 }
