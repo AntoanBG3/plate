@@ -1068,7 +1068,6 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Grams must be above 0 and at most {0}.": [
-    "src/Plate.Core/Nutrition/FoodMath.cs",
     "wwwroot/js"
   ],
   "Hack squat": [
@@ -1308,6 +1307,9 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Look up": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Looking it up…": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Lookup failed": [
@@ -2140,7 +2142,8 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Search": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
   "Search Open Food Facts": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2517,6 +2520,9 @@
   ],
   "The admin area opens only with a passkey on this account.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
+  ],
+  "The amount must be between 0.1 and {0}.": [
+    "src/Plate.Core/Nutrition/FoodMath.cs"
   ],
   "The assistant is busy. Try again in a minute, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
@@ -3087,6 +3093,9 @@
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
   "Your usual amount, {0} g": [
+    "src/Plate.Web/Features/Food/FoodMatcher.cs"
+  ],
+  "Your usual amount, {0} ml": [
     "src/Plate.Web/Features/Food/FoodMatcher.cs"
   ],
   "aim {0}": [

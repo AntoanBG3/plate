@@ -13,6 +13,12 @@ public static class FoodStates
          "poached", "scrambled", "microwaved", "sauteed", "rotisserie", "barbecued", "bbq"];
 
     // Bulgarian adjectives change their ending with gender and number ("варен", "варено", "варени").
+    private static readonly char[] WordSeparators = [' ', ',', '(', ')', '-', '/', '.', ';', ':'];
+    private static readonly string[] AdjectiveEndings = ["", "а", "о", "и", "ият", "ия", "ата", "ото", "ите"];
+
+    private static bool HasAdjective(IEnumerable<string> stems, string word) =>
+        stems.Any(stem => word.StartsWith(stem, StringComparison.Ordinal) && AdjectiveEndings.Contains(word[stem.Length..]));
+
     private static readonly string[] RawStemsBg = ["суров"];
 
     private static readonly string[] CookedStemsBg = ["варен", "сварен", "печен", "изпечен", "запечен", "пържен", "задушен", "сготвен", "готвен"];
@@ -26,10 +32,10 @@ public static class FoodStates
 
     // Foods made from a staple that are eaten as they are: no cooked and dry versions to choose between.
     private static readonly string[] MadeFrom = ["cake", "cakes", "cracker", "crackers", "flour", "milk", "drink", "chips", "puffed", "flakes", "bran", "cereal", "pudding", "soup", "salad", "bar", "bars",
-        "оризовки", "брашно", "мляко", "напитка", "крекери", "вафли", "чипс", "пудинг", "супа", "чорба", "салата", "яхния", "барче", "мюсли", "попара"];
+        "paste", "sauce", "сос", "торта", "пасти", "оризовки", "брашно", "мляко", "напитка", "крекери", "вафли", "чипс", "пудинг", "супа", "чорба", "салата", "яхния", "барче", "мюсли", "попара"];
 
     // Words in what the user typed that say the weight is dry, beside the raw ones.
-    private static readonly string[] DryWords = ["dry", "uncooked", "сух", "суха", "сухи", "сухо", "неварен", "неварена", "неварени"];
+    private static readonly string[] DryWords = ["dry", "uncooked", "сух", "суха", "сухи", "сухо", "неварен", "неварена", "неварено", "неварени"];
 
     // Poultry cuts people weigh either before or after cooking, which loses about a quarter of the weight as water:
     // 200 g of chicken breast is about 240 kcal weighed raw and 330 kcal weighed cooked (QA 2026-11-24 M7).
@@ -64,8 +70,11 @@ public static class FoodStates
             return null;
         }
 
-        var words = name.ToLowerInvariant().Split([' ', ',', '(', ')', '-', '/'], StringSplitOptions.RemoveEmptyEntries);
-        if (words.Any(MadeFrom.Contains))
+        var words = name.ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Any(MadeFrom.Contains)
+            || words.Contains("паста") && words.Any(w => w is "суха" or "доматена" or "маслинова" or "ядкова" or "шоколадова")
+            || words.Any(w => w is "beans" or "bean") && words.Any(w => w is "green" or "snap" or "string")
+            || words.Contains("боб") && words.Any(w => w is "зелен" or "зелени"))
         {
             return null;
         }
@@ -114,7 +123,7 @@ public static class FoodStates
             return null;
         }
 
-        var words = name.ToLowerInvariant().Split([' ', ',', '(', ')', '-', '/', '.', ';', ':'], StringSplitOptions.RemoveEmptyEntries);
+        var words = name.ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries);
         if (words.Any(NotACutEn.Contains) || words.Any(w => NotACutBg.Any(w.StartsWith)))
         {
             return null;
@@ -155,12 +164,12 @@ public static class FoodStates
     /// adds its own cooked reading of rice to the English name, so a cooking word there says nothing about the user.
     /// </summary>
     public static bool SaysDry(string? nameEn) =>
-        (nameEn ?? "").ToLowerInvariant().Split([' ', ',', '(', ')', '-', '/', '.'], StringSplitOptions.RemoveEmptyEntries).Any(w => w is "dry" or "uncooked");
+        (nameEn ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(w => w is "dry" or "uncooked");
 
     /// <summary>What the user typed says whether the weight is raw (or dry) or cooked: "150 г сварен ориз", "80 g dry pasta".</summary>
     public static bool Stated(string? typed) =>
         FromName(typed) != FoodState.NotApplicable
-        || (typed ?? "").ToLowerInvariant().Split([' ', ',', '(', ')', '-', '/', '.'], StringSplitOptions.RemoveEmptyEntries).Any(DryWords.Contains);
+        || (typed ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(DryWords.Contains);
 
     /// <summary>The first name that says a state wins; a name that says both ("Apples, raw, without skin, cooked, boiled") is cooked.</summary>
     public static FoodState FromName(string? name, string? nameBg = null)
@@ -177,13 +186,13 @@ public static class FoodStates
         }
 
         var lower = name.ToLowerInvariant();
-        var words = lower.Split([' ', ',', '(', ')', '-', '/', '.', ';', ':'], StringSplitOptions.RemoveEmptyEntries);
-        if (words.Any(CookedWords.Contains) || words.Any(w => CookedStemsBg.Any(w.StartsWith))
+        var words = lower.Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Any(CookedWords.Contains) || words.Any(w => HasAdjective(CookedStemsBg, w))
             || CookedPhrasesBg.Any(p => (" " + string.Join(' ', words) + " ").Contains(" " + p + " ")))
         {
             return FoodState.Cooked;
         }
 
-        return words.Any(RawWords.Contains) || words.Any(w => RawStemsBg.Any(w.StartsWith)) ? FoodState.Raw : FoodState.NotApplicable;
+        return words.Any(RawWords.Contains) || words.Any(w => HasAdjective(RawStemsBg, w)) ? FoodState.Raw : FoodState.NotApplicable;
     }
 }

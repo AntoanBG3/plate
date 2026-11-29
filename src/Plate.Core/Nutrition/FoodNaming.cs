@@ -39,7 +39,7 @@ public static class FoodNaming
         }
 
         var name = Tidy(proposed);
-        return name.Length > MaxLength || FoodText.StripAmount(name) != name || Contradicts(name, databaseState) ? null : name;
+        return name.Length > MaxLength || FoodText.HasLeadingAmount(name) || Contradicts(name, databaseState) ? null : name;
     }
 
     /// <summary>

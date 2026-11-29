@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Food;
 
-public record NewEntry(DateOnly Date, Meal Meal, string Description, decimal Grams, Per100g Per100, int? FoodItemId, EntrySource Source, string? AiModel = null, string? MatchModel = null, int? ParseRunId = null, string? Status = null);
+public record NewEntry(DateOnly Date, Meal Meal, string Description, decimal Grams, Per100g Per100, int? FoodItemId, EntrySource Source, string? AiModel = null, string? MatchModel = null, int? ParseRunId = null, string? Status = null, FoodUnit Unit = FoodUnit.Grams);
 
 /// <summary>A frequently logged food for one-tap re-logging.</summary>
 public record RecentFood(string Description, int? FoodItemId, decimal LastGrams, Per100g Per100, int Times, FoodUnit Unit = FoodUnit.Grams);
@@ -79,21 +79,22 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             }
 
             // An entry is counted in its food's unit (SPEC 4): ml for a food from a per-100 ml label.
-            var unit = FoodUnit.Grams;
+            var unit = e.Unit;
             if (e.FoodItemId is { } id)
             {
                 unit = await db.FoodItems.Where(f => f.Id == id).Select(f => (FoodUnit?)f.Unit).SingleOrDefaultAsync(ct)
                     ?? throw new NotFoundException("Food not found.");
             }
 
-            var totals = FoodMath.For(e.Per100, e.Grams);
+            var grams = Math.Round(e.Grams, 1, MidpointRounding.AwayFromZero);
+            var totals = FoodMath.For(e.Per100, grams);
             db.FoodLog.Add(new FoodLogEntry
             {
                 UserId = userId,
                 Date = e.Date,
                 Meal = e.Meal,
                 Description = CleanDescription(e.Description),
-                Grams = Math.Round(e.Grams, 1),
+                Grams = grams,
                 Unit = unit,
                 Kcal = totals.Kcal,
                 ProteinG = totals.ProteinG,
@@ -173,18 +174,31 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             throw new ValidationException("Change a quick entry's calories instead of its amount.");
         }
 
-        var per100 = PerHundred(entry);
-        if (FoodMath.Validate(grams, per100) is { } error)
+        if (FoodMath.ValidateGrams(grams) is { } error)
         {
             throw new ValidationException(error);
         }
 
-        var totals = FoodMath.For(per100, grams);
+        grams = Math.Round(grams, 1, MidpointRounding.AwayFromZero);
+        if (grams != entry.Grams)
+        {
+            var totals = FoodMath.TotalsOf(entry);
+            if (entry.Grams > 0)
+            {
+                totals = FoodMath.For(FoodMath.FromRoundedPortion(totals, entry.Grams), grams);
+            }
+            else if (entry.FoodItemId is { } foodId && await db.FoodItems.SingleOrDefaultAsync(f => f.Id == foodId, ct) is { } food)
+            {
+                totals = FoodMath.For(food.Per100(), grams);
+            }
+
+            entry.Grams = grams;
+            (entry.Kcal, entry.ProteinG, entry.CarbsG, entry.FatG) = (totals.Kcal, totals.ProteinG, totals.CarbsG, totals.FatG);
+            (entry.FiberG, entry.SaturatedFatG) = (totals.FiberG, totals.SaturatedFatG);
+        }
+
         entry.Description = CleanDescription(description);
         entry.Meal = meal;
-        entry.Grams = Math.Round(grams, 1);
-        (entry.Kcal, entry.ProteinG, entry.CarbsG, entry.FatG) = (totals.Kcal, totals.ProteinG, totals.CarbsG, totals.FatG);
-        (entry.FiberG, entry.SaturatedFatG) = (totals.FiberG, totals.SaturatedFatG);
         await db.SaveChangesAsync(ct);
     }
 
@@ -254,11 +268,9 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                     return new RecentFood(last.Description, last.FoodItemId, last.Grams, recipe.Per100(), g.Times);
                 }
 
-                var f = 100m / last.Grams;
+                var totals = new Totals(last.Kcal, last.ProteinG, last.CarbsG, last.FatG, last.FiberG, last.SaturatedFatG);
                 return new RecentFood(last.Description, last.FoodItemId, last.Grams,
-                    new Per100g(Math.Round(last.Kcal * f, 1), Math.Round(last.ProteinG * f, 2), Math.Round(last.CarbsG * f, 2), Math.Round(last.FatG * f, 2),
-                        Round(last.FiberG * f, 2), Round(last.SaturatedFatG * f, 2)),
-                    g.Times, last.Unit);
+                    FoodMath.FromRoundedPortion(totals, last.Grams), g.Times, last.Unit);
             })
             .ToList();
     }
@@ -294,17 +306,6 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
 
         await db.SaveChangesAsync(ct);
         return source.Count;
-    }
-
-    private static Per100g PerHundred(FoodLogEntry e)
-    {
-        if (e.Grams <= 0)
-        {
-            return new Per100g(0, 0, 0, 0);
-        }
-
-        var f = 100m / e.Grams;
-        return new Per100g(e.Kcal * f, e.ProteinG * f, e.CarbsG * f, e.FatG * f, e.FiberG * f, e.SaturatedFatG * f);
     }
 
     private static decimal? Round(decimal? value, int decimals = 1) => value is { } v ? Math.Round(v, decimals) : null;

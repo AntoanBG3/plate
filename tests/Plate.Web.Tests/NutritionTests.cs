@@ -18,6 +18,16 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         new(name, name, grams, state, null, null, new Per100g(999, 0, 0, 0));
 
     [Fact]
+    public void A_barcode_with_impossible_nutrition_is_not_available_to_cache()
+    {
+        var product = JsonNode.Parse("""
+            {"product_name":"Oil","nutriments":{"energy-kcal_100g":940,"proteins_100g":0,"carbohydrates_100g":0,"fat_100g":100}}
+            """)!;
+
+        OpenFoodFactsClient.ReadProduct(product, "96385074").Should().BeNull();
+    }
+
+    [Fact]
     public async Task Usda_subset_is_imported_once()
     {
         await using var db = fixture.CreateContext(null);

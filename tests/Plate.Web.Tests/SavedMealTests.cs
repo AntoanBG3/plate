@@ -152,6 +152,6 @@ public class SavedMealTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var response = await client.SendAsync(request);
         var page = await client.GetStringAsync(response.Headers.Location!.ToString());
 
-        System.Net.WebUtility.HtmlDecode(page).Should().Contain("Oats: Грамовете трябва да са над 0");
+        System.Net.WebUtility.HtmlDecode(page).Should().Contain("Oats: Количеството трябва да е между 0.1");
     }
 }

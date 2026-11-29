@@ -1,5 +1,6 @@
 using System.Globalization;
 using Plate.Core.Text;
+using Plate.Core.Domain;
 
 namespace Plate.Core.Nutrition;
 
@@ -40,9 +41,14 @@ public static class Portions
     public const string NoPackNote = "The pack size isn't known, so check the grams.";
     public const string NoServingNote = "No serving size for this food, so check the grams.";
 
-    public static readonly string[] Notes = [PieceNote, PackNote, ServingNote, NoPieceNote, NoPackNote, NoServingNote];
+    public static readonly string[] Notes = [PieceNote, PackNote, ServingNote, NoPieceNote, NoPackNote, NoServingNote, PieceVolumeNote, PackVolumeNote, ServingVolumeNote, CheckVolume];
 
-    public static Portion For(ParsedFoodItem item, UnitWeights food)
+    public const string PieceVolumeNote = "{0} × a piece of {1} ml";
+    public const string PackVolumeNote = "{0} × a pack of {1} ml";
+    public const string ServingVolumeNote = "{0} × a serving of {1} ml";
+    public const string CheckVolume = "Check the amount in ml.";
+
+    public static Portion For(ParsedFoodItem item, UnitWeights food, FoodUnit basis = FoodUnit.Grams)
     {
         if (item.GramsStated || item.Units is not { } units || units <= 0)
         {
@@ -58,12 +64,20 @@ public static class Portions
         };
         if (weight is { } w and > 0)
         {
-            var format = unit switch { CountUnit.Pack => PackNote, CountUnit.Serving => ServingNote, _ => PieceNote };
+            var format = (basis, unit) switch
+            {
+                (FoodUnit.Millilitres, CountUnit.Pack) => PackVolumeNote,
+                (FoodUnit.Millilitres, CountUnit.Serving) => ServingVolumeNote,
+                (FoodUnit.Millilitres, _) => PieceVolumeNote,
+                (_, CountUnit.Pack) => PackNote,
+                (_, CountUnit.Serving) => ServingNote,
+                _ => PieceNote,
+            };
             return new Portion(Math.Round(units * w, 1), PortionBasis.Count, new LocalText(format, Num(units), Num(w)));
         }
 
         // The parser's assumption already says how it guessed; otherwise say the grams are a guess to check.
-        var missing = unit switch { CountUnit.Pack => NoPackNote, CountUnit.Serving => NoServingNote, _ => NoPieceNote };
+        var missing = basis == FoodUnit.Millilitres ? CheckVolume : unit switch { CountUnit.Pack => NoPackNote, CountUnit.Serving => NoServingNote, _ => NoPieceNote };
         return new Portion(item.Grams, PortionBasis.Parser, string.IsNullOrWhiteSpace(item.Assumption) ? new LocalText(missing) : null);
     }
 

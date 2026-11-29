@@ -4,6 +4,18 @@
 // stream or re-prompt on iOS. Closing the sheet stops the camera. "Scan a barcode" looks the code up; the scan
 // button beside a barcode field puts the code in that field instead. This module also runs the barcode field itself:
 // the share row shows only once there is a barcode (SPEC 4).
+// ZXing supplies the symbology for camera and label photos. Expand an explicitly detected UPC-E
+// before handing it to forms that also accept ambiguous, manually typed EAN-8.
+window.gymBarcodeDigits = ({ rawValue, format }) => {
+    if (format !== "upc_e" || !/^[01]\d{7}$/.test(rawValue)) return rawValue;
+    const [numberSystem, a, b, c, d, e, last, check] = rawValue;
+    const body = last <= "2" ? a + b + last + "0000" + c + d + e
+        : last === "3" ? a + b + c + "00000" + d + e
+        : last === "4" ? a + b + c + d + "00000" + e
+        : a + b + c + d + e + "0000" + last;
+    return numberSystem + body + check;
+};
+
 window.gymModule("scanner", (root) => {
     "use strict";
 
@@ -21,6 +33,12 @@ window.gymModule("scanner", (root) => {
             return;
         }
         const digits = input.value.replace(/\D/g, "");
+        const declined = declinedCode(form);
+        if (declined && digits !== declined) {
+            form.querySelector("[data-known-declined]")?.remove();
+            const share = form.querySelector("input[type=checkbox][name=share]");
+            if (share) share.checked = true;
+        }
         const show = digits.length >= 8 && digits !== declinedCode(form);
         form.querySelectorAll("[data-share]").forEach((el) => { el.hidden = !show; });
     }
@@ -193,6 +211,7 @@ window.gymModule("scanner", (root) => {
     }
 
     function found(code) {
+        if (!/^\d{8,14}$/.test(code)) return false;
         stop();
         const field = target;
         if (field) {
@@ -201,12 +220,13 @@ window.gymModule("scanner", (root) => {
             field.dispatchEvent(new Event("input", { bubbles: true }));
             field.dispatchEvent(new Event("change", { bubbles: true }));
             window.gymSheet.hide();
-            return;
+            return true;
         }
         const form = document.getElementById("barcode-form");
         say(t("Found {0}. Looking it up…", code));
         form.querySelector('input[name="code"]').value = code;
         form.requestSubmit();
+        return true;
     }
 
     async function open(field) {
@@ -258,7 +278,7 @@ window.gymModule("scanner", (root) => {
             try {
                 const codes = await detector.detect(video);
                 if (attempt === generation && codes.length) {
-                    found(codes[0].rawValue);
+                    found(window.gymBarcodeDigits(codes[0]));
                 }
             } catch {
                 // Frame not ready yet; try the next one.
@@ -289,17 +309,15 @@ window.gymModule("scanner", (root) => {
         if (!file) {
             return;
         }
-        stop();
+        const attempt = generation;
         say(t("Reading the photo…"));
         try {
             const codes = await detector.detect(await createImageBitmap(file));
-            if (codes.length) {
-                found(codes[0].rawValue);
-            } else {
+            if (attempt === generation && (!codes.length || !found(window.gymBarcodeDigits(codes[0])))) {
                 say(t("No barcode found in that photo. Try again closer, or type the digits."));
             }
         } catch {
-            say(t("Couldn't read that photo. Type the digits instead."));
+            if (attempt === generation) say(t("Couldn't read that photo. Type the digits instead."));
         }
     });
 

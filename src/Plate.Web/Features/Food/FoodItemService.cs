@@ -252,13 +252,20 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var cached = await FindByBarcodeAsync(barcode, ct);
         if (cached is not null)
         {
-            return new BarcodeResult(LookupStatus.Found, cached);
+            return UnusableBarcodeFood(cached)
+                ? new BarcodeResult(LookupStatus.NoNutrition, null)
+                : new BarcodeResult(LookupStatus.Found, cached);
         }
 
         var lookup = await foodDatabase.GetByBarcodeAsync(barcode, ct);
         if (lookup.Product is not { } p)
         {
             return new BarcodeResult(lookup.Status, null);
+        }
+
+        if (FoodMath.Validate(100, p.Per100) is not null)
+        {
+            return new BarcodeResult(LookupStatus.NoNutrition, null);
         }
 
         return new BarcodeResult(LookupStatus.Found, await CacheAsync(p, ct));
@@ -300,6 +307,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
 
     public Task<ProductSearch> SearchOpenFoodFactsAsync(string query, CancellationToken ct) =>
         query.Trim().Length < 2 ? Task.FromResult(new ProductSearch(LookupStatus.NotFound, [])) : foodDatabase.SearchAsync(query.Trim(), ct);
+
+    public static bool UnusableBarcodeFood(FoodItem food) =>
+        food.Source == FoodSource.OpenFoodFacts && FoodMath.Validate(100, food.Per100()) is not null;
 
     /// <summary>Stores an Open Food Facts product as a shared food so repeat scans need no API call.</summary>
     public async Task<FoodItem> CacheAsync(ProductInfo p, CancellationToken ct)
@@ -365,10 +375,15 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var taken = new ValidationException(shared
             ? "A food with that barcode is already shared. Scan it again to use it."
             : "You already have a food with that barcode.");
-        if (barcode is not null && await db.FoodItems.IgnoreQueryFilters().AnyAsync(
-                f => f.Barcode == barcode && (shared ? f.OwnerUserId == null : f.OwnerUserId == userId), ct))
+        var existing = barcode is null ? null : await db.FoodItems.IgnoreQueryFilters().SingleOrDefaultAsync(
+            f => f.Barcode == barcode && (shared ? f.OwnerUserId == null : f.OwnerUserId == userId), ct);
+        if (existing is not null)
         {
-            throw taken;
+            if (!shared || !UnusableBarcodeFood(existing)) throw taken;
+
+            // Release the code for the corrected product. Older log entries keep their linked food and stored totals.
+            await db.FoodItems.Where(f => f.Id == existing.Id && f.Barcode == barcode && f.Source == FoodSource.OpenFoodFacts)
+                .ExecuteUpdateAsync(s => s.SetProperty(f => f.Barcode, (string?)null), ct);
         }
 
         var item = new FoodItem

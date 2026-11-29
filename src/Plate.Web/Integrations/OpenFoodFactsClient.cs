@@ -88,7 +88,7 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
     /// <summary>Null when the product lacks the energy, protein, carb and fat values needed to log it.</summary>
     internal static ProductInfo? ReadProduct(JsonNode product, string barcode)
     {
-        var n = product["nutriments"];
+        if (product is not JsonObject || product["nutriments"] is not JsonObject n) return null;
         var kcal = Num(n?["energy-kcal_100g"]);
         if (kcal is null && Num(n?["energy-kj_100g"] ?? n?["energy_100g"]) is { } kj)
         {
@@ -111,12 +111,16 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
 
         // No name in any field (feedback #5, a Monster can): the brand and quantity stand in until a user names it.
         var stand = string.Join(' ', new[] { brand, product["quantity"]?.ToString().Trim() }.Where(v => !string.IsNullOrEmpty(v)));
-        var serving = Num(product["serving_quantity"]) is { } s and > 0 ? s : (decimal?)null;
+        var per100 = new Per100g(kcal.Value, protein.Value, carbs.Value, fat.Value,
+            Optional(n?["fiber_100g"], 100), Optional(n?["saturated-fat_100g"], Math.Min(fat.Value, 100.5m) + 0.5m));
+        if (FoodMath.Validate(100, per100) is not null) return null;
+
+        var serving = Num(product["serving_quantity"]) is { } s and >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? s : (decimal?)null;
         return new ProductInfo(
             barcode,
             name ?? (brand is null ? $"Product {barcode}" : stand),
             brand,
-            new Per100g(kcal.Value, protein.Value, carbs.Value, fat.Value, Optional(n?["fiber_100g"], 100), Optional(n?["saturated-fat_100g"], fat.Value + 0.5m)),
+            per100,
             serving,
             Unnamed: name is null,
             PieceGrams: UnitWeightText.PieceGrams(product["serving_size"]?.ToString(), serving),
@@ -133,14 +137,9 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
             return null;
         }
 
-        if (v.TryGetValue<double>(out var d))
-        {
-            return Math.Round((decimal)d, 2);
-        }
-
-        return v.TryGetValue<string>(out var s)
-            && decimal.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
+        var raw = v.TryGetValue<string>(out var s) ? s : v.ToJsonString();
+        return decimal.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? Math.Round(parsed, 2)
             : null;
     }
 }
