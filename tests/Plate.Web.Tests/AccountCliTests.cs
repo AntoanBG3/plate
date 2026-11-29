@@ -170,6 +170,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             (await db.FoodLogRequests.IgnoreQueryFilters().AnyAsync(r => r.UserId == id)).Should().BeFalse("request receipts go with the account");
             (await db.Recipes.IgnoreQueryFilters().AnyAsync(r => r.FoodItem.OwnerUserId == id)).Should().BeFalse("recipes go with the account");
             (await db.RecipeIngredients.IgnoreQueryFilters().AnyAsync(i => i.Recipe.FoodItem.OwnerUserId == id)).Should().BeFalse();
+            (await db.FoodShortNames.AnyAsync(n => n.FoodItemId == owned.PrivateFoodId)).Should().BeFalse("cached short names of private foods go with the account");
             (await db.PasswordResets.AnyAsync(r => r.UserId == id)).Should().BeFalse("password reset links go with the account");
             (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.UserDelete && a.Target == id && a.Detail == doomed)).Should().BeTrue();
         }
@@ -178,7 +179,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         AppFactory.IsRedirectTo(await AppFactory.LoginAsync(own.NewClient(), other, "correct horse battery"), "/").Should().BeTrue();
     }
 
-    private sealed record Owned(int[] SetIds, int[] SessionExerciseIds, int[] TemplateExerciseIds, int FeedbackId, int ErrorEventId, int SharedFoodId, int LabelScanId);
+    private sealed record Owned(int[] SetIds, int[] SessionExerciseIds, int[] TemplateExerciseIds, int FeedbackId, int ErrorEventId, int SharedFoodId, int PrivateFoodId, int LabelScanId);
 
     /// <summary>
     /// One of everything an account can own, including a custom exercise used in a session and a template: the
@@ -209,6 +210,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         db.AddRange(privateFood, sharedFood, run);
         await db.SaveChangesAsync();
         db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = new DateOnly(2026, 10, 1), Description = "banitsa", Grams = 100, Kcal = 300, FoodItem = privateFood, ParseRunId = run.Id, CreatedAt = DateTimeOffset.UtcNow });
+        db.FoodShortNames.Add(new FoodShortName { FoodItemId = privateFood.Id, Language = "en", SourceName = privateFood.Name, ShortName = "Banitsa" });
         var feedback = new Feedback
         {
             ClientId = Guid.NewGuid(), UserId = userId, CreatedAt = DateTimeOffset.UtcNow, Message = "report", ParseRunId = run.Id,
@@ -227,7 +229,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             new Recipe { FoodItem = recipeFood, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [new RecipeIngredient { Description = "potatoes", Grams = 800, FoodItemId = privateFood.Id, KcalPer100g = 77 }] });
         await db.SaveChangesAsync();
 
-        return new Owned([set.Id], [.. session.Exercises.Select(e => e.Id)], [.. template.Exercises.Select(e => e.Id)], feedback.Id, error.Id, sharedFood.Id, scan.Id);
+        return new Owned([set.Id], [.. session.Exercises.Select(e => e.Id)], [.. template.Exercises.Select(e => e.Id)], feedback.Id, error.Id, sharedFood.Id, privateFood.Id, scan.Id);
     }
 
     /// <summary>"Table: count" for every table with a user column that still has rows for the account, except the audit log.</summary>

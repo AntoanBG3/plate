@@ -99,6 +99,19 @@ public class FoodItem
     public bool Unnamed { get; set; }
 }
 
+/// <summary>
+/// Cached short display name and status written by the food namer for a <see cref="FoodItem"/> in one language
+/// (SPEC 6.1). Stores <see cref="SourceName"/> so any rename of the underlying food automatically invalidates it.
+/// </summary>
+public class FoodShortName
+{
+    public int FoodItemId { get; set; }
+    public string Language { get; set; } = "";
+    public string SourceName { get; set; } = "";
+    public string ShortName { get; set; } = "";
+    public string? Status { get; set; }
+}
+
 /// <summary>One logged food. Totals are stored so the entry stays the same if its FoodItem changes.</summary>
 public class FoodLogEntry
 {

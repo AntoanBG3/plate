@@ -785,6 +785,34 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("FoodLogRequests");
                 });
 
+            modelBuilder.Entity("Plate.Core.Domain.FoodShortName", b =>
+                {
+                    b.Property<int>("FoodItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("ShortName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("SourceName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("FoodItemId", "Language");
+
+                    b.ToTable("FoodShortNames");
+                });
+
             modelBuilder.Entity("Plate.Core.Domain.Invite", b =>
                 {
                     b.Property<int>("Id")
@@ -2070,6 +2098,15 @@ namespace Plate.Web.Data.Migrations
                     b.HasOne("Plate.Web.Data.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.FoodShortName", b =>
+                {
+                    b.HasOne("Plate.Core.Domain.FoodItem", null)
+                        .WithMany()
+                        .HasForeignKey("FoodItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -26,6 +26,37 @@ public static class FoodNaming
     public const int MaxLength = 60;
     public const int MaxStatusLength = 30;
 
+    private static readonly string[] ExtraStatusWords =
+        ["dried", "canned", "frozen", "smoked", "pickled", "processed", "dehydrated",
+         "сушен", "консерв", "замразен", "пушен", "маринов", "преработен"];
+
+    /// <summary>
+    /// Whether a database food name is long or structured enough to benefit from the LLM namer (SPEC 6.1).
+    /// Short, plain names without commas, parentheses, slashes or preparation/status words ("Honey", "Кетчуп",
+    /// "Пресни картофи") need no shortening and skip the model call.
+    /// </summary>
+    public static bool NeedsShortening(string? databaseName)
+    {
+        if (string.IsNullOrWhiteSpace(databaseName))
+        {
+            return false;
+        }
+
+        var name = Tidy(databaseName);
+        if (name.Length > 40 || name.Contains(',') || name.Contains('(') || name.Contains(')') || name.Contains('/'))
+        {
+            return true;
+        }
+
+        if (name.Split(' ').Length > 4 || FoodStates.FromName(name) != FoodState.NotApplicable)
+        {
+            return true;
+        }
+
+        var lower = name.ToLowerInvariant();
+        return ExtraStatusWords.Any(lower.Contains);
+    }
+
     /// <summary>
     /// The proposed name, tidied, or null when it can't stand in for the database name: empty, longer than
     /// <see cref="MaxLength"/>, starting with an amount, or raw where the food is cooked (or the other way round).
