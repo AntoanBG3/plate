@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Features.Feedback;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +54,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
     public async Task A_matched_row_is_named_as_the_database_food_and_an_estimate_as_typed()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await s.Db.FoodShortNames.ExecuteDeleteAsync();
 
         var outcome = await s.ParseRuns.ParseAsync("200g chicken breast raw, 50g zzqx", default);
 
@@ -71,19 +73,70 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
     public async Task A_fitting_short_name_replaces_the_database_name_and_a_misleading_one_does_not()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        s.Namer.Answer = _ => [new FoodName("Chicken breast", "Raw"), new FoodName("Bananas, boiled", "boiled")];
+        await s.Db.FoodShortNames.ExecuteDeleteAsync();
+        try
+        {
+            s.Namer.Answer = _ => [new FoodName("Chicken breast", "Raw"), new FoodName("Bananas, boiled", "boiled")];
 
-        var outcome = await s.ParseRuns.ParseAsync("200g chicken breast raw, a banana", default);
+            var outcome = await s.ParseRuns.ParseAsync("200g chicken breast raw, a banana", default);
 
-        outcome.Items[0].Description.Should().Be("Chicken breast");
-        outcome.Items[0].Status.Should().Be("raw");
-        outcome.Items[1].Description.Should().Be(outcome.Items[1].MatchedName, "a raw banana can't be named boiled");
-        outcome.Items[1].Status.Should().BeNull("nor given the status boiled; the view then shows raw from the database name");
-        var run = await s.Db.ParseRuns.SingleAsync(r => r.Id == outcome.RunId);
-        var resolved = FeedbackJson.Read<List<ResolvedRow>>(run.Resolved)!;
-        resolved[0].Description.Should().Be("Chicken breast");
-        resolved[0].Status.Should().Be("raw");
-        resolved[1].Proposed.Should().Be(new FoodName("Bananas, boiled", "boiled"), "a rejected answer is kept for feedback");
+            outcome.Items[0].Description.Should().Be("Chicken breast");
+            outcome.Items[0].Status.Should().Be("raw");
+            outcome.Items[1].Description.Should().Be(outcome.Items[1].MatchedName, "a raw banana can't be named boiled");
+            outcome.Items[1].Status.Should().BeNull("nor given the status boiled; the view then shows raw from the database name");
+            var run = await s.Db.ParseRuns.SingleAsync(r => r.Id == outcome.RunId);
+            var resolved = FeedbackJson.Read<List<ResolvedRow>>(run.Resolved)!;
+            resolved[0].Description.Should().Be("Chicken breast");
+            resolved[0].Status.Should().Be("raw");
+            resolved[1].Proposed.Should().Be(new FoodName("Bananas, boiled", "boiled"), "a rejected answer is kept for feedback");
+
+            // Rejected answers are never cached; accepted ones are cached and skip the namer on repeat parses.
+            (await s.Db.FoodShortNames.CountAsync(x => x.FoodItemId == outcome.Items[1].FoodItemId)).Should().Be(0);
+            var second = await s.ParseRuns.ParseAsync("200g chicken breast raw", default);
+            second.Items[0].Description.Should().Be("Chicken breast");
+            second.Items[0].Status.Should().Be("raw");
+            s.Namer.Calls.Should().ContainSingle("the second parse served chicken breast from the short-name cache");
+            (await s.Db.ParseRuns.SingleAsync(r => r.Id == second.RunId)).NamerMs.Should().Be(0);
+        }
+        finally
+        {
+            await s.Db.FoodShortNames.ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Short_plain_foods_skip_the_namer_and_renamed_foods_invalidate_cached_short_names()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var shortFood = new FoodItem
+        {
+            OwnerUserId = s.UserId, Name = $"Plain honey {tag}", KcalPer100g = 304, ProteinPer100g = 0.3m, CarbsPer100g = 82.4m, FatPer100g = 0, Source = FoodSource.Manual,
+        };
+        var longFood = new FoodItem
+        {
+            OwnerUserId = s.UserId, Name = $"Custom yogurt {tag}, plain, whole milk, unsweetened", KcalPer100g = 62, ProteinPer100g = 3.5m, CarbsPer100g = 4.5m, FatPer100g = 3.6m, Source = FoodSource.Manual,
+        };
+        s.Db.FoodItems.AddRange(shortFood, longFood);
+        await s.Db.SaveChangesAsync();
+
+        var plain = await s.ParseRuns.ParseAsync($"50g Plain honey {tag}", default);
+        plain.Items.Single().FoodItemId.Should().Be(shortFood.Id);
+        s.Namer.Calls.Should().BeEmpty("a short plain name with no commas or state needs no namer call");
+
+        s.Namer.Answer = _ => [new FoodName($"Yogurt {tag}", null)];
+        var first = await s.ParseRuns.ParseAsync($"200g Custom yogurt {tag}", default);
+        first.Items.Single().Description.Should().Be($"Yogurt {tag}");
+        s.Namer.Calls.Should().ContainSingle();
+
+        // Renaming the underlying food changes SourceName and forces a fresh namer call.
+        longFood.Name = $"Custom yogurt {tag}, lowfat, strained, unsweetened";
+        await s.Db.SaveChangesAsync();
+        s.Namer.Answer = _ => [new FoodName($"Lowfat yogurt {tag}", null)];
+
+        var refreshed = await s.ParseRuns.ParseAsync($"200g Custom yogurt {tag}", default);
+        refreshed.Items.Single().Description.Should().Be($"Lowfat yogurt {tag}");
+        s.Namer.Calls.Should().HaveCount(2);
     }
 
     [Fact]

@@ -71,6 +71,31 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
         await transaction.CommitAsync();
     }
 
+    [Fact]
+    public async Task A_search_batch_matches_standalone_results_and_restores_the_callers_setting()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var expected50 = await s.Foods.SearchAsync("banana", 50, 0.5, default);
+        var expected30 = await s.Foods.SearchAsync("banana", 50, 0.3, default);
+
+        await using var transaction = await s.Db.Database.BeginTransactionAsync();
+        await s.Db.Database.ExecuteSqlRawAsync("SET LOCAL pg_trgm.word_similarity_threshold = 0.9");
+        var (a, b, c) = await s.Foods.RunInSearchScopeAsync(async () =>
+        {
+            var first = await s.Foods.SearchAsync("banana", 50, 0.5, default);
+            var repeated = await s.Foods.SearchAsync("banana", 50, 0.5, default);
+            var looser = await s.Foods.SearchAsync("banana", 50, 0.3, default);
+            return (first, repeated, looser);
+        }, default);
+
+        a.Should().Equal(expected50);
+        b.Should().Equal(expected50);
+        c.Should().Equal(expected30);
+        var setting = await s.Db.Database.SqlQuery<string>($"SELECT current_setting('pg_trgm.word_similarity_threshold') AS \"Value\"").SingleAsync();
+        setting.Should().Be("0.9");
+        await transaction.CommitAsync();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

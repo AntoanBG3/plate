@@ -24,6 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<UserExerciseSettings> ExerciseSettings => Set<UserExerciseSettings>();
     public DbSet<BodyweightEntry> Bodyweights => Set<BodyweightEntry>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
+    public DbSet<FoodShortName> FoodShortNames => Set<FoodShortName>();
     public DbSet<FoodLogEntry> FoodLog => Set<FoodLogEntry>();
     public DbSet<FoodLogRequest> FoodLogRequests => Set<FoodLogRequest>();
     public DbSet<SavedMeal> SavedMeals => Set<SavedMeal>();
@@ -182,6 +183,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasIndex(x => x.NameBg).HasMethod("gin").HasOperators("gin_trgm_ops");
             e.HasIndex(x => x.Brand).HasMethod("gin").HasOperators("gin_trgm_ops");
             e.HasQueryFilter(x => x.OwnerUserId == null || x.OwnerUserId == CurrentUserId);
+        });
+
+        builder.Entity<FoodShortName>(e =>
+        {
+            e.HasKey(x => new { x.FoodItemId, x.Language });
+            e.Property(x => x.Language).HasMaxLength(5);
+            e.Property(x => x.SourceName).HasMaxLength(200);
+            e.Property(x => x.ShortName).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxLength);
+            e.Property(x => x.Status).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxStatusLength);
+            e.HasOne<FoodItem>().WithMany().HasForeignKey(x => x.FoodItemId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<FoodLogEntry>(e =>

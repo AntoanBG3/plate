@@ -28,6 +28,45 @@ public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? 
 
 public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase)
 {
+    private bool inSearchScope;
+    private string? activeThreshold;
+    private Dictionary<(string Query, int Take, double MinScore, bool IncludeBrand), List<FoodMatch>>? searchScopeCache;
+
+    /// <summary>
+    /// Runs a batch of read-only <see cref="SearchAsync"/> calls inside one Postgres read scope (a transaction, or a
+    /// savepoint when already inside one), reusing <c>pg_trgm.word_similarity_threshold</c> across calls at the same
+    /// threshold and deduplicating identical queries within the batch. Never hold this scope open across HTTP calls.
+    /// </summary>
+    public async Task<T> RunInSearchScopeAsync<T>(Func<Task<T>> work, CancellationToken ct)
+    {
+        if (inSearchScope)
+        {
+            return await work();
+        }
+
+        var existing = db.Database.CurrentTransaction;
+        await using var owned = existing is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        if (existing is not null) await existing.CreateSavepointAsync("FoodSearchBatch", ct);
+        inSearchScope = true;
+        activeThreshold = null;
+        searchScopeCache = new();
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            inSearchScope = false;
+            activeThreshold = null;
+            searchScopeCache = null;
+            if (existing is not null)
+            {
+                await existing.RollbackToSavepointAsync("FoodSearchBatch", CancellationToken.None);
+                await existing.ReleaseSavepointAsync("FoodSearchBatch", CancellationToken.None);
+            }
+        }
+    }
+
     /// <summary>
     /// The user's own foods first, then shared ones (USDA, Open Food Facts cache, manual barcode items),
     /// ranked by trigram word similarity of the English or Bulgarian name.
@@ -40,10 +79,16 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             return [];
         }
 
+        var cacheKey = (q, take, minScore, includeBrand);
+        if (searchScopeCache is not null && searchScopeCache.TryGetValue(cacheKey, out var cached))
+        {
+            return [.. cached];
+        }
+
         // Raw SQL bypasses the global query filter, so ownership is checked explicitly here.
         var userId = currentUser.UserId ?? "";
         var brandTokens = includeBrand ? ProductVariants.BrandTokens(q) : [];
-        return await WithWordSimilarityAsync(minScore, indexed => db.Database.SqlQuery<FoodMatch>($"""
+        var results = await WithWordSimilarityAsync(minScore, indexed => db.Database.SqlQuery<FoodMatch>($"""
             SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                    f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                    (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
@@ -62,6 +107,13 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
             LIMIT {take}
             """).ToListAsync(ct), ct);
+        if (searchScopeCache is not null)
+        {
+            searchScopeCache[cacheKey] = results;
+            return [.. results];
+        }
+
+        return results;
     }
 
     /// <summary>The food's name as shown (Bulgarian when the reader uses it), or null when it isn't visible to this user.</summary>
@@ -211,15 +263,26 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A zero/non-finite threshold needs the original unfiltered candidate set (including score zero).
         if (minScore <= 0 || minScore > 1 || !double.IsFinite(minScore)) return await read(false);
 
+        // pg_trgm's operator threshold is float4. Use a slightly looser indexed predicate, then keep the
+        // original float8 >= comparison above, including exact boundary matches. SET LOCAL cannot leak
+        // into a pooled connection or alter another search's threshold.
+        var threshold = MathF.Max(0, MathF.BitDecrement((float)minScore)).ToString("R", CultureInfo.InvariantCulture);
+        if (inSearchScope)
+        {
+            if (activeThreshold != threshold)
+            {
+                await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true)", ct);
+                activeThreshold = threshold;
+            }
+
+            return await read(true);
+        }
+
         var existing = db.Database.CurrentTransaction;
         await using var owned = existing is null ? await db.Database.BeginTransactionAsync(ct) : null;
         if (existing is not null) await existing.CreateSavepointAsync("FoodSearchThreshold", ct);
         try
         {
-            // pg_trgm's operator threshold is float4. Use a slightly looser indexed predicate, then keep the
-            // original float8 >= comparison above, including exact boundary matches. SET LOCAL cannot leak
-            // into a pooled connection or alter another search's threshold.
-            var threshold = MathF.Max(0, MathF.BitDecrement((float)minScore)).ToString("R", CultureInfo.InvariantCulture);
             await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true)", ct);
             return await read(true);
         }

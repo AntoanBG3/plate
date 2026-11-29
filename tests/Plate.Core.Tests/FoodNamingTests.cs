@@ -51,4 +51,20 @@ public class FoodNamingTests
     [InlineData("slowly cooked in a pan", FoodState.Cooked)]
     public void A_misleading_or_long_status_is_rejected(string? proposed, FoodState state) =>
         FoodNaming.AcceptStatus(proposed, state).Should().BeNull();
+    [Theory]
+    [InlineData("Honey", false)]
+    [InlineData("Кетчуп", false)]
+    [InlineData("Пресни картофи", false)]
+    [InlineData("Чийзкейк", false)]
+    [InlineData("Суроватъчен протеин на прах", false)]
+    [InlineData("Bananas, raw", true)]
+    [InlineData("Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw", true)]
+    [InlineData("Котидж сирене, 2% масленост", true)]
+    [InlineData("Сушени кайсии", true)]
+    [InlineData("Пушено пилешко филе", true)]
+    [InlineData("Пилешки гърди на скара", true)]
+    [InlineData("Frozen strawberries", true)]
+    [InlineData("Yogurt (plain)", true)]
+    public void Short_plain_database_names_skip_the_namer(string databaseName, bool needsShortening) =>
+        FoodNaming.NeedsShortening(databaseName).Should().Be(needsShortening);
 }

@@ -74,11 +74,55 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
 
         // The namer names the rows matched to a database food and the estimator fills the rows with none, so neither
         // needs the other's answer and the user waits for the slower of the two, not both.
+        // Cached short names and already-short database names skip the model call (SPEC 6.1).
         var matched = items;
-        var naming = TimedAsync(() => NameAsync(matched, ct));
+        var language = Localization.Localizer.IsBulgarian ? "bg" : "en";
+        var (proposed, toName) = await PrepareNamingAsync(matched, language, ct);
+        var naming = toName.Count > 0 ? TimedAsync(() => namer.NameAsync(toName.Select(x => x.Request).ToList(), ct)) : null;
         var estimating = estimator is not null && FoodEstimation.Needed(matched, result.Items) ? TimedAsync(() => FoodEstimation.ApplyAsync(estimator, text, result.Items, matched, nearby, ct)) : null;
-        await Task.WhenAll(estimating is null ? [naming] : [naming, estimating]);
-        var (proposed, namerMs) = await naming;
+        if (naming is not null && estimating is not null)
+        {
+            await Task.WhenAll(naming, estimating);
+        }
+        else if (naming is not null)
+        {
+            await naming;
+        }
+        else if (estimating is not null)
+        {
+            await estimating;
+        }
+
+        var namerMs = 0;
+        var newlyCached = new List<FoodShortName>();
+        if (naming is not null)
+        {
+            var (names, ms) = await naming;
+            namerMs = ms;
+            for (var i = 0; i < toName.Count && names is not null; i++)
+            {
+                var answer = names.ElementAtOrDefault(i);
+                foreach (var index in toName[i].Indices)
+                {
+                    proposed[index] = answer;
+                }
+
+                var sample = matched[toName[i].Indices[0]];
+                if (sample.FoodItemId is { } fid && sample.MatchedName is { } sourceName
+                    && FoodNaming.Accept(answer?.Name, sample.State) is { } shortName)
+                {
+                    newlyCached.Add(new FoodShortName
+                    {
+                        FoodItemId = fid,
+                        Language = language,
+                        SourceName = sourceName.Length > 200 ? sourceName[..200] : sourceName,
+                        ShortName = shortName,
+                        Status = FoodNaming.AcceptStatus(answer?.Status, sample.State),
+                    });
+                }
+            }
+        }
+
         int? estimateMs = null;
         if (estimating is not null)
         {
@@ -91,6 +135,11 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             Description = FoodNaming.Accept(proposed[n]?.Name, item.State) ?? item.Description,
             Status = FoodNaming.AcceptStatus(proposed[n]?.Status, item.State) ?? item.Status,
         }).ToList();
+
+        if (newlyCached.Count > 0)
+        {
+            await CacheShortNamesAsync(newlyCached, ct);
+        }
 
         var run = new ParseRun
         {
@@ -156,22 +205,77 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         return (value, (int)clock.ElapsedMilliseconds);
     }
 
-    private async Task<FoodName?[]> NameAsync(IReadOnlyList<ConfirmItem> items, CancellationToken ct)
+    private sealed record PendingName(NameRequest Request, List<int> Indices);
+
+    private async Task<(FoodName?[] Proposed, List<PendingName> ToName)> PrepareNamingAsync(IReadOnlyList<ConfirmItem> items, string language, CancellationToken ct)
     {
-        var result = new FoodName?[items.Count];
-        var matched = items.Select((item, n) => (item, n)).Where(x => x.item.MatchedName is not null).ToList();
-        if (matched.Count == 0)
+        var proposed = new FoodName?[items.Count];
+        var foodIds = items.Select(i => i.FoodItemId).OfType<int>().Distinct().ToList();
+        var cached = foodIds.Count == 0
+            ? new Dictionary<int, FoodShortName>()
+            : await db.FoodShortNames.AsNoTracking()
+                .Where(x => foodIds.Contains(x.FoodItemId) && x.Language == language)
+                .ToDictionaryAsync(x => x.FoodItemId, ct);
+
+        var toName = new List<PendingName>();
+        var pendingByFood = new Dictionary<int, PendingName>();
+        for (var n = 0; n < items.Count; n++)
         {
-            return result;
+            var item = items[n];
+            if (item.MatchedName is not { } dbName)
+            {
+                continue;
+            }
+
+            if (item.FoodItemId is { } fid && cached.TryGetValue(fid, out var hit)
+                && string.Equals(hit.SourceName, dbName.Length > 200 ? dbName[..200] : dbName, StringComparison.Ordinal))
+            {
+                proposed[n] = new FoodName(hit.ShortName, hit.Status);
+                continue;
+            }
+
+            if (!FoodNaming.NeedsShortening(dbName))
+            {
+                continue;
+            }
+
+            if (item.FoodItemId is { } id && pendingByFood.TryGetValue(id, out var existing))
+            {
+                existing.Indices.Add(n);
+                continue;
+            }
+
+            var pending = new PendingName(new NameRequest(item.Typed, dbName, item.MatchedNameEn, item.State), [n]);
+            toName.Add(pending);
+            if (item.FoodItemId is { } key)
+            {
+                pendingByFood[key] = pending;
+            }
         }
 
-        var names = await namer.NameAsync(matched.Select(x => new NameRequest(x.item.Typed, x.item.MatchedName!, x.item.MatchedNameEn, x.item.State)).ToList(), ct);
-        for (var i = 0; i < matched.Count && names is not null; i++)
-        {
-            result[matched[i].n] = names.ElementAtOrDefault(i);
-        }
+        return (proposed, toName);
+    }
 
-        return result;
+    private async Task CacheShortNamesAsync(IReadOnlyList<FoodShortName> entries, CancellationToken ct)
+    {
+        try
+        {
+            foreach (var entry in entries)
+            {
+                await db.Database.ExecuteSqlAsync($"""
+                    INSERT INTO "FoodShortNames" ("FoodItemId", "Language", "SourceName", "ShortName", "Status")
+                    VALUES ({entry.FoodItemId}, {entry.Language}, {entry.SourceName}, {entry.ShortName}, {entry.Status})
+                    ON CONFLICT ("FoodItemId", "Language") DO UPDATE
+                    SET "SourceName" = EXCLUDED."SourceName",
+                        "ShortName" = EXCLUDED."ShortName",
+                        "Status" = EXCLUDED."Status"
+                    """, ct);
+            }
+        }
+        catch (Exception ex) when (ex is DbUpdateException or Npgsql.NpgsqlException)
+        {
+            log.LogWarning(ex, "Could not cache shortened food names.");
+        }
     }
 
     /// <summary>
