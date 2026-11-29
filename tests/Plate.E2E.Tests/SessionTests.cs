@@ -29,6 +29,25 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Clearing_a_logged_set_and_leaving_keeps_its_saved_weight(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.StartSessionAsync(template);
+        var session = phone.Page.Url;
+
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "10");
+        var weight = phone.Page.Locator("form[data-edit-set] [name=weightKg]").First;
+        await weight.FillAsync("");
+        await phone.NavigateByAsync(() => phone.TapAsync(".tabbar a[href='/train']"), "/train");
+
+        await phone.GoAsync(session);
+        (await weight.InputValueAsync()).Should().Be("60");
+    }
+
     private static ILocator Warmups(IPage page, int card = 0) => page.Locator(".exercise").Nth(card).Locator(".rows.warmups .set-row");
 
     /// <summary>Drags a row's content to the left, as a finger does, to reveal its action button.</summary>

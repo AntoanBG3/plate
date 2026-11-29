@@ -571,6 +571,9 @@
   "Couldn't find a nutrition table in that photo.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
+  "Couldn't load the page.": [
+    "wwwroot/js"
+  ],
   "Couldn't load the page. That change may have been saved. Check before trying again.": [
     "wwwroot/js"
   ],
@@ -839,6 +842,9 @@
     "src/Plate.Core/Domain/ProfileRules.cs",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "Enter a weight and reps.": [
+    "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Enter a weight.": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
@@ -2284,6 +2290,9 @@
   "Some older sets on this phone couldn't be sent from this account. They send when the account that logged them signs in.": [
     "wwwroot/js"
   ],
+  "Some sets are still waiting to send. Try finishing again when you have signal.": [
+    "wwwroot/js"
+  ],
   "Some values were outside what a food can have and were left empty.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
@@ -2663,6 +2672,9 @@
   ],
   "This browser can't save pending changes. Keep this page open until they are sent.": [
     "wwwroot/js"
+  ],
+  "This exercise already has {0} rows of this kind.": [
+    "src/Plate.Web/Features/Training/SessionService.cs"
   ],
   "This food form is out of date. Check whether it was saved, then reload before trying again.": [
     "src/Plate.Web/Controllers/FoodController.cs",

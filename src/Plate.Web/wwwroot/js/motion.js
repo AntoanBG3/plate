@@ -467,6 +467,14 @@
         }
     });
 
+    window.addEventListener("pointercancel", () => {
+        if (!drag) return;
+        drag.panel.style.transition = "";
+        drag.panel.style.transform = "";
+        document.body.style.removeProperty("--sheet-progress");
+        drag = null;
+    });
+
     // ---- context menus ----
 
     function closeMenus(except) {
@@ -563,6 +571,13 @@
             swipe.row.classList.toggle("is-open", open);
             swipe.content.style.transform = open ? "translateX(-88px)" : "";
         }
+        swipe = null;
+    });
+    window.addEventListener("pointercancel", () => {
+        if (!swipe) return;
+        swipe.content.style.transition = "";
+        swipe.content.style.transform = swipe.row.classList.contains("is-open") ? "translateX(-88px)" : "";
+        swipe.row.classList.remove("is-swiping");
         swipe = null;
     });
     document.addEventListener("click", (event) => {
@@ -702,7 +717,7 @@
         });
         const retry = () => window.gymToast(t("Undo didn't go through."), { label: t("Try again"), url: action.url });
         if (window.gymNav) {
-            window.gymNav(action.url, { init: { method: "POST", body }, push: false, scrollY: window.scrollY, fallback: retry });
+            window.gymNav(action.url, { init: { method: "POST", body }, push: false, scrollY: window.scrollY, onPostError: retry, fallback: retry });
             return;
         }
         fetch(action.url, { method: "POST", credentials: "same-origin", body })

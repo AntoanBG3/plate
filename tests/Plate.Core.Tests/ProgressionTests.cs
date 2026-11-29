@@ -14,6 +14,15 @@ public class ProgressionTests
         Progression.Suggest(rules, sessions);
 
     [Fact]
+    public void A_failed_light_set_keeps_its_weight_when_there_is_no_positive_deload()
+    {
+        var result = Suggest(Rules, Sets((2.5m, 7)), Sets((2.5m, 6)))!;
+
+        result.Kind.Should().Be(ProgressionKind.Hold);
+        result.Sets.Should().OnlyContain(set => set.WeightKg == 2.5m);
+    }
+
+    [Fact]
     public void No_history_gives_no_suggestion()
     {
         Suggest(Rules).Should().BeNull();

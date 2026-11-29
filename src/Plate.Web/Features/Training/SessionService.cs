@@ -59,7 +59,6 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             var defaultIncrement = await profiles.DefaultIncrementAsync(ct);
             session.TemplateId = template.Id;
             session.Exercises = template.Exercises
-                .Where(e => !e.Exercise.IsArchived)
                 .OrderBy(e => e.SortOrder)
                 .Select((e, i) => new SessionExercise
                 {
@@ -177,14 +176,15 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     {
         var exercise = await GetExerciseAsync(sessionExerciseId, ct);
         var logged = exercise.Sets.Count(s => s.IsWarmup == warmup);
-        if (warmup)
+        var current = Math.Max(warmup ? exercise.WarmupSlots : exercise.WorkingSets, logged);
+        var max = warmup ? MaxWarmupSlots : MaxWorkingSets;
+        if (current >= max)
         {
-            exercise.WarmupSlots = Math.Min(MaxWarmupSlots, Math.Max(exercise.WarmupSlots, logged) + 1);
+            throw new ValidationException(new Plate.Core.Text.LocalText("This exercise already has {0} rows of this kind.", max));
         }
-        else
-        {
-            exercise.WorkingSets = Math.Min(MaxWorkingSets, Math.Max(exercise.WorkingSets, logged) + 1);
-        }
+
+        if (warmup) exercise.WarmupSlots = current + 1;
+        else exercise.WorkingSets = current + 1;
 
         await db.SaveChangesAsync(ct);
         return exercise;
@@ -280,19 +280,32 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     {
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct)
             ?? throw new NotFoundException();
-        var undoableSince = time.GetUtcNow() - Plate.Web.Features.Undo.UndoService.Window;
-        var hasSets = await db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
-            .AnyAsync(x => x.SessionExerciseId == item.Id && (x.DeletedAt == null || x.DeletedAt > undoableSince), ct);
-        if (hasSets)
-        {
-            throw new ValidationException("Only an exercise with no sets logged can be swapped.");
-        }
+        await EnsureSwappableAsync(item.Id, ct);
 
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId && !e.IsArchived, ct)
             ?? throw new NotFoundException("Exercise not found.");
         item.ExerciseId = exercise.Id;
         await db.SaveChangesAsync(ct);
         return item.SessionId;
+    }
+
+    public async Task<HashSet<int>> ExercisesWithSetsAsync(int sessionId, CancellationToken ct) =>
+        (await SetsBlockingSwap().Where(s => s.SessionExercise.SessionId == sessionId)
+            .Select(s => s.SessionExerciseId).Distinct().ToListAsync(ct)).ToHashSet();
+
+    public async Task EnsureSwappableAsync(int id, CancellationToken ct)
+    {
+        if (await SetsBlockingSwap().AnyAsync(s => s.SessionExerciseId == id, ct))
+        {
+            throw new ValidationException("Only an exercise with no sets logged can be swapped.");
+        }
+    }
+
+    private IQueryable<SetEntry> SetsBlockingSwap()
+    {
+        var undoableSince = time.GetUtcNow() - Plate.Web.Features.Undo.UndoService.Window;
+        return db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+            .Where(s => s.DeletedAt == null || s.DeletedAt > undoableSince);
     }
 
     /// <summary>Puts the session's exercises in the given order (Reorder mode); the ids must be exactly its exercises.</summary>

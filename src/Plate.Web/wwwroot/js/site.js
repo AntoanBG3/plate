@@ -22,7 +22,7 @@
             window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname);
             return;
         }
-        if (xhr.status === 400 && event.detail.elt.closest && event.detail.elt.closest("[data-status-near]")) {
+        if (xhr.status === 400 && event.detail.elt.matches?.("form[data-autosave]")) {
             return; // shown under the field (the autosave handlers below)
         }
         window.gymToast(xhr.status === 400 && xhr.responseText ? xhr.responseText : t("Something went wrong ({0}). Try again.", xhr.status));
@@ -120,14 +120,14 @@
     const showError = (form, field, message) => {
         const error = form.querySelector("[data-autosave-error]");
         if (!error) {
-            return false;
+            window.gymToast(message);
+            return;
         }
         showNear(form, field);
         error.querySelector("span").textContent = message;
         error.hidden = false;
         form.classList.remove("is-saving", "is-saved", "is-unsaved");
         form.classList.add("has-error");
-        return true;
     };
 
     for (const name of ["input", "change"]) {
@@ -150,14 +150,15 @@
             }
             form.classList.remove("is-dirty", "is-unsaved", "has-error");
             form.classList.add("is-saving");
+            form.gymSaveRequest = new Promise(resolve => event.detail.xhr.addEventListener("loadend", resolve, { once: true }));
         }
     });
-    // A form that swaps nothing back (Settings) is marked saved here; the others come back from the server marked.
+    // Save status follows the request without replacing fields the user may still be editing.
     document.body.addEventListener("htmx:afterRequest", (event) => {
         const form = event.detail.elt;
         if (event.detail.successful && form.matches && form.matches(AUTOSAVE) && form.getAttribute("hx-swap") === "none") {
             form.classList.remove("is-saving");
-            form.classList.add("is-saved");
+            if (!form.classList.contains("is-dirty")) form.classList.add("is-saved");
         }
     });
     // A field the browser refuses (a required rate left empty) stops the save; say which, under it.
@@ -177,17 +178,22 @@
             }
             // A refused value isn't retried on reconnect: it would only be refused again.
             const xhr = event.detail.xhr;
-            if (name === "htmx:responseError" && xhr.status === 400 && showError(form, form.gymChanged, xhr.responseText)) {
+            form.classList.remove("is-saving");
+            if (name === "htmx:responseError" && xhr.status >= 400 && xhr.status < 500 && xhr.status !== 429) {
+                if (!form.classList.contains("is-dirty")) {
+                    showError(form, form.gymChanged, xhr.status === 400 && xhr.responseText ? xhr.responseText : t("Something went wrong ({0}). Try again.", xhr.status));
+                }
                 return;
             }
-            form.classList.remove("is-saving");
             form.classList.add("is-unsaved");
         });
     }
 
     function sendNow(form) {
+        if (!form.checkValidity()) return Promise.resolve();
         form.classList.remove("is-dirty");
         form.classList.add("is-saving");
+        const body = new URLSearchParams(new FormData(form));
         return fetch(form.getAttribute("hx-post"), {
             method: "POST",
             credentials: "same-origin",
@@ -198,17 +204,30 @@
                 "RequestVerificationToken": window.gymToken(),
                 "HX-Request": "true",
             },
-            body: new URLSearchParams(new FormData(form)),
-        });
+            body,
+        }).then(async response => {
+            if (form.classList.contains("is-dirty")) return;
+            if (response.ok) {
+                form.classList.remove("has-error", "is-unsaved");
+                const error = form.querySelector("[data-autosave-error]");
+                if (error) error.hidden = true;
+                form.classList.add("is-saved");
+            } else if (response.status === 400) {
+                showError(form, form.gymChanged, await response.text());
+            } else if (response.status >= 500 || response.status === 429) {
+                form.classList.add("is-unsaved");
+            }
+        }).catch(() => form.classList.add("is-unsaved")).finally(() => form.classList.remove("is-saving"));
     }
 
     // nav.js awaits this before it leaves the page; at most 3 seconds, so a dead connection never traps the user.
     window.gymFlushEdits = () => {
-        const dirty = Array.from(document.querySelectorAll(AUTOSAVE + ".is-dirty"));
-        if (dirty.length === 0) {
-            return Promise.resolve();
-        }
-        const sent = Promise.allSettled(dirty.map((form) => sendNow(form)));
+        const forms = Array.from(document.querySelectorAll(AUTOSAVE + ".is-dirty, " + AUTOSAVE + ".is-saving"));
+        if (forms.length === 0) return Promise.resolve();
+        const sent = Promise.allSettled(forms.map(async form => {
+            await form.gymSaveRequest;
+            if (form.isConnected && form.classList.contains("is-dirty")) await sendNow(form);
+        }));
         return Promise.race([sent, new Promise((resolve) => setTimeout(resolve, 3000))]);
     };
     window.addEventListener("pagehide", () => {
@@ -401,7 +420,7 @@
     document.body.addEventListener("gym:renamed", (event) => {
         const name = event.detail.name;
         document.querySelectorAll(".large-title, .topbar-title").forEach((el) => { el.textContent = name; });
-        document.title = name + " · Gym";
+        document.title = name + " · Plate";
     });
 
     // The weekly rate only applies to a cut or bulk (SPEC 10): for Maintain the row is hidden (app.css) and the field

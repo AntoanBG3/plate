@@ -45,7 +45,8 @@ public class TrainController(
             guidance.Suggestions,
             await settings.ForAsync(session.Exercises.Select(e => e.ExerciseId), ct),
             (await profiles.GetAsync(ct)).BarWeightKg,
-            guidance.LastTime));
+            guidance.LastTime,
+            await sessions.ExercisesWithSetsAsync(id, ct)));
     }
 
     [HttpGet("sessions/{id:int}/summary")]
@@ -123,6 +124,7 @@ public class TrainController(
     public async Task<IActionResult> Swap(int id, CancellationToken ct)
     {
         var item = await sessions.GetExerciseAsync(id, ct);
+        await sessions.EnsureSwappableAsync(id, ct);
         return View("ExercisePicker", new ExercisePickerViewModel(
             new LocalText("Swap {0}", localizer.Exercise(item.Exercise)),
             $"/train/session-exercises/{id}/swap",
@@ -180,7 +182,7 @@ public class TrainController(
         // An extra working set starts from the last one logged.
         var last = warmup ? null : exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
         var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Reps);
-        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target));
+        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target) with { Carried = target is not null });
     }
 
     /// <summary>Removes an empty row (swiped away). An empty response takes the row off the page; 400 when it can't go.</summary>
@@ -200,8 +202,16 @@ public class TrainController(
     }
 
     [HttpPost("sets/{id:int}/update")]
-    public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, decimal? rpe, CancellationToken ct) =>
-        PartialView("_SetRow", SetRowViewModel.For(await sessions.UpdateSetAsync(id, weightKg ?? 0, reps ?? 0, rpe, ct)) with { JustSaved = true });
+    public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, decimal? rpe, CancellationToken ct)
+    {
+        if (weightKg is null || reps is null)
+        {
+            throw new ValidationException("Enter a weight and reps.");
+        }
+
+        await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct);
+        return NoContent();
+    }
 
     [HttpPost("sets/{id:int}/delete")]
     public async Task<IActionResult> DeleteSet(int id, CancellationToken ct)

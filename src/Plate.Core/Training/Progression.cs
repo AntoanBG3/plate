@@ -48,12 +48,12 @@ public static class Progression
             return new ProgressionSuggestion(ProgressionKind.Hold, reps, "Bodyweight: one more rep per set");
         }
 
-        // Deload: below the rep floor at the same weight in each of the last two sessions.
-        if (sessions.Count == 2
+        // Deload only if there is a lower positive load on this increment.
+        var deloaded = RoundDown(lastWeight * 0.9m, increment);
+        if (deloaded > 0 && sessions.Count == 2
             && sessions[1][0].WeightKg == lastWeight
             && sessions.All(s => s.Any(x => x.Reps < rules.RepMin)))
         {
-            var deloaded = RoundDown(lastWeight * 0.9m, increment);
             return new ProgressionSuggestion(
                 ProgressionKind.Deload,
                 Repeat(new SetTarget(deloaded, rules.RepMin), count),
@@ -67,11 +67,12 @@ public static class Progression
             return new ProgressionSuggestion(
                 ProgressionKind.Progress,
                 Repeat(new SetTarget(next, rules.RepMin), count),
-                new LocalText("All sets hit {0}, +{1} kg", rules.RepMax, Kg(increment)));
+                new LocalText("All sets hit {0}, +{1} kg", rules.RepMax, Kg(next - lastWeight)));
         }
 
         // Hold: same weight, one more rep than last time on each set.
         var held = RoundNearest(lastWeight, increment);
+        if (held == 0 && lastWeight > 0) held = lastWeight;
         var targets = Enumerable.Range(0, count)
             .Select(i => new SetTarget(held, Math.Min(rules.RepMax, RepsAt(last, i) + 1)))
             .ToList();
