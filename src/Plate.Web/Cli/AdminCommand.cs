@@ -6,7 +6,9 @@ using Plate.Web.Features.Food;
 namespace Plate.Web.Cli;
 
 /// <summary>
-/// <c>dotnet Plate.Web.dll admin audit [--since 30d] [--json]</c> and <c>admin refresh-barcode &lt;code&gt;</c> (SPEC 12).
+/// <c>dotnet Plate.Web.dll admin audit [--since 30d] [--json]</c>,
+/// <c>admin refresh-barcode &lt;code&gt;</c>, and
+/// <c>admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]</c> (SPEC 12).
 /// </summary>
 public static class AdminCommand
 {
@@ -21,9 +23,14 @@ public static class AdminCommand
             return await RefreshBarcodeAsync(services, code, o);
         }
 
+        if (rest is ["warm-names", ..])
+        {
+            return await WarmNamesAsync(services, rest.Skip(1).ToArray(), o);
+        }
+
         if (rest is not ["audit", ..])
         {
-            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin refresh-barcode <code>");
+            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin refresh-barcode <code> | admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]");
             return 2;
         }
 
@@ -90,5 +97,88 @@ public static class AdminCommand
         await audit.WriteAsync(AuditActions.BarcodeRefresh, item.Barcode ?? code, $"{before} -> {after}", CancellationToken.None);
         o.WriteLine($"Refreshed #{item.Id} ({item.Barcode}): {before} -> {after}");
         return 0;
+    }
+
+    private static async Task<int> WarmNamesAsync(IServiceProvider services, string[] opts, TextWriter o)
+    {
+        var langArg = (CliArgs.Option(opts, "--lang") ?? "all").ToLowerInvariant();
+        IReadOnlyList<string> languages = langArg switch
+        {
+            "en" => ["en"],
+            "bg" => ["bg"],
+            "all" => ["en", "bg"],
+            _ => [],
+        };
+        if (languages.Count == 0)
+        {
+            Console.Error.WriteLine("--lang must be en, bg, or all.");
+            return 2;
+        }
+
+        var batch = 40;
+        if (CliArgs.Option(opts, "--batch") is { } batchText && !int.TryParse(batchText, NumberStyles.Integer, CultureInfo.InvariantCulture, out batch))
+        {
+            Console.Error.WriteLine("--batch must be a whole number.");
+            return 2;
+        }
+
+        var concurrency = 6;
+        if (CliArgs.Option(opts, "--concurrency") is { } concText && !int.TryParse(concText, NumberStyles.Integer, CultureInfo.InvariantCulture, out concurrency))
+        {
+            Console.Error.WriteLine("--concurrency must be a whole number.");
+            return 2;
+        }
+
+        int? limit = null;
+        if (CliArgs.Option(opts, "--limit") is { } limitText)
+        {
+            if (!int.TryParse(limitText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLimit))
+            {
+                Console.Error.WriteLine("--limit must be a whole number.");
+                return 2;
+            }
+
+            limit = parsedLimit;
+        }
+
+        var dryRun = opts.Contains("--dry-run");
+        using var scope = services.CreateScope();
+        var warmer = scope.ServiceProvider.GetRequiredService<FoodShortNameWarmer>();
+        var audit = scope.ServiceProvider.GetRequiredService<AdminAuditLog>();
+
+        WarmNamesResult result;
+        try
+        {
+            result = await warmer.WarmAsync(
+                new WarmNamesOptions(languages, batch, concurrency, limit, dryRun),
+                line => o.WriteLine(line),
+                CancellationToken.None);
+        }
+        catch (ValidationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
+        var counts = string.Join(", ", result.PendingByLanguage.Select(kv => $"{kv.Key}: {kv.Value}"));
+        if (dryRun)
+        {
+            o.WriteLine($"Dry run ({result.Model}, effort {result.Effort ?? "default"}): pending {counts}.");
+            return 0;
+        }
+
+        var summary = string.Format(
+            CultureInfo.InvariantCulture,
+            "{0} ({1}): cached {2}, rejected {3}, failed batches {4}/{5}, {6} in / {7} out tokens, ${8:0.0000}",
+            result.Model, result.Effort ?? "default", result.Cached, result.Rejected, result.FailedBatches, result.BatchesRun,
+            result.InputTokens, result.OutputTokens, result.CostUsd);
+        if (result.Cached > 0)
+        {
+            await audit.WriteAsync(AuditActions.WarmShortNames, langArg, summary, CancellationToken.None);
+        }
+
+        o.WriteLine($"Pending before run: {counts}.");
+        o.WriteLine(summary);
+        return result.FailedBatches > 0 ? 1 : 0;
     }
 }

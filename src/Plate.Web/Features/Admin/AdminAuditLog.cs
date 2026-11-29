@@ -61,4 +61,5 @@ public static class AuditActions
     public const string UserDelete = "user-delete";
     public const string LabelPhotoDownload = "label-photo-download";
     public const string BarcodeRefresh = "barcode-refresh";
+    public const string WarmShortNames = "warm-names";
 }
