@@ -26,6 +26,23 @@ public sealed class StubFoodNamer : IFoodNamer
         Task.FromResult<IReadOnlyList<FoodName?>?>(items.Select(i => (FoodName?)new FoodName(i.DatabaseName.Split(',')[0].TrimEnd('s'), "raw")).ToList());
 }
 
+/// <summary>
+/// Refines unmatched foods asynchronously on Check foods. A text containing "slow" waits 400 ms so the browser test
+/// can edit grams before the refined estimate arrives.
+/// </summary>
+public sealed class StubFoodEstimator : IFoodEstimator
+{
+    public async Task<FoodEstimates?> EstimateAsync(string text, IReadOnlyList<EstimateRequest> items, CancellationToken ct)
+    {
+        if (text.Contains("slow", StringComparison.OrdinalIgnoreCase))
+        {
+            await Task.Delay(400, ct);
+        }
+
+        return new FoodEstimates(items.Select(_ => (Per100g?)new Per100g(240, 14, 20, 11, 2, 3.5m)).ToList(), "test/estimator");
+    }
+}
+
 /// <summary>Learns everything from the first message, as a chatty model would from "I'm a 30-year-old man...".</summary>
 public sealed class StubOnboardingAssistant : IOnboardingAssistant
 {

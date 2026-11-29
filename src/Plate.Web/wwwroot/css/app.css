@@ -568,6 +568,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .result-amount .grams { display: flex; align-items: baseline; gap: 4px; padding: 6px var(--s-3); border-radius: var(--r-sm); background: var(--fill); }
 .result-amount .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
 .result-notes { padding-left: 36px; margin-top: var(--s-2); display: grid; gap: 2px; }
+.estimating-note { color: var(--accent-text); }
 /* A side question about the grams, so a small control as wide as its words, not a full-width bar. Each segment
    is 30 px to see and 44 px to tap: ::before reaches 7 px above and below. */
 .state-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); margin-top: var(--s-3); padding-left: 36px; }

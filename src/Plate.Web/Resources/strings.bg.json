@@ -1033,5 +1033,6 @@
   "Set new password": "Запази новата парола",
   "This reset link is no longer valid. Ask Antoan for a new one.": "Този линк за смяна вече не е валиден. Поискай нов от Антоан.",
   "You are already signed in. Log out first to use this reset link.": "На това устройство вече има влязъл профил. Първо излез от него, за да използваш линка.",
-  "Other devices signed into this account will be signed out.": "Другите устройства, влезли в този профил, ще излязат от него."
+  "Other devices signed into this account will be signed out.": "Другите устройства, влезли в този профил, ще излязат от него.",
+  "Refining estimate...": "Уточняване на оценката..."
 }

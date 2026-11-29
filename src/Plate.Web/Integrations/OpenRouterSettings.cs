@@ -244,6 +244,9 @@ public class SwitchingMatchDecider(OpenRouterSettings settings, IServiceProvider
 /// </summary>
 public class SwitchingFoodEstimator(OpenRouterSettings settings, IServiceProvider services) : Plate.Core.Nutrition.IFoodEstimator
 {
+    public async Task<bool> IsEnabledAsync(CancellationToken ct) =>
+        await settings.GetModelAsync(AiTask.Estimator, ct) != AiTasks.Off && await settings.GetKeyAsync(ct) is not null;
+
     public async Task<Plate.Core.Nutrition.FoodEstimates?> EstimateAsync(string text, IReadOnlyList<Plate.Core.Nutrition.EstimateRequest> items, CancellationToken ct)
     {
         var model = await settings.GetModelAsync(AiTask.Estimator, ct);

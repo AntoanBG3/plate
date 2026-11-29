@@ -206,11 +206,13 @@ public record RecipeEditorModel(DateOnly Date, Meal Meal, Plate.Web.Features.Foo
 /// <param name="Rated">The row has its own thumbs down (a recorded parse).</param>
 /// <param name="IndexField">Write items.Index, so rows added and removed in any order still bind.</param>
 /// <param name="Millilitres">The row's food counts in ml (SPEC 4): its amount shows ml.</param>
-public record ReviewRowModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, bool Rated, bool IndexField = false, bool Millilitres = false, bool Included = true);
+/// <param name="Estimating">The detailed AI estimate is loading in the background for this unmatched row.</param>
+public record ReviewRowModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, bool Rated, bool IndexField = false, bool Millilitres = false, bool Included = true, bool Estimating = false);
 
 /// <param name="MillilitreFoods">The rows' foods counted in ml (SPEC 4); their amounts show ml. Read when the page is shown.</param>
+/// <param name="PendingEstimate">At least one unmatched row is still waiting for the background estimator.</param>
 public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? AiModel, IReadOnlyList<Plate.Web.Features.Food.ConfirmItem> Items, Plate.Core.Text.LocalText? Warning, int? ParseRunId = null, Guid RequestId = default,
-    IReadOnlySet<int>? MillilitreFoods = null)
+    IReadOnlySet<int>? MillilitreFoods = null, bool PendingEstimate = false)
 {
     public FoodUnit UnitOf(Plate.Web.Features.Food.ConfirmItem item) =>
         item.FoodItemId is { } id && MillilitreFoods?.Contains(id) == true ? FoodUnit.Millilitres : FoodUnit.Grams;
