@@ -154,11 +154,36 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var items = parsed.ToList();
         var usual = repeat is null ? [] : await repeat.UsualMatchesAsync(items, ct);
         var askModel = items.Count > 0 && await decider.IsEnabledAsync(ct);
-        var candidates = new List<Candidates>(items.Count);
-        for (var i = 0; i < items.Count; i++)
-        {
-            candidates.Add(await FindCandidatesAsync(items[i], usual.GetValueOrDefault(i), inspectRanking is not null ? int.MaxValue : trace is null && nearby is null ? 2 : TraceSize, askModel, ct));
-        }
+        var rankDepth = inspectRanking is not null ? int.MaxValue : trace is null && nearby is null ? 2 : TraceSize;
+        // Group all ranking queries (0.5 threshold) before all shortlist queries (0.3 threshold) inside one read scope
+        // so Postgres opens one transaction and sets word_similarity_threshold at most twice per parse (and closes it
+        // before calling the external decider).
+        var candidates = items.Count == 0
+            ? new List<Candidates>()
+            : await foods.RunInSearchScopeAsync(async () =>
+            {
+                var list = new List<Candidates>(items.Count);
+                for (var i = 0; i < items.Count; i++)
+                {
+                    list.Add(await RankCandidatesAsync(items[i], usual.GetValueOrDefault(i), rankDepth, ct));
+                }
+
+                if (askModel)
+                {
+                    for (var i = 0; i < list.Count; i++)
+                    {
+                        var local = list[i];
+                        if (local.Usual is not null || local.Supported && local.Best is { Food.Own: true })
+                        {
+                            continue;
+                        }
+
+                        list[i] = await WithShortlistAsync(local, ct);
+                    }
+                }
+
+                return list;
+            }, ct);
 
         // Every item is context for the model, including foods already decided locally.
         var decisions = candidates.Any(c => c.Shortlist.Count > 0)
@@ -348,7 +373,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         return score;
     }
 
-    private async Task<Candidates> FindCandidatesAsync(ParsedFoodItem item, FoodMatch? usual, int rankDepth, bool askModel, CancellationToken ct)
+    private async Task<Candidates> RankCandidatesAsync(ParsedFoodItem item, FoodMatch? usual, int rankDepth, CancellationToken ct)
     {
         var rank = usual is null || rankDepth >= TraceSize;
         var scored = rank ? await ScoreAsync(item, ct) : [];
@@ -362,9 +387,12 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             local = new Candidates(item, usual, Top(scored, item, rankDepth, reading), [], reading);
         }
 
-        if (!askModel || usual is not null || local.Supported && local.Best is { Food.Own: true })
-            return local;
+        return local;
+    }
 
+    private async Task<Candidates> WithShortlistAsync(Candidates local, CancellationToken ct)
+    {
+        var item = local.Item;
         var typed = Typed(item, local.Reading);
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
