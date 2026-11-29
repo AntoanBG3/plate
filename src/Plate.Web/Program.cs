@@ -76,6 +76,7 @@ builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
 builder.Services.AddScoped<FoodItemService>();
+builder.Services.AddScoped<FoodShortNameWarmer>();
 builder.Services.AddScoped<FoodMatcher>();
 builder.Services.AddScoped<RepeatLoggingService>();
 builder.Services.AddScoped<FoodLogService>();
@@ -146,8 +147,8 @@ builder.Services.AddHttpClient<JevFoodMatchDecider>(c =>
 builder.Services.AddHttpClient<OpenRouterFoodNamer>(c =>
 {
     OpenRouterClient(c);
-    // The namer cancels each call after 5 s itself; this is only a backstop.
-    c.Timeout = TimeSpan.FromSeconds(10);
+    // Live parses cancel after 5 s; batch cache warming uses up to 50 s.
+    c.Timeout = TimeSpan.FromSeconds(60);
 }).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "namer"));
 builder.Services.AddHttpClient<OpenRouterFoodEstimator>(c =>
 {

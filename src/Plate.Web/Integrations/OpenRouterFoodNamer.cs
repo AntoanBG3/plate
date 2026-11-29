@@ -7,6 +7,13 @@ using Plate.Core.Nutrition;
 
 namespace Plate.Web.Integrations;
 
+public record NameBatchResult(
+    IReadOnlyList<FoodName?>? Names,
+    int InputTokens,
+    int OutputTokens,
+    decimal? Cost,
+    bool Failed);
+
 /// <summary>
 /// Writes a short everyday name and a status for each matched food from its database name, with the parser's model
 /// (SPEC 6.1). USDA names run long ("Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"); the entry
@@ -60,49 +67,69 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
     // Cyrillic as itself, not \u escapes: fewer tokens and easier for the model to read.
     private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public async Task<IReadOnlyList<FoodName?>?> NameAsync(IReadOnlyList<NameRequest> items, string apiKey, string model, CancellationToken ct, string? effort = null)
+    public async Task<IReadOnlyList<FoodName?>?> NameAsync(IReadOnlyList<NameRequest> items, string apiKey, string model, CancellationToken ct, string? effort = null) =>
+        (await NameBatchAsync(items, apiKey, model, ct, effort)).Names;
+
+    public async Task<NameBatchResult> NameBatchAsync(
+        IReadOnlyList<NameRequest> items,
+        string apiKey,
+        string model,
+        CancellationToken ct,
+        string? effort = null,
+        string? language = null,
+        TimeSpan? timeout = null)
     {
         if (items.Count == 0)
         {
-            return [];
+            return new NameBatchResult([], 0, 0, null, false);
         }
 
+        var effectiveTimeout = timeout ?? Timeout;
         var clock = Stopwatch.StartNew();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(Timeout);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(effectiveTimeout);
         try
         {
-            var body = await BodyAsync(items, model, effort, timeout.Token);
+            var body = await BodyAsync(items, model, effort, language, cts.Token);
             using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(body) };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            using var response = await http.SendAsync(request, timeout.Token);
+            using var response = await http.SendAsync(request, cts.Token);
             if (!response.IsSuccessStatusCode)
             {
                 log.LogWarning("Food namer: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
-                return null;
+                return new NameBatchResult(null, 0, 0, null, true);
             }
 
-            var node = await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token);
+            var node = await response.Content.ReadFromJsonAsync<JsonNode>(cts.Token);
             var usage = node?["usage"] as JsonObject;
+            var inputTokens = Int(usage?["prompt_tokens"]) ?? 0;
+            var outputTokens = Int(usage?["completion_tokens"]) ?? 0;
+            var cost = usage?["cost"] is JsonValue c && c.TryGetValue<decimal>(out var usd) ? usd : (decimal?)null;
             log.LogInformation("Food namer {Model} named {Count} items in {Ms} ms, {Input} input and {Output} output tokens, ${Cost}",
-                model, items.Count, clock.ElapsedMilliseconds, usage?["prompt_tokens"]?.ToString(), usage?["completion_tokens"]?.ToString(), usage?["cost"]?.ToString());
-            return Read(node, items.Count);
+                model, items.Count, clock.ElapsedMilliseconds, inputTokens, outputTokens, cost);
+            var names = Read(node, items.Count);
+            return new NameBatchResult(names, inputTokens, outputTokens, cost, names is null);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            log.LogWarning("Food namer: {Model} took longer than {Seconds} s", model, Timeout.TotalSeconds);
-            return null;
+            log.LogWarning("Food namer: {Model} took longer than {Seconds} s", model, effectiveTimeout.TotalSeconds);
+            return new NameBatchResult(null, 0, 0, null, true);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             log.LogWarning(ex, "Food namer request failed");
-            return null;
+            return new NameBatchResult(null, 0, 0, null, true);
         }
     }
 
-    private async Task<JsonObject> BodyAsync(IReadOnlyList<NameRequest> items, string model, string? effort, CancellationToken ct)
+    private async Task<JsonObject> BodyAsync(IReadOnlyList<NameRequest> items, string model, string? effort, string? language, CancellationToken ct)
     {
-        var language = Features.Localization.Localizer.IsBulgarian ? "Bulgarian" : "English";
+        var languageName = language switch
+        {
+            "bg" => "Bulgarian",
+            "en" => "English",
+            _ => Features.Localization.Localizer.IsBulgarian ? "Bulgarian" : "English",
+        };
         var list = new JsonArray(items.Select((item, n) => (JsonNode)new JsonObject
         {
             ["index"] = n,
@@ -115,7 +142,7 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
         {
             ["model"] = model,
             ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions + $"Language: {language}." },
+                new JsonObject { ["role"] = "system", ["content"] = Instructions + $"Language: {languageName}." },
                 new JsonObject { ["role"] = "user", ["content"] = list.ToJsonString(Readable) }),
             ["response_format"] = new JsonObject
             {
@@ -174,4 +201,6 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
     }
 
     private static string? Str(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    private static int? Int(JsonNode? node) => node is JsonValue v && v.TryGetValue<int>(out var n) ? n : null;
 }
