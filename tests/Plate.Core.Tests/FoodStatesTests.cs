@@ -90,4 +90,13 @@ public class MeatStatesTests
     [InlineData("rice", false)]
     public void The_English_name_counts_only_for_dry(string nameEn, bool dry) =>
         FoodStates.SaysDry(nameEn).Should().Be(dry);
+
+    [Theory]
+    [InlineData("Фъстъчена паста")]
+    [InlineData("Лешникова паста")]
+    [InlineData("Суха паста Балкан")]
+    [InlineData("Оризов оцет")]
+    [InlineData("Rice vinegar")]
+    public void Pastes_cakes_and_vinegar_are_not_dry_staples(string name) =>
+        FoodStates.Staple(name).Should().BeNull();
 }

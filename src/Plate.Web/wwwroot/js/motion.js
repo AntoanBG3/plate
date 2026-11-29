@@ -410,6 +410,7 @@
         const body = event.detail.target;
         if (!body?.matches("[data-remote-sheet]")) return;
         const template = document.getElementById("remote-sheet-status");
+        if (!template) return;
         body.replaceChildren(template.content.cloneNode(true));
         const title = body.closest(".sheet-panel")?.getAttribute("aria-labelledby");
         if (title) body.querySelector("[data-sheet-load-status]").id = title;

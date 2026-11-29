@@ -552,7 +552,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 
 .result { padding: var(--s-3) var(--s-4); animation: appear var(--dur-medium) var(--ease-out) backwards; }
 .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.result-head .input.name-input { flex: 1 0 calc(100% - var(--tap) - var(--s-3)); }
+.result-head .input.name-input { flex: 1 1 12ch; min-width: min(12ch, calc(100% - 36px)); }
 .food-inline-action { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-2); color: var(--accent-text); }
 .result-head .status-chip, .result-head [data-chip] { max-width: 100%; overflow-wrap: anywhere; }
 .result-head .input { flex: 1; min-width: 0; background: none; padding: 0; min-height: 32px; font-weight: var(--weight-semibold); }
@@ -705,7 +705,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .set-status .icon { width: 14px; height: 14px; }
 /* A logged set being edited in place (session.js): one status line under the fields while saving, briefly once saved,
    and until it is sent when saving failed. The check button turns into a hollow "save" until then. */
-.set-content > [data-autosave-error] { grid-column: 2 / -1; }
+.set-content > [data-autosave-error] { grid-column: 2 / -1; padding: 0; }
 .set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; }
 .set-save > span { display: none; align-items: center; gap: 4px; }
 .set-save .icon { width: 14px; height: 14px; }
@@ -1026,9 +1026,8 @@ html.is-navigating #main { opacity: 0.72; transition: opacity 160ms var(--ease-o
 .result-head .rate-btn { margin-left: auto; }
 .result summary .only-ml, .result.in-millilitres summary .only-g { display: none; }
 .result.in-millilitres summary .only-ml { display: inline; }
-.result-head .check-input { width: var(--tap); height: var(--tap); }
-.result-head .check-input:not(:checked) { background: radial-gradient(circle, var(--fill) 12px, transparent 12px); box-shadow: none; }
-.result-head .check-input:checked { background: radial-gradient(circle, var(--accent) 12px, transparent 12px); }
+.result-head .check-input { position: relative; }
+.result-head .check-input::before { content: ""; position: absolute; inset: -10px; }
 .thinking.htmx-indicator:not(.htmx-request) { display: none; }
 .thinking.htmx-indicator.htmx-request { display: flex; }
 .choice-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }

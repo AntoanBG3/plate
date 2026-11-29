@@ -92,9 +92,12 @@ public class OnboardingService(
     {
         await db.OnboardingChats.Where(c => c.UserId == UserId).ExecuteDeleteAsync(ct);
         var chat = new OnboardingChat { UserId = UserId, Draft = Write(await SeedAsync(ct)), UpdatedAt = time.GetUtcNow() };
-        db.OnboardingChats.Add(chat);
         var error = await AskAsync(chat, ct);
-        await db.SaveChangesAsync(ct);
+        if (error is null)
+        {
+            db.OnboardingChats.Add(chat);
+            await db.SaveChangesAsync(ct);
+        }
         return error;
     }
 

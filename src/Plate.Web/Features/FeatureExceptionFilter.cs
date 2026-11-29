@@ -62,7 +62,8 @@ public class FeatureExceptionFilter(ITempDataDictionaryFactory tempDataFactory, 
     }
 
     private static bool WantsInlineError(HttpRequest request) =>
-        request.Headers.ContainsKey("HX-Request") || request.Headers["X-Gym-Nav"] == "1";
+        request.Headers.ContainsKey("HX-Request")
+        || (HttpMethods.IsPost(request.Method) && request.Headers["X-Gym-Nav"] == "1");
 
     private static bool IsLocal(string url, HttpRequest request) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Host == request.Host.Host;

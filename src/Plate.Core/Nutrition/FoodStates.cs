@@ -32,7 +32,7 @@ public static class FoodStates
 
     // Foods made from a staple that are eaten as they are: no cooked and dry versions to choose between.
     private static readonly string[] MadeFrom = ["cake", "cakes", "cracker", "crackers", "flour", "milk", "drink", "chips", "puffed", "flakes", "bran", "cereal", "pudding", "soup", "salad", "bar", "bars",
-        "paste", "sauce", "сос", "торта", "пасти", "оризовки", "брашно", "мляко", "напитка", "крекери", "вафли", "чипс", "пудинг", "супа", "чорба", "салата", "яхния", "барче", "мюсли", "попара"];
+        "paste", "sauce", "vinegar", "сос", "оцет", "торта", "пасти", "оризовки", "брашно", "мляко", "напитка", "крекери", "вафли", "чипс", "пудинг", "супа", "чорба", "салата", "яхния", "барче", "мюсли", "попара"];
 
     // Words in what the user typed that say the weight is dry, beside the raw ones.
     private static readonly string[] DryWords = ["dry", "uncooked", "сух", "суха", "сухи", "сухо", "неварен", "неварена", "неварено", "неварени"];
@@ -72,7 +72,7 @@ public static class FoodStates
 
         var words = name.ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries);
         if (words.Any(MadeFrom.Contains)
-            || words.Contains("паста") && words.Any(w => w is "суха" or "доматена" or "маслинова" or "ядкова" or "шоколадова")
+            || words.Contains("паста") && words.Any(w => w is "суха" or "доматена" or "маслинова" or "ядкова" or "шоколадова" or "фъстъчена" or "лешникова" or "крем")
             || words.Any(w => w is "beans" or "bean") && words.Any(w => w is "green" or "snap" or "string")
             || words.Contains("боб") && words.Any(w => w is "зелен" or "зелени"))
         {

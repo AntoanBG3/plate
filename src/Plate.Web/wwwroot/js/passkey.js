@@ -94,7 +94,7 @@
                 location.reload();
             }
         } catch (e) {
-            if (!cancelled(e)) {
+            if (!cancelled(e) && e.message !== "401") {
                 window.gymToast(t("Couldn't add the passkey. Try again."));
             }
         } finally {
@@ -122,7 +122,7 @@
             const result = await (await post("/account/passkey/login", { credential: credentialJson(credential), returnUrl })).json();
             location.href = result.redirect;
         } catch (e) {
-            if (!conditional && !abort.signal.aborted && !cancelled(e)) {
+            if (!conditional && !abort.signal.aborted && !cancelled(e) && e.message !== "401") {
                 window.gymToast(e.message === "423" ? t("This account is temporarily locked. Try again later.")
                     : e.message === "429" ? t("Too many requests. Try again shortly.")
                     : t("That passkey didn't work. Try again or use your password."));
@@ -140,7 +140,7 @@
             const result = await (await post("/admin/unlock", { credential: credentialJson(credential), returnUrl })).json();
             location.href = result.redirect;
         } catch (e) {
-            if (!cancelled(e)) {
+            if (!cancelled(e) && e.message !== "401") {
                 window.gymToast(t("That passkey didn't work. Try again."));
             }
             button.disabled = false;
@@ -154,6 +154,8 @@
 
     window.gymModule("passkey-add", (button) => {
         button.hidden = false;
+        const row = button.closest("[data-passkey-row]");
+        if (row) row.hidden = false;
         button.addEventListener("click", () => register(button));
     });
 
