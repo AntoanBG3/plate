@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Plate.Web.Data;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Features.Localization;
 using Plate.Web.Integrations;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -20,6 +22,7 @@ public class AdminController(
     UserManager<AppUser> users,
     FeedbackAdmin feedback,
     OpenRouterSettings openRouter,
+    PasswordResetAdmin resets,
     AdminAuditLog audit,
     AppDbContext db,
     TimeProvider time) : Controller
@@ -51,7 +54,30 @@ public class AdminController(
     }
 
     [HttpGet("users")]
-    public async Task<IActionResult> Users(CancellationToken ct)
+    public async Task<IActionResult> Users(CancellationToken ct) => View(await UsersPageAsync(null, ct));
+
+    /// <summary>Renders the page with the new reset link instead of redirecting, so the token never passes through TempData.</summary>
+    [HttpPost("users/{id}/reset-link")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> CreateResetLink(string id, CancellationToken ct)
+    {
+        var (reset, token, target) = await resets.CreateAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), id, ct);
+        var name = await db.Profiles.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.UserId == target.Id).Select(p => p.DisplayName).FirstOrDefaultAsync(ct) ?? target.Email ?? "?";
+        var created = new NewPasswordReset(reset.Id, name, target.Email ?? "", $"{Request.Scheme}://{Request.Host}/reset/{token}", reset.ExpiresAt);
+        return View(nameof(Users), await UsersPageAsync(created, ct));
+    }
+
+    [HttpPost("users/reset-links/{id:int}/revoke")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> RevokeResetLink(int id, CancellationToken ct)
+    {
+        await resets.RevokeAsync(id, ct);
+        TempData.Notice(new Core.Text.LocalText("Reset link revoked."));
+        return Redirect("/admin/users");
+    }
+
+    private async Task<AdminUsersPage> UsersPageAsync(NewPasswordReset? created, CancellationToken ct)
     {
         var devs = (await users.GetUsersInRoleAsync(AdminPolicy.Role)).Select(u => u.Id).ToHashSet();
         var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Email).Select(u => new { u.Id, u.Email }).ToListAsync(ct);
@@ -61,13 +87,16 @@ public class AdminController(
             .ToDictionaryAsync(x => x.Key, x => (DateTimeOffset?)x.Last, ct);
         var inviteNotes = await db.Invites.AsNoTracking().Where(i => i.RedeemedByUserId != null)
             .ToDictionaryAsync(i => i.RedeemedByUserId!, i => i.Note ?? "(no note)", ct);
-        return View(accounts.Select(a => new AdminUserRow(
+        var openResets = await resets.OpenByUserAsync(ct);
+        return new AdminUsersPage(accounts.Select(a => new AdminUserRow(
+            a.Id,
             profiles.TryGetValue(a.Id, out var p) ? p.DisplayName : "?",
             a.Email ?? "",
             devs.Contains(a.Id),
             passkeys.GetValueOrDefault(a.Id),
             lastReport.GetValueOrDefault(a.Id),
-            inviteNotes.GetValueOrDefault(a.Id))).ToList());
+            inviteNotes.GetValueOrDefault(a.Id),
+            openResets.GetValueOrDefault(a.Id))).ToList(), created);
     }
 
     [HttpGet("audit")]

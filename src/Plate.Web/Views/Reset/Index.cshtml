@@ -1,0 +1,55 @@
+@model ResetViewModel
+@{
+    ViewData["Title"] = L["Reset your password"];
+    ViewData["HideTabs"] = true;
+    var path = "/reset/" + Uri.EscapeDataString(Model.Token);
+    var lang = Model.Language == Language.Bulgarian ? "bg" : "en";
+}
+<div class="auth">
+    <img class="auth-icon" src="/icons/icon-192.png" alt="" width="72" height="72" />
+    <h1 class="large-title">@L["Reset your password"]</h1>
+    <p class="subhead">@Brand.Name</p>
+
+    @switch (Model.State)
+    {
+        case ResetState.Invalid:
+            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This reset link is no longer valid. Ask Antoan for a new one."]</span></div>
+            <a href="/account/login" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Sign in"]</a>
+            break;
+
+        case ResetState.SignedIn:
+            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this reset link."]</span></div>
+            <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
+            break;
+
+        default:
+            <nav class="auth-lang" aria-label="@L["Language"]">
+                <a href="@path?lang=en" lang="en" aria-current="@(lang == "en" ? "true" : null)">English</a>
+                <a href="@path?lang=bg" lang="bg" aria-current="@(lang == "bg" ? "true" : null)">Български</a>
+            </nav>
+
+            @foreach (var error in Model.Errors ?? [])
+            {
+                <div class="banner is-error" role="alert" style="margin-top: var(--s-3); text-align: left">@Ui.Icon("alert")<span>@L[error]</span></div>
+            }
+
+            <form method="post" asp-antiforgery="true" action="@path?lang=@lang" class="auth-form">
+                <input type="email" value="@Model.Email" autocomplete="username" readonly class="sr-only" tabindex="-1" aria-hidden="true" />
+                <div class="list">
+                    <div class="row">
+                        <span class="row-main">
+                            <span class="footnote" style="display: block">@L["Email"]</span>
+                            <span class="row-title admin-text">@Model.Email</span>
+                        </span>
+                    </div>
+                    <div class="field-row stacked">
+                        <label for="password" class="sr-only">@L["New password"]</label>
+                        <input id="password" type="password" name="password" autocomplete="new-password" minlength="12" placeholder="@L["Password, 12+ characters"]" required autofocus />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Set new password"]</button>
+            </form>
+            <p class="section-footer">@L["Other devices signed into this account will be signed out."]</p>
+            break;
+    }
+</div>

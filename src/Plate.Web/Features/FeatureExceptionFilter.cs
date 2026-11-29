@@ -20,6 +20,7 @@ public static class RateLimits
     public const string Admin = "admin";
     public const string AdminUnlock = "admin-unlock";
     public const string Join = "join";
+    public const string Reset = "reset";
 }
 
 /// <summary>Maps service exceptions to HTTP responses so controllers stay thin.</summary>

@@ -18,6 +18,7 @@ public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider ti
     public static readonly TimeSpan KeepLabelScans = TimeSpan.FromDays(180);
     public static readonly TimeSpan KeepUsualFoods = TimeSpan.FromDays(180);
     public static readonly TimeSpan KeepAiCalls = TimeSpan.FromDays(180);
+    public static readonly TimeSpan KeepPasswordResets = TimeSpan.FromDays(90);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -77,6 +78,7 @@ public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider ti
         count += await db.LabelScans.IgnoreQueryFilters().Where(s => s.CreatedAt < scanCutoff).ExecuteDeleteAsync(ct);
         count += await db.UsualFoods.IgnoreQueryFilters().Where(u => u.LastUsedAt < now - KeepUsualFoods).ExecuteDeleteAsync(ct);
         count += await db.AiCalls.IgnoreQueryFilters().Where(c => c.At < now - KeepAiCalls).ExecuteDeleteAsync(ct);
+        count += await db.PasswordResets.Where(r => r.CreatedAt < now - KeepPasswordResets).ExecuteDeleteAsync(ct);
         return count;
     }
 }

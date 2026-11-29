@@ -817,6 +817,7 @@
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Email or password is wrong.": [
@@ -980,6 +981,9 @@
   ],
   "Forearms": [
     "enum"
+  ],
+  "Forgot your email or password? Ask Antoan for a reset link.": [
+    "src/Plate.Web/Views/Account/Login.cshtml"
   ],
   "Found {0}. Looking it up…": [
     "wwwroot/js"
@@ -1192,6 +1196,7 @@
   ],
   "Language": [
     "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Last time": [
@@ -1438,6 +1443,9 @@
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
   ],
+  "New password": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
   "New recipe": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
@@ -1661,6 +1669,9 @@
     "enum",
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Other devices signed into this account will be signed out.": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
   "Others who scan this barcode get this food instead of entering it again. Your name isn't shown.": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -1691,13 +1702,15 @@
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
   "Password changed. Other devices will be signed out.": [
+    "src/Plate.Web/Controllers/ResetController.cs",
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "Password only": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Password, 12+ characters": [
-    "src/Plate.Web/Views/Join/Index.cshtml"
+    "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
   "Pec deck": [
     "exercise"
@@ -1977,6 +1990,9 @@
   "Reps, suggested {0}": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
+  "Reset your password": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
   "Rest": [
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml",
@@ -2164,6 +2180,9 @@
   "Set deleted.": [
     "wwwroot/js"
   ],
+  "Set new password": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
   "Set up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -2172,6 +2191,7 @@
     "src/Plate.Web/Views/Feedback/Index.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -2208,7 +2228,8 @@
     "exercise"
   ],
   "Sign in": [
-    "src/Plate.Web/Views/Account/Login.cshtml"
+    "src/Plate.Web/Views/Account/Login.cshtml",
+    "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
   "Sign in with Face ID or Touch ID instead of typing your password.": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
@@ -2596,6 +2617,7 @@
     "wwwroot/js"
   ],
   "The password needs at least 12 characters.": [
+    "src/Plate.Web/Features/Users/PasswordResetService.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.": [
@@ -2661,6 +2683,9 @@
   ],
   "This report is waiting to send. Its contents are locked. Keep this page open and press Send to retry.": [
     "wwwroot/js"
+  ],
+  "This reset link is no longer valid. Ask Antoan for a new one.": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
   "This review was already saved.": [
     "src/Plate.Web/Features/Localization/Notices.cs"
@@ -2971,6 +2996,9 @@
   ],
   "You are already signed in. Log out first to use this invite.": [
     "src/Plate.Web/Views/Join/Index.cshtml"
+  ],
+  "You are already signed in. Log out first to use this reset link.": [
+    "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
   "You ate": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"

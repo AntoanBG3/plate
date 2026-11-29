@@ -109,6 +109,10 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `Note` (up to 100 characters, e.g. "Ivan from the gym"), `CreatedByUserId`, `CreatedAt`, `ExpiresAt`
 - `RedeemedAt`, `RedeemedByUserId` (nullable, set null when that account is deleted), `RevokedAt`
 
+**PasswordReset** (not user-owned, no user filter; sections 9 and 12)
+- `Id`, `TokenHash` (SHA-256 of the token, unique; the token itself is never stored)
+- `UserId` (FK to `AspNetUsers`, cascade on delete), `CreatedByUserId` (no foreign key), `CreatedAt`, `ExpiresAt`, `UsedAt`, `RevokedAt`
+
 ### Training
 
 **Exercise**
@@ -632,7 +636,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 ## 9. Security
 
 - Public registration is disabled. Accounts are created with a CLI command, `dotnet Plate.Web.dll create-user --email ... --name ...`, which prompts for the password, or by redeeming a single-use invite from the developer (Invites, below).
-- Every controller action requires authentication except login and the invite page.
+- Every controller action requires authentication except login, the invite page and the password reset page.
 - Global EF query filters plus explicit ownership checks on every write; integration tests must verify that user A cannot read or modify user B's sessions, sets, food entries or weigh-ins by ID.
 - Anti-forgery tokens on all POSTs, including htmx requests (send the token via `hx-headers`) and the set queue's `fetch` calls.
 - Secrets only from environment variables, except the OpenRouter key, which the developer may also save from the admin area (encrypted with Data Protection). Provide `.env.example`; `.env` is in `.gitignore`.
@@ -656,7 +660,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 - Redeeming runs in one transaction: a conditional update marks the invite redeemed (`RedeemedAt IS NULL AND RevokedAt IS NULL AND ExpiresAt > now`), and the account is created with the same `UserCreator` as the CLI, with the chosen language in its profile. If the update touches no row, or the account cannot be created (the email is taken, the password is too short), the transaction rolls back, the invite stays open and the form shows the error. Two submissions of one token create one account.
 - After redeeming, the new account is signed in and lands on the onboarding splash (section 6.4). Passkeys are added in Settings as for any account.
 - Join requests (GET and POST) are limited to 10 per IP per 15 minutes. The page sends `X-Robots-Tag: noindex`. Error events record the route template, never the token.
-- A forgotten password is reset by the developer with `reset-password` (section 12); there is no emailed reset.
+- A forgotten password is reset either with a single-use 24-hour reset link created for a non-`Dev` account from `/admin/users` (section 12) or by the developer with `reset-password` over SSH; there is no emailed reset. The link `https://plate.peychev.uk/reset/<token>` is shown once at creation (only its SHA-256 hash is stored), and making a new link for an account revokes any open link it already had. `/reset/{token}` is anonymous, in English and Bulgarian defaulting from `Accept-Language`, sends `X-Robots-Tag: noindex` and `Cache-Control: no-store`, is rate-limited to 10 requests per IP per 15 minutes, and records only `/reset/{token}` in error events. Opening an open link displays the account's email (covering forgotten usernames too) and asks for a new 12+ character password; an unknown, used, revoked or expired link (or one for a `Dev` account) shows one message and no form; a signed-in visitor is told to log out first without consuming the link. Submitting atomically marks the link used, sets the new password, clears any lockout, updates the security stamp (signing out other sessions), keeps passkeys, and signs the user in; a rejected password rolls back and leaves the link open. The login page includes a short note directing users to ask Antoan for a reset link if they forgot their email or password.
 
 If Cloudflare Access is ever added in front of the whole app (it covers only `/admin*`, section 12), the spec must also require: a one-month Access session, `X-Requested-With: XMLHttpRequest` on every htmx and queue request (so Access returns 401 instead of redirecting), 401 handled as in section 8, and a Bypass policy for the manifest, icons and static assets.
 
@@ -741,7 +745,7 @@ Users report problems and ideas from their phones, food parsing collects ratings
 - `labels [--since 30d] [--edited]`, `label <id>` (the model's reading, the normalized values and what was saved), `label-photo <id> [n]` (the nth photo's raw bytes, 1 by default, while the photos are kept).
 - `errors [--since 7d]` (each group with its lifetime count and how often it happened in the period), `digest [--since 7d|<date>]` (which also counts label reads, failures and edited scans; gives the median and 95th percentile of the whole parse time over the runs that recorded it; and per account the days with a food entry, set or weigh-in, food entries by source, sets, weigh-ins, and AI calls by task with failures and cost, busiest first, counts and money only, with a note when AI calls weren't recorded for the whole period), `changelog add --en ... --bg ... [--feedback <id>] [--version <sha>]`.
 - The app version is the Git commit, passed at build time as `APP_VERSION` and stored as the assembly's informational version.
-- Retention: ParseRuns older than 180 days with no feedback, LabelScans older than 180 days, label photos older than 30 days, UsualFoods not used for 180 days, AiCalls older than 180 days, and ErrorEvents last seen more than 90 days ago, are removed by the hourly cleanup job. The data export includes the user's own reports, label scans (without photos) and AI calls.
+- Retention: ParseRuns older than 180 days with no feedback, LabelScans older than 180 days, label photos older than 30 days, UsualFoods not used for 180 days, AiCalls older than 180 days, PasswordResets older than 90 days, and ErrorEvents last seen more than 90 days ago, are removed by the hourly cleanup job. The data export includes the user's own reports, label scans (without photos) and AI calls.
 
 ---
 
@@ -768,13 +772,13 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 - Eval: the CLI's `eval` as a background job, one at a time, limit at most 20, with progress and the result kept in memory until the next job.
 - Invites: open, redeemed, revoked and expired invites with note, created and expiry dates, and the account that redeemed each. Create takes a note and an expiry and shows the link once, with Copy and Share (the phone's share sheet). Revoke on an open invite. Section 9 has the rules.
 - Labels: label scans, newest first, filterable to edited or failed ones; a scan shows its photos (while kept) beside the model's reading, the normalized values and what was saved. Like parse runs, this is feedback data, not a food log.
-- Users: name, email, created date, role, passkey count, last report, and the note of the invite the account came from. Read-only; resetting a password and deleting an account stay in the CLI. The admin area shows what users sent as feedback and the parse and error records; it never browses another account's food log, weights or workouts.
+- Users: name, email, created date, role, passkey count, last report, the note of the invite the account came from, and for non-`Dev` accounts a one-time 24-hour password reset link (create with Copy and Share, and revoke when one is open; making a new link revokes any open one for that account). `Dev` password resets, roles and account deletions stay in the CLI. The admin area shows what users sent as feedback and the parse and error records; it never browses another account's food log, weights or workouts.
 - Audit: the latest entries.
 
 ### Audit and alerts
 
-- `AdminAudit` rows record unlocks (and failed ones), invites created, revoked and redeemed, password resets, account deletions (with the deleted email in the detail), key and model changes, status and reply changes, changelog changes, eval runs, regression-case downloads and label photo downloads, from the web or the CLI, with the time, user, client IP and a short detail. Never a secret. Kept a year; `admin audit [--since 30d]` in the CLI.
-- With Telegram configured, each unlock, each key change and each redeemed invite (its note and the new account's name) sends a message.
+- `AdminAudit` rows record unlocks (and failed ones), invites created, revoked and redeemed, password resets (and reset links created, revoked and used), account deletions (with the deleted email in the detail), key and model changes, status and reply changes, changelog changes, eval runs, regression-case downloads and label photo downloads, from the web or the CLI, with the time, user, client IP and a short detail. Never a secret. Kept a year; `admin audit [--since 30d]` in the CLI.
+- With Telegram configured, each unlock, each key change, each redeemed invite (its note and the new account's name), and each created or used password reset link (never the token) sends a message.
 
 ### CLI additions
 

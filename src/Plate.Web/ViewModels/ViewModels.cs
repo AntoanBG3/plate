@@ -16,6 +16,15 @@ public enum JoinState
 
 public record JoinViewModel(string Token, JoinState State, Language Language, string? Name = null, string? Email = null, IReadOnlyList<string>? Errors = null);
 
+public enum ResetState
+{
+    Form,
+    Invalid,
+    SignedIn,
+}
+
+public record ResetViewModel(string Token, ResetState State, Language Language, string? Email = null, IReadOnlyList<string>? Errors = null);
+
 public record TodayViewModel(
     string DisplayName,
     DateOnly Today,
@@ -262,7 +271,13 @@ public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draf
 public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
     DateTimeOffset? UnlockEnds);
 
-public record AdminUserRow(string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote);
+public record AdminUserRow(string Id, string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
+    Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
+
+/// <summary>A password reset link just made: the only time its link can be shown.</summary>
+public record NewPasswordReset(int Id, string Name, string Email, string Link, DateTimeOffset ExpiresAt);
+
+public record AdminUsersPage(List<AdminUserRow> Users, NewPasswordReset? Created);
 
 /// <summary>An invite just made: the only time its link can be shown.</summary>
 public record NewInvite(int Id, string? Note, string Link);
