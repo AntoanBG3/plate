@@ -10,7 +10,7 @@ else
         @foreach (var f in Model)
         {
             <button type="button" class="row row-link" style="width: 100%; text-align: left" data-recipe-add
-                    hx-post="/food/recipes/ingredient" hx-vals='{"foodItemId": "@f.Id"}' hx-target="#recipe-rows" hx-swap="beforeend">
+                    hx-post="/food/recipes/ingredient" hx-vals='{"foodItemId": "@f.Id"}' hx-disabled-elt="this" hx-target="#recipe-rows" hx-swap="beforeend">
                 <span class="row-main">
                     <span class="row-title" style="display: block">@f.DisplayName</span>
                     <span class="row-sub" style="display: block">@(f.Brand is null ? "" : f.Brand + " · ")@L.KcalProteinPerHundred(f.KcalPer100g, f.ProteinPer100g, f.PerMillilitre)</span>

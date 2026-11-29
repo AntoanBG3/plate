@@ -97,7 +97,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// (which also catches plurals: "banana" starts "Bananas, raw"), then the closest by similarity, shorter names
     /// first. The same food from two sources is listed once. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
-    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct)
+    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false)
     {
         var q = query.Trim();
         if (q.Length < 2)
@@ -105,13 +105,13 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             return [];
         }
 
-        var found = await PickAsync(q, take, ct);
+        var found = await PickAsync(q, take, excludeRecipes, ct);
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
         if (!found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
-            var read = await PickAsync(reading, take, ct);
+            var read = await PickAsync(reading, take, excludeRecipes, ct);
             found = (read.Any(StartsWithQuery) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
@@ -164,7 +164,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return forms.Select(f => prefix.Length == 0 ? f : prefix + " " + f).ToArray();
     }
 
-    private async Task<List<FoodMatch>> PickAsync(string q, int take, CancellationToken ct)
+    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
         var lower = q.ToLowerInvariant();
@@ -186,6 +186,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                            OR lower(split_part(btrim(regexp_replace(COALESCE(f."NameBg", ''), '[,(/]', ' ', 'g')), ' ', 1)) = ANY({firsts}) AS first
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
+                  AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
                   AND (NOT {indexed} OR f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
             )

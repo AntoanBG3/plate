@@ -551,7 +551,10 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .setup-preview .footnote { margin: 0; }
 
 .result { padding: var(--s-3) var(--s-4); animation: appear var(--dur-medium) var(--ease-out) backwards; }
-.result-head { display: flex; align-items: center; gap: var(--s-3); }
+.result-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.result-head .input.name-input { flex: 1 0 calc(100% - var(--tap) - var(--s-3)); }
+.food-inline-action { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-2); color: var(--accent-text); }
+.result-head .status-chip, .result-head [data-chip] { max-width: 100%; overflow-wrap: anywhere; }
 .result-head .input { flex: 1; min-width: 0; background: none; padding: 0; min-height: 32px; font-weight: var(--weight-semibold); }
 .result-head .input:focus { box-shadow: none; background: none; }
 .result-head .name-input { resize: none; overflow: hidden; line-height: 1.3; padding: 6px 0; field-sizing: content; }
@@ -568,15 +571,15 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* A side question about the grams, so a small control as wide as its words, not a full-width bar. Each segment
    is 30 px to see and 44 px to tap: ::before reaches 7 px above and below. */
 .state-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); margin-top: var(--s-3); padding-left: 36px; }
-.state-choice .segmented { flex: none; flex-wrap: nowrap; border-radius: 8px; }
-.state-choice .segment { flex: none; min-height: 30px; padding: 0 var(--s-3); border-radius: 6px; white-space: nowrap; }
+.state-choice .segmented { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; border-radius: 8px; }
+.state-choice .segment { flex: none; min-height: 30px; padding: 0 var(--s-3); border-radius: 6px; white-space: normal; }
 .state-choice .segment::before { inset: -7px -1px; }
 .result details { padding-left: 36px; margin-top: var(--s-2); }
-.result summary { font-size: var(--text-footnote); color: var(--accent-text); cursor: pointer; list-style: none; min-height: 32px; display: flex; align-items: center; }
+.result summary { font-size: var(--text-footnote); color: var(--accent-text); cursor: pointer; list-style: none; min-height: var(--tap); display: flex; align-items: center; }
 .result summary::-webkit-details-marker { display: none; }
-.per100 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); margin-top: var(--s-2); }
-.per100 label { display: grid; gap: 4px; font-size: var(--text-caption); color: var(--label-2); }
-.per100 input { min-height: 36px; padding: 6px var(--s-2); }
+.per100 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
+.per100 label { display: grid; overflow-wrap: anywhere; gap: 4px; font-size: var(--text-caption); color: var(--label-2); }
+.per100 input { min-width: 0; min-height: var(--tap); padding: 6px var(--s-2); }
 
 .portion { padding: var(--s-3) var(--s-4); position: relative; }
 .portion + .portion::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
@@ -1020,7 +1023,14 @@ html.is-navigating #main { opacity: 0.72; transition: opacity 160ms var(--ease-o
 .rate-btn:active { transform: scale(0.9); }
 .rate-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 .rate-btn[aria-pressed="true"] .icon { stroke-width: 2.2; }
-.result-head .rate-btn { margin-right: calc(var(--s-2) * -1); }
+.result-head .rate-btn { margin-left: auto; }
+.result summary .only-ml, .result.in-millilitres summary .only-g { display: none; }
+.result.in-millilitres summary .only-ml { display: inline; }
+.result-head .check-input { width: var(--tap); height: var(--tap); }
+.result-head .check-input:not(:checked) { background: radial-gradient(circle, var(--fill) 12px, transparent 12px); box-shadow: none; }
+.result-head .check-input:checked { background: radial-gradient(circle, var(--accent) 12px, transparent 12px); }
+.thinking.htmx-indicator:not(.htmx-request) { display: none; }
+.thinking.htmx-indicator.htmx-request { display: flex; }
 .choice-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .choice-chips .plate-choice span { font-weight: var(--weight-regular); font-size: var(--text-subhead); }
 .sheet-stack { display: grid; gap: var(--s-4); padding-bottom: var(--s-2); }

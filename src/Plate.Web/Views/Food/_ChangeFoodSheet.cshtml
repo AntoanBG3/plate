@@ -6,9 +6,10 @@
         <div class="sheet-head"><span></span><span class="sheet-title" id="change-food-title">@L["Change food"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
         <div class="search-field">
             @Ui.Icon("search")
-            <input type="search" class="input" name="q" aria-label="@L["Search foods"]" autocomplete="off" data-change-search
-                   hx-get="/food/candidates" hx-trigger="input changed delay:300ms, search" hx-target="#change-food-results" hx-swap="innerHTML" />
+            <input type="search" class="input" name="q" aria-label="@L["Search foods"]" autocomplete="off" autofocus data-change-search
+                   hx-get="@(ViewData["ExcludeRecipes"] is true ? "/food/candidates?excludeRecipes=true" : "/food/candidates")" hx-indicator="#change-food-loading" hx-trigger="input changed delay:300ms, search" hx-target="#change-food-results" hx-swap="innerHTML" />
         </div>
+        <p class="thinking htmx-indicator" id="change-food-loading" role="status"><i></i><i></i><i></i><span>@L["Looking it up…"]</span></p>
         <div id="change-food-results" class="change-food-results scroll-fade scroll-fade-y"></div>
     </div>
 </div>

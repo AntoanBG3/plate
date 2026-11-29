@@ -27,7 +27,7 @@
             }
             @if (!isToday)
             {
-                @(isYesterday ? " · " : "")<a href="/food" style="color: var(--accent-text)">@L["Back to today"]</a>
+                @(isYesterday ? " · " : "")<a href="/food" class="food-inline-action">@L["Back to today"]</a>
             }
         </span>
     </div>
@@ -156,7 +156,7 @@
                 <div class="menu-wrap">
                     <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", L.Enum(meal)]">@Ui.Icon("more")</button>
                     <div class="menu" role="menu">
-                        <button type="button" role="menuitem" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-swap="innerHTML" data-sheet-open="food-sheet">@L["Save as a meal"]@Ui.Icon("list")</button>
+                        <button type="button" role="menuitem" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">@L["Save as a meal"]@Ui.Icon("list")</button>
                     </div>
                 </div>
             }
@@ -184,7 +184,7 @@
             <a class="row row-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" style="color: var(--accent-text)">
                 @Ui.Icon("plus", "icon-sm")<span class="row-main">@L[AddTo[meal]]</span>
             </a>
-            <button type="button" class="row row-link" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-swap="innerHTML" data-sheet-open="quick-sheet" style="width: 100%; color: var(--accent-text); text-align: left">
+            <button type="button" class="row row-link" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet" style="width: 100%; color: var(--accent-text); text-align: left">
                 @Ui.Icon("plus", "icon-sm")<span class="row-main">@L["Quick add"]</span>
             </button>
             @if (entries.Count == 0 && Model.PreviousDayMeals?.Contains(meal) == true)
@@ -192,7 +192,7 @@
                 <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="row" style="padding-top: 0; padding-bottom: 0">
                     <input type="hidden" name="date" value="@Iso(day.Date)" />
                     <input type="hidden" name="meal" value="@meal" />
-                    <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--label-2); text-align: left">@Ui.Icon("copy", "icon-sm")@L[CopyFrom[meal]]</button>
+                    <button type="submit" class="btn btn-plain btn-block" style="padding: 0; color: var(--label-2); text-align: left">@Ui.Icon("copy", "icon-sm")@L[(isToday ? CopyFrom : CopyPrevious)[meal]]</button>
                 </form>
             }
         </div>
@@ -205,18 +205,19 @@
 }
 
 @section Overlays {
+    <partial name="_RemoteSheetStatus" />
     <div class="sheet" id="food-sheet" hidden>
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="food-sheet-title">
             <div class="sheet-grabber" aria-hidden="true"></div>
-            <div id="food-sheet-body"></div>
+            <div id="food-sheet-body" data-remote-sheet></div>
         </div>
     </div>
     <div class="sheet" id="quick-sheet" hidden>
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="quick-title">
             <div class="sheet-grabber" aria-hidden="true"></div>
-            <div id="quick-body"></div>
+            <div id="quick-body" data-remote-sheet></div>
         </div>
     </div>
 }
@@ -229,6 +230,14 @@
         [Meal.Lunch] = "Add to lunch",
         [Meal.Dinner] = "Add to dinner",
         [Meal.Snack] = "Add a snack",
+    };
+
+    private static readonly Dictionary<Meal, string> CopyPrevious = new()
+    {
+        [Meal.Breakfast] = "Copy previous day's breakfast",
+        [Meal.Lunch] = "Copy previous day's lunch",
+        [Meal.Dinner] = "Copy previous day's dinner",
+        [Meal.Snack] = "Copy previous day's snacks",
     };
 
     private static readonly Dictionary<Meal, string> CopyFrom = new()

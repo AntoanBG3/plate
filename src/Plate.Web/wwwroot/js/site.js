@@ -32,7 +32,7 @@
         if (quiet(event)) {
             return;
         }
-        window.gymToast(t("Couldn't load the page. That change may have been saved. Check before trying again."));
+        window.gymToast(event.detail.requestConfig?.verb === "get" ? t("Couldn't load the page.") : t("Couldn't load the page. That change may have been saved. Check before trying again."));
     });
 
     // A poll that fails (the admin area's eval progress, when the Cloudflare Access session has run out) reloads the
@@ -401,19 +401,24 @@
         if (count > 0 && Number(gramsInput.value.replace(",", ".")) === Number(changeRow.dataset.amountGrams)) {
             const of = changeRow.dataset.amountOf || "piece";
             const weight = Number(pick.dataset[of] || 0);
+            const millilitres = pick.dataset.unit === "ml" && !changeRow.closest('[data-module="recipe-editor"]');
             if (weight > 0) {
                 const grams = String(Math.round(count * weight * 10) / 10);
                 gramsInput.value = grams;
                 changeRow.dataset.amountGrams = grams;
-                notes.push(t(of === "pack" ? "{0} × a pack of {1} g" : of === "serving" ? "{0} × a serving of {1} g" : "{0} × a piece of {1} g", String(count), String(weight)));
+                const formats = millilitres
+                    ? { pack: "{0} × a pack of {1} ml", serving: "{0} × a serving of {1} ml", piece: "{0} × a piece of {1} ml" }
+                    : { pack: "{0} × a pack of {1} g", serving: "{0} × a serving of {1} g", piece: "{0} × a piece of {1} g" };
+                notes.push(t(formats[of] || formats.piece, String(count), String(weight)));
             } else {
-                notes.push(t(of === "pack" ? "The pack size isn't known, so check the grams." : of === "serving" ? "No serving size for this food, so check the grams." : "No weight per piece for this food, so check the grams."));
+                notes.push(t(millilitres ? "Check the amount in ml." : of === "pack" ? "The pack size isn't known, so check the grams."
+                    : of === "serving" ? "No serving size for this food, so check the grams." : "No weight per piece for this food, so check the grams."));
             }
         }
         if (pick.dataset.estimated === "true") {
             notes.push(t("These values are estimated from the recipe, not read from a label."));
         }
-        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, amountGrams: changeRow.dataset.amountGrams });
+        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, unit: pick.dataset.unit, amountGrams: changeRow.dataset.amountGrams });
         // The live totals beside the grams follow (the input handler above).
         changeRow.querySelector('input[name$="Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
         window.gymSheet.hide();
@@ -438,6 +443,7 @@
         rate.disabled = goal === "Maintain";
         rate.max = goal === "Bulk" ? "0.5" : "1";
         if (rate.disabled) rate.setCustomValidity("");
+        else validateDecimal(rate);
         rate.required = !rate.disabled;
         rate.placeholder = rate.dataset["hint" + goal] || "";
     };
@@ -464,7 +470,6 @@
     });
     document.addEventListener("gym:page", syncRates);
     document.body.addEventListener("htmx:afterSettle", syncRates); // the setup card redrawn from the chat
-    syncRates();
 
     // Forms that take a while (the food text parser): show the busy state and stop a second send.
     document.addEventListener("submit", (event) => {
@@ -502,13 +507,36 @@
         }
     });
 
-    // Text inputs accept both decimal separators. Browsers apply min and max only to number inputs.
+    // Decimal text fields accept both keyboards' separators. The browser ignores min/max on text inputs.
+    const decimalField = 'input[type="text"][inputmode="decimal"]:is([min], [max])';
+    function validateDecimal(field) {
+        const value = Number(field.value.trim().replace(",", "."));
+        const below = field.min && value < Number(field.min);
+        const above = field.max && value > Number(field.max);
+        field.setCustomValidity(!field.value || !Number.isFinite(value) || field.readOnly || (!below && !above) ? ""
+            : below ? t("Enter {0} or more.", field.min) : t("Enter {0} or less.", field.max));
+    }
+
+    syncRates();
+
+    function syncIncluded(row) {
+        const included = row.querySelector('input[name$=".Include"]').checked;
+        for (const field of row.querySelectorAll("textarea, input:not([type=checkbox], [type=hidden])")) {
+            // Readonly fields still post their values, but do not take part in native constraint validation.
+            field.readOnly = !included || (field.closest(".per100") && !!row.closest('[data-module="recipe-editor"]')
+                && !!row.querySelector('[name$=".FoodItemId"]').value);
+            if (field.matches(decimalField)) validateDecimal(field);
+        }
+    }
+
     document.addEventListener("input", event => {
-        const field = event.target;
-        if (!field.matches('[data-label-form] input[name="grams"], [data-label-form] input[name="servingGrams"]')) return;
-        const grams = Number(field.value.trim().replace(",", "."));
-        field.setCustomValidity(field.value && Number.isFinite(grams) && (grams <= 0 || grams > Number(field.max))
-            ? t("Grams must be above 0 and at most {0}.", field.max) : "");
+        if (event.target.matches(decimalField)) validateDecimal(event.target);
+    });
+    document.addEventListener("change", event => {
+        if (event.target.matches('.result input[name$=".Include"]')) syncIncluded(event.target.closest(".result"));
+    });
+    document.addEventListener("htmx:afterSwap", event => {
+        event.detail.target.querySelectorAll?.(".result").forEach(syncIncluded);
     });
 
     // Live per-row totals on the food confirmation list and portion forms.
@@ -581,7 +609,9 @@
         set("Description", d.name);
         set("Status", d.status);
         // Its amount is in that food's unit (app.css shows g or ml).
-        row.classList.toggle("in-millilitres", d.unit === "ml");
+        const recipe = !!row.closest('[data-module="recipe-editor"]');
+        row.classList.toggle("in-millilitres", !recipe && d.unit === "ml");
+        if (recipe) row.querySelectorAll(".per100 input").forEach(input => { input.readOnly = !!id; });
     }
 
     // "When did you weigh it?": the same staple cooked or dry; the grams stay, the food and its values change.
@@ -603,6 +633,9 @@
     function showChosenFood(row, match) {
         row.dataset.chosenFood = JSON.stringify(match);
         if (match.amountGrams) row.dataset.amountGrams = match.amountGrams;
+        if (match.unit && !row.closest('[data-module="recipe-editor"]')) {
+            row.classList.toggle("in-millilitres", match.unit === "ml");
+        }
         // A restored review shows the cooked-or-dry answer it was left on; another food picked has no such question.
         if (!match.state) row.querySelector("[data-state-choice]")?.remove();
         row.querySelectorAll("[data-state-choice] [data-choice-food]").forEach((b) => {
@@ -665,7 +698,7 @@
             rows.querySelectorAll(".result").forEach((row) => {
                 if (!row.querySelector('input[name$=".Include"]').checked) return;
                 const g = number(row.querySelector('input[name$=".Grams"]').value);
-                const [k, p] = (row.dataset.per100 || "0,0").split(",").map(Number);
+                const [k, p] = ["Kcal", "Protein"].map(name => number(row.querySelector(`[name$=".${name}"]`).value) || 0);
                 if (!(g > 0)) return;
                 grams += g;
                 kcal += k * g / 100;
@@ -674,11 +707,12 @@
             empty.hidden = rows.querySelector(".result") !== null;
             const cooked = number(form.elements.yieldGrams.value);
             const weight = cooked > 0 ? cooked : grams;
-            summary.textContent = weight > 0
+            summary.textContent = grams > 0
                 ? t("{0} kcal and {1} g protein per 100 g, {2} kcal in all", String(Math.round(kcal * 100 / weight)), (protein * 100 / weight).toFixed(1), String(Math.round(kcal)))
                 : "";
         }
         const onInput = () => update();
+        rows.querySelectorAll(".result").forEach(syncIncluded);
         const onSwap = (event) => {
             if (event.detail.target === rows) {
                 const elt = event.detail.requestConfig?.elt;
@@ -736,6 +770,7 @@
                     else field.value = draft.fields[field.name];
                 }
                 if (draft.match) showChosenFood(row, draft.match);
+                syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
             });
         }

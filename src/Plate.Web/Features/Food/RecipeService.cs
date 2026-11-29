@@ -87,7 +87,7 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
                     State = FoodState.Raw,
                     Status = null,
                     Choice = new StateChoice(FoodState.Raw, new ChoiceFood(cookedId, row.MatchedName ?? row.Description, row.Per100, FoodState.Cooked)),
-                    Notes = [.. row.Notes, new LocalText(BeforeCookingNote)],
+                    Notes = [.. row.Notes.Where(n => n.Format != "Counted as weighed after cooking."), new LocalText(BeforeCookingNote)],
                 };
             }
 
@@ -146,6 +146,16 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
                 throw new ValidationException("Each ingredient needs a name of up to 200 characters.");
             }
 
+            if (input.Grams < 1)
+            {
+                throw new ValidationException("Each ingredient needs at least 1 g.");
+            }
+
+            if (FoodMath.ValidateGrams(input.Grams) is { } amountError)
+            {
+                throw new ValidationException(amountError);
+            }
+
             var per100 = input.Per100;
             if (input.FoodItemId is { } foodId)
             {
@@ -179,7 +189,12 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
 
         var parts = ingredients.Select(i => new RecipePart(i.Grams,
             new Per100g(i.KcalPer100g, i.ProteinPer100g, i.CarbsPer100g, i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g))).ToList();
-        var cooked = yieldGrams is > 0 ? Math.Round(yieldGrams.Value, 1) : (decimal?)null;
+        if (yieldGrams is <= 0)
+        {
+            throw new ValidationException("Enter a cooked weight above zero, or leave it empty.");
+        }
+
+        var cooked = yieldGrams is { } weight ? Math.Round(weight, 1) : (decimal?)null;
         if (RecipeMath.Validate(parts, cooked) is { } error)
         {
             throw new ValidationException(error);

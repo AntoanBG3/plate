@@ -42,6 +42,11 @@ public static class RecipeMath
 
         foreach (var part in parts)
         {
+            if (part.Grams < 1)
+            {
+                return "Each ingredient needs at least 1 g.";
+            }
+
             if (FoodMath.Validate(part.Grams, part.Per100) is { } error)
             {
                 return error;

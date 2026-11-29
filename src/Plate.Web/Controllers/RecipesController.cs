@@ -44,9 +44,8 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
     [HttpGet("search")]
     public async Task<IActionResult> Search(string? q, CancellationToken ct)
     {
-        var found = string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct);
-        var recipeIds = await foods.RecipeIdsAsync(found.Select(f => f.Id), ct);
-        return PartialView("_RecipeSearch", found.Where(f => !recipeIds.Contains(f.Id)).Take(12).ToList());
+        var found = string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 12, ct, excludeRecipes: true);
+        return PartialView("_RecipeSearch", found);
     }
 
     [HttpPost("ingredient")]
@@ -76,11 +75,12 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
 
     private async Task<IActionResult> SaveAsync(int? id, DateOnly date, Meal meal, string? name, decimal? yieldGrams, List<FoodController.ConfirmRow> items, CancellationToken ct)
     {
+        var keys = FoodController.RowKeys(await Request.ReadFormAsync(ct), items.Count);
         var included = items.Where(i => i.Include).ToList();
         try
         {
             // A number that didn't read ("abc", a lone ".") would otherwise save as nothing or 0: the editor comes back.
-            if (ModelState.Values.Any(field => field.Errors.Any(e => e.ErrorMessage == DecimalModelBinder.InvalidNumber)))
+            if (FoodController.HasInvalidIncludedNumber(ModelState, items, keys))
             {
                 throw new ValidationException(DecimalModelBinder.InvalidNumber);
             }
@@ -88,12 +88,12 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
             await recipes.SaveAsync(id, name, yieldGrams,
                 included.Select(i => new RecipeIngredientInput(i.Description ?? "", i.Grams, i.FoodItemId, i.Per100)).ToList(), ct);
         }
-        catch (ValidationException ex) when (!Request.Headers.ContainsKey("HX-Request"))
+        catch (ValidationException ex) when (!Request.Headers.ContainsKey("HX-Request") && Request.Headers["X-Gym-Nav"] != "1")
         {
-            // The editor comes back as it was posted, ticked rows only, with what to fix.
-            var rows = included.Select(i => new ConfirmItem(i.Description ?? "", i.Grams, i.Per100, i.FoodItemId,
-                i.FoodItemId is null ? null : i.Description, i.FoodItemId is null ? Confidence.Low : Confidence.High, [])).ToList();
-            return View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(id, name ?? "", yieldGrams, rows), ex.Text));
+            var rows = items.Select(i => new ConfirmItem(i.Description ?? "", i.Grams, i.Per100, i.FoodItemId,
+                i.FoodItemId is null ? null : i.Description, i.FoodItemId is null ? Confidence.Low : Confidence.High, [], Status: i.Status)).ToList();
+            return View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(id, name ?? "", yieldGrams, rows), ex.Text,
+                keys, items.Select(i => i.Include).ToArray()));
         }
 
         TempData.Notice("Recipe saved.");

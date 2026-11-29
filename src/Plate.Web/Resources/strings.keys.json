@@ -477,6 +477,7 @@
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
+    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
@@ -520,6 +521,9 @@
   "Check match": [
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
+  "Check the amount in ml.": [
+    "wwwroot/js"
+  ],
   "Check the details and change anything that's off. Nothing is saved until you tap Save.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -556,6 +560,18 @@
   ],
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Copy previous day's breakfast": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's dinner": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's lunch": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's snacks": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Copy yesterday's breakfast": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -802,6 +818,10 @@
   "Each ingredient needs a name of up to 200 characters.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Each ingredient needs at least 1 g.": [
+    "src/Plate.Core/Nutrition/RecipeMath.cs",
+    "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
   "Eaten": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
@@ -839,6 +859,9 @@
   "Energy": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "Enter a cooked weight above zero, or leave it empty.": [
+    "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
   "Enter a valid email address.": [
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
@@ -858,6 +881,12 @@
   ],
   "Enter it by hand instead": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Enter {0} or less.": [
+    "wwwroot/js"
+  ],
+  "Enter {0} or more.": [
+    "wwwroot/js"
   ],
   "Entry deleted.": [
     "extra"
@@ -1067,9 +1096,6 @@
   "Grams": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
-  "Grams must be above 0 and at most {0}.": [
-    "wwwroot/js"
-  ],
   "Hack squat": [
     "exercise"
   ],
@@ -1273,6 +1299,9 @@
   "Light": [
     "extra"
   ],
+  "Loading…": [
+    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
+  ],
   "Log a few workouts to see your strength trend.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -1310,7 +1339,8 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Looking it up…": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml"
   ],
   "Lookup failed": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
@@ -1743,6 +1773,9 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "Per 100 ml values": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+  ],
   "Per meal: about 0.3 g of protein per kg at breakfast, lunch and dinner; 0.4 g and at least 25 g from 65. Morton 2018.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
@@ -1923,7 +1956,8 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Reading…": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Rear delt fly": [
     "exercise"
@@ -3373,12 +3407,21 @@
     "extra",
     "wwwroot/js"
   ],
+  "{0} × a pack of {1} ml": [
+    "wwwroot/js"
+  ],
   "{0} × a piece of {1} g": [
     "extra",
     "wwwroot/js"
   ],
+  "{0} × a piece of {1} ml": [
+    "wwwroot/js"
+  ],
   "{0} × a serving of {1} g": [
     "extra",
+    "wwwroot/js"
+  ],
+  "{0} × a serving of {1} ml": [
     "wwwroot/js"
   ],
   "{0}% a week": [
