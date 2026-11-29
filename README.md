@@ -1,201 +1,248 @@
 # Plate
 
-Plate is a self-hosted training and nutrition tracker running on the home server "wizard" and used from iPhones as an installed web app at `https://plate.peychev.uk`. See `SPEC.md` for the full specification and build phases.
+Self-hosted training and nutrition tracker built as an installable mobile web app, with double-progression workout logging, natural-language food parsing, and adaptive calorie targets.
 
-What it does:
+[![Checks](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml/badge.svg)](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-- Workouts: templates, sessions with double-progression suggestions, a rest timer, and an offline queue so sets logged on bad signal are never lost.
-- Training charts: estimated 1RM per exercise and weekly sets per muscle.
-- Food: logging by text (parsed by an LLM through OpenRouter, numbers taken from the food database, optionally with a decision model choosing the database food), barcode, search and recents. Text matching considers named brands, preparation, flavour and fat content.
-- Targets: trend weight, a weekly adaptive maintenance estimate, and calorie and protein targets for a cut, maintenance or bulk, with weight and calorie charts. Until there are about three weeks of logs, maintenance comes from the NASEM 2023 energy equations (sex, age, height, weight and activity level).
-- Setup: on first sign-in a short AI chat fills in the profile and ends on an editable summary; without an OpenRouter key it is a plain form.
-- Settings: profile, language and theme, passkeys, password change, logging out everywhere, CSV export of all your data, and feedback with replies. The developer's account also has an admin area for feedback, AI models, invites and users.
+Plate combines gym tracking and evidence-based nutrition targets in a single self-hosted ASP.NET Core and PostgreSQL stack designed for one-handed use on iPhone. Workouts survive poor gym signal through a write-ahead offline queue, food entries accept plain English or Bulgarian text, barcodes, nutrition-label photos, recipes and saved meals, and weekly maintenance calories adapt automatically to your real weight trend. Every account is isolated at the database query-filter level, with no public sign-up, no third-party CDNs, and full CSV data export.
 
-## Local development (Mac)
+See [SPEC.md](SPEC.md) for the full product and technical specification.
 
-Prerequisites: .NET 10 SDK, Node.js 24 or newer, and Docker Desktop.
+---
 
-```sh
-dotnet tool restore                                         # dotnet-ef, pinned in dotnet-tools.json
-docker compose -f docker/docker-compose.dev.yml up -d db    # Postgres 18 on 127.0.0.1:5432
-dotnet run --project src/Plate.Web                     # http://localhost:5130, applies migrations on start
+## Features
+
+- **Workout logging:** Reusable templates, freestyle sessions, 91 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
+- **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary).
+- **Food logging:** Five input paths in one tabbed flow:
+  - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving.
+  - **Scan:** Self-hosted WASM barcode scanner (EAN-13, EAN-8, UPC-A, UPC-E) with photo fallback, Open Food Facts API v3 lookup and shared caching, and "Add and scan another" chaining.
+  - **Search:** Live search across your own foods, shared foods, and USDA FoodData Central, plus on-demand Open Food Facts search, with Bulgarian Latin-to-Cyrillic matching and piece-weight defaults.
+  - **Recent, Saved meals, and Recipes:** Meal-aware recent foods, one-tap saved meals with live macro scaling, and private multi-ingredient recipes with cooked-weight yield calculations.
+  - **Manual and Label photos:** Manual food entry (per 100 g or per 100 ml) with optional barcode sharing and up to three nutrition-label photos transcribed by a vision model.
+- **Adaptive targets and macros:** EMA trend weight, weekly adaptive maintenance estimate (falling back to NASEM 2023 adult energy equations until roughly three weeks of logs exist), cut/maintain/bulk calorie targets with safety floors, age- and BMI-aware macro ranges (protein minimum and aim, fat floor and ceiling, carbs, fiber, saturated fat, per-meal protein), cut check-ins, optional two-week diet breaks, and per-day target snapshots so historical days never rewrite when your profile changes.
+- **Onboarding and weekly summaries:** First-sign-in AI setup chat (with a plain form fallback) and an optional Monday summary of the previous week written from your numbers.
+- **Bilingual and mobile-first:** Full English and Bulgarian interface (informal "ти", dot decimals with comma input accepted), dark/light/system themes, passkey sign-in (Face ID / Touch ID) alongside passwords, soft delete with Undo, idempotent food-form submissions, and ZIP/CSV export of all account data.
+- **Administration and feedback:** Built-in user feedback with screenshots and contextual snapshots, automatic server and browser error capture, Telegram notifications, What's new announcements, an SSH CLI, and a passkey-locked `/admin` web area gated behind Cloudflare Access.
+
+---
+
+## Architecture and stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | .NET 10 (LTS), ASP.NET Core MVC + Razor views |
+| Front end | Plain CSS (`tokens.css`, `app.css`), vanilla JS modules, htmx 2.0.x, Chart.js 4.5, `barcode-detector` (ZXing-C++ WASM), self-hosted Fira Sans font. No CDNs and no Node build pipeline. |
+| Database | PostgreSQL 18 with `pg_trgm`, EF Core + Npgsql |
+| Auth | ASP.NET Core Identity (passwords + WebAuthn passkeys), sliding 30-day `__Host-` cookie, lockout, IP and per-user rate limits |
+| AI (optional) | OpenRouter API (typed `HttpClient`) for food parsing, matching, naming, estimation, setup chat, weekly summary, and label reading; built-in fallback when no key is configured |
+| Food data | Local USDA FoodData Central subset, Open Food Facts API v3, curated Bulgarian items, optional local dishes CSV |
+| Tests | xUnit + FluentAssertions, Testcontainers (`postgres:18`), Playwright (Chromium and WebKit), Node.js test runner |
+
+### Repository layout
+
+```text
+Plate.slnx
+src/
+  Plate.Core/            Domain entities, enums, and pure calculation services (no EF, HTTP, or ASP.NET references)
+  Plate.Web/             MVC controllers, Razor views, feature services, EF migrations, seeds, CLI commands, static assets, PWA
+tests/
+  Plate.Core.Tests/      Unit tests for all domain math and rules
+  Plate.Web.Tests/       PostgreSQL integration tests via Testcontainers, including user isolation and translation checks
+  Plate.E2E.Tests/       Playwright browser tests (Chromium and WebKit at 390 px and 320 px)
+  js/                    Node.js tests for offline queue, service worker cache, scanner, deploy gate, restore drill, and seed data
+docker/                  Dockerfile, production compose, dev Postgres compose, local override, and .env.example
+tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
+docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
+design-samples/          Static design prototypes and screenshot scripts (dev only, excluded from Docker image)
 ```
 
-Create a local user (the password is read from stdin when piped, otherwise prompted):
+---
+
+## Local development
+
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (pinned in [global.json](global.json))
+- Node.js 24 or newer (for JavaScript tests and food/i18n helper scripts)
+- Docker Desktop (for local Postgres and Testcontainers-backed integration/browser tests)
+
+### Start the app locally
 
 ```sh
-dotnet run --project src/Plate.Web -- create-user --email me@example.test --name Me
+dotnet tool restore                                       # installs dotnet-ef from dotnet-tools.json
+docker compose -f docker/docker-compose.dev.yml up -d db  # Postgres 18 on 127.0.0.1:5432
+dotnet run --project src/Plate.Web                        # http://localhost:5130 (migrates and seeds on start)
 ```
 
-Checks: `bash tools/check.sh` runs the JavaScript regressions, restores dependencies, builds, and runs all .NET tests. The same checks run on GitHub (`.github/workflows/ci.yml`, which also builds the Docker image, starts it against an empty database under wizard's container limits to check that it migrates, seeds and serves every precached file (`tools/smoke-image.sh`), and runs ShellCheck on the shell scripts) on pushes and pull requests, and both they and the local run must pass before `tools/deploy.sh` touches the server (see Updating). A separate workflow (`.github/workflows/dependencies.yml`) lists NuGet packages with known vulnerabilities every Monday and whenever a project file changes; it stays out of the deploy gate, since a new advisory says nothing about the commit being deployed. The integration tests start their own `postgres:18` container through Testcontainers. If Docker Hub pulls fail with "authentication required", pull the helper image once with `docker pull testcontainers/ryuk:0.14.0`.
-
-Pending sets and feedback belong to the account that created them. A set send is aborted after 15 seconds if the request or response body stalls; the same pending set and ClientId are retried on reconnect, foregrounding or the existing 15-second retry timer. When browser storage is unavailable they stay in memory and continue sending, with a warning to keep the page open. A feedback report kept in memory is locked while waiting; Send retries the same report. An account change pauses sending until reload; a waiting message is shown once, not on every retry. The ownerless queues of the previous version are handled by kind. Sets are adopted by whoever signs in: the server finds a session exercise only through that user's filter, so another account's set gets a 404, goes back to the old queue for its owner and is not offered to that account again; sets older than 30 days are dropped. Reports and ratings are never sent on their own: Your feedback lists them under "Saved before an update" with Send from this account and Discard. Old tabs get a retryable 503 for queued feedback, so they keep those reports until they reload. The old rest timer and typed drafts are cleared.
-
-Nutrition targets are captured by user and day. Changes apply to today's snapshot, while previous days and charts keep the captured targets. Dates without a visit carry the last captured targets forward. Days from before snapshots existed are captured once per user, the first time their targets are (any page with targets, or a Settings or diet-break save, which captures before changing the profile): calories and protein as the stored estimate had them, with the fat, carb and fibre ranges fitted to those two numbers, so a day's protein matches across the Food page, the charts and the weekly summary. A page load that changes nothing writes nothing. The weekly summary judges a week against the targets of its last day. The stored JSON has fixed names (`TargetDayValues`, pinned by `TargetDayValuesTests`), independent of the Core records. The new table is included in exports and deleted with the account. Its migration runs on startup as usual.
-
-### Food data
-
-Three sources are imported on start, each only adding what is missing:
-
-- USDA FoodData Central (public domain): `tools/usda/build_usda_subset.py` rebuilds `src/Plate.Web/Data/Seed/usda-foods.csv`. Its `name_bg` column holds Bulgarian names, added by `node tools/foods/translate-usda.mjs` (an LLM through OpenRouter; run it again after a rebuild). Databases seeded before the column existed get the names on the next start. The `fiber` and `satfat` columns are blank where USDA has no value, and are added to older databases the same way.
-- Bulgarian foods and dishes (kind `generic`): compiled by `tools/foods` from public Bulgarian calorie tables and per-dish web pages found with firecrawl. Every row lists the pages its values came from; values from several pages are combined by median. Sites whose terms forbid reuse (BB-Team) are excluded. Those values belong to the sites, so they are not in the repository: they live in `data/bg-dishes.csv` (git-ignored) next to the checkout, on the Mac and on wizard, where the compose file mounts `~/docker/plate/data` at `/data` and sets `Seed__DishesPath`. `appsettings.Development.json` reads the same file for `dotnet run`. Without it the app runs with the other two sources only, which is what CI and the tests do; a test that needs a dish adds its own. The committed `Data/Seed/bg-foods.csv` holds the Lidl Bulgaria bakery range, kept by hand in `tools/foods/lidl-bakery.csv` (sources and method in `tools/foods/lidl-bakery.md`): Lidl's label values where it published them, estimates from the ingredient lists otherwise, with each piece's weight so "две закуски" is two pieces. `merge.mjs` appends that file unchanged, and `tests/js/curated-foods.test.cjs` fails if the seed loses one of its rows.
-- Products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (kind `product`), © Open Food Facts contributors, available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
-
-To refresh the Bulgarian data (needs the `firecrawl` CLI and an OpenRouter key in `~/.config/plate/openrouter-key` or `OPENROUTER_API_KEY`; `OPENROUTER_MODEL` overrides the model):
+Create a local account (prompts for a password of at least 12 characters, or reads it from stdin when piped):
 
 ```sh
-node tools/foods/collect-tables.mjs     # after scraping the two tables, see the comment at the top
-node tools/foods/collect-dishes.mjs     # one firecrawl search per line of tools/foods/dishes.txt
-node tools/foods/collect-off.mjs        # Open Food Facts search API, one page a second
-node tools/foods/merge.mjs              # an LLM removes duplicates against USDA and between sources
-node tools/foods/add-fiber.mjs          # fiber and saturated fat for the products, by barcode
+dotnet run --project src/Plate.Web -- create-user --email alex@example.test --name Alex
 ```
 
-Dishes have no fiber or saturated fat: the pages they come from don't give them, so the app treats them as unknown.
-
-Home dishes are better entered as recipes (Recent tab → Recipes → New recipe): the ingredients typed or found once, with the dish's weight after cooking, give its values per 100 g, fiber included when the ingredients have it, and it is then logged by weight like any food. Recipes are private to the account.
-
-### Language and theme
-
-Each account chooses its language (English or Bulgarian) and theme (dark, light or match phone) in Settings. Interface text goes through `L["English text"]` in views and `LocalText` in code; Bulgarian lives in `src/Plate.Web/Resources/strings.bg.json`. `CatalogueTests` fails when a string has no translation. To add translations:
+To run the production Docker build locally on `http://localhost:8088` without Cloudflare or HTTPS:
 
 ```sh
-GYM_WRITE_KEYS=1 dotnet test --filter CatalogueTests   # lists every string in Resources/strings.keys.json
-node tools/i18n/translate.mjs                           # an LLM drafts the missing ones; review them before committing
+cp docker/.env.example docker/.env   # set POSTGRES_PASSWORD
+mkdir -p keys data
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.local.yml up -d --build
 ```
 
-The design tokens (colour, type, spacing, motion) are in `wwwroot/css/tokens.css`; components in `wwwroot/css/app.css`; shared motion in `wwwroot/js/motion.js`. `design-samples/` holds the three directions the design was chosen from and the screenshot tooling.
+### Tests and checks
 
-Add a migration: `dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations`.
+Run the full check suite (JavaScript tests, restore, Release build with warnings as errors, Core tests, Web integration tests, and Playwright E2E tests):
 
-### Browser tests
+```sh
+bash tools/check.sh
+```
 
-`tests/Plate.E2E.Tests` drives the real app in Playwright's Chromium and WebKit (WebKit is the engine closest to iOS Safari) at 390 and 320 px. It runs with `dotnet test` like the other projects; the first run downloads the two browsers into the Playwright cache, which takes a minute. The app runs on `http://localhost` with `Auth:HostCookies=false`, because the `__Host-` cookie needs https and the local development certificate isn't trusted. Docker must be running, as for the other database tests.
+Run individual suites during development:
 
-The app icon is drawn in `tools/icons/icon.svg`. After changing it, run `cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons` and bump the cache name in `wwwroot/sw.js` so installed apps pick it up.
+```sh
+node --test tests/js/*.test.cjs
+dotnet test tests/Plate.Core.Tests
+dotnet test tests/Plate.Web.Tests
+dotnet test tests/Plate.Web.Tests --filter "FullyQualifiedName~FeedbackTests"
+dotnet test tests/Plate.E2E.Tests
+```
+
+Notes on the test environment:
+
+- Docker Desktop must be running for `Plate.Web.Tests` and `Plate.E2E.Tests`; each test class gets its own `postgres:18` database via Testcontainers. If Docker Hub pulls fail with "authentication required", run `docker pull testcontainers/ryuk:0.14.0` once.
+- `tests/Plate.E2E.Tests` drives Chromium and WebKit (closest to iOS Safari) at 390 px and 320 px widths with `Auth:HostCookies=false` over plain HTTP. The first run downloads Playwright's browsers.
+- GitHub Actions runs two workflows:
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (split into Core/Web and Browser jobs), runs `shellcheck` on every tracked `.sh` script, builds the Docker image, and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits to verify migrations, seeding, version reporting, and precached assets.
+  - [.github/workflows/dependencies.yml](.github/workflows/dependencies.yml) (`Dependencies`): scans direct and transitive NuGet packages for known advisories every Monday and when project files change. It stays outside the deploy gate so an unrelated advisory does not block a deploy, while standard `dotnet build` and Docker builds fail on high or critical advisories (`NU1903`, `NU1904`).
+- Add a new EF Core migration with:
+
+```sh
+dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations
+```
+
+---
+
+## Configuration
+
+Production configuration comes from environment variables in `docker/.env` (see [docker/.env.example](docker/.env.example)) and [docker/docker-compose.yml](docker/docker-compose.yml).
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `POSTGRES_DB` | Yes | `gym` | PostgreSQL database name |
+| `POSTGRES_USER` | Yes | `gym` | PostgreSQL role name |
+| `POSTGRES_PASSWORD` | Yes | — | Database password (`openssl rand -base64 32 \| tr -d '/+='`) |
+| `OPENROUTER_API_KEY` | No | — | OpenRouter API key for AI tasks; a key saved in `/admin/ai` overrides this. Without a key, food parsing uses a built-in fallback parser and optional AI features stay off. |
+| `OPENROUTER_MODEL` | No | `openai/gpt-6-luna` | Default parser model until a model is chosen in `/admin/ai` or the CLI |
+| `OFF_CONTACT_EMAIL` | Recommended | — | Contact address included in the `User-Agent` header for Open Food Facts API v3 |
+| `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
+| `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
+| `TELEGRAM_CHAT_ID` | No | — | Telegram chat ID receiving alerts |
+| `CF_ACCESS_TEAM_DOMAIN` | For `/admin` | — | Cloudflare Zero Trust team domain (`<team>.cloudflareaccess.com`) |
+| `CF_ACCESS_AUD` | For `/admin` | — | Cloudflare Access Application Audience (AUD) tag for `/admin` |
+
+Additional settings configured in `docker/docker-compose.yml` for your own domain and proxy:
+
+- `AllowedHosts`: semicolon-separated hostnames (`plate.peychev.uk;localhost`).
+- `Passkeys__ServerDomain`: WebAuthn relying party domain (`plate.peychev.uk`). Changing this invalidates existing passkeys.
+- `ReverseProxy__KnownProxies`: IP address of the trusted reverse proxy (`172.30.0.10` for `cloudflared` on the `tunnel` network) so `CF-Connecting-IP` and `X-Forwarded-Proto` are trusted for rate limiting and secure cookies.
+- `Seed__DishesPath`: optional path inside the container (`/data/bg-dishes.csv`) for private third-party dishes (see [Food data](#food-data)).
+
+---
 
 ## Deploying on wizard
 
-The repository is checked out at `~/docker/plate`. The database lives in `~/docker/plate/db` and the login cookie keys in `~/docker/plate/keys`; both are git-ignored.
+In production, the stack lives at `~/docker/plate` on the Ubuntu home server "wizard", served at `https://plate.peychev.uk` through its Cloudflare Tunnel. Persistent state uses bind mounts next to the checkout (`~/docker/plate/db`, `~/docker/plate/keys`, and `~/docker/plate/data`) rather than Docker named volumes so the nightly host backup covers everything.
 
 ### First time
 
-Copy the checkout from the Mac. Git-ignored files are not sent (so `data/bg-dishes.csv` goes over once, with `scp`), and the `P` filters protect the server's own state from `--delete`. Keep them: the `.gitignore` filter alone does not stop rsync deleting `db/` and `keys/` on wizard (it deleted `keys/` on 2026-10-02 and only failed on `db/` because Postgres owns it).
+Copy the repository from the Mac. The `P` filters protect server-side state from `--delete` (a `.gitignore` filter alone does not prevent `rsync --delete` from removing `keys/` or `db/`):
 
 ```sh
 rsync -av --delete --filter='P /db/' --filter='P /keys/' --filter='P /data/' --filter='P /docker/.env' \
     --filter=':- .gitignore' --exclude .git ~/Projects/homeserver-gym/ wizard:docker/plate/
 ```
 
-Then on wizard:
+If you maintain the optional private dishes file (`data/bg-dishes.csv`), copy it once with `scp` into `~/docker/plate/data/`.
+
+On wizard:
 
 ```sh
 cd ~/docker/plate
-mkdir keys                                   # must exist before the first start so it is owned by antoan
-mkdir data                                   # then copy data/bg-dishes.csv from the Mac into it (Food data)
-cp docker/.env.example docker/.env
-openssl rand -base64 32 | tr -d '/+='        # paste as POSTGRES_PASSWORD in docker/.env
+mkdir -p keys data                           # create before first start so uid 1000 owns them
+cp docker/.env.example docker/.env           # fill in POSTGRES_PASSWORD and optional settings
+openssl rand -base64 32 | tr -d '/+='        # generate POSTGRES_PASSWORD
 docker compose -f docker/docker-compose.yml up -d --build
-docker builder prune -f                      # the SDK build cache sits on the boot SSD
+docker builder prune -f                      # keep SDK build cache off the boot SSD
 ```
 
-For food text parsing, save an [OpenRouter](https://openrouter.ai/keys) API key in the admin area under AI, `/admin/ai` (stored encrypted with the Data Protection keys, shared by all accounts, with a Test button), or put it in `OPENROUTER_API_KEY` in `docker/.env` (without one the app falls back to a simple built-in parser). The same page has one model per AI task:
-
-- Food parser: picked from OpenRouter's catalog (default `openai/gpt-6-luna`, or `OPENROUTER_MODEL`).
-- Food matcher: Off (the database ranking picks a food when the name identifies it and uses the estimate otherwise, the default) or one of the decision models OpenRouter lists, which chooses which database food each item is, or says none fits. It uses the same key and costs a fraction of a cent per entry. Picking one runs a test decision. Entries record which model chose their match (`match_model` in the export); `docker logs plate-app | grep "Jev "` shows each call's model, latency and cost (the log keeps the name of the first model it used).
-- Food estimator: the model that estimates values for foods no database food matches, with the closest database foods as reference (default the parser's model). Off keeps the parser's own guesses. It runs only on parses with an unmatched food; `docker logs plate-app | grep "Food estimator"` shows each call.
-- Setup chat, weekly summary: chat models for the first sign-in chat and the summary on Today (default the parser's model). Off leaves the setup form, or no summary.
-- Label reader: the vision model that reads nutrition label photos (Label photos, below).
-
-Add an email address in `OFF_CONTACT_EMAIL` for Open Food Facts.
-
-The app joins the external `tunnel` network and publishes no host port. Memory limits are 256 MB per container; replace them with values from Beszel after a week of use.
-
-### Users
-
-Public registration does not exist. Accounts come from a single-use invite link or from the CLI; the app never sends email.
-
-To invite someone, make a link in the admin area (Admin → Invites, with Copy and Share) or over SSH, and send it yourself:
-
-```sh
-ssh wizard docker exec plate-app dotnet Plate.Web.dll invite create --note "Ivan from the gym" --expires 7d
-ssh wizard docker exec plate-app dotnet Plate.Web.dll invite list --all
-ssh wizard docker exec plate-app dotnet Plate.Web.dll invite revoke <id>
-```
-
-The link (`https://plate.peychev.uk/join/...`) is shown once; only its hash is stored. It works once, for 1 to 30 days (7 by default), and at most 5 invites are open at a time. The person picks a name, email, password and language, is signed in, and goes through the setup chat. Each use is audited and sends a Telegram message. The join page is limited to 10 requests per address per 15 minutes (`RateLimits__JoinPerWindow`).
-
-Or create an account directly:
-
-```sh
-docker exec -it plate-app dotnet Plate.Web.dll create-user --email someone@example.com --name "Display name"
-```
-
-There is no emailed password reset. To set a new password (it clears a lockout and signs the account out everywhere; passkeys keep working), or to delete an account with all its data:
-
-```sh
-ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll reset-password --email someone@example.com
-ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email someone@example.com
-```
-
-`delete-user` asks for the email again (or takes `--yes`), refuses to delete the last `Dev` account, and keeps shared foods and the audit log. Offer the person the export in Settings first; the nightly dumps still hold the data for their 14 days.
-
-Passwords need at least 12 characters. Five wrong passwords lock the account for 15 minutes. Sign-in attempts are also limited per address (10 per 5 minutes) and across all addresses together (30 per 15 minutes); failed attempts are logged with the reason and address (`docker logs plate-app | grep "Failed sign-in"`).
-
-At first sign-in each account goes through the setup chat (or its form) at `/welcome`; "Skip for now" leaves it, and Settings → Run the setup chat again brings it back. Accounts created before the setup chat existed see it once too, with what they had already entered filled in. The chat sends the answers to the onboarding model through OpenRouter and is limited to 40 messages per 10 minutes per account (`RateLimits__AiOnboardingPerWindow`).
-
-After signing in on each iPhone, add a passkey under Settings → Passkeys; from then on "Sign in with a passkey" (or the keyboard's autofill bar) signs in with Face ID. Passwords keep working. Passkeys are bound to `plate.peychev.uk` (`Passkeys__ServerDomain` in the compose file); changing the host name makes them stop working.
-
-The data protection keys in `~/docker/plate/keys` can forge sign-in cookies and decrypt the stored OpenRouter key. Keep the folder private (once, on wizard):
+Lock down the Data Protection keys directory (the keys can sign authentication cookies and decrypt the stored OpenRouter API key):
 
 ```sh
 sudo chown -R 1000:1000 ~/docker/plate/keys
 sudo chmod 700 ~/docker/plate/keys
 ```
 
-The nightly backup copies it to the HDD and the PC, so keep those private too.
+Keep the nightly backup destinations private as well, since they include `keys/`.
+
+The `app` container joins the external `tunnel` network, publishes no host port, runs as `1000:1000` with a read-only root filesystem, `tmpfs` `/tmp`, all Linux capabilities dropped, and `no-new-privileges`.
 
 ### Cloudflare
 
-In the Zero Trust dashboard, add a public hostname to the "wizard" tunnel: `plate.peychev.uk` → `http://plate-app:8080`. Do not add a Cloudflare Access application for the whole host (SPEC section 9 explains why); only `/admin` gets one (Admin, below).
+In the Cloudflare Zero Trust dashboard, add a public hostname to the `wizard` tunnel:
 
-The app lived at `gym.peychev.uk` until 2026-11-09. That hostname keeps its proxied DNS record and a redirect rule (Rules → Redirect Rules) that sends every request to `https://plate.peychev.uk` with the same path and query, so old bookmarks, invite links and home-screen apps land on the new host. Passkeys made on the old host don't work on the new one; people sign in with their password once and add a passkey again.
+- `plate.peychev.uk` → `http://plate-app:8080`
 
-In the zone settings for `peychev.uk`, for this host:
+Do not place a Cloudflare Access application in front of the entire hostname (expired Access sessions break htmx and offline-queue requests; see [SPEC.md](SPEC.md) section 9). Protect only `/admin` (see [Admin](#admin)).
 
-- Speed → Optimization: turn off Rocket Loader. Scrape Shield: turn off Email Address Obfuscation. Web Analytics: no automatic injection for `plate.peychev.uk`. Each one injects scripts the Content Security Policy blocks.
-- Caching → Configuration: set Browser Cache TTL to "Respect Existing Headers".
+The app previously lived at `gym.peychev.uk` (until 2026-11-09). Keep a proxied DNS record and a Redirect Rule forwarding every request from `gym.peychev.uk` to `https://plate.peychev.uk` with path and query preserved. Passkeys created on the old domain do not carry over; users sign in with their password once and register a new passkey.
 
-The app only answers requests addressed to `plate.peychev.uk` or `localhost` (`AllowedHosts` in the compose file). After the first deploy, `curl -s -o /dev/null -w "%{http_code}\n" https://plate.peychev.uk/account/login` must print `200`; a 400 means the tunnel sends another Host header, which then needs adding to `AllowedHosts`.
+In Cloudflare zone settings for `plate.peychev.uk`:
+
+- **Speed → Optimization:** disable Rocket Loader.
+- **Scrape Shield:** disable Email Address Obfuscation.
+- **Web Analytics:** disable automatic script injection (each injected script is blocked by CSP).
+- **Caching → Configuration:** set Browser Cache TTL to "Respect Existing Headers".
+
+After the first deploy, verify host routing:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" https://plate.peychev.uk/account/login
+```
+
+It must return `200`; `400` indicates the tunnel is forwarding a `Host` header not listed in `AllowedHosts`.
 
 ### Content Security Policy
 
-The app sends its CSP report-only at first and logs what it would block. After a few days of normal use on a few phones, check the log:
+Plate starts with CSP in report-only mode (`CSP_ENFORCE=false`) and logs violations to `/csp-report`:
 
 ```sh
 docker logs plate-app 2>&1 | grep "CSP violation"
 ```
 
-If it is empty, set `CSP_ENFORCE=true` in `docker/.env` and run `docker compose -f docker/docker-compose.yml up -d`.
+Once a few days of normal use on real phones produce no violations, set `CSP_ENFORCE=true` in `docker/.env` and restart:
+
+```sh
+docker compose -f docker/docker-compose.yml up -d
+```
 
 ### Backups
 
-The nightly `/usr/local/bin/homeserver-backup` needs two changes, made with sudo:
+Make two edits (with `sudo`) to `/usr/local/bin/homeserver-backup`:
 
-1. After the Nextcloud dump, add:
+1. Add a PostgreSQL custom-format dump and archive check after the Nextcloud dump:
 
-   ```bash
-   # Plate database
-   docker exec plate-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' \
-       > "$SNAP/plate-db.dump.tmp" || fail "Plate database dump failed"
-   docker exec -i plate-db pg_restore --list < "$SNAP/plate-db.dump.tmp" > /dev/null \
-       || fail "Plate database dump is unreadable"
-   mv "$SNAP/plate-db.dump.tmp" "$SNAP/plate-db.dump"
-   ```
+```bash
+# Plate database
+docker exec plate-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+    > "$SNAP/plate-db.dump.tmp" || fail "Plate database dump failed"
+docker exec -i plate-db pg_restore --list < "$SNAP/plate-db.dump.tmp" > /dev/null \
+    || fail "Plate database dump is unreadable"
+mv "$SNAP/plate-db.dump.tmp" "$SNAP/plate-db.dump"
+```
 
-2. Add `--exclude=plate/db/` to the rsync line next to `--exclude=nextcloud/db_data/`. A file copy of a running database is not a consistent backup; the dump is.
-
-The `keys` folder and `docker/.env` are still copied by the rsync, so a restore keeps users signed in.
+2. Add `--exclude=plate/db/` to the `rsync` command next to `--exclude=nextcloud/db_data/`. File copies of a running Postgres data directory are not crash-consistent; the custom dump is. `keys/`, `data/`, and `docker/.env` remain in the `rsync` snapshot so restores preserve active sessions and stored settings.
 
 ### Restoring from a backup
 
@@ -210,172 +257,289 @@ docker compose -f docker/docker-compose.yml start app
 
 ### Restore drill
 
-`tools/restore-drill.sh` restores a dump into a throwaway `postgres:18` container on an internal-only Docker network and compares row counts per table with the live database. It touches nothing live. Both modes reject missing/extra tables or different column definitions. An immediate dump must also match live row counts; nightly counts may differ because the live data has changed. This checks compatibility with the current schema, so a nightly dump from before a schema migration can be rejected even when its archive is valid. It does not verify backup-time row counts, indexes, constraints or every stored value. Run it on wizard after changing the backup or database setup, and now and then to check the nightly archive:
+[tools/restore-drill.sh](tools/restore-drill.sh) verifies backups non-destructively inside a throwaway `postgres:18` container on an internal-only Docker network:
 
 ```sh
 cd ~/docker/plate
-tools/restore-drill.sh                 # dumps the live database now, the same way the nightly backup does
-tools/restore-drill.sh nightly         # uses /mnt/storage/backups/latest/plate-db.dump
-tools/restore-drill.sh nightly --app   # also brings the app back from that snapshot and signs in
+tools/restore-drill.sh                 # live pg_dump + schema and exact row-count match
+tools/restore-drill.sh nightly         # latest nightly dump + table/column compatibility check
+tools/restore-drill.sh nightly --app   # also boots plate-app with backed-up keys and verifies sign-in
 ```
 
-`--app` proves the snapshot is enough to bring Plate back, not only that the dump restores. After the table checks (made before the app's startup migrations change the copy), it copies the Data Protection keys from the same snapshot, says whether they are identical to the live ones, and starts the `plate-app` image already on wizard (no build) against the restored database, on the drill's internal network, with nothing from `.env`: no Telegram or OpenRouter. A `curlimages/curl` container on that network stands in for Cloudflare's proxy. The drill creates a throwaway account in the copy and signs in with it; then it signs in again with an antiforgery cookie and token fetched from plate.peychev.uk, which only works when the backed-up keys decrypt what the live keys encrypted (sign-in cookies use the same keys). It fails if the app doesn't start, if either sign-in fails, or if the app writes a new key. Every container, the network and the temporary files are removed at the end, pass or fail.
-
-Last run, 2026-11-22, on the 2026-11-22 snapshot: tables and columns matched, the keys were identical to the live ones, version 9c5ad06 started on the copy, and both sign-ins worked. With an empty key ring instead, the live-token sign-in failed as it should.
-
-### Checks that need sudo or the PC
-
-The drill reads the backups but can't judge the disks or the PC copy. Run these on wizard now and then (the boot SSD is the Kingston SA400 `sda`, holding `/` and with it `~/docker/plate/db` and `keys`; the backups are on the WD HDD `sdb` at `/mnt/storage`):
-
-```sh
-sudo smartctl -H -A /dev/sda    # SSD: overall health, reallocated/pending sectors, wear, power-on hours
-sudo smartctl -H -A /dev/sdb    # backup HDD
-sudo smartctl -l error /dev/sda # errors the SSD has logged
-sudo tail -5 /mnt/storage/backups/backup.log   # the last nightly runs
-```
-
-On the PC, check that the backup pull task's newest archive has the date `ssh wizard ~/bin/export-latest-backup name` prints, and that it opens (`tar -tzf <archive> | grep plate-db.dump`).
-
-### Memory limits
-
-Both containers start with `mem_limit: 256m`. The app uses workstation garbage collection (one heap; server GC on wizard's 4 cores held about 200 MB) and has `cpus: "1.0"`. After a week of real use, read the peaks in Beszel and set each limit to roughly twice its peak in `docker/docker-compose.yml`. `docker logs plate-app | grep "GC:"` shows the GC mode the app started with.
+With `--app`, the script copies Data Protection keys from the same nightly snapshot, starts the existing `plate-app:latest` image on the isolated network with no `.env` secrets (no Telegram or OpenRouter), signs in with a throwaway user, and verifies that the restored app accepts an antiforgery cookie/token minted by the live `https://plate.peychev.uk` instance (confirming the backed-up key ring decrypts live session cookies) without writing any new key. All temporary containers, networks, and files are removed on exit.
 
 ### Updating
 
-From the Mac, on a clean `main`:
+Deploy from a clean `main` branch on the Mac:
 
 ```sh
-tools/deploy.sh --dry-run   # what the copy would change on wizard
-tools/deploy.sh
+tools/deploy.sh --dry-run   # preview rsync changes without touching wizard
+tools/deploy.sh             # check CI, run local checks, dump DB, sync, build, wait for live version
+tools/deploy.sh --skip-ci   # bypass the GitHub CI check (e.g. GitHub outage)
 ```
 
-Before anything else it asks GitHub (through `gh`) how CI went for that commit on `main`: a failed or cancelled run stops the deploy, and a run still going is waited for once the local checks have passed. CI runs on Linux, where fonts and timing differ from the Mac, so it catches layout and timing failures the local checks miss. A commit not pushed yet has no run; it deploys on the local checks alone, unless the latest finished run on `main` failed. `tools/deploy.sh --skip-ci` deploys without asking GitHub, for when GitHub is down or a failure is known to be unrelated.
+What `tools/deploy.sh` does:
 
-It then dumps the live database to `~/plate-pre-<commit>-<time>.dump` on wizard, runs the rsync above, builds on wizard with `APP_VERSION` set to the commit (feedback reports and errors record it), and waits until `plate.peychev.uk` serves that commit. Building on wizard directly works too; the version then shows as `unknown`.
+1. Queries GitHub Actions (`gh`) for the `ci.yml` run on the exact commit being deployed. A failed or cancelled run aborts the deploy; an in-progress run is waited on after local checks finish.
+2. Runs the full local `bash tools/check.sh` gate.
+3. Dumps the live database to `~/plate-pre-<commit>-<time>.dump` on wizard and validates it with `pg_restore --list`.
+4. Syncs the checkout, builds with `APP_VERSION=<short-sha>`, prunes the Docker build cache, and polls `https://plate.peychev.uk/account/login` until `data-version` matches the new commit.
+5. Runs [tools/prune-predeploy-dumps.sh](tools/prune-predeploy-dumps.sh) `--apply` on wizard, keeping the newest 5 pre-deploy dumps and all dumps from the last 30 days, and moving older ones into `~/predeploy-dumps-archive` (never deleting automatically).
 
-Once the new version is served it runs `tools/prune-predeploy-dumps.sh --apply` on wizard, which keeps the newest 5 pre-deploy dumps and every one from the last 30 days, and moves older ones (`plate-pre-*.dump` and the earlier `gymtracker-pre-*.dump`, directly in `~`) into `~/predeploy-dumps-archive`. It moves nothing if the newest dump doesn't read with `pg_restore --list`, never overwrites an archived file, and never deletes. Run it without `--apply` to see what it would move. The nightly backups keep their own 14 days. Emptying the archive is your call, after checking what's in it:
+To inspect and clean the dump archive manually:
 
 ```sh
 ssh wizard 'ls -la ~/predeploy-dumps-archive'
 ssh wizard 'rm ~/predeploy-dumps-archive/*.dump'
 ```
 
-To measure how long the site is unavailable during a deploy (P17 in `docs/plans/2026-11-05-performance-plan.md`), start the probe in a second terminal first and stop it with Ctrl-C once the deploy has finished:
+Migrations run automatically on startup. Soft-deleted food entries, sets, and exercises are retained for 24 hours (for Undo) before hourly purging; rolling back the `AddSoftDelete` migration would restore recently deleted rows, so restore from the pre-deploy dump instead of reverting it.
+
+To measure deploy downtime from a second terminal while `tools/deploy.sh` runs (see [docs/plans/2026-11-05-performance-plan.md](docs/plans/2026-11-05-performance-plan.md)):
 
 ```sh
 node tools/perf/deploy-probe.mjs --out /private/tmp/deploy-probe.json --ssh wizard
 ```
 
-It requests the sign-in page once a second, anonymously and one request at a time, and records each status, time to first byte and served version, plus the containers' start times before and after. The summary gives the longest stretch without a 200 and the versions seen. It changes nothing on wizard. The first sample of a deploy without migrations sets the baseline; the plan proposes under 5 seconds as the goal.
-
 ### Deploying from anywhere
 
-Away from home, `ssh wizard` (and so the deploy script, rsync and the feedback commands) goes through the Cloudflare Tunnel. The Mac's `~/.ssh/config` has, above `Host wizard`:
+Outside the home LAN, `ssh wizard` routes through the Cloudflare Tunnel. Add a `Match` block above `Host wizard` in `~/.ssh/config` (requires `brew install cloudflared` and a self-hosted Cloudflare Access SSH hostname on the `wizard` tunnel):
 
-```
+```sshconfig
 Match host wizard exec "! /usr/bin/nc -z -G 2 <wizard's LAN address> 22 >/dev/null 2>&1"
     HostName <ssh hostname on the tunnel>
     HostKeyAlias <wizard's LAN address>
     ProxyCommand /opt/homebrew/bin/cloudflared access ssh --hostname %h
 ```
 
-It needs `brew install cloudflared`, and in the Zero Trust dashboard a public hostname on the "wizard" tunnel that points at sshd on the `tunnel` Docker network's gateway (the firewall allows it), with a self-hosted Access application on that hostname allowing only your own email. The first connection, and the first after the Access session ends, opens a browser to sign in. Login is still by SSH key.
-
-Migrations run automatically when the app starts.
-
-Deleted food entries, sets and exercises are kept for 24 hours so Undo can bring them back, then purged. Rolling back the `AddSoftDelete` migration drops that column, so anything deleted in the last 24 hours would reappear; restore from the pre-deploy dump instead.
-
-### Feedback
-
-You can reload Check foods or return with Back to continue editing a recent food review in the same tab. Once saved, reopening the review takes you to the food log, where you can edit the entries.
-
-Every account can report problems and ideas in Settings → Send feedback (with a screenshot), rate how typed food was read on the Check foods screen, and use the "Report" links on barcode results, weight suggestions, the maintenance estimate and AI food entries. Errors in the app and the browser are recorded on their own. Everything stays in the database; the CLI reads it and answers it (SPEC section 11):
-
-```sh
-ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback digest       # what came in this week, with each account's activity and AI cost
-ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback show 12
-ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback status 12 fixed --reply "Fixed, thanks." --version abc1234
-```
-
-`feedback help` lists every command; `docs/feedback-triage.md` has the triage workflow. Replies show under Settings → Your feedback with a badge, and `feedback changelog add` puts a What's new note on every user's Today page.
-
-For a Telegram message on each new report and each new kind of error, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `docker/.env` (the backup script's bot works) and restart the app. Only a report's number, the reporter's name, kind, area and first 80 characters are sent.
-
-The feedback CLI starts a second .NET process in the app container. If `docker stats plate-app` shows the 256 MB limit being approached while it runs, use `docker compose -f docker/docker-compose.yml run --rm --no-deps app feedback ...` from `~/docker/plate` instead.
-
-### Admin
-
-The developer's account has an admin area at `/admin` (Settings → Admin): reports with status and reply, parse runs, errors, What's new, the OpenRouter key and AI models, the parse evaluation, invites, users and an audit log (SPEC section 12). Other accounts see nothing about the AI models in Settings and get a 404 there. Getting in takes three things:
-
-1. The `Dev` role, given only over SSH:
-
-   ```sh
-   ssh wizard docker exec plate-app dotnet Plate.Web.dll role grant dev --email <your account email>
-   ssh wizard docker exec plate-app dotnet Plate.Web.dll role list
-   ```
-
-   It shows up in a signed-in session within 5 minutes, or at the next sign-in. `role revoke dev --email ...` closes the area at once.
-
-2. Cloudflare Access in front of `/admin`. In the Zero Trust dashboard: Access → Applications → Add an application → Self-hosted. Name it "Plate admin", with the public hostname `plate.peychev.uk` and the path `admin`. Set the session duration to 24 hours. Add a policy "Developer" with the action Allow, and include Emails → your own address. Use the One-time PIN login method. Save it, then open the application's Overview and copy the Application Audience (AUD) tag. The team domain is under Settings → Custom Pages (`<team>.cloudflareaccess.com`). Put both in `~/docker/plate/docker/.env`:
-
-   ```sh
-   CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
-   CF_ACCESS_AUD=<the AUD tag>
-   ```
-
-   Then restart with `docker compose -f docker/docker-compose.yml up -d`. Until both are set, the admin area stays off in production (a warning at startup says so). The app checks the token Access adds to each request, so the area can't be reached around Access. Afterwards, `curl -sI https://plate.peychev.uk/admin` should be answered by Cloudflare (a redirect to its login), not by the app.
-
-3. A passkey unlock with Face ID on `/admin/unlock`, using a passkey of this account (Settings → Passkeys). It lasts 30 minutes after the last admin page, and 4 hours at most. Lock now, log out and Log out everywhere end it. Each unlock sends a Telegram message.
-
-If the Access login doesn't hand back to the installed home-screen app, open `https://plate.peychev.uk/admin` in Safari instead.
-
-The same things work over SSH:
-
-```sh
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai show
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model matcher off
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model onboarding off   # setup form only; unset, the chat uses the parser's model
-ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll ai set-key     # asks for the key without echoing it
-ssh wizard docker exec plate-app dotnet Plate.Web.dll admin audit --since 30d
-```
-
-`ai set-key` reads the key from standard input and never from an argument, so it stays out of shell history and the process list.
-
-### Label photos
-
-On the Manual tab, after a barcode Open Food Facts doesn't know, and from "Photograph a label" on the Scan tab, a photo of a nutrition table fills in the manual food form (SPEC 6.6). A separate vision model reads it, `google/gemini-3.5-flash-lite` unless another is picked under AI → Label reader; Off hides the feature for every account. Nothing is saved until the form is. A label that gives values per 100 ml makes the food an ml food: its amounts are entered and shown in ml from then on (the form's "Per 100 g / Per 100 ml" choice can be changed before saving). Photos are kept 30 days so misreads can be checked under Admin → Labels or with `feedback labels --edited`, and the scans 180 days.
-
-```sh
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model label google/gemini-3.5-flash-lite
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test label   # reads a bundled sample label, expects 250 kcal
-```
-
-`tools/labels/make-sample.sh` re-renders that sample and the browser tests' label photos.
+The first connection (and each time the Access session expires) opens a browser for Cloudflare Access authentication; SSH login remains key-based.
 
 ### Updating base images
 
-The Dockerfile pins the .NET images by digest, so a rebuild never pulls a different image by surprise. Dependabot (`.github/dependabot.yml`) opens a PR with new digests once a month, alongside its monthly NuGet and GitHub Actions PRs; merge it once CI passes. To do it by hand, look up the current digests and replace the `@sha256:...` parts. Postgres is not pinned: the compose file uses the floating `postgres:18` tag, and wizard's nightly `~/bin/container-update` pulls its patch releases.
+[docker/Dockerfile](docker/Dockerfile) pins both .NET images by SHA-256 digest so rebuilds stay reproducible. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens monthly PRs for Docker digests, NuGet packages, and GitHub Actions. To look up current digests manually:
 
 ```sh
 docker buildx imagetools inspect mcr.microsoft.com/dotnet/sdk:10.0 --format '{{json .Manifest.Digest}}'
 docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra --format '{{json .Manifest.Digest}}'
 ```
 
-The build also fails when a NuGet package has a known high or critical advisory; update that package when it does.
+PostgreSQL uses the floating `postgres:18` tag so wizard's nightly `~/bin/container-update` pulls minor patch releases.
+
+### Memory limits
+
+Both containers start with `mem_limit: 256m`, and `plate-app` runs with `cpus: "1.0"` and workstation non-concurrent GC (one heap, avoiding ~200 MB server-GC overhead on 4 cores). Check `docker logs plate-app | grep "GC:"` to confirm the runtime GC mode, monitor peaks in Beszel, and adjust `mem_limit` in `docker/docker-compose.yml` to roughly twice peak usage.
+
+### Host and disk checks
+
+Run periodic SMART and backup checks on wizard (`sda` is the boot SSD holding `~/docker/plate/db` and `keys`; `sdb` is the backup HDD at `/mnt/storage`):
+
+```sh
+sudo smartctl -H -A /dev/sda
+sudo smartctl -H -A /dev/sdb
+sudo smartctl -l error /dev/sda
+sudo tail -5 /mnt/storage/backups/backup.log
+```
+
+On the backup PC, confirm the latest pulled archive matches the date printed by `ssh wizard ~/bin/export-latest-backup name` and contains the database dump (`tar -tzf <archive> | grep plate-db.dump`).
+
+---
+
+## Administration, AI, and CLI
+
+### Users and invites
+
+Public registration is disabled and Plate never sends email. Accounts are created either through single-use invite links (created in **Admin → Invites** or via CLI) or directly with `create-user`:
+
+```sh
+ssh wizard docker exec plate-app dotnet Plate.Web.dll invite create --note "Ivan from the gym" --expires 7d
+ssh wizard docker exec plate-app dotnet Plate.Web.dll invite list --all
+ssh wizard docker exec plate-app dotnet Plate.Web.dll invite revoke <id>
+```
+
+Invite links (`https://plate.peychev.uk/join/<token>`) are shown once (only a SHA-256 hash is stored), expire in 1–30 days (default 7), and cap at 5 open invites at a time. Each redemption is audited and sends a Telegram alert when configured.
+
+Account management over SSH:
+
+```sh
+ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll create-user --email alex@example.com --name "Alex"
+ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll reset-password --email alex@example.com
+ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email alex@example.com
+```
+
+- Passwords require at least 12 characters. Five failed attempts lock the account for 15 minutes, alongside per-IP (10 / 5 min) and global (30 / 15 min) login rate limits. Failed attempts log under `Failed sign-in`.
+- `reset-password` clears lockouts and rotates the security stamp (signing out all sessions); existing passkeys remain valid.
+- `delete-user` prompts to re-enter the email (or accepts `--yes`), refuses to remove the last `Dev` account, deletes all user-owned rows, and preserves shared foods and audit logs.
+- On first sign-in, accounts land on `/welcome` for the setup chat (or plain form if AI onboarding is off); it can be re-run later from **Settings**.
+- Users can register Face ID / Touch ID passkeys under **Settings → Sign-in & security**.
+
+### Admin
+
+The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, invites, a read-only user list, and the audit log. Accounts without the `Dev` role receive `404`.
+
+Access requires all three layers:
+
+1. **`Dev` role** (CLI only):
+
+```sh
+ssh wizard docker exec plate-app dotnet Plate.Web.dll role grant dev --email you@example.com
+ssh wizard docker exec plate-app dotnet Plate.Web.dll role list
+```
+
+   A grant applies to active sessions within 5 minutes (or immediately on sign-in); `role revoke dev` closes access immediately.
+
+2. **Cloudflare Access on `/admin`:** Create a self-hosted Access application in Zero Trust for hostname `plate.peychev.uk`, path `admin`, 24-hour session duration, allowing only your email with One-time PIN login. Add the team domain and Application Audience (AUD) tag to `~/docker/plate/docker/.env`:
+
+```sh
+CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
+CF_ACCESS_AUD=<aud-tag>
+```
+
+   Restart with `docker compose -f docker/docker-compose.yml up -d`. Plate validates `Cf-Access-Jwt-Assertion` itself and disables `/admin` in Production until both variables are set. Verify that `curl -sI https://plate.peychev.uk/admin` redirects to Cloudflare Access.
+
+3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. The unlock lasts 30 minutes of inactivity (4 hours maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
+
+### AI models and label photos
+
+Save an [OpenRouter](https://openrouter.ai/keys) API key in `/admin/ai` (stored encrypted via Data Protection, shared across accounts) or set `OPENROUTER_API_KEY` in `docker/.env`. Each AI task has its own model (and reasoning effort for chat tasks):
+
+- **Food parser (`parser`):** Extracts foods, amounts, and preparation from text (default `openai/gpt-6-luna` or `OPENROUTER_MODEL`). Also used for shortening matched food names.
+- **Food matcher (`matcher`):** `off` by default (deterministic database ranking), or an OpenRouter decision model choosing among shortlisted database foods (`docker logs plate-app | grep "Jev "`).
+- **Food estimator (`estimator`):** Estimates per-100 g values for unmatched items using the closest database rows as reference (default: parser model; `off` keeps the parser's own guesses; `docker logs plate-app | grep "Food estimator"`).
+- **Setup chat (`onboarding`) & Weekly summary (`weekly`):** Chat models for `/welcome` and the Monday summary on Today (default: parser model; `off` leaves the plain form or disables summaries).
+- **Label reader (`label`):** Vision model transcribing up to three nutrition-label photos into the manual food form (default `google/gemini-3.5-flash-lite`; `off` hides the feature). Labels per 100 ml create ml-based foods. Photos are retained for 30 days (inspectable in **Admin → Labels** or `feedback labels --edited`) and scan metadata for 180 days. Re-render the bundled test sample with `tools/labels/make-sample.sh`.
+
+Manage AI settings and audit logs from the CLI:
+
+```sh
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai show
+ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll ai set-key
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model matcher off
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model label google/gemini-3.5-flash-lite
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-effort parser low
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test label
+ssh wizard docker exec plate-app dotnet Plate.Web.dll admin audit --since 30d
+```
+
+`ai set-key` reads the key from stdin (never as a CLI argument) to keep it out of shell history and process listings.
+
+### Feedback
+
+Users can submit reports and screenshots from **Settings → Send feedback**, rate food parsing on **Check foods**, and trigger contextual "Report" links on barcode results, progression suggestions, maintenance estimates, and AI food entries. Unhandled server and browser errors are recorded automatically.
+
+```sh
+ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback digest
+ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback show 12
+ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback status 12 fixed --reply "Fixed, thanks." --version abc1234
+```
+
+See [docs/feedback-triage.md](docs/feedback-triage.md) for the complete triage workflow. When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, new reports and new error fingerprints send a brief Telegram alert (ID, reporter name, kind, area, and first 80 characters only).
+
+### CLI reference
+
+All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --project src/Plate.Web -- <command>`; on wizard: `ssh wizard docker exec plate-app dotnet Plate.Web.dll <command>`). CLI logs go to stderr so stdout can be piped.
+
+| Command | Summary |
+|---|---|
+| `create-user --email <email> --name <name>` | Create an account (reads password from prompt or stdin) |
+| `reset-password --email <email>` | Set a new password, clear lockouts, sign out sessions |
+| `delete-user --email <email> [--yes]` | Permanently delete an account and all its owned data |
+| `invite create\|list\|revoke` | Create (`--note`, `--expires 7d`), list (`--all`), or revoke single-use invite links |
+| `role grant\|revoke dev --email <email>` / `role list` | Manage the `Dev` admin role |
+| `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
+| `admin audit [--since 30d] [--json]` | View the admin audit log |
+| `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
+| `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
+| `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |
+| `feedback errors` | List recorded server and browser error groups |
+| `feedback changelog add\|list\|remove` | Manage What's new announcements shown on Today |
+
+Running the CLI inside `plate-app` spawns a second .NET process sharing the 256 MB memory limit. If `docker stats plate-app` shows memory close to the cap, run a one-off container instead:
+
+```sh
+ssh wizard "cd ~/docker/plate && docker compose -f docker/docker-compose.yml run --rm --no-deps app feedback digest"
+```
+
+---
+
+## Food data, localization, and assets
+
+### Food data
+
+On startup, Plate seeds its 91 exercises and imports food sources idempotently (adding only missing rows and filling new columns on existing databases):
+
+- **USDA FoodData Central (CC0):** `src/Plate.Web/Data/Seed/usda-foods.csv` (~8,000 generic foods). Rebuild with `python3 tools/usda/build_usda_subset.py` and refresh Bulgarian names (`name_bg`) with `node tools/foods/translate-usda.mjs`.
+- **Open Food Facts products and hand-curated foods:** `src/Plate.Web/Data/Seed/bg-foods.csv` holds ~3,440 products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (ODbL) plus curated generic entries from `tools/foods/lidl-bakery.csv` (sources and methodology in [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) and `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` verifies curated rows are never dropped.
+- **Optional Bulgarian dishes (local only):** Generic dishes compiled from Bulgarian calorie tables and web pages belong to their source sites and stay out of the repository in git-ignored `data/bg-dishes.csv`. `docker-compose.yml` mounts `~/docker/plate/data` at `/data` with `Seed__DishesPath=/data/bg-dishes.csv` (`appsettings.Development.json` points at `../../data/bg-dishes.csv`). Without this file, Plate runs cleanly with USDA and `bg-foods.csv` (as in CI and tests).
+- **Startup fixups:** `src/Plate.Web/Data/Seed/` also applies `piece-weights.csv` (common single-piece weights), `reference-fixes.csv` (macro corrections verified by `tools/foods/audit-reference.mjs`), and `retired-products.csv` (removing misleading Open Food Facts entries).
+
+To refresh the Bulgarian food pipeline (requires the `firecrawl` CLI and an OpenRouter key in `OPENROUTER_API_KEY` or `~/.config/plate/openrouter-key`; `OPENROUTER_MODEL` overrides the model):
+
+```sh
+node tools/foods/collect-tables.mjs     # after scraping the two tables (see file header)
+node tools/foods/collect-dishes.mjs     # one firecrawl search per line of tools/foods/dishes.txt
+node tools/foods/collect-off.mjs        # Open Food Facts search API, one page per second
+node tools/foods/merge.mjs              # deduplicates against USDA; writes bg-foods.csv and data/bg-dishes.csv
+node tools/foods/add-fiber.mjs          # fills fiber and saturated fat for products by barcode
+```
+
+Home-cooked dishes are best stored as private recipes (**Food → Recent → Recipes → New recipe**), which calculate exact per-100 g values (including fiber when ingredients provide it) from ingredients and cooked weight.
+
+### Language and theme
+
+Each account selects its language (English or Bulgarian) and theme (dark, light, or match phone) in **Settings → General**. All user-facing strings route through `L["..."]` in views, `LocalText` in C#, and `t("...")` in scripts, with Bulgarian translations in `src/Plate.Web/Resources/strings.bg.json`. `CatalogueTests` and `BulgarianCatalogueTests` fail on missing, orphaned, or non-conforming translations.
+
+To extract new strings and draft Bulgarian translations:
+
+```sh
+GYM_WRITE_KEYS=1 dotnet test tests/Plate.Web.Tests --filter CatalogueTests
+node tools/i18n/translate.mjs    # drafts missing entries via OpenRouter; review before committing
+```
+
+Design tokens live in `src/Plate.Web/wwwroot/css/tokens.css`, component styles in `src/Plate.Web/wwwroot/css/app.css`, and shared animations in `src/Plate.Web/wwwroot/js/motion.js`.
+
+### App icon
+
+The icon source is `tools/icons/icon.svg` (and `tools/icons/favicon.svg` for small sizes). After editing it, re-render the PNGs and bump `CACHE` in `src/Plate.Web/wwwroot/sw.js`:
+
+```sh
+cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
+```
+
+---
 
 ## Installing on iPhone
 
-Open `https://plate.peychev.uk` in Safari, sign in, then Share → Add to Home Screen (on iOS 26, Share is under ⋯ next to the address). Today shows a card pointing new users there until they install it or tap Not now, and Settings → Add to Home Screen has the steps for each browser. Open it from the home screen icon from then on; the login lasts 30 days and renews with use.
+1. Open `https://plate.peychev.uk` in Safari and sign in.
+2. Tap **Share** (under `⋯` next to the address bar on iOS 26), then **Add to Home Screen** → **Add**.
+3. Launch Plate from the home-screen icon. Sign-in cookies last 30 days and renew sliding with use (iOS keeps home-screen app storage separate from Safari, so a fresh sign-in may be needed once after installing).
 
-Settings → Export all data downloads a ZIP of CSV files readable in Excel or Numbers. It includes private foods, saved meals with their ingredients, recipes with theirs, exercise notes and bar settings, and profile preferences. Saved meal and food IDs link the files.
+**Settings → Add to Home Screen** also shows tailored install instructions for Safari, other iOS browsers, Android, and desktop.
 
-Food forms carry a new request ID each time they are rendered. Resending the same form after a lost response returns its first successful result without adding food twice. Check the log after an uncertain-save warning; open a new form to add another entry. Food-request receipts are included in the export and removed with the account.
+### Data export and offline safety
+
+- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, feedback reports, label scans (without photos), AI call logs, and profile preferences.
+- **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
+
+---
+
+## Documentation
+
+- [SPEC.md](SPEC.md) — Full product specification, data model, calculation rules, security model, and build phases
+- [AGENTS.md](AGENTS.md) — Repository conventions, commands, and engineering rules
+- [docs/feedback-triage.md](docs/feedback-triage.md) — Production feedback, error, and evaluation triage workflow
+- [tools/matchbench/README.md](tools/matchbench/README.md) — Food matcher benchmark corpora and offline evaluation
+- [tools/perf/README.md](tools/perf/README.md) — Local performance audit harness and reproduction steps
+- [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md) — Sources and estimation method for curated Lidl Bulgaria bakery items
+- [design-samples/README.md](design-samples/README.md) — Design prototypes and screenshot tooling
+
+---
 
 ## Licences
 
-The code, the documentation and the data compiled for this project are under the MIT licence (`LICENSE`), except for the following, which keep their own terms:
+The code, documentation, and data compiled for this project are licensed under the MIT License ([LICENSE](LICENSE)), with the following exceptions that retain their own terms:
 
-- `src/Plate.Web/Data/Seed/usda-foods.csv`: from USDA FoodData Central, public domain. The Bulgarian names added to it are covered by `LICENSE`.
-- The `product` rows of `src/Plate.Web/Data/Seed/bg-foods.csv`: from [Open Food Facts](https://world.openfoodfacts.org), © Open Food Facts contributors, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). A database made from them stays under the ODbL.
-- The `generic` rows of `bg-foods.csv`, from `tools/foods/lidl-bakery.csv` and `tools/foods/mixed-drinks.csv`, are this project's own compilation and are covered by `LICENSE`. The dishes compiled from third-party tables are not in the repository (Food data, above).
-- Libraries in `src/Plate.Web/wwwroot/lib`, each with its licence file next to it: htmx (Zero-Clause BSD), Chart.js (MIT), barcode-detector and zxing-wasm (MIT), and the Fira Sans font (SIL Open Font License 1.1).
+- `src/Plate.Web/Data/Seed/usda-foods.csv`: sourced from USDA FoodData Central (public domain, CC0). The Bulgarian names added to it are covered by [LICENSE](LICENSE).
+- `product` rows in `src/Plate.Web/Data/Seed/bg-foods.csv`: sourced from [Open Food Facts](https://world.openfoodfacts.org), © Open Food Facts contributors, available under the [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/). Any database derived from them remains under the ODbL.
+- `generic` rows in `src/Plate.Web/Data/Seed/bg-foods.csv` (from `tools/foods/lidl-bakery.csv` and `tools/foods/mixed-drinks.csv`): this project's own compilation, covered by [LICENSE](LICENSE). Dishes compiled from third-party Bulgarian tables are not distributed in this repository.
+- Vendored front-end libraries in `src/Plate.Web/wwwroot/lib` (each with its licence file alongside it): htmx (Zero-Clause BSD), Chart.js (MIT), `barcode-detector` and `zxing-wasm` (MIT), and the Fira Sans font (SIL Open Font License 1.1).
