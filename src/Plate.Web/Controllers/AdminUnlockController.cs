@@ -45,8 +45,9 @@ public class AdminUnlockController(
 
     [HttpPost("unlock")]
     [EnableRateLimiting(RateLimits.AdminUnlock)]
-    public async Task<IActionResult> UnlockWithPasskey([FromBody] Controllers.PasskeyCredential body, CancellationToken ct)
+    public async Task<IActionResult> UnlockWithPasskey([FromBody] Controllers.PasskeyCredential? body, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(body?.Credential)) return BadRequest();
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
         PasskeyAssertionResult<AppUser> result;
         try

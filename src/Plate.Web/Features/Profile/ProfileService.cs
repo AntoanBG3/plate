@@ -23,10 +23,18 @@ public class ProfileService(AppDbContext db, TimeProvider time)
     public async Task UpdateAsync(Action<UserProfile> change, CancellationToken ct)
     {
         var profile = await GetAsync(ct);
-        change(profile);
-        if (ProfileRules.Validate(profile, time.GetUtcNow().Year) is { } error)
+        var values = db.Entry(profile).CurrentValues;
+        var before = values.Clone();
+        try
         {
-            throw new ValidationException(error);
+            change(profile);
+            if (ProfileRules.Validate(profile, time.GetUtcNow().Year) is { } error)
+                throw new ValidationException(error);
+        }
+        catch (ValidationException)
+        {
+            values.SetValues(before);
+            throw;
         }
 
         await db.SaveChangesAsync(ct);

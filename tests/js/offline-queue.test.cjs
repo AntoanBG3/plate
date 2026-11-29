@@ -175,13 +175,16 @@ function setForm() {
         clientId: "00000000-0000-4000-8000-000000000001", sessionExerciseId: "1",
         weightKg: "60", reps: "10", isWarmup: "true",
     }).map(([k, value]) => [k, { value }]));
-    return {
+    const form = {
         classes, inputs, dataset: {},
+        closest: () => null,
         classList: { add: (...s) => s.forEach((x) => classes.add(x)), remove: (...s) => s.forEach((x) => classes.delete(x)), contains: (s) => classes.has(s) },
         reportValidity: () => true,
         querySelector: (s) => inputs[s.match(/name="([^"]+)"/)[1]],
         querySelectorAll: (s) => s.includes("data-suggested") ? [] : Object.values(inputs),
     };
+    form.parentElement = { children: [form] };
+    return form;
 }
 
 test("pending changes are private to their originating account, including after sign-out", () => {
@@ -233,6 +236,7 @@ test("set logging still sends when storage is denied, and warns while the reques
     await settle();
     const form = setForm();
     b.events.submit[0]({ target: { closest: () => form }, preventDefault() {} });
+    await settle();
     assert.equal(b.requests.length, 1);
     assert.equal(b.requests[0].headers["X-Gym-User"], "A");
     assert.equal(b.status.hidden, true, "a set on its way doesn't raise the banner");
@@ -313,6 +317,18 @@ test("a report is immutable while its first request is in flight", async () => {
     respond({ ok: true, status: 200 });
     await submitted;
     assert.equal(form.navigations.length, 1);
+});
+
+test("a rejected report keeps its draft and does not show success", async () => {
+    const b = browser();
+    b.context.fetch = async () => ({ ok: false, status: 400, text: async () => "Write a message." });
+    const form = feedbackForm(b);
+    await form.submit();
+
+    assert.equal(form.navigations.length, 0);
+    assert.equal(form.message.value, "Original report");
+    assert.equal(form.message.disabled, false);
+    assert.equal(form.notice.hidden, true);
 });
 
 test("denied storage keeps a report visibly locked and retries the original id and fields", async () => {

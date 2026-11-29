@@ -102,7 +102,7 @@ public record LabelValues(
             kcal = kjOnly / KjPerKcal;
             converted |= LabelField.Kcal;
         }
-        else if (kcal is > 0 && r.EnergyKj is { } kj && Math.Abs(kj / KjPerKcal - kcal.Value) > 0.05m * kcal.Value)
+        else if (kcal is >= 0 && r.EnergyKj is { } kj && Math.Abs(kj / KjPerKcal - kcal.Value) > 0.05m * kcal.Value)
         {
             notes.Add(EnergyDisagrees);
         }
@@ -110,7 +110,7 @@ public record LabelValues(
         var factor = 1m;
         if (r.Basis == LabelBasis.PerServing)
         {
-            if (r.ServingGrams is not > 0)
+            if (r.ServingGrams is not (>= FoodMath.MinGrams and <= FoodMath.MaxGrams))
             {
                 return new LabelOutcome(null, PerServingOnly);
             }
@@ -129,6 +129,12 @@ public record LabelValues(
         {
             if (value is not { } v)
             {
+                return null;
+            }
+
+            if (v < 0 || v > (max + 0.5m) / factor)
+            {
+                dropped = true;
                 return null;
             }
 
@@ -168,7 +174,7 @@ public record LabelValues(
             warnings.Add(EnergyMismatch);
         }
 
-        var serving = r.ServingGrams is > 0 and <= FoodMath.MaxGrams ? Math.Round(r.ServingGrams.Value, 1, MidpointRounding.AwayFromZero) : (decimal?)null;
+        var serving = r.ServingGrams is >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? Math.Round(r.ServingGrams.Value, 1, MidpointRounding.AwayFromZero) : (decimal?)null;
         return new LabelOutcome(
             new LabelValues(Clean(r.Name), Clean(r.Brand), outKcal, protein, carbs, fat, saturated, fiber, serving, converted, notes, warnings,
                 r.Basis == LabelBasis.Per100ml ? FoodUnit.Millilitres : FoodUnit.Grams),

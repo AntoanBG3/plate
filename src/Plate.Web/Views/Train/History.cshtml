@@ -4,6 +4,8 @@
     ViewData["Title"] = L["History"];
     ViewData["BackUrl"] = "/train";
     ViewData["BackLabel"] = L["Train"];
+    var local = new List<(HistoryItem Item, DateTimeOffset Started)>(Model.Count);
+    foreach (var item in Model) local.Add((item, await Time.LocalAsync(item.StartedAt)));
 }
 <header class="page-head">
     <h1 class="large-title">@L["History"]</h1>
@@ -19,15 +21,14 @@
 }
 else
 {
-    @foreach (var month in Model.GroupBy(i => (i.StartedAt.Year, i.StartedAt.Month)))
+    @foreach (var month in local.GroupBy(row => (row.Started.Year, row.Started.Month)))
     {
-        var first = await Time.LocalAsync(month.First().StartedAt);
+        var first = month.First().Started;
         <section class="section">
             <h2 class="section-header">@(char.ToUpper(first.ToString("MMMM yyyy", Localizer.DateCulture)[0]) + first.ToString("MMMM yyyy", Localizer.DateCulture)[1..])</h2>
             <div class="list">
-                @foreach (var item in month)
+                @foreach (var (item, started) in month)
                 {
-                    var started = await Time.LocalAsync(item.StartedAt);
                     <a class="row row-link" href="/train/sessions/@item.Id">
                         <span class="row-main">
                             <span class="row-title headline" style="display: block">@(item.Name == "Freestyle" ? L["Freestyle"] : item.Name)</span>

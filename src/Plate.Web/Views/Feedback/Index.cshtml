@@ -1,4 +1,5 @@
 @model List<Plate.Core.Domain.Feedback>
+@inject UserTime Time
 @using Plate.Core.Domain
 @using Plate.Web.Features.Feedback
 @{
@@ -58,7 +59,7 @@ else
                 };
                 <article class="feedback-item">
                     <div class="feedback-head">
-                        <span class="footnote">@Ui.DayMonth(f.CreatedAt.UtcDateTime) · @L[FeedbackText.Areas[f.Area]]</span>
+                        <span class="footnote">@Ui.DayMonth((await Time.LocalAsync(f.CreatedAt)).DateTime) · @L[FeedbackText.Areas[f.Area]]</span>
                         <span class="chip @chip">@L[FeedbackText.Statuses[f.Status]]</span>
                     </div>
                     @if (f.Message is not null)

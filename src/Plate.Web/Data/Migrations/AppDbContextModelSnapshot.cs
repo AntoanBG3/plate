@@ -719,6 +719,9 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("ParseItemIndex")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("ParseRunId")
                         .HasColumnType("integer");
 
@@ -1529,6 +1532,12 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)");
+
+                    b.Property<DateOnly?>("LastDietBreakEndedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastDietBreakStartedOn")
+                        .HasColumnType("date");
 
                     b.Property<DateTimeOffset?>("OnboardedAt")
                         .HasColumnType("timestamp with time zone");

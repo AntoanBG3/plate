@@ -19,7 +19,7 @@
     var spark = Sparkline.From(Model.RecentWeights);
     var trendNow = t.TrendWeightKg;
     var weekAgo = Model.RecentWeights.Count > 7 ? Model.RecentWeights[^8].TrendKg : (decimal?)null;
-    var weekDelta = trendNow is { } now && weekAgo is { } ago ? now - ago : (decimal?)null;
+    var weekDelta = trendNow is { } now && weekAgo is { } ago ? Math.Round(now - ago, 1) : (decimal?)null;
 }
 <header class="page-head">
     <p class="eyebrow">@Ui.LongDate(Model.Today)</p>
@@ -124,7 +124,15 @@
     else
     {
         <div class="card-pad">
-            <p class="headline">@L["{0} kcal eaten", Math.Round(eaten.Kcal)]</p>
+            @if (t.Kcal is { } calorieTarget)
+            {
+                <p class="headline">@L["{0} of {1} kcal eaten", Math.Round(eaten.Kcal), calorieTarget]</p>
+                @Ui.Meter(eaten.Kcal, calorieTarget, L["{0} of {1} kcal eaten", Math.Round(eaten.Kcal), calorieTarget])
+            }
+            else
+            {
+                <p class="headline">@L["{0} kcal eaten", Math.Round(eaten.Kcal)]</p>
+            }
             @if (t.Missing is not null)
             {
                 <p class="subhead" style="margin-top: 4px">@L[t.Missing]</p>
@@ -253,7 +261,7 @@ else if (Model.Weekly.CanWrite)
                     <div class="metric-value num" style="font-size: var(--text-large-title); margin-top: 6px"><span data-count="@trend.Kg(1)">@trend.Kg(1)</span><span class="metric-unit">@L["kg"]</span></div>
                     @if (weekDelta is { } delta)
                     {
-                        <div class="footnote" style="margin-top: 4px">@L["{0} kg this week", (delta >= 0 ? "+" : "−") + Math.Abs(delta).Kg(1)]</div>
+                        <div class="footnote" style="margin-top: 4px">@L["{0} kg this week", (delta > 0 ? "+" : delta < 0 ? "−" : "") + Math.Abs(delta).Kg(1)]</div>
                     }
                 </div>
                 @if (spark is not null)

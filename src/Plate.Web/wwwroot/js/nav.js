@@ -277,7 +277,7 @@
         await transition.updateCallbackDone;
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, fallback = () => { location.href = url.href; } } = {}) {
+    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = () => { location.href = url.href; } } = {}) {
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
         // Remember where we were, for Back.
@@ -296,12 +296,20 @@
             if (!isCurrent() && !init) {
                 return;
             }
+            if (beforePost && !await beforePost()) return;
             const response = await ((!init && takePrefetch(url)) || request(url, init || undefined));
             if (!isCurrent()) {
                 return;
             }
             const finalUrl = new URL(response.url);
             const html = (response.headers.get("Content-Type") || "").includes("text/html");
+            if (init?.method === "POST" && !response.redirected && response.status >= 400
+                && (!html || response.status === 404 || response.status === 405 || response.status === 429 || response.status >= 500)) {
+                if (onPostError) onPostError();
+                else if (response.status === 400 && !html) window.gymToast(await response.text() || t("Something went wrong ({0}). Try again.", response.status));
+                else window.gymToast(t("Something went wrong ({0}). Try again.", response.status));
+                return;
+            }
             if (!html || response.status >= 500) {
                 if (init) {
                     // The form reached the server and failed there; sending it again could do it twice.
@@ -326,7 +334,7 @@
             const samePage = shown.href === location.href;
             // A change that comes back to the same page keeps the user's place on it (Phase 11), also when the page
             // comes back under a fuller address (a food deleted on /food returns to /food?date=...).
-            if (keepScroll && samePlace) {
+            if (keepScroll && (samePlace || (!posted && finalUrl.pathname === location.pathname))) {
                 scrollY = window.scrollY;
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;
@@ -386,6 +394,11 @@
         buttons.forEach((b) => { b.disabled = true; });
         go(action, {
             init: { method: "POST", body },
+            beforePost: form.hasAttribute("data-finish-workout") && window.gymFlushSets ? async () => {
+                const sent = await window.gymFlushSets();
+                if (!sent) window.gymToast(t("Some sets are still waiting to send. Try finishing again when you have signal."));
+                return sent;
+            } : null,
             keepScroll: true,
             // A form that changes the whole look (the theme) comes back without a page transition.
             instant: form.hasAttribute("data-instant"),

@@ -33,24 +33,26 @@ public static partial class UnitWeightText
             return null;
         }
 
-        return Math.Round(grams / count, 1);
+        var piece = Math.Round(grams / count, 1);
+        return piece is >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? piece : null;
     }
 
     /// <summary>The pack's net weight in grams, from a quantity and its unit, or from the quantity text ("400 g").</summary>
     public static decimal? PackGrams(decimal? quantity, string? unit, string? quantityText)
     {
         decimal? grams = null;
-        if (quantity is > 0 && unit is not null)
+        if (quantity is > 0 && !string.IsNullOrWhiteSpace(unit))
         {
-            grams = unit.Trim().ToLowerInvariant() switch { "g" or "г" or "гр" => quantity, "kg" or "кг" => quantity * 1000, _ => null };
+            grams = unit.Trim().TrimEnd('.').ToLowerInvariant() switch { "g" or "gr" or "г" or "гр" => quantity, "kg" or "кг" when quantity <= FoodMath.MaxGrams / 1000 => quantity * 1000, _ => null };
         }
         else if (quantityText is not null && Quantity().Match(quantityText) is { Success: true } q
                  && decimal.TryParse(q.Groups[1].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n > 0)
         {
-            grams = q.Groups[2].Value.ToLowerInvariant() is "kg" or "кг" ? n * 1000 : n;
+            var kg = q.Groups[2].Value.ToLowerInvariant() is "kg" or "кг";
+            grams = kg ? (n <= FoodMath.MaxGrams / 1000 ? n * 1000 : null) : n;
         }
 
-        return grams is > 0 and <= FoodMath.MaxGrams ? Math.Round(grams.Value, 1) : null;
+        return grams is >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? Math.Round(grams.Value, 1) : null;
     }
 
     // "2 biscuits (30 g)", "3 бисквити = 25 г", "1 piece (25g)": a whole number, then a word.

@@ -37,9 +37,9 @@
                     <a href="/train/sessions/@Ex.SessionId/reorder" role="menuitem">@L["Reorder exercises"]@Ui.Icon("reorder")</a>
                 }
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Notes & bar"]@Ui.Icon("pencil")</button>
-                @if (Ex.Sets.Count == 0)
+                @if (Model.CanSwap)
                 {
-                    <a href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
+                    <a data-swap-exercise href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
                 }
                 @if (Model.Suggestion is not null)
                 {

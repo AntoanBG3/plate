@@ -327,11 +327,12 @@
             .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0);
     }
 
-    function focusSheet(sheet, last = false) {
+    function focusSheet(sheet, last = false, preferField = false) {
         const list = controls(sheet);
         const panel = sheet.querySelector(".sheet-panel");
         panel.tabIndex = -1;
-        (list[last ? list.length - 1 : 0] || panel).focus({ preventScroll: true });
+        const field = preferField ? list.find(el => el.hasAttribute("autofocus")) : null;
+        (field || list[last ? list.length - 1 : 0] || panel).focus({ preventScroll: true });
     }
 
     function showSheet(sheet, opener = document.activeElement) {
@@ -351,7 +352,7 @@
         openSheet = sheet;
         const panel = sheet.querySelector(".sheet-panel");
         panel.style.transform = "";
-        focusSheet(sheet);
+        focusSheet(sheet, false, true);
         sheet.dispatchEvent(new CustomEvent("sheet:open"));
     }
 
@@ -405,9 +406,23 @@
     document.addEventListener("focusin", event => {
         if (openSheet && !openSheet.contains(event.target)) focusSheet(openSheet);
     });
+    document.addEventListener("htmx:beforeRequest", event => {
+        const body = event.detail.target;
+        if (!body?.matches("[data-remote-sheet]")) return;
+        const template = document.getElementById("remote-sheet-status");
+        body.replaceChildren(template.content.cloneNode(true));
+        const title = body.closest(".sheet-panel")?.getAttribute("aria-labelledby");
+        if (title) body.querySelector("[data-sheet-load-status]").id = title;
+    });
+    for (const name of ["htmx:responseError", "htmx:sendError", "htmx:timeout"]) {
+        document.addEventListener(name, event => {
+            const status = event.detail.target?.querySelector("[data-sheet-load-status]");
+            if (status) status.textContent = t("Couldn't load the page.");
+        });
+    }
     document.addEventListener("htmx:afterSwap", event => {
         if (openSheet && openSheet.contains(event.detail.target) &&
-            (!openSheet.contains(document.activeElement) || document.activeElement.matches(".sheet-panel"))) focusSheet(openSheet);
+            (!openSheet.contains(document.activeElement) || document.activeElement.matches(".sheet-panel"))) focusSheet(openSheet, false, true);
     });
     document.addEventListener("gym:beforeswap", () => {
         while (openSheet) hideSheet();
@@ -465,6 +480,14 @@
         } else {
             panel.style.transform = "";
         }
+    });
+
+    window.addEventListener("pointercancel", () => {
+        if (!drag) return;
+        drag.panel.style.transition = "";
+        drag.panel.style.transform = "";
+        document.body.style.removeProperty("--sheet-progress");
+        drag = null;
     });
 
     // ---- context menus ----
@@ -563,6 +586,13 @@
             swipe.row.classList.toggle("is-open", open);
             swipe.content.style.transform = open ? "translateX(-88px)" : "";
         }
+        swipe = null;
+    });
+    window.addEventListener("pointercancel", () => {
+        if (!swipe) return;
+        swipe.content.style.transition = "";
+        swipe.content.style.transform = swipe.row.classList.contains("is-open") ? "translateX(-88px)" : "";
+        swipe.row.classList.remove("is-swiping");
         swipe = null;
     });
     document.addEventListener("click", (event) => {
@@ -702,7 +732,7 @@
         });
         const retry = () => window.gymToast(t("Undo didn't go through."), { label: t("Try again"), url: action.url });
         if (window.gymNav) {
-            window.gymNav(action.url, { init: { method: "POST", body }, push: false, scrollY: window.scrollY, fallback: retry });
+            window.gymNav(action.url, { init: { method: "POST", body }, push: false, scrollY: window.scrollY, onPostError: retry, fallback: retry });
             return;
         }
         fetch(action.url, { method: "POST", credentials: "same-origin", body })

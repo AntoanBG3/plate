@@ -23,6 +23,17 @@ public class CutCheckTests
         CutCheck.For(p, Today, weighIns, week, MacroTargets.Calculate(2000, p, TrendWeight.On(weighIns, Today), Today));
 
     [Fact]
+    public void A_break_overlaps_its_own_week_before_and_after_sync()
+    {
+        var profile = Cut();
+        CutCheck.StartBreak(profile, Today);
+
+        CutCheck.BreakOverlaps(profile, Today.AddDays(-7), Today.AddDays(-1)).Should().BeFalse();
+        CutCheck.Sync(profile, Today.AddDays(14)).Should().BeTrue();
+        CutCheck.BreakOverlaps(profile, Today.AddDays(7), Today.AddDays(13)).Should().BeTrue();
+    }
+
+    [Fact]
     public void Losing_over_1_percent_a_week_and_over_one_and_a_half_times_the_rate_is_too_fast()
     {
         var check = Checks(Cut(), Losing(1.2m)).Single(c => c.Kind == CutCheckKind.TooFast);

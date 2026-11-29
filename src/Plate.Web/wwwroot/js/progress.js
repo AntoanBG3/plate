@@ -150,6 +150,7 @@ window.gymModule("progress", () => {
                 },
                 options: {
                     animation: false,
+                    interaction: { mode: "index", intersect: false },
                     plugins: { tooltip: { callbacks: { label: (c) => kg(c.raw) } } },
                     scales: { x: xAxis, y: yAxis({ grace: "15%" }) },
                 },
@@ -213,7 +214,7 @@ window.gymModule("progress", () => {
                     animation: false,
                     indexAxis: "y",
                     interaction: { mode: "index", intersect: false },
-                    plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${t("{0} sets", c.raw)}` } } },
+                    plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw === 1 ? t("1 set") : t("{0} sets", c.raw)}` } } },
                     scales: {
                         x: { position: "top", beginAtZero: true, grid: { color: grid, drawTicks: false }, border: { display: false }, ticks: { precision: 0, maxTicksLimit: 4, color: label3, padding: 6 } },
                         y: { grid: { display: false }, border: { display: false }, ticks: { color: label, font: { size: 13 } } },

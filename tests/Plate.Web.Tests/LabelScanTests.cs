@@ -538,6 +538,8 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         html.Should().MatchRegex("name=\"name\"[^>]*data-from-label=\"true\"").And.MatchRegex("name=\"grams\"[^>]*data-from-label=\"true\"");
 
         var typed = WebUtility.HtmlDecode(await (await ReadAsync(a, Jpeg(100), name: "Моето мляко", grams: "150")).Content.ReadAsStringAsync());
-        typed.Should().Contain("value=\"Моето мляко\"").And.NotContain("data-from-label=\"true\"");
+        typed.Should().Contain("value=\"Моето мляко\"")
+            .And.NotMatchRegex("name=\"(?:name|grams)\"[^>]*data-from-label=\"true\"")
+            .And.MatchRegex("name=\"servingGrams\"[^>]*data-from-label=\"true\"");
     }
 }

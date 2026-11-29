@@ -15,6 +15,7 @@ public static class RateLimits
     public const string AiWeekly = "ai-weekly";
     public const string AiLabel = "ai-label";
     public const string PasskeyOptions = "passkey-options";
+    public const string PasskeyCreationOptions = "passkey-creation-options";
     public const string Feedback = "feedback";
     public const string ClientError = "client-error";
     public const string Admin = "admin";
@@ -37,7 +38,7 @@ public class FeatureExceptionFilter(ITempDataDictionaryFactory tempDataFactory, 
                 context.ExceptionHandled = true;
                 break;
 
-            case ValidationException ex when IsHtmx(context.HttpContext.Request):
+            case ValidationException ex when WantsInlineError(context.HttpContext.Request):
                 // The layout's script shows the text of 400 responses as a toast.
                 context.Result = new ContentResult
                 {
@@ -60,7 +61,8 @@ public class FeatureExceptionFilter(ITempDataDictionaryFactory tempDataFactory, 
         }
     }
 
-    private static bool IsHtmx(HttpRequest request) => request.Headers.ContainsKey("HX-Request");
+    private static bool WantsInlineError(HttpRequest request) =>
+        request.Headers.ContainsKey("HX-Request") || request.Headers["X-Gym-Nav"] == "1";
 
     private static bool IsLocal(string url, HttpRequest request) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Host == request.Host.Host;

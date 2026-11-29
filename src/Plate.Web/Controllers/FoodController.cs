@@ -62,7 +62,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -81,7 +81,8 @@ public class FoodController(
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
         var labelAvailable = tab is "manual" or "barcode" && await labels.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
-        return View(new FoodAddViewModel(d, m, tab, null, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
+        var manualText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)] : null;
+        return View(new FoodAddViewModel(d, m, tab, manualText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
     }
 
     [HttpPost("parse")]
@@ -123,6 +124,7 @@ public class FoodController(
 
     [HttpPost("confirm")]
     [IdempotentFoodPost(review: true)]
+    [HandlesInvalidNumbers]
     public async Task<IActionResult> Confirm(DateOnly date, Meal meal, string? aiModel, int? parseRunId, List<ConfirmRow> items, CancellationToken ct)
     {
         if (!items.Any(i => i.Include))
@@ -130,11 +132,17 @@ public class FoodController(
             throw new ValidationException("Tick at least one food to save.");
         }
 
+        var keys = RowKeys(await Request.ReadFormAsync(ct), items.Count);
+        if (HasInvalidIncludedNumber(ModelState, items, keys))
+            throw new ValidationException(DecimalModelBinder.InvalidNumber);
+
         var saved = items.Select(i => new SavedItem(i.Include, i.Description ?? "", i.Grams, i.Per100, i.FoodItemId)).ToList();
         var runId = await parseRuns.ConfirmAsync(parseRunId, saved, ct);
-        var entries = items
-            .Where(i => i.Include)
-            .Select(i => new NewEntry(date, meal, i.Description ?? "", i.Grams, i.Per100, i.FoodItemId, EntrySource.Ai, aiModel, string.IsNullOrWhiteSpace(i.MatchModel) ? null : i.MatchModel.Trim(), runId, i.Status))
+        var entries = items.Select((row, index) => (row, index))
+            .Where(x => x.row.Include)
+            .Select(x => new NewEntry(date, meal, x.row.Description ?? "", x.row.Grams, x.row.Per100, x.row.FoodItemId, EntrySource.Ai,
+                aiModel, string.IsNullOrWhiteSpace(x.row.MatchModel) ? null : x.row.MatchModel.Trim(), runId, x.row.Status,
+                ParseItemIndex: runId is null ? null : x.index))
             .ToList();
         await log.AddAsync(entries, ct);
         await parseRuns.RememberAsync(runId, saved, ct);
@@ -144,21 +152,27 @@ public class FoodController(
 
     /// <summary>Foods to put on a confirmation row instead of the one it matched (the Change food sheet).</summary>
     [HttpGet("candidates")]
-    public async Task<IActionResult> Candidates(string? q, CancellationToken ct) =>
-        PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct));
+    public async Task<IActionResult> Candidates(string? q, bool excludeRecipes, CancellationToken ct) =>
+        PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct, excludeRecipes));
 
     [HttpGet("barcode")]
-    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct)
+    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null)
     {
         var digits = Barcodes.Normalize(code);
         if (!Barcodes.IsValid(digits))
         {
             // Back to the Scan tab with what was typed, so one wrong digit can be fixed (Phase 11).
             return View("Add", new FoodAddViewModel(date, meal, "barcode", new string((code ?? "").Where(char.IsAsciiDigit).ToArray()),
-                "That isn't a valid EAN or UPC barcode.", null, [], null, [], []));
+                "That isn't a valid EAN or UPC barcode.", null, [], null, [], [], await labels.IsAvailableAsync(ct)));
         }
 
         var result = await foods.LookupBarcodeAsync(digits, ct);
+        if (result.Status is LookupStatus.NotFound or LookupStatus.NoNutrition && Barcodes.ExpandUpcE(digits) is { } expanded)
+        {
+            var alternative = await foods.LookupBarcodeAsync(expanded, ct);
+            if (alternative.Item is not null) (digits, result) = (expanded, alternative);
+        }
+
         decimal? last = null;
         if (result.Item is { } found && (await repeat.LastAmountsAsync([found.Id], ct)).TryGetValue(found.Id, out var grams))
         {
@@ -168,7 +182,7 @@ public class FoodController(
         return View(new BarcodeViewModel(date, meal, digits, result,
             AddedByAnother: result.Item is { } item && FoodItemService.AddedByAnother(item, currentUser.UserId),
             LabelAvailable: result.Item is null && await labels.IsAvailableAsync(ct),
-            LastGrams: last));
+            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null));
     }
 
     /// <summary>The food the app already has for a barcode typed or scanned into the manual form (SPEC 7). Local only: no Open Food Facts call.</summary>
@@ -176,7 +190,14 @@ public class FoodController(
     public async Task<IActionResult> KnownBarcode(DateOnly date, Meal meal, string? code, CancellationToken ct)
     {
         var digits = Barcodes.Normalize(code);
-        if (!Barcodes.IsValid(digits) || await foods.FindByBarcodeAsync(digits, ct) is not { } item)
+        if (!Barcodes.IsValid(digits)) return NoContent();
+        var item = await foods.FindByBarcodeAsync(digits, ct);
+        if (item is null && Barcodes.ExpandUpcE(digits) is { } expanded)
+        {
+            digits = expanded;
+            item = await foods.FindByBarcodeAsync(expanded, ct);
+        }
+        if (item is null || FoodItemService.UnusableBarcodeFood(item))
         {
             return NoContent();
         }
@@ -225,13 +246,18 @@ public class FoodController(
 
             await manualFoods.SaveAndLogAsync(date, meal, name, barcode, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), servingGrams, grams, share, labelScanId, ct, unit, declinedBarcode);
         }
-        catch (ValidationException ex) when (!Request.Headers.ContainsKey("HX-Request"))
+        catch (ValidationException ex) when (!Request.Headers.ContainsKey("HX-Request")
+            && (Request.Headers["X-Gym-Nav"] != "1" || (barcodeField && labelScanId is null)))
         {
             var available = await labels.IsAvailableAsync(ct);
             var manual = new ManualFoodFormModel(date, meal, barcodeField ? null : barcode, name, barcodeField,
                 LabelScanId: labelScanId, LabelAvailable: available, BarcodeValue: barcode, Share: share,
                 InvalidField: ex.Field, Submitted: true, Unit: unit, DeclinedBarcode: declinedBarcode);
-            if (!barcodeField && barcode is not null) ViewData["Page"] = "food-barcode";
+            if (!barcodeField && barcode is not null)
+            {
+                return View("Barcode", new BarcodeViewModel(date, meal, barcode, new BarcodeResult(LookupStatus.NotFound, null),
+                    LabelAvailable: available, Manual: manual, Error: ex.Text));
+            }
             return View("Add", new FoodAddViewModel(date, meal, "manual", null, ex.Text, null, [], null, [], [],
                 available, Manual: manual));
         }
@@ -244,6 +270,7 @@ public class FoodController(
     [EnableRateLimiting(RateLimits.AiLabel)]
     // The one endpoint above the 1 MB request limit (SPEC 9): up to three photos the phone shrank to under 2 MB each.
     [RequestSizeLimit(7 * 1024 * 1024)]
+    [HandlesInvalidNumbers]
     public async Task<IActionResult> Label(DateOnly date, Meal meal, string? barcode, bool barcodeField, string? name, bool? share, string? declinedBarcode, decimal? grams, decimal? servingGrams,
         List<int> width, List<int> height, List<IFormFile> photo, CancellationToken ct)
     {
@@ -286,14 +313,18 @@ public class FoodController(
         return PartialView("_ManualFoodForm", new ManualFoodFormModel(date, meal, barcodeField ? null : barcode, string.IsNullOrWhiteSpace(name) ? null : name.Trim(), barcodeField,
             Label: result.Values, LabelScanId: result.ScanId, LabelAvailable: true,
             BarcodeValue: barcodeField ? barcode : null, Share: share ?? true, TypedGrams: grams, TypedServing: servingGrams,
-            DeclinedBarcode: declinedBarcode));
+            DeclinedBarcode: declinedBarcode,
+            AttemptedGrams: ModelState[nameof(grams)] is { Errors.Count: > 0 } amount ? amount.AttemptedValue : null,
+            AttemptedServing: ModelState[nameof(servingGrams)] is { Errors.Count: > 0 } serving ? serving.AttemptedValue : null));
     }
 
     [HttpPost("log-recent")]
     [IdempotentFoodPost]
-    public async Task<IActionResult> LogRecent(DateOnly date, Meal meal, string description, int? foodItemId, decimal grams, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
+    public async Task<IActionResult> LogRecent(DateOnly date, Meal meal, string description, int? foodItemId, decimal grams, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct, FoodUnit unit = FoodUnit.Grams)
     {
-        await log.AddAsync([new NewEntry(date, meal, description, grams, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), foodItemId, EntrySource.Recent)], ct);
+        if (!ModelState.IsValid || !Enum.IsDefined(unit))
+            throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
+        await log.AddAsync([new NewEntry(date, meal, description, grams, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), foodItemId, EntrySource.Recent, Unit: unit)], ct);
         FocusMeal(meal);
         return Redirect($"/food?date={date:yyyy-MM-dd}");
     }
@@ -381,7 +412,7 @@ public class FoodController(
         var before = await log.GetAsync(id, ct);
         var (runId, description) = (before.ParseRunId, before.Description);
         var previous = await log.ChangeFoodAsync(id, foodItemId, ct);
-        await parseRuns.RememberChangedFoodAsync(runId, previous, description, foodItemId, ct);
+        await parseRuns.RememberChangedFoodAsync(runId, previous, description, foodItemId, ct, before);
         TempData.Notice(new LocalText("Food changed."));
         return Redirect($"/food/entries/{id}");
     }
@@ -412,6 +443,21 @@ public class FoodController(
             _ => Meal.Snack,
         };
     }
+
+    internal static string[] RowKeys(IFormCollection form, int count)
+    {
+        var keys = form["items.Index"].OfType<string>().ToArray();
+        return keys.Length == 0
+            ? Enumerable.Range(0, count).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray()
+            : keys;
+    }
+
+    internal static bool HasInvalidIncludedNumber(Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary state,
+        IReadOnlyList<ConfirmRow> items, IReadOnlyList<string> keys) =>
+        state.Any(field => field.Value?.Errors.Any(e => e.ErrorMessage == DecimalModelBinder.InvalidNumber) == true
+            && (!field.Key.StartsWith("items[", StringComparison.OrdinalIgnoreCase)
+                || Enumerable.Range(0, Math.Min(items.Count, keys.Count)).Any(n =>
+                    items[n].Include && field.Key.StartsWith($"items[{keys[n]}].", StringComparison.OrdinalIgnoreCase))));
 
     public class ConfirmRow
     {

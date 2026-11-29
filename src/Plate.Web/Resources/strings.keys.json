@@ -27,7 +27,8 @@
   "1 set": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
-    "src/Plate.Web/Views/Train/History.cshtml"
+    "src/Plate.Web/Views/Train/History.cshtml",
+    "wwwroot/js"
   ],
   "1 set is saved on this phone and will send when the connection is back.": [
     "wwwroot/js"
@@ -477,6 +478,7 @@
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
+    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
@@ -520,6 +522,9 @@
   "Check match": [
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
+  "Check the amount in ml.": [
+    "wwwroot/js"
+  ],
   "Check the details and change anything that's off. Nothing is saved until you tap Save.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -531,6 +536,10 @@
   ],
   "Chin-up": [
     "exercise"
+  ],
+  "Choose a valid muscle and equipment.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs",
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
   "Close-grip bench press": [
     "exercise"
@@ -553,6 +562,18 @@
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Copy previous day's breakfast": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's dinner": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's lunch": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy previous day's snacks": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Copy yesterday's breakfast": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -570,6 +591,9 @@
   ],
   "Couldn't find a nutrition table in that photo.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
+  ],
+  "Couldn't load the page.": [
+    "wwwroot/js"
   ],
   "Couldn't load the page. That change may have been saved. Check before trying again.": [
     "wwwroot/js"
@@ -592,6 +616,9 @@
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Integrations/OpenRouterLabelReader.cs",
     "wwwroot/js"
+  ],
+  "Couldn't remove the passkey. Try again.": [
+    "src/Plate.Web/Controllers/PasskeyController.cs"
   ],
   "Counted as weighed after cooking.": [
     "extra",
@@ -792,6 +819,10 @@
   "Each ingredient needs a name of up to 200 characters.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Each ingredient needs at least 1 g.": [
+    "src/Plate.Core/Nutrition/RecipeMath.cs",
+    "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
   "Eaten": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
@@ -829,6 +860,9 @@
   "Energy": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "Enter a cooked weight above zero, or leave it empty.": [
+    "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
   "Enter a valid email address.": [
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
@@ -840,11 +874,20 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Enter a weight and reps.": [
+    "src/Plate.Web/Controllers/TrainController.cs"
+  ],
   "Enter a weight.": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Enter it by hand instead": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Enter {0} or less.": [
+    "wwwroot/js"
+  ],
+  "Enter {0} or more.": [
+    "wwwroot/js"
   ],
   "Entry deleted.": [
     "extra"
@@ -1054,10 +1097,6 @@
   "Grams": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
-  "Grams must be above 0 and at most {0}.": [
-    "src/Plate.Core/Nutrition/FoodMath.cs",
-    "wwwroot/js"
-  ],
   "Hack squat": [
     "exercise"
   ],
@@ -1261,7 +1300,13 @@
   "Light": [
     "extra"
   ],
+  "Loading…": [
+    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
+  ],
   "Log a few workouts to see your strength trend.": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Log a set with added weight and 1 to 12 reps to see an estimate.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Log food": [
@@ -1296,6 +1341,10 @@
   ],
   "Look up": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Looking it up…": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml"
   ],
   "Lookup failed": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
@@ -1411,11 +1460,13 @@
     "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
   ],
   "Name must be 1 to 100 characters.": [
-    "src/Plate.Web/Features/Training/TemplateService.cs",
-    "src/Plate.Web/Features/Users/UserCreator.cs"
+    "src/Plate.Web/Features/Training/TemplateService.cs"
   ],
   "Name must be 1 to 200 characters.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs"
+  ],
+  "Name must be 1 to 50 characters.": [
+    "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Name must be 1 to 60 characters.": [
     "src/Plate.Web/Features/Food/SavedMealService.cs"
@@ -1503,9 +1554,6 @@
   ],
   "No sets": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
-  ],
-  "No sets of 1 to 12 reps logged for this exercise yet.": [
-    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "No snacks were logged the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
@@ -1726,6 +1774,9 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "Per 100 ml values": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+  ],
   "Per meal: about 0.3 g of protein per kg at breakfast, lunch and dinner; 0.4 g and at least 25 g from 65. Morton 2018.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
@@ -1906,7 +1957,8 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Reading…": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Rear delt fly": [
     "exercise"
@@ -2125,7 +2177,8 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Search": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
   "Search Open Food Facts": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2282,6 +2335,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Some older sets on this phone couldn't be sent from this account. They send when the account that logged them signs in.": [
+    "wwwroot/js"
+  ],
+  "Some sets are still waiting to send. Try finishing again when you have signal.": [
     "wwwroot/js"
   ],
   "Some values were outside what a food can have and were left empty.": [
@@ -2500,6 +2556,9 @@
   "The admin area opens only with a passkey on this account.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
+  "The amount must be between 0.1 and {0}.": [
+    "src/Plate.Core/Nutrition/FoodMath.cs"
+  ],
   "The assistant is busy. Try again in a minute, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
   ],
@@ -2658,11 +2717,21 @@
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
+  "This account is temporarily locked. Try again later.": [
+    "wwwroot/js"
+  ],
   "This browser can't open the camera. Type the digits or take a photo instead.": [
     "wwwroot/js"
   ],
   "This browser can't save pending changes. Keep this page open until they are sent.": [
     "wwwroot/js"
+  ],
+  "This browser does not support passkeys.": [
+    "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
+    "src/Plate.Web/Views/Settings/Security.cshtml"
+  ],
+  "This exercise already has {0} rows of this kind.": [
+    "src/Plate.Web/Features/Training/SessionService.cs"
   ],
   "This food form is out of date. Check whether it was saved, then reload before trying again.": [
     "src/Plate.Web/Controllers/FoodController.cs",
@@ -2731,6 +2800,9 @@
     "src/Plate.Web/Controllers/AccountController.cs"
   ],
   "Too many photos for now. Try again in a few minutes.": [
+    "wwwroot/js"
+  ],
+  "Too many requests. Try again shortly.": [
     "wwwroot/js"
   ],
   "Total": [
@@ -3058,6 +3130,9 @@
   "Your usual amount, {0} g": [
     "src/Plate.Web/Features/Food/FoodMatcher.cs"
   ],
+  "Your usual amount, {0} ml": [
+    "src/Plate.Web/Features/Food/FoodMatcher.cs"
+  ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -3314,6 +3389,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
+  "{0} of {1} kcal eaten": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "{0} passkeys": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -3333,12 +3411,21 @@
     "extra",
     "wwwroot/js"
   ],
+  "{0} × a pack of {1} ml": [
+    "wwwroot/js"
+  ],
   "{0} × a piece of {1} g": [
     "extra",
     "wwwroot/js"
   ],
+  "{0} × a piece of {1} ml": [
+    "wwwroot/js"
+  ],
   "{0} × a serving of {1} g": [
     "extra",
+    "wwwroot/js"
+  ],
+  "{0} × a serving of {1} ml": [
     "wwwroot/js"
   ],
   "{0}% a week": [

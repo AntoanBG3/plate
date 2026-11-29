@@ -29,6 +29,9 @@ public class UserProfile
     /// <summary>The last day of a diet break at maintenance; null when there is none.</summary>
     public DateOnly? DietBreakUntil { get; set; }
 
+    public DateOnly? LastDietBreakStartedOn { get; set; }
+    public DateOnly? LastDietBreakEndedOn { get; set; }
+
     /// <summary>Cut check-ins are hidden through this day.</summary>
     public DateOnly? CutCheckDismissedUntil { get; set; }
     public decimal DefaultWeightIncrementKg { get; set; } = 2.5m;

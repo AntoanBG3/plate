@@ -157,7 +157,7 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
         (await s.FoodLog.RecentsAsync(today, Meal.Breakfast, default)).Single().Unit.Should().Be(FoodUnit.Millilitres);
 
         var files = ExportTests.Unzip(await new DataExport(s.Db).ZipAsync(default));
-        files["food_log.csv"].Split("\r\n").Skip(1).Where(l => l.Length > 0).Should().HaveCount(3).And.OnlyContain(l => l.EndsWith(",ml"));
+        files["food_log.csv"].Split("\r\n").Skip(1).Where(l => l.Length > 0).Should().HaveCount(3).And.OnlyContain(l => l.Split(',')[15] == "ml");
         files["saved_meal_items.csv"].Should().Contain(",ml\r\n");
         files["private_foods.csv"].Should().Contain(",Manual,ml\r\n");
     }

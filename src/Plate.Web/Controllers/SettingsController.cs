@@ -80,7 +80,7 @@ public class SettingsController(
             var previousGoal = p.Goal;
             p.Goal = form.Goal;
             Plate.Core.Nutrition.CutCheck.GoalChanged(p, previousGoal, today);
-            p.TargetRatePercentPerWeek = form.TargetRatePercentPerWeek ?? 0;
+            p.TargetRatePercentPerWeek = form.Goal == Plate.Core.Domain.Goal.Maintain ? 0 : form.TargetRatePercentPerWeek ?? 0;
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
         }, ct);
         var daily = await targets.ForTodayAsync(ct);

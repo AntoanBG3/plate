@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
 
@@ -502,14 +503,19 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             return;
         }
 
-        var last = await repeat!.LastAmountsAsync(open.Select(n => result[n].FoodItemId!.Value).ToList(), ct);
+        var ids = open.Select(n => result[n].FoodItemId!.Value).Distinct().ToList();
+        var last = await repeat!.LastAmountsAsync(ids, ct);
+        if (last.Count == 0) return;
+        var millilitres = await foods.MillilitreFoodsAsync(last.Keys, ct);
         foreach (var n in open)
         {
             if (last.TryGetValue(result[n].FoodItemId!.Value, out var grams))
             {
                 var notes = result[n].Notes
                     .Where(note => note.Format != items[n].Assumption && !Portions.Notes.Contains(note.Format))
-                    .Append(new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
+                    .Append(millilitres.Contains(result[n].FoodItemId!.Value)
+                        ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
+                        : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
                     .ToList();
                 result[n] = result[n] with { Grams = grams, Notes = notes };
             }
@@ -635,7 +641,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <summary>The grams for an item on this food (<see cref="Portions.For"/>), with a note on how they were reached.</summary>
     private static decimal Portion(ParsedFoodItem item, FoodMatch food, List<LocalText> notes)
     {
-        var portion = Portions.For(item, food.Weights);
+        var portion = Portions.For(item, food.Weights, food.PerMillilitre ? FoodUnit.Millilitres : FoodUnit.Grams);
         if (portion.Basis == PortionBasis.Count)
         {
             // The parser's assumption was about the grams it guessed, which the food's own weight now replaces.

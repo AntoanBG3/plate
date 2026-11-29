@@ -11,6 +11,7 @@
 @if (Model.HasPasskey)
 {
     <button type="button" class="btn btn-tinted btn-block" data-module="passkey-unlock" hidden>@Ui.Icon("key")@L["Unlock with a passkey"]</button>
+    <p class="section-footer" data-module="passkey-availability" hidden>@L["This browser does not support passkeys."]</p>
     <noscript><p class="section-footer">@L["Unlocking needs JavaScript."]</p></noscript>
 }
 else
