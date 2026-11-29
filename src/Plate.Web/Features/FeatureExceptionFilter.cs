@@ -15,6 +15,7 @@ public static class RateLimits
     public const string AiWeekly = "ai-weekly";
     public const string AiLabel = "ai-label";
     public const string PasskeyOptions = "passkey-options";
+    public const string PasskeyCreationOptions = "passkey-creation-options";
     public const string Feedback = "feedback";
     public const string ClientError = "client-error";
     public const string Admin = "admin";

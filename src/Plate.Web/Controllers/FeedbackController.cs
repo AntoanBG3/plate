@@ -98,7 +98,7 @@ public class FeedbackController(FeedbackService feedback, ErrorRecorder errors) 
 
         var (type, text) = ErrorRecorder.SplitClientMessage(message);
         var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-        await errors.RecordAsync(new ErrorReport(Plate.Core.Domain.ErrorOrigin.Client, type, text, stack, page, userId, null,
+        await errors.RecordAsync(new ErrorReport(Plate.Core.Domain.ErrorOrigin.Client, type, text, stack, ErrorCaptureHandler.Redact(page), userId, null,
             string.IsNullOrWhiteSpace(version) ? null : version), ct);
         return NoContent();
     }
@@ -133,7 +133,8 @@ public class FeedbackController(FeedbackService feedback, ErrorRecorder errors) 
 
     /// <summary>The page the user came from, path and query only, when it is on this site.</summary>
     private string? RefererPath() =>
-        Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var uri) && uri.Host == Request.Host.Host && uri.PathAndQuery != "/feedback/new"
+        Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var uri) && uri.Host == Request.Host.Host && !uri.AbsolutePath.Equals("/feedback/new", StringComparison.OrdinalIgnoreCase)
+            && ErrorCaptureHandler.Redact(uri.PathAndQuery) == uri.PathAndQuery
             ? Clip(uri.PathAndQuery, 300)
             : null;
 

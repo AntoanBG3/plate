@@ -130,9 +130,22 @@ public sealed class ErrorCaptureHandler(ErrorRecorder recorder) : IExceptionHand
     }
 
     /// <summary>An invite or reset link's path is its secret (SPEC 9), so the error log keeps only the route.</summary>
-    public static string? Redact(string? path) =>
-        path is null ? null
-        : path.StartsWith("/join/", StringComparison.OrdinalIgnoreCase) ? "/join/{token}"
+    public static string? Redact(string? path)
+    {
+        if (path is null) return null;
+        var query = path.IndexOf('?');
+        if (query < 0) return RedactRoute(path);
+        var route = path[..query];
+        var scrubbed = RedactRoute(route);
+        if (scrubbed != route) return scrubbed;
+
+        var parts = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(path[query..]);
+        return parts.TryGetValue("returnUrl", out var target) && target.Any(value => value is not null && RedactRoute(value) != value)
+            ? route : path;
+    }
+
+    private static string RedactRoute(string path) =>
+        path.StartsWith("/join/", StringComparison.OrdinalIgnoreCase) ? "/join/{token}"
         : path.StartsWith("/reset/", StringComparison.OrdinalIgnoreCase) ? "/reset/{token}"
         : path;
 }

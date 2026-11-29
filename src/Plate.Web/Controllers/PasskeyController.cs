@@ -18,7 +18,7 @@ public record PasskeyCredential(string? Credential, string? ReturnUrl);
 public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUser> users, ILogger<PasskeyController> logger) : Controller
 {
     [HttpPost("account/passkey/creation-options")]
-    [EnableRateLimiting(RateLimits.Sensitive)]
+    [EnableRateLimiting(RateLimits.PasskeyCreationOptions)]
     public async Task<IActionResult> CreationOptions()
     {
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
@@ -34,8 +34,9 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
 
     [HttpPost("account/passkey/register")]
     [EnableRateLimiting(RateLimits.Sensitive)]
-    public async Task<IActionResult> Register([FromBody] PasskeyCredential body)
+    public async Task<IActionResult> Register([FromBody] PasskeyCredential? body)
     {
+        if (string.IsNullOrWhiteSpace(body?.Credential)) return BadRequest();
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
         var attestation = await signIn.PerformPasskeyAttestationAsync(body.Credential ?? "");
         if (!attestation.Succeeded)
@@ -64,8 +65,9 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
     [AllowAnonymous]
     [HttpPost("account/passkey/login")]
     [EnableRateLimiting(RateLimits.Login)]
-    public async Task<IActionResult> Login([FromBody] PasskeyCredential body)
+    public async Task<IActionResult> Login([FromBody] PasskeyCredential? body)
     {
+        if (string.IsNullOrWhiteSpace(body?.Credential)) return BadRequest();
         Microsoft.AspNetCore.Identity.SignInResult result;
         try
         {
@@ -81,7 +83,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
         {
             logger.LogWarning("Failed passkey sign-in from {Ip}: {Reason}", HttpContext.Connection.RemoteIpAddress,
                 result.IsLockedOut ? "locked out" : "assertion failed");
-            return BadRequest();
+            return result.IsLockedOut ? StatusCode(StatusCodes.Status423Locked) : BadRequest();
         }
 
         return Json(new { redirect = Url.SafeReturnUrl(body.ReturnUrl) });
@@ -107,7 +109,11 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
             throw new NotFoundException();
         }
 
-        await users.RemovePasskeyAsync(user, credentialId);
+        if (!(await users.RemovePasskeyAsync(user, credentialId)).Succeeded)
+        {
+            throw new ValidationException("Couldn't remove the passkey. Try again.");
+        }
+
         TempData.Notice("Passkey removed.");
         return Redirect("/settings/security");
     }

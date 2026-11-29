@@ -102,8 +102,8 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.Page.Locator("label.segment:has(input[name=goal][value=Cut])").TapAsync();
         var error = phone.Page.Locator("[data-autosave-error]");
-        await error.WaitForAsync();
-        (await error.InnerTextAsync()).Should().Contain("Enter a weekly rate for a cut or bulk.");
+        await phone.Page.WaitForFunctionAsync("() => document.activeElement?.id === 'rate'");
+        (await error.IsHiddenAsync()).Should().BeTrue("choosing Cut gives the user a chance to enter the rate");
         (await ProfileAsync(phone)).Goal.Should().Be(Plate.Core.Domain.Goal.Maintain, "nothing is saved without a rate");
 
         await phone.Page.FillAsync("#rate", "0.5");

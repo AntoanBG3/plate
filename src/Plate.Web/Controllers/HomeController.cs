@@ -9,6 +9,7 @@ public class HomeController : Controller
     public IActionResult Index() => Redirect("/today");
 
     [AllowAnonymous]
+    [Plate.Web.Features.Localization.LanguageFromRequest]
     [HttpGet("/error/{code:int?}")]
     [HttpPost("/error/{code:int?}")]
     [IgnoreAntiforgeryToken]

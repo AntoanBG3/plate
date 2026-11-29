@@ -22,6 +22,11 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     [HttpPost("")]
     public async Task<IActionResult> Create(string name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, CancellationToken ct)
     {
+        if (!ModelState.IsValid)
+        {
+            throw new ValidationException("Choose a valid muscle and equipment.");
+        }
+
         var exercise = await exercises.CreateAsync(name, primaryMuscle, equipment, secondaryMuscles ?? [], ct);
         switch (AddTo(addTo))
         {

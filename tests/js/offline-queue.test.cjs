@@ -319,6 +319,18 @@ test("a report is immutable while its first request is in flight", async () => {
     assert.equal(form.navigations.length, 1);
 });
 
+test("a rejected report keeps its draft and does not show success", async () => {
+    const b = browser();
+    b.context.fetch = async () => ({ ok: false, status: 400, text: async () => "Write a message." });
+    const form = feedbackForm(b);
+    await form.submit();
+
+    assert.equal(form.navigations.length, 0);
+    assert.equal(form.message.value, "Original report");
+    assert.equal(form.message.disabled, false);
+    assert.equal(form.notice.hidden, true);
+});
+
 test("denied storage keeps a report visibly locked and retries the original id and fields", async () => {
     const b = browser();
     b.context.localStorage.setItem = () => { throw Error("QuotaExceededError"); };

@@ -9,7 +9,7 @@ namespace Plate.Web.Features.Onboarding;
 /// </summary>
 public class OnboardingRedirectMiddleware(RequestDelegate next)
 {
-    private static readonly string[] Exempt = ["/welcome", "/account", "/admin", "/feedback", "/error", "/csp-report", "/settings/export"];
+    private static readonly string[] Exempt = ["/welcome", "/account", "/join", "/reset", "/admin", "/feedback", "/error", "/csp-report", "/settings/export"];
 
     public async Task InvokeAsync(HttpContext context, ProfileService profiles)
     {

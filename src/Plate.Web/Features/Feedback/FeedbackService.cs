@@ -244,7 +244,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
         var profile = await profiles.FindAsync(ct);
         var context = new JsonObject
         {
-            ["page"] = Clean(page, 300),
+            ["page"] = Clean(ErrorCaptureHandler.Redact(page), 300),
             ["version"] = AppVersion.Current,
             ["userAgent"] = Clean(client.UserAgent, 300),
             ["viewport"] = Clean(client.Viewport, 20),
@@ -274,7 +274,13 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
 
         try
         {
-            return JsonNode.Parse(json) is JsonArray { Count: > 0 } array ? array : null;
+            if (JsonNode.Parse(json) is not JsonArray { Count: > 0 } array) return null;
+            foreach (var item in array.OfType<JsonObject>())
+            {
+                if (item["page"] is JsonValue page && page.TryGetValue<string>(out var path))
+                    item["page"] = ErrorCaptureHandler.Redact(path);
+            }
+            return array;
         }
         catch (JsonException)
         {

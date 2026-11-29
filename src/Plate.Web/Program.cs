@@ -342,6 +342,7 @@ builder.Services.AddRateLimiter(o =>
     // Each label photo spends the shared OpenRouter balance too (SPEC 6.6).
     o.AddPolicy(RateLimits.AiLabel, http => PerUser(http, config.GetValue("RateLimits:AiLabelPerWindow", 20), TimeSpan.FromMinutes(10)));
     // The login page asks for passkey options on every view (autofill), so they get their own budget.
+    o.AddPolicy(RateLimits.PasskeyCreationOptions, http => PerUser(http, config.GetValue("RateLimits:SensitivePerWindow", 5), TimeSpan.FromMinutes(15)));
     o.AddPolicy(RateLimits.PasskeyOptions, http => PerIp(http, config.GetValue("RateLimits:PasskeyOptionsPerWindow", 30), TimeSpan.FromMinutes(5)));
     o.AddPolicy(RateLimits.CspReport, http => PerIp(http, 20, TimeSpan.FromMinutes(1)));
     // The invite and password reset pages, GET and POST together (SPEC 9). Tokens are unguessable; this only caps noise.

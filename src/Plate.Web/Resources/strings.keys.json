@@ -532,6 +532,10 @@
   "Chin-up": [
     "exercise"
   ],
+  "Choose a valid muscle and equipment.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs",
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
   "Close-grip bench press": [
     "exercise"
   ],
@@ -595,6 +599,9 @@
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Integrations/OpenRouterLabelReader.cs",
     "wwwroot/js"
+  ],
+  "Couldn't remove the passkey. Try again.": [
+    "src/Plate.Web/Controllers/PasskeyController.cs"
   ],
   "Counted as weighed after cooking.": [
     "extra",
@@ -1417,11 +1424,13 @@
     "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
   ],
   "Name must be 1 to 100 characters.": [
-    "src/Plate.Web/Features/Training/TemplateService.cs",
-    "src/Plate.Web/Features/Users/UserCreator.cs"
+    "src/Plate.Web/Features/Training/TemplateService.cs"
   ],
   "Name must be 1 to 200 characters.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs"
+  ],
+  "Name must be 1 to 50 characters.": [
+    "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Name must be 1 to 60 characters.": [
     "src/Plate.Web/Features/Food/SavedMealService.cs"
@@ -2667,11 +2676,18 @@
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
+  "This account is temporarily locked. Try again later.": [
+    "wwwroot/js"
+  ],
   "This browser can't open the camera. Type the digits or take a photo instead.": [
     "wwwroot/js"
   ],
   "This browser can't save pending changes. Keep this page open until they are sent.": [
     "wwwroot/js"
+  ],
+  "This browser does not support passkeys.": [
+    "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
+    "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
   "This exercise already has {0} rows of this kind.": [
     "src/Plate.Web/Features/Training/SessionService.cs"
@@ -2743,6 +2759,9 @@
     "src/Plate.Web/Controllers/AccountController.cs"
   ],
   "Too many photos for now. Try again in a few minutes.": [
+    "wwwroot/js"
+  ],
+  "Too many requests. Try again shortly.": [
     "wwwroot/js"
   ],
   "Total": [

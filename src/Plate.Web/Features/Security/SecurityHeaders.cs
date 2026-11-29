@@ -19,10 +19,10 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvi
         context.Response.OnStarting(() =>
         {
             var h = context.Response.Headers;
-            h[csp.Name] = csp.Value;
+            h.TryAdd(csp.Name, csp.Value);
             h.XContentTypeOptions = "nosniff";
             h.XFrameOptions = "DENY";
-            h["Referrer-Policy"] = "same-origin";
+            h.TryAdd("Referrer-Policy", "same-origin");
             h["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
             h["Cross-Origin-Opener-Policy"] = "same-origin";
             if (!env.IsDevelopment())

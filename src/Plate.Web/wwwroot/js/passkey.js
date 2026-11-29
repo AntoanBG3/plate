@@ -3,9 +3,10 @@
 (function () {
     "use strict";
 
-    if (!window.PublicKeyCredential || !navigator.credentials) {
-        return;
-    }
+    window.gymModule("passkey-availability", (notice) => {
+        notice.hidden = Boolean(window.PublicKeyCredential && navigator.credentials);
+    });
+    if (!window.PublicKeyCredential || !navigator.credentials) return;
 
     // base64url <-> ArrayBuffer, for browsers without PublicKeyCredential.parse*FromJSON and toJSON().
     function decode(s) {
@@ -65,12 +66,15 @@
     }
 
     async function post(url, body, signal) {
-        const headers = { RequestVerificationToken: window.gymToken() };
+        const headers = { RequestVerificationToken: window.gymToken(), "HX-Request": "true" };
         if (body) {
             headers["Content-Type"] = "application/json";
         }
         const response = await fetch(url, { method: "POST", credentials: "same-origin", headers, body: body ? JSON.stringify(body) : undefined, signal });
         if (!response.ok) {
+            if (response.status === 401) {
+                location.href = "/account/login?returnUrl=" + encodeURIComponent(location.pathname + location.search);
+            }
             throw new Error(String(response.status));
         }
         return response;
@@ -113,12 +117,15 @@
                 mediation: conditional ? "conditional" : "optional",
                 signal: abort.signal,
             });
-            const returnUrl = new URLSearchParams(location.search).get("returnUrl");
+            const returnUrl = new URLSearchParams(location.search).get("returnUrl")
+                || document.querySelector('input[name="returnUrl"]')?.value;
             const result = await (await post("/account/passkey/login", { credential: credentialJson(credential), returnUrl })).json();
             location.href = result.redirect;
         } catch (e) {
-            if (!abort.signal.aborted && !cancelled(e)) {
-                window.gymToast(t("That passkey didn't work. Try again or use your password."));
+            if (!conditional && !abort.signal.aborted && !cancelled(e)) {
+                window.gymToast(e.message === "423" ? t("This account is temporarily locked. Try again later.")
+                    : e.message === "429" ? t("Too many requests. Try again shortly.")
+                    : t("That passkey didn't work. Try again or use your password."));
             }
         }
     }

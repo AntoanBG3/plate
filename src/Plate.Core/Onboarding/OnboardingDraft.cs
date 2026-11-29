@@ -128,11 +128,12 @@ public sealed record OnboardingDraft
                 rejected.Add(new OnboardingRejection(OnboardingField.Rate, error));
             }
         }
-        else if (d.Goal is { } goal && d.RatePercentPerWeek is { } kept && ProfileRules.RateError(goal, kept) is { } stale)
+        if (d.Goal is { } goal && d.RatePercentPerWeek is { } kept && ProfileRules.RateError(goal, kept) is { } stale)
         {
             // A new goal can make a rate given earlier too fast: ask again rather than keep it.
             d = d with { RatePercentPerWeek = null };
-            rejected.Add(new OnboardingRejection(OnboardingField.Rate, stale));
+            if (!rejected.Any(r => r.Field == OnboardingField.Rate))
+                rejected.Add(new OnboardingRejection(OnboardingField.Rate, stale));
         }
 
         return (d, rejected);

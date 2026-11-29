@@ -84,6 +84,8 @@ public static class ScriptText
         "No connection. Remove the screenshot to keep the message on this phone, or try again with signal.",
         // passkey.js
         "Couldn't add the passkey. Try again.",
+        "This account is temporarily locked. Try again later.",
+        "Too many requests. Try again shortly.",
         "That passkey didn't work. Try again or use your password.",
         "That passkey didn't work. Try again.",
         // label.js
