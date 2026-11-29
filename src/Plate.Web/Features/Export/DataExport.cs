@@ -58,14 +58,15 @@ public class DataExport(AppDbContext db)
         var csv = new Csv("display_name", "time_zone", "sex", "height_cm", "birth_year", "initial_maintenance_kcal",
             "goal", "target_rate_percent_per_week", "protein_g_per_kg", "default_weight_increment_kg",
             "activity_level", "language", "theme", "weekly_summary_enabled", "cut_started_on", "diet_break_until",
-            "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc");
+            "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc",
+            "last_diet_break_started_on", "last_diet_break_ended_on");
         foreach (var p in await db.Profiles.AsNoTracking().ToListAsync(ct))
         {
             csv.Row(p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
                 p.Goal.ToString(), p.TargetRatePercentPerWeek, p.ProteinGramsPerKg, p.DefaultWeightIncrementKg,
                 p.ActivityLevel, p.Language, p.Theme, p.WeeklySummaryEnabled, p.CutStartedOn, p.DietBreakUntil,
                 p.CutCheckDismissedUntil, p.BarWeightKg, string.Join(";", p.PlatesKg.Select(kg => kg.ToString("G29", System.Globalization.CultureInfo.InvariantCulture))),
-                p.ChangelogSeenAt, p.OnboardedAt);
+                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn);
         }
 
         return csv;
@@ -128,24 +129,20 @@ public class DataExport(AppDbContext db)
     private async Task<Csv> TemplatesAsync(CancellationToken ct)
     {
         var csv = new Csv("template", "archived", "exercise", "exercise_order", "working_sets", "rep_min", "rep_max", "weight_increment_kg", "rest_seconds");
-        var rows = await db.TemplateExercises.AsNoTracking()
-            .OrderBy(t => t.Template.SortOrder).ThenBy(t => t.SortOrder)
-            .Select(t => new
-            {
-                Template = t.Template.Name,
-                t.Template.IsArchived,
-                Exercise = t.Exercise.Name,
-                t.SortOrder,
-                t.WorkingSets,
-                t.RepMin,
-                t.RepMax,
-                t.WeightIncrementKg,
-                t.RestSeconds,
-            })
-            .ToListAsync(ct);
-        foreach (var t in rows)
+        var templates = await db.Templates.AsNoTracking()
+            .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
+            .OrderBy(t => t.SortOrder).ToListAsync(ct);
+        foreach (var template in templates)
         {
-            csv.Row(t.Template, t.IsArchived, t.Exercise, t.SortOrder, t.WorkingSets, t.RepMin, t.RepMax, t.WeightIncrementKg, t.RestSeconds);
+            if (template.Exercises.Count == 0)
+            {
+                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null);
+            }
+            foreach (var item in template.Exercises)
+            {
+                csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.WorkingSets,
+                    item.RepMin, item.RepMax, item.WeightIncrementKg, item.RestSeconds);
+            }
         }
 
         return csv;
@@ -240,11 +237,11 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> FoodLogAsync(CancellationToken ct)
     {
-        var csv = new Csv("date", "meal", "description", "status", "grams", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "ai_model", "match_model", "created_at_utc", "unit");
+        var csv = new Csv("date", "meal", "description", "status", "grams", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "ai_model", "match_model", "created_at_utc", "unit", "parse_run_id", "parse_item_index");
         var entries = await db.FoodLog.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.CreatedAt).ToListAsync(ct);
         foreach (var e in entries)
         {
-            csv.Row(e.Date, e.Meal.ToString(), e.Description, e.Status, e.Grams, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FiberG, e.SaturatedFatG, e.Source.ToString(), e.AiModel, e.MatchModel, e.CreatedAt, UnitName(e.Unit));
+            csv.Row(e.Date, e.Meal.ToString(), e.Description, e.Status, e.Grams, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FiberG, e.SaturatedFatG, e.Source.ToString(), e.AiModel, e.MatchModel, e.CreatedAt, UnitName(e.Unit), e.ParseRunId, e.ParseItemIndex);
         }
 
         return csv;
