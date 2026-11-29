@@ -19,7 +19,7 @@ public class OpenFoodFactsOptions
 /// </summary>
 public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> log) : IFoodDatabase
 {
-    private const string Fields = "code,product_name,product_name_en,generic_name,generic_name_en,brands,quantity,nutriments,serving_quantity,serving_size,product_quantity,product_quantity_unit";
+    private const string Fields = "code,product_name,product_name_en,product_name_bg,generic_name,generic_name_en,generic_name_bg,brands,quantity,nutriments,serving_quantity,serving_size,product_quantity,product_quantity_unit";
 
     public async Task<ProductLookup> GetByBarcodeAsync(string barcode, CancellationToken ct)
     {
@@ -103,9 +103,14 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
             return null;
         }
 
-        var name = new[] { "product_name", "product_name_en", "generic_name", "generic_name_en" }
+        string? First(params string[] fields) => fields
             .Select(f => product[f]?.ToString().Trim())
             .FirstOrDefault(v => !string.IsNullOrEmpty(v));
+        var en = First("product_name_en", "generic_name_en");
+        var bg = First("product_name_bg", "generic_name_bg");
+        var primary = First("product_name", "generic_name");
+        var name = en ?? primary ?? bg;
+        var nameBg = bg ?? (primary is not null && primary.Any(c => c is >= 'А' and <= 'я' or 'Ё' or 'ё') ? primary : null);
         var brand = product["brands"]?.ToString().Split(',')[0].Trim();
         brand = string.IsNullOrEmpty(brand) ? null : brand;
 
@@ -124,7 +129,8 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
             serving,
             Unnamed: name is null,
             PieceGrams: UnitWeightText.PieceGrams(product["serving_size"]?.ToString(), serving),
-            PackGrams: UnitWeightText.PackGrams(Num(product["product_quantity"]), product["product_quantity_unit"]?.ToString(), product["quantity"]?.ToString()));
+            PackGrams: UnitWeightText.PackGrams(Num(product["product_quantity"]), product["product_quantity_unit"]?.ToString(), product["quantity"]?.ToString()),
+            NameBg: nameBg);
     }
 
     /// <summary>A value that is not required to log the product; dropped when it is negative or above <paramref name="max"/>.</summary>

@@ -171,6 +171,21 @@ public static class FoodStates
         FromName(typed) != FoodState.NotApplicable
         || (typed ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(DryWords.Contains);
 
+    /// <summary>
+    /// The state explicitly stated by what the user typed (or a dry word in the parser's English name): Raw/dry, Cooked,
+    /// or NotApplicable when neither was stated.
+    /// </summary>
+    public static FoodState StatedState(string? typed, string? nameEn = null)
+    {
+        if (SaysDry(nameEn)
+            || (typed ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(DryWords.Contains))
+        {
+            return FoodState.Raw;
+        }
+
+        return FromName(typed);
+    }
+
     /// <summary>The first name that says a state wins; a name that says both ("Apples, raw, without skin, cooked, boiled") is cooked.</summary>
     public static FoodState FromName(string? name, string? nameBg = null)
     {

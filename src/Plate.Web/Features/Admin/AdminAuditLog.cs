@@ -60,4 +60,5 @@ public static class AuditActions
     public const string PasswordResetLinkUse = "reset-link-use";
     public const string UserDelete = "user-delete";
     public const string LabelPhotoDownload = "label-photo-download";
+    public const string BarcodeRefresh = "barcode-refresh";
 }

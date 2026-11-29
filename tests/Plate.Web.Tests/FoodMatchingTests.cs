@@ -526,4 +526,33 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
             row.Notes.Should().Contain(n => n.Format.StartsWith("These values are estimated"));
         }
     }
+
+    [Fact]
+    public async Task Plain_fruit_salad_does_not_match_canned_fruit_salad()
+    {
+        // Feedback #6 (run 15): "600g fruit salad" matched "Плодова салата, консерва във вода" at High confidence even
+        // after the decider picked none at 0.62.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var item = new ParsedFoodItem("fruit salad", "fruit salad", 600, FoodState.NotApplicable, null, null, new Per100g(50, 0.5m, 12.5m, 0.2m, 1.8m, 0.03m));
+
+        var row = (await s.Matcher.ResolveAsync("600g fruit salad", [item], default)).Single();
+
+        row.FoodItemId.Should().BeNull("fresh fruit salad is not in the catalogue and canned fruit salad in water/syrup is not a match");
+        row.Confidence.Should().Be(Confidence.Low);
+        row.Per100.Kcal.Should().Be(50);
+
+        // Even with the decider returning an unsure "none" at 0.62, Rank does not override it with canned fruit salad.
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.62m);
+        var withDecider = (await s.Matcher.ResolveAsync("600g fruit salad", [item], default)).Single();
+        withDecider.FoodItemId.Should().BeNull();
+        withDecider.Confidence.Should().Be(Confidence.Low);
+
+        // Explicitly asking for canned fruit salad still finds it.
+        s.MatchDecider.Enabled = false;
+        var cannedItem = new ParsedFoodItem("canned fruit salad", "плодова салата консерва", 200, FoodState.NotApplicable, null, null, new Per100g(50, 0.5m, 12.5m, 0.2m));
+        var cannedRow = (await s.Matcher.ResolveAsync("200g canned fruit salad", [cannedItem], default)).Single();
+        cannedRow.FoodItemId.Should().NotBeNull();
+    }
 }

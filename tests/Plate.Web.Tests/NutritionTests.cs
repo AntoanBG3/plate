@@ -124,6 +124,33 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task Refreshing_a_cached_open_food_facts_barcode_updates_localized_names_without_touching_manual_items()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        const string code = "20002183";
+        s.FoodDatabase.Products[code] = new ProductLookup(LookupStatus.Found,
+            new ProductInfo(code, "Fiocchi di latte", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200));
+        var cached = (await s.Foods.LookupBarcodeAsync(code, default)).Item!;
+        cached.Name.Should().Be("Fiocchi di latte");
+        cached.NameBg.Should().BeNull();
+
+        s.FoodDatabase.Products[code] = new ProductLookup(LookupStatus.Found,
+            new ProductInfo(code, "Cottage cheese", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200, NameBg: "Зърнесто прясно сирене"));
+        var refreshed = await s.Foods.RefreshOpenFoodFactsAsync(code, default);
+
+        refreshed.Updated.Should().BeTrue();
+        refreshed.OldName.Should().Be("Fiocchi di latte");
+        refreshed.Item!.Id.Should().Be(cached.Id);
+        refreshed.Item.Name.Should().Be("Cottage cheese");
+        refreshed.Item.NameBg.Should().Be("Зърнесто прясно сирене");
+
+        const string manualCode = "5901234123457";
+        await s.Foods.CreateManualAsync("Manual milk", manualCode, new Per100g(60, 3.2m, 4.8m, 3.2m), 200, share: true, default);
+        var act = () => s.Foods.RefreshOpenFoodFactsAsync(manualCode, default);
+        await act.Should().ThrowAsync<ValidationException>();
+    }
+
+    [Fact]
     public async Task Manual_foods_are_private_unless_they_have_a_barcode()
     {
         await using var a = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -294,18 +321,20 @@ public class IntegrationParsingTests
     }
 
     [Theory]
-    [InlineData("\"product_name\":\"Kiselo mlyako\",\"product_name_en\":\"Yoghurt\"", "Kiselo mlyako", false)]
-    [InlineData("\"product_name\":\"\",\"product_name_en\":\"Yoghurt\",\"generic_name\":\"Dairy\"", "Yoghurt", false)]
-    [InlineData("\"product_name\":\" \",\"generic_name\":\"Energy drink\"", "Energy drink", false)]
-    [InlineData("\"product_name\":\"\",\"brands\":\"Monster, Monster Energy\",\"quantity\":\"500ml\"", "Monster 500ml", true)]
-    [InlineData("\"brands\":\"Monster\"", "Monster", true)]
-    [InlineData("\"quantity\":\"500ml\"", "Product 5060337500135", true)]
-    public void Open_food_facts_products_without_a_name_are_named_for_now_and_marked(string fields, string name, bool unnamed)
+    [InlineData("\"product_name\":\"Fiocchi di latte\",\"product_name_en\":\"Cottage cheese\",\"product_name_bg\":\"Зърнесто прясно сирене\"", "Cottage cheese", "Зърнесто прясно сирене", false)]
+    [InlineData("\"product_name\":\"Кисело мляко\"", "Кисело мляко", "Кисело мляко", false)]
+    [InlineData("\"product_name\":\"Kiselo mlyako\",\"product_name_en\":\"Yoghurt\"", "Yoghurt", null, false)]
+    [InlineData("\"product_name\":\"\",\"product_name_en\":\"Yoghurt\",\"generic_name\":\"Dairy\"", "Yoghurt", null, false)]
+    [InlineData("\"product_name\":\" \",\"generic_name\":\"Energy drink\"", "Energy drink", null, false)]
+    [InlineData("\"product_name\":\"\",\"brands\":\"Monster, Monster Energy\",\"quantity\":\"500ml\"", "Monster 500ml", null, true)]
+    [InlineData("\"brands\":\"Monster\"", "Monster", null, true)]
+    [InlineData("\"quantity\":\"500ml\"", "Product 5060337500135", null, true)]
+    public void Open_food_facts_products_prefer_english_and_bulgarian_names_and_mark_unnamed(string fields, string name, string? nameBg, bool unnamed)
     {
         var info = OpenFoodFactsClient.ReadProduct(JsonNode.Parse(
             "{" + fields + ""","nutriments":{"energy-kcal_100g":2,"proteins_100g":0,"carbohydrates_100g":0.9,"fat_100g":0}}""")!, "5060337500135")!;
 
-        (info.Name, info.Unnamed).Should().Be((name, unnamed));
+        (info.Name, info.NameBg, info.Unnamed).Should().Be((name, nameBg, unnamed));
     }
 
     [Fact]

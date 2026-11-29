@@ -265,7 +265,15 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var stated = (await s.Matcher.ResolveAsync("200 г сварен басмати ориз", [Rice("сварен басмати ориз", "cooked")], default)).Single();
+        stated.Per100.Kcal.Should().BeLessThan(200, "explicitly cooked basmati rice must not stay on a 357 kcal dry product");
         stated.Choice.Should().BeNull("the text says cooked");
+
+        // Feedback #11 (run 24): "около 200г басмати ориз сготвен" parsed with Preparation = "сготвен" and NameOriginal = "басмати ориз".
+        var cookedBasmati = Rice("басмати ориз", "cooked") with { NameEn = "basmati rice, cooked", Preparation = "сготвен" };
+        var cooked = (await s.Matcher.ResolveAsync("около 200г басмати ориз сготвен", [cookedBasmati], default)).Single();
+        cooked.Per100.Kcal.Should().BeLessThan(200, "explicitly stated 'сготвен' must resolve to cooked rice, not dry basmati");
+        cooked.State.Should().Be(FoodState.Cooked);
+        cooked.Choice.Should().BeNull("the user already stated cooked");
 
         var tag = Guid.NewGuid().ToString("N")[..6];
         s.Db.FoodItems.Add(new Core.Domain.FoodItem { Name = $"My basmati rice {tag}", OwnerUserId = s.UserId, KcalPer100g = 355, ProteinPer100g = 7, CarbsPer100g = 78, FatPer100g = 1, Source = Core.Domain.FoodSource.Manual });
