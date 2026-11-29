@@ -45,6 +45,8 @@ public record TodayViewModel(
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
+public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
+
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
@@ -70,7 +72,8 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, UserExerciseSettings> Settings,
     decimal ProfileBarKg,
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
-    IReadOnlySet<int> ExercisesWithSets)
+    IReadOnlySet<int> ExercisesWithSets,
+    string? LastWorkoutNote = null)
 {
     /// <param name="index">The card's place in the session, which decides the Move up and Move down items.</param>
     public ExerciseCardViewModel CardFor(SessionExercise exercise, int index)
@@ -84,7 +87,8 @@ public record SessionViewModel(
             IsFirst: index == 0,
             IsLast: index == Session.Exercises.Count - 1,
             LastTime: LastTime.GetValueOrDefault(exercise.Id),
-            CanSwap: !ExercisesWithSets.Contains(exercise.Id));
+            CanSwap: !ExercisesWithSets.Contains(exercise.Id),
+            IsActive: Session.IsActive);
     }
 }
 
@@ -96,7 +100,8 @@ public record ExerciseCardViewModel(
     bool IsFirst = true,
     bool IsLast = true,
     IReadOnlyList<LoggedSet>? LastTime = null,
-    bool CanSwap = true)
+    bool CanSwap = true,
+    bool IsActive = true)
 {
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };

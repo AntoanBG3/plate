@@ -20,6 +20,10 @@
             {
                 <p class="ex-meta num" data-last-time>@L["Last time: {0}", string.Join(" · ", last.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}"))]</p>
             }
+            else if (Model.IsActive && Model.Suggestion is null && working.Count == 0)
+            {
+                <p class="ex-meta" data-first-time-hint>@L["First time: pick a weight you could lift 2 or 3 more times."]</p>
+            }
         </div>
         <div class="menu-wrap">
             <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", name]">@Ui.Icon("more")</button>

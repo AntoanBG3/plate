@@ -1,0 +1,50 @@
+@using Plate.Core.Training
+@model StarterPlansViewModel
+@{
+    ViewData["Title"] = L["Starting plans"];
+    ViewData["BackUrl"] = "/train";
+    ViewData["BackLabel"] = L["Train"];
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Starting plans"]</h1>
+</header>
+
+<div class="starter-plans">
+    @foreach (var plan in Model.Plans)
+    {
+        var isRecommended = plan.Id == Model.RecommendedId;
+        var (minMin, maxMin) = StarterPlans.EstimatedMinutesRange(plan);
+        var lengthText = minMin == maxMin
+            ? L["{0} days a week · about {1} min", plan.DaysPerWeek, minMin]
+            : L["{0} days a week · about {1}–{2} min", plan.DaysPerWeek, minMin, maxMin];
+        <article class="card card-pad starter-plan" data-starter-plan="@plan.Id"@(isRecommended ? " data-suggested" : "")>
+            <div class="starter-plan-head">
+                <h2 class="starter-plan-title">@L[plan.Name]</h2>
+                @if (isRecommended)
+                {
+                    <span class="chip ai">@L["Suggested for you"]</span>
+                }
+            </div>
+            <p class="footnote num starter-plan-meta">@lengthText</p>
+            <p class="subhead starter-plan-summary">@L[plan.Summary]</p>
+            <div class="starter-plan-days">
+                @foreach (var template in plan.Templates)
+                {
+                    <div class="starter-plan-day">
+                        <div class="starter-plan-day-head">
+                            <span class="headline">@L[template.Name]</span>
+                            <span class="footnote num">@L["{0} min", StarterPlans.EstimatedMinutes(template)]</span>
+                        </div>
+                        <p class="footnote starter-plan-exercises">@string.Join(", ", template.Exercises.Select(e => L.Exercise(e.ExerciseName, false)))</p>
+                    </div>
+                }
+            </div>
+            <form method="post" asp-antiforgery="true" action="/train/plans" class="starter-plan-action">
+                <input type="hidden" name="planId" value="@plan.Id" />
+                <button type="submit" class="btn @(isRecommended ? "btn-primary" : "btn-secondary") btn-block">@L["Use this plan"]</button>
+            </form>
+        </article>
+    }
+</div>
+
+<p class="section-footer">@L["A starting point, not a prescription. Swap or remove anything."]</p>

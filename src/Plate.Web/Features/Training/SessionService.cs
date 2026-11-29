@@ -25,6 +25,30 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     public Task<WorkoutSession?> GetActiveAsync(CancellationToken ct) =>
         db.Sessions.Include(s => s.Template).SingleOrDefaultAsync(s => s.EndedAt == null, ct);
 
+    /// <summary>
+    /// Returns the note from the latest finished session of the same template before this session, if any.
+    /// Scoped to the signed-in account by the global query filter on Sessions.
+    /// </summary>
+    public async Task<string?> LastTemplateNoteAsync(WorkoutSession session, CancellationToken ct)
+    {
+        if (session.TemplateId is not { } templateId)
+        {
+            return null;
+        }
+
+        var note = await db.Sessions
+            .Where(s => s.TemplateId == templateId
+                && s.Id != session.Id
+                && s.EndedAt != null
+                && (s.StartedAt < session.StartedAt || (s.StartedAt == session.StartedAt && s.Id < session.Id)))
+            .OrderByDescending(s => s.EndedAt)
+            .ThenByDescending(s => s.Id)
+            .Select(s => s.Notes)
+            .FirstOrDefaultAsync(ct);
+
+        return string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+    }
+
     public async Task<WorkoutSession> GetAsync(int id, CancellationToken ct) =>
         await db.Sessions
             .Include(s => s.Template)

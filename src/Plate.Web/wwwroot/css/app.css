@@ -335,6 +335,20 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .empty h2 { font-size: var(--text-title-3); font-weight: var(--weight-semibold); margin-bottom: var(--s-2); }
 .empty p { color: var(--label-2); font-size: var(--text-subhead); max-width: 30ch; margin: 0 auto; }
 .empty .btn { margin-top: var(--s-5); }
+.empty-actions { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-5); }
+.empty-actions .btn { margin-top: 0; }
+
+.starter-plans { display: flex; flex-direction: column; gap: var(--s-4); }
+.starter-plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.starter-plan-title { font-size: var(--text-title-3); font-weight: var(--weight-semibold); line-height: 1.25; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.starter-plan-meta { margin-top: var(--s-1); }
+.starter-plan-summary { margin-top: var(--s-2); color: var(--label-2); }
+.starter-plan-days { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-3); border-top: 0.5px solid var(--separator); }
+.starter-plan-day-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.starter-plan-exercises { margin-top: 2px; color: var(--label-2); overflow-wrap: anywhere; }
+.starter-plan-action { margin-top: var(--s-4); }
+
+.last-workout-note { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface); color: var(--label-2); overflow-wrap: anywhere; white-space: pre-line; }
 
 /* ---------- tab bar ---------- */
 
@@ -891,6 +905,7 @@ body.sheet-open .app-scale {
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend i.line { height: 3px; border-radius: 2px; vertical-align: 2px; }
 .legend i.dash { height: 0; border-top: 2px dashed var(--label-2); border-radius: 0; vertical-align: 3px; background: none !important; }
+.chart-foot { margin-top: var(--s-3); color: var(--label-2); }
 
 /* ---------- motion ---------- */
 

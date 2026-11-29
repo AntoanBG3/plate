@@ -245,7 +245,10 @@ else if (Model.Weekly.CanWrite)
             <div class="empty-icon">@Ui.Icon("train")</div>
             <h2>@L["No workouts yet"]</h2>
             <p>@L["Make a template with the exercises you do, and Today will suggest the next one."]</p>
-            <a class="btn btn-tinted" href="/train/templates">@L["Create a template"]</a>
+            <div class="empty-actions">
+                <a class="btn btn-primary btn-block" href="/train/plans">@L["Pick a starting plan"]</a>
+                <a class="btn btn-tinted btn-block" href="/train/templates">@L["Create a template"]</a>
+            </div>
         </div>
     }
 </section>

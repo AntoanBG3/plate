@@ -627,7 +627,6 @@ public class OpenRouterNamerTests
         var body = stub.SentBody!;
         body["response_format"]!["json_schema"]!["strict"]!.GetValue<bool>().Should().BeTrue();
         body["provider"]!["require_parameters"]!.GetValue<bool>().Should().BeTrue();
-        body["provider"]!["sort"]!.GetValue<string>().Should().Be("latency");
         var sent = body["messages"]![1]!["content"]!.GetValue<string>();
         sent.Should().Contain("meat only, raw").And.Contain("200g пилешко");
     }

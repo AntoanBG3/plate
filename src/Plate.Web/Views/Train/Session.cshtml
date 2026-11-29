@@ -19,6 +19,10 @@
 <header class="page-head">
     <p class="eyebrow">@Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @(session.IsActive ? L["in progress"] : L["finished"])</p>
     <h1 class="large-title">@name</h1>
+    @if (Model.LastWorkoutNote is { } lastNote)
+    {
+        <p class="last-workout-note subhead" data-last-workout-note>@L["Last time you wrote: {0}", lastNote]</p>
+    }
 </header>
 
 <div id="queue-status" class="banner is-pending" role="status" hidden></div>

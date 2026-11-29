@@ -201,8 +201,28 @@ window.gymModule("progress", () => {
 
         const volume = data("volume-data");
         if (volume && document.getElementById("volume-chart")) {
+            const volumeBandColor = token("--volume-band");
+            const volumeBandPlugin = {
+                id: "volumeBand",
+                beforeDatasetsDraw(chart) {
+                    const { ctx, chartArea, scales: { x } } = chart;
+                    if (!chartArea || !x) {
+                        return;
+                    }
+                    const left = Math.max(chartArea.left, x.getPixelForValue(10));
+                    const right = Math.min(chartArea.right, x.getPixelForValue(20));
+                    if (right <= left) {
+                        return;
+                    }
+                    ctx.save();
+                    ctx.fillStyle = volumeBandColor;
+                    ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+                    ctx.restore();
+                },
+            };
             charts.push(new Chart(document.getElementById("volume-chart"), {
                 type: "bar",
+                plugins: [volumeBandPlugin],
                 data: {
                     labels: volume.labels,
                     datasets: [
@@ -216,7 +236,7 @@ window.gymModule("progress", () => {
                     interaction: { mode: "index", intersect: false },
                     plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw === 1 ? t("1 set") : t("{0} sets", c.raw)}` } } },
                     scales: {
-                        x: { position: "top", beginAtZero: true, grid: { color: grid, drawTicks: false }, border: { display: false }, ticks: { precision: 0, maxTicksLimit: 4, color: label3, padding: 6 } },
+                        x: { position: "top", beginAtZero: true, suggestedMax: 20, grid: { color: grid, drawTicks: false }, border: { display: false }, ticks: { precision: 0, maxTicksLimit: 5, color: label3, padding: 6 } },
                         y: { grid: { display: false }, border: { display: false }, ticks: { color: label, font: { size: 13 } } },
                     },
                 },

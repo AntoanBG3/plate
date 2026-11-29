@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
+using Plate.Core.Training;
 using Plate.Web.Data.Seed;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Localization;
@@ -104,6 +105,16 @@ public partial class CatalogueTests(ITestOutputHelper output)
         foreach (var exercise in ExerciseSeed.All())
         {
             Add(exercise.Name, "exercise");
+        }
+
+        foreach (var plan in StarterPlans.All)
+        {
+            Add(plan.Name, "starter-plan");
+            Add(plan.Summary, "starter-plan");
+            foreach (var template in plan.Templates)
+            {
+                Add(template.Name, "starter-plan");
+            }
         }
 
         foreach (var (_, label) in BodyAnalytics.Ranges)

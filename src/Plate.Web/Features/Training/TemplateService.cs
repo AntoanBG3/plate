@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,6 +31,58 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         db.Templates.Add(template);
         await db.SaveChangesAsync(ct);
         return template;
+    }
+
+    /// <summary>Creates the templates of a built-in starter plan (SPEC 5.11), named with <paramref name="localize"/>.</summary>
+    public async Task<List<WorkoutTemplate>> CreateFromStarterPlanAsync(string planId, Func<string, string> localize, CancellationToken ct)
+    {
+        var plan = StarterPlans.Find(planId) ?? throw new NotFoundException("Starting plan not found.");
+        var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+
+        var exerciseNames = plan.Templates
+            .SelectMany(t => t.Exercises)
+            .Select(e => e.ExerciseName)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var library = await db.Exercises
+            .IgnoreQueryFilters()
+            .Where(e => e.OwnerUserId == null && !e.IsArchived && exerciseNames.Contains(e.Name))
+            .ToDictionaryAsync(e => e.Name, StringComparer.Ordinal, ct);
+
+        foreach (var name in exerciseNames)
+        {
+            if (!library.ContainsKey(name))
+            {
+                throw new InvalidOperationException($"Starter plan exercise '{name}' is missing from the shared exercise library.");
+            }
+        }
+
+        var nextOrder = (await db.Templates.MaxAsync(t => (int?)t.SortOrder, ct) ?? -1) + 1;
+        var created = new List<WorkoutTemplate>(plan.Templates.Count);
+        foreach (var starterTemplate in plan.Templates)
+        {
+            var template = new WorkoutTemplate
+            {
+                UserId = userId,
+                Name = CleanName(localize(starterTemplate.Name)),
+                SortOrder = nextOrder++,
+                Exercises = starterTemplate.Exercises.Select((e, i) => new TemplateExercise
+                {
+                    ExerciseId = library[e.ExerciseName].Id,
+                    SortOrder = i,
+                    WorkingSets = e.WorkingSets,
+                    RepMin = e.RepMin,
+                    RepMax = e.RepMax,
+                    RestSeconds = e.RestSeconds,
+                }).ToList(),
+            };
+            db.Templates.Add(template);
+            created.Add(template);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return created;
     }
 
     /// <summary>

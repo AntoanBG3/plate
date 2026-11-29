@@ -33,6 +33,9 @@
   "1 set is saved on this phone and will send when the connection is back.": [
     "wwwroot/js"
   ],
+  "10–20 sets": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
   "12 weeks": [
     "range"
   ],
@@ -71,6 +74,9 @@
   ],
   "A recipe can't be an ingredient of another recipe.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
+  "A starting point, not a prescription. Swap or remove anything.": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
@@ -238,6 +244,9 @@
   ],
   "Added {0} items.": [
     "src/Plate.Web/Controllers/SavedMealsController.cs"
+  ],
+  "Added {0}.": [
+    "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Added: {0}": [
     "src/Plate.Web/Controllers/FoodController.cs"
@@ -985,6 +994,9 @@
   "First time": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
+  "First time: pick a weight you could lift 2 or 3 more times.": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Fixed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -1056,6 +1068,18 @@
   ],
   "Front squat": [
     "exercise"
+  ],
+  "Full body A": [
+    "starter-plan"
+  ],
+  "Full body B": [
+    "starter-plan"
+  ],
+  "Full body, 2 days": [
+    "starter-plan"
+  ],
+  "Full body, 3 days": [
+    "starter-plan"
   ],
   "General": [
     "src/Plate.Web/Views/Settings/General.cshtml",
@@ -1241,6 +1265,9 @@
   "Last time": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
+  "Last time you wrote: {0}": [
+    "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
   "Last time: {0}": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
@@ -1355,6 +1382,12 @@
   "Low confidence: weigh-ins had a gap of 3 or more days.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Lower A": [
+    "starter-plan"
+  ],
+  "Lower B": [
+    "starter-plan"
+  ],
   "Lunch": [
     "enum"
   ],
@@ -1372,6 +1405,10 @@
   ],
   "Machine shoulder press": [
     "exercise"
+  ],
+  "Machines and dumbbells, gentle on the joints, two days a week.": [
+    "src/Plate.Core/Training/StarterPlans.cs",
+    "starter-plan"
   ],
   "Main": [
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
@@ -1429,6 +1466,9 @@
   ],
   "More than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.": [
     "src/Plate.Core/Nutrition/ActivityLevels.cs"
+  ],
+  "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Move down": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -1785,6 +1825,10 @@
   ],
   "Photograph a label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Pick a starting plan": [
+    "src/Plate.Web/Views/Today/Index.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
   ],
   "Pick sex, goal and activity level from the list.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
@@ -2391,6 +2435,9 @@
   "Starting maintenance must be between {0} and {1} kcal.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "Starting plans": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
   "Starting…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -2399,6 +2446,9 @@
   ],
   "Straight-arm pulldown": [
     "exercise"
+  ],
+  "Suggested for you": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "Summary": [
     "src/Plate.Web/Views/Train/Session.cshtml",
@@ -2817,6 +2867,7 @@
     "src/Plate.Web/Views/Templates/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
+    "src/Plate.Web/Views/Train/Plans.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -2854,6 +2905,14 @@
   "Try again. If it keeps happening, the server may be restarting.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
+  "Two alternating full-body workouts across three days a week.": [
+    "src/Plate.Core/Training/StarterPlans.cs",
+    "starter-plan"
+  ],
+  "Two upper-body and two lower-body workouts a week.": [
+    "src/Plate.Core/Training/StarterPlans.cs",
+    "starter-plan"
+  ],
   "Type": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -2890,11 +2949,23 @@
   "Update": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Upper / Lower, 4 days": [
+    "starter-plan"
+  ],
+  "Upper A": [
+    "starter-plan"
+  ],
+  "Upper B": [
+    "starter-plan"
+  ],
   "Upright row": [
     "exercise"
   ],
   "Use the form instead": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
+  ],
+  "Use this plan": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "Values per": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -3288,6 +3359,12 @@
   "{0} (copy)": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
   ],
+  "{0} days a week · about {1} min": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
+  "{0} days a week · about {1}–{2} min": [
+    "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
   "{0} exercises": [
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
@@ -3371,7 +3448,8 @@
     "wwwroot/js"
   ],
   "{0} min": [
-    "src/Plate.Web/Features/Localization/Localizer.cs"
+    "src/Plate.Web/Features/Localization/Localizer.cs",
+    "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "{0} ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs"

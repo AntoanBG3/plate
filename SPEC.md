@@ -367,6 +367,19 @@ Most food logged is food the same account has logged before: friends scan the sa
 
 Test: the latest entry wins over a more frequent older one; entries of 0 g and entries 91 days old are ignored and 90 days old are kept; a food logged 5 times at Breakfast and once at Dinner ranks first at Breakfast and below a food logged 3 times at Dinner at Dinner; ties fall to the total, then the latest entry; "200г извара", "Извара" and "извара  " give one key; "2 бр. банани" gives "банани"; "½ avocado" and "1/2 avocado" give "avocado"; "мляко 2%" and "7days croissant" are kept whole; "200 g" gives no key.
 
+### 5.11 Starter plans
+
+Built-in starting plans (`StarterPlans` in Core, data in code, exercises referenced by shared library seed name) so a new account can begin training without building templates from scratch; once created, the templates are ordinary account templates.
+
+- **Full body, 2 days** (`full-body-2`, Full body A and Full body B): machines, cables, dumbbells and bodyweight, 3 sets of 10 to 15 reps, 90 s rest. Suggested at age 65 and over (Fragala et al. 2019, NSCA; WHO 2020).
+- **Full body, 3 days** (`full-body-3`, Full body A and Full body B alternating): 8 to 12 reps (10 to 15 on lateral raises). Suggested otherwise.
+- **Upper / Lower, 4 days** (`upper-lower-4`, Upper A, Lower A, Upper B, Lower B): 6 to 10 reps on compound lifts and 10 to 15 on accessories.
+- **Recommendation** (`StarterPlans.Recommend`): returns `full-body-2` when `birthYear` is set and `currentYear - birthYear >= 65`, else `full-body-3`.
+- **Estimated session length** (`StarterPlans.EstimatedMinutes`): sum of `workingSets × (restSeconds + 45 s)` across the template's exercises, rounded to the nearest minute (40 to 75 minutes for every starter template).
+- **Weekly volume:** computed through 5.3, chest, back, quads, hamstrings, glutes and shoulders reach 6 to 20 sets/week in the 2-day plan and 10 to 20 sets/week in both the 3-day (A–B–A and B–A–B weeks) and 4-day plans.
+
+Test: `Recommend` at age 64, 65 and with no birth year; every exercise resolves to a seed exercise; every template is estimated at 40 to 75 minutes; 5.3 weekly volume falls in 6 to 20 (2-day) and 10 to 20 (3-day and 4-day) for all six muscle groups; English and Bulgarian names exist for every plan, summary and template.
+
 ### 5.12 Recipes
 
 A home dish built once from its ingredients and logged by weight like any food (`RecipeMath` in Core).
@@ -407,7 +420,7 @@ Implementation `OpenRouterFoodParser`:
 - Typed `HttpClient` calling OpenRouter's `POST /api/v1/chat/completions`.
 - Model: each AI task has its own model setting, shared by all accounts like the key (the parser, the matcher and the estimator below, the setup chat in 6.4, the weekly summary in 6.5 and the label reader in 6.6). The parser's is picked from OpenRouter's catalog (`GET /api/v1/models`, cached for an hour, limited to text models that support `structured_outputs` and `response_format`, `:batch` variants excluded), otherwise configuration `OpenRouter:Model`, otherwise `openai/gpt-6-luna`; a saved id must be in the catalog. The chat-model pickers (parser, estimator, setup chat, weekly summary, label reader) show only the 40 models of that list used most on OpenRouter last week (`sort=top-weekly`), none older than a year, no `~` aliases and none with an announced retirement date; the model already picked always stays. Any model in the catalog can still be set with `ai set-model`.
 - API key from the admin area (encrypted with Data Protection) or configuration `OpenRouter:ApiKey` (environment variable `OPENROUTER_API_KEY` in Docker). Never commit it.
-- Request structured output: `response_format: {type: "json_schema", json_schema: {name, strict: true, schema}}` with a strict-compatible schema (`additionalProperties: false`, every property required, nullable ones typed `["string","null"]`) matching `ParsedFoodItem[]`, and `provider: {require_parameters: true, sort: "latency"}` (same latency sort on the food namer). Because that excludes providers lacking any sent parameter, `temperature` and `reasoning.effort` (the effort picked for the task in the admin area when the model takes it, else the model's lowest supported effort; section 12) are sent only when the catalog lists them for the model.
+- Request structured output: `response_format: {type: "json_schema", json_schema: {name, strict: true, schema}}` with a strict-compatible schema (`additionalProperties: false`, every property required, nullable ones typed `["string","null"]`) matching `ParsedFoodItem[]`, and `provider: {require_parameters: true}`. Because that excludes providers lacking any sent parameter, `temperature` and `reasoning.effort` (the effort picked for the task in the admin area when the model takes it, else the model's lowest supported effort; section 12) are sent only when the catalog lists them for the model.
 - System prompt: the user writes foods in English or Bulgarian; return one item per food, where a baked good or ready-made product named by its filling ("закуска с лютеница и сирене", "кроасан с шоколад") is one food; estimate grams for vague quantities ("a banana", "a plate of rice") and state the assumption; assume raw weight for meat and cooked weight for rice and pasta unless stated; set `AmountGiven`, `gramsStated`, `count` and `countUnit` (piece, pack or serving; both null with a stated weight) as defined above, where a food named once without an amount that is sold or eaten as single pieces ("закуска с лютеница и сирене от лидл", "кроасан") is one piece with `AmountGiven` false, so the piece weight applies unless the account has a last amount, and food served in portions ("ориз", "супа") has no count; always fill `NameEn`. The reader keeps a count only with a known unit, above 0 and at most 100, and never with a stated weight.
 - Catalog-backed model attempts start their deadlines before preparing the request body. The deadline covers catalog lookup, sending the request and reading the response. A failed catalog refresh uses the last successful list for three minutes.
 - The parser allows 15 seconds per attempt and one retry on 5xx or timeout. On failure, the UI falls back to manual entry with the text preserved.
@@ -537,13 +550,15 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
 - Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it.
-- Next suggested workout: the template after the last one completed, in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it.
+- Next suggested workout: the template after the last one completed, in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
 ### Train
-- List of templates with Start buttons; option to start an empty freestyle session.
+- List of templates with Start buttons; option to start an empty freestyle session. While the account has no unarchived templates, the empty state shows "Pick a starting plan" above "Create a template".
+- **Starting plans** (`/train/plans`, 5.11): lists each plan's days a week, estimated session length, summary and templates with localized exercise names, marks the recommended plan "Suggested for you", and ends "A starting point, not a prescription. Swap or remove anything." Choosing a plan creates its templates in the account's language and opens Train.
 - **Active session view:**
-  - One card per exercise in order. Each card shows the progression suggestion and its reason, a "Last time" line with the previous session's working sets for that exercise, then a row per working set with weight and reps inputs pre-filled from the suggestion, and a check button. Without a suggestion, rows after a logged set are pre-filled from the last set logged in that card.
+  - When started from a template whose latest finished session for the same account has a note, shows that note under the title: "Last time you wrote: …".
+  - One card per exercise in order. Each card shows the progression suggestion and its reason, a "Last time" line with the previous session's working sets for that exercise (or, when the exercise has no prior history and no working sets logged yet, "First time: pick a weight you could lift 2 or 3 more times."), then a row per working set with weight and reps inputs pre-filled from the suggestion, and a check button. Without a suggestion, rows after a logged set are pre-filled from the last set logged in that card.
   - A logged set's weight and reps can be changed in place; the change saves on its own (no second tap) and the row shows whether it is saving, saved, or not saved yet.
   - Set rows are numbered by the server, so the numbers stay right after a set is deleted or added.
   - Each exercise's menu has Notes & bar (a note shown under the exercise name, and an optional bar weight); the same item is on the template edit page.
@@ -583,7 +598,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 ### Progress
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
-- Weekly volume per muscle group as a bar chart for the current and previous week.
+- Weekly volume per muscle group as a bar chart for the current and previous week, with a shaded 10 to 20 sets band (visible in both dark and light themes) and the footnote "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."
 - Calories: daily intake versus target for the last 4 weeks, with the maintenance estimate as a line. The calorie and protein averages count completed days with at least 200 kcal logged.
 - Protein: daily intake against the minimum and aim for the same 4 weeks, and the This week card (5.8).
 
@@ -869,6 +884,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 - The last amount on the barcode result, the search results and parsed items without an amount; "Add and scan another" on the barcode result; Recent in the 5.10 order (section 7).
 - `UsualFood` (section 4), `AmountGiven` in the parser's schema and prompt, the usual-food lookup and writing, and the "Your usual" marks (6.1); the usual flag in the run's `Resolved` and `feedback parses`, retention, export and account deletion (section 11).
 - **Done when:** the Core tests for 5.10 pass; on an iPhone at 390 px, in English and Bulgarian, a product logged at 250 g offers 250 g with "Last time" on its next scan and in search, and a product never logged offers its serving; three products are logged into one meal with "Add and scan another" without passing through the Food day; Recent at Breakfast lists what the account eats at breakfast first; after confirming "200г извара" with a hand-picked food, "извара" proposes that food marked "Your usual" with 200 g, and "300г извара" keeps 300 g; picking another food once moves "извара" to it; all of this works with `FakeFoodParser` and no key; `feedback parses` marks the usual item; and the user isolation tests show that another account's entries never set a last amount or a Recent order and that a usual food pointing at another account's private food is ignored.
+
+### Phase 17: Starter plans
+- `StarterPlans` in Core (5.11), the `/train/plans` page and empty-state links on Today and Train, the first-time exercise weight hint, the last workout's note under the active session title, and the shaded 10 to 20 weekly sets band on Progress.
+- **Done when:** the Core tests for 5.11 pass; every plan exercise resolves to a seeded exercise and weekly volume hits 6 to 20 (2-day) and 10 to 20 (3-day and 4-day); an account at 390 px in Bulgarian picks the suggested plan, starts Full body A from Today, sees the first-time hint, logs a set and saves a note, and sees that note when the next Full body A starts; an account aged 65 is offered the 2-day plan; the plan page has no sideways scroll at 320 px in either language; last-session notes are isolated per account; and the volume chart shows the 10 to 20 sets band in both themes.
 
 ### Phase 18: Recipes
 - `Recipe` and `RecipeIngredient` (section 4), `RecipeMath` (5.12), the recipe page and the Recipes group on the Recent tab (section 7), recipes in search, Recent and parsing, export and account deletion.
