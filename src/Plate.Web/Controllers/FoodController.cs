@@ -62,7 +62,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -81,7 +81,8 @@ public class FoodController(
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
         var labelAvailable = tab is "manual" or "barcode" && await labels.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
-        return View(new FoodAddViewModel(d, m, tab, null, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
+        var manualText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)] : null;
+        return View(new FoodAddViewModel(d, m, tab, manualText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
     }
 
     [HttpPost("parse")]
@@ -123,12 +124,17 @@ public class FoodController(
 
     [HttpPost("confirm")]
     [IdempotentFoodPost(review: true)]
+    [HandlesInvalidNumbers]
     public async Task<IActionResult> Confirm(DateOnly date, Meal meal, string? aiModel, int? parseRunId, List<ConfirmRow> items, CancellationToken ct)
     {
         if (!items.Any(i => i.Include))
         {
             throw new ValidationException("Tick at least one food to save.");
         }
+
+        var keys = RowKeys(await Request.ReadFormAsync(ct), items.Count);
+        if (HasInvalidIncludedNumber(ModelState, items, keys))
+            throw new ValidationException(DecimalModelBinder.InvalidNumber);
 
         var saved = items.Select(i => new SavedItem(i.Include, i.Description ?? "", i.Grams, i.Per100, i.FoodItemId)).ToList();
         var runId = await parseRuns.ConfirmAsync(parseRunId, saved, ct);
@@ -144,8 +150,8 @@ public class FoodController(
 
     /// <summary>Foods to put on a confirmation row instead of the one it matched (the Change food sheet).</summary>
     [HttpGet("candidates")]
-    public async Task<IActionResult> Candidates(string? q, CancellationToken ct) =>
-        PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct));
+    public async Task<IActionResult> Candidates(string? q, bool excludeRecipes, CancellationToken ct) =>
+        PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct, excludeRecipes));
 
     [HttpGet("barcode")]
     public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null)
@@ -435,6 +441,21 @@ public class FoodController(
             _ => Meal.Snack,
         };
     }
+
+    internal static string[] RowKeys(IFormCollection form, int count)
+    {
+        var keys = form["items.Index"].OfType<string>().ToArray();
+        return keys.Length == 0
+            ? Enumerable.Range(0, count).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray()
+            : keys;
+    }
+
+    internal static bool HasInvalidIncludedNumber(Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary state,
+        IReadOnlyList<ConfirmRow> items, IReadOnlyList<string> keys) =>
+        state.Any(field => field.Value?.Errors.Any(e => e.ErrorMessage == DecimalModelBinder.InvalidNumber) == true
+            && (!field.Key.StartsWith("items[", StringComparison.OrdinalIgnoreCase)
+                || Enumerable.Range(0, Math.Min(items.Count, keys.Count)).Any(n =>
+                    items[n].Include && field.Key.StartsWith($"items[{keys[n]}].", StringComparison.OrdinalIgnoreCase))));
 
     public class ConfirmRow
     {

@@ -54,7 +54,7 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
 
         refused.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync());
-        html.Should().Contain("The cooked weight should be between 100 and 1500 g for these ingredients.").And.Contain("Леща").And.Contain("Морков").And.NotContain("Unticked");
+        html.Should().Contain("The cooked weight should be between 100 and 1500 g for these ingredients.").And.Contain("Леща").And.Contain("Морков").And.Contain("Unticked").And.MatchRegex("name=\"items\\[zz\\]\\.Include\"").And.NotMatchRegex("name=\"items\\[zz\\]\\.Include\"[^>]*checked");
     }
 
     [Theory]
