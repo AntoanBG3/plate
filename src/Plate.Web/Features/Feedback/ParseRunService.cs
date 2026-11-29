@@ -243,7 +243,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     /// as picking another food on the review would have done. The row is the saved one that had the old food, under this
     /// entry's name when several did; without a run, or with no such row, nothing is remembered. Like confirming, a failure is logged and dropped.
     /// </summary>
-    public async Task RememberChangedFoodAsync(int? runId, int? oldFoodItemId, string oldDescription, int newFoodItemId, CancellationToken ct)
+    public async Task RememberChangedFoodAsync(int? runId, int? oldFoodItemId, string oldDescription, int newFoodItemId, CancellationToken ct, FoodLogEntry? entry = null)
     {
         try
         {
@@ -262,10 +262,15 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             var saved = FeedbackJson.Read<List<SavedRow>>(run.Saved) ?? [];
             // Several rows can share the old food (or none, for estimates): the one saved under this entry's name wins.
             var rows = Enumerable.Range(0, saved.Count).Where(i => saved[i].Included && saved[i].FoodItemId == oldFoodItemId).ToList();
-            var n = rows.Cast<int?>().FirstOrDefault(i => string.Equals(saved[i!.Value].Description.Trim(), oldDescription.Trim(), StringComparison.OrdinalIgnoreCase))
+            var n = entry?.ParseItemIndex ?? rows.Cast<int?>().FirstOrDefault(i => string.Equals(saved[i!.Value].Description.Trim(), oldDescription.Trim(), StringComparison.OrdinalIgnoreCase))
                 ?? rows.Cast<int?>().FirstOrDefault() ?? -1;
             if (n >= 0 && n < parsed.Count)
             {
+                if (entry is not null && entry.ParseItemIndex is null)
+                {
+                    entry.ParseItemIndex = n;
+                    await db.SaveChangesAsync(ct);
+                }
                 await repeat.RememberAsync([(parsed[n].NameOriginal, newFoodItemId)], ct);
             }
         }

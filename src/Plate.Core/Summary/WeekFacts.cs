@@ -24,12 +24,13 @@ public record WeekFacts(
     int Sessions,
     int WorkingSets,
     IReadOnlyList<string> Records,
-    IReadOnlyList<string> TopMuscles)
+    IReadOnlyList<string> TopMuscles,
+    int LoggedFoodDays = 0)
 {
     public const int MinWeighIns = 3;
 
     public DateOnly Sunday => Monday.AddDays(6);
 
     /// <summary>Enough happened to write about: 3 days of food, a finished workout, or 3 weigh-ins.</summary>
-    public bool HasEnough => Food is { LoggedDays: >= WeeklyNutrition.MinLoggedDays } || Sessions > 0 || WeighIns >= MinWeighIns;
+    public bool HasEnough => (LoggedFoodDays >= WeeklyNutrition.MinLoggedDays || Food is { LoggedDays: >= WeeklyNutrition.MinLoggedDays }) || Sessions > 0 || WeighIns >= MinWeighIns;
 }

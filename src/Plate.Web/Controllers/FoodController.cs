@@ -138,9 +138,11 @@ public class FoodController(
 
         var saved = items.Select(i => new SavedItem(i.Include, i.Description ?? "", i.Grams, i.Per100, i.FoodItemId)).ToList();
         var runId = await parseRuns.ConfirmAsync(parseRunId, saved, ct);
-        var entries = items
-            .Where(i => i.Include)
-            .Select(i => new NewEntry(date, meal, i.Description ?? "", i.Grams, i.Per100, i.FoodItemId, EntrySource.Ai, aiModel, string.IsNullOrWhiteSpace(i.MatchModel) ? null : i.MatchModel.Trim(), runId, i.Status))
+        var entries = items.Select((row, index) => (row, index))
+            .Where(x => x.row.Include)
+            .Select(x => new NewEntry(date, meal, x.row.Description ?? "", x.row.Grams, x.row.Per100, x.row.FoodItemId, EntrySource.Ai,
+                aiModel, string.IsNullOrWhiteSpace(x.row.MatchModel) ? null : x.row.MatchModel.Trim(), runId, x.row.Status,
+                ParseItemIndex: runId is null ? null : x.index))
             .ToList();
         await log.AddAsync(entries, ct);
         await parseRuns.RememberAsync(runId, saved, ct);
@@ -410,7 +412,7 @@ public class FoodController(
         var before = await log.GetAsync(id, ct);
         var (runId, description) = (before.ParseRunId, before.Description);
         var previous = await log.ChangeFoodAsync(id, foodItemId, ct);
-        await parseRuns.RememberChangedFoodAsync(runId, previous, description, foodItemId, ct);
+        await parseRuns.RememberChangedFoodAsync(runId, previous, description, foodItemId, ct, before);
         TempData.Notice(new LocalText("Food changed."));
         return Redirect($"/food/entries/{id}");
     }

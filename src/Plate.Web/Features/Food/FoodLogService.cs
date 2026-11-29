@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Food;
 
-public record NewEntry(DateOnly Date, Meal Meal, string Description, decimal Grams, Per100g Per100, int? FoodItemId, EntrySource Source, string? AiModel = null, string? MatchModel = null, int? ParseRunId = null, string? Status = null, FoodUnit Unit = FoodUnit.Grams);
+public record NewEntry(DateOnly Date, Meal Meal, string Description, decimal Grams, Per100g Per100, int? FoodItemId, EntrySource Source, string? AiModel = null, string? MatchModel = null, int? ParseRunId = null, string? Status = null, FoodUnit Unit = FoodUnit.Grams, int? ParseItemIndex = null);
 
 /// <summary>A frequently logged food for one-tap re-logging.</summary>
 public record RecentFood(string Description, int? FoodItemId, decimal LastGrams, Per100g Per100, int Times, FoodUnit Unit = FoodUnit.Grams);
@@ -107,6 +107,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 AiModel = e.AiModel,
                 MatchModel = e.MatchModel is { Length: > 100 } m ? m[..100] : e.MatchModel,
                 ParseRunId = e.ParseRunId,
+                ParseItemIndex = e.ParseItemIndex,
                 Status = CleanStatus(e.Status),
                 CreatedAt = time.GetUtcNow(),
             });

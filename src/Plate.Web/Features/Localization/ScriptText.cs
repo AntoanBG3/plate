@@ -74,6 +74,7 @@ public static class ScriptText
         "Last week",
         "{0} kg",
         "{0} kcal",
+        "1 set",
         "{0} sets",
         "Aim",
         "Minimum",

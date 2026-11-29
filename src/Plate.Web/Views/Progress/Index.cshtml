@@ -2,17 +2,20 @@
 @using System.Text.Json
 @{
     ViewData["Title"] = L["Progress"];
+    ViewData["Page"] = "progress";
     var points = Model.Weight.Points;
+    var weightYears = points.Select(p => p.Date.Year).Distinct().Skip(1).Any();
+    var e1rmYears = Model.E1rm.Select(p => p.Date.Year).Distinct().Skip(1).Any();
     var weighIns = points.Count(p => p.RawKg is not null);
     var weight = JsonSerializer.Serialize(new
     {
-        labels = points.Select(p => Ui.DayMonth(p.Date)),
+        labels = points.Select(p => weightYears ? $"{Ui.DayMonth(p.Date)} {p.Date.Year}" : Ui.DayMonth(p.Date)),
         raw = points.Select(p => p.RawKg),
         trend = points.Select(p => decimal.Round(p.TrendKg, 2)),
     });
     var e1rm = JsonSerializer.Serialize(new
     {
-        labels = Model.E1rm.Select(p => Ui.DayMonth(p.Date)),
+        labels = Model.E1rm.Select(p => e1rmYears ? $"{Ui.DayMonth(p.Date)} {p.Date.Year}" : Ui.DayMonth(p.Date)),
         values = Model.E1rm.Select(p => p.E1rmKg),
     });
     var calorieDays = Model.Calories;
@@ -37,7 +40,8 @@
         thisWeek = trained.Select(m => m.ThisWeek),
         lastWeek = trained.Select(m => m.LastWeek),
     });
-    var loggedDays = calorieDays.Where(d => d.Kcal is not null).ToList();
+    var latestIntake = calorieDays.LastOrDefault(d => d.Kcal is not null);
+    var loggedDays = calorieDays.SkipLast(1).Where(d => d.Kcal >= Plate.Core.Nutrition.AdaptiveMaintenance.MinLoggedKcal).ToList();
 }
 <header class="page-head">
     <h1 class="large-title">@L["Progress"]</h1>
@@ -66,7 +70,7 @@
                 <div>
                     @* The trend is the big number; under it, how much it moved over the range shown (it used to repeat it). *@
                     <div class="chart-value num">@points[^1].TrendKg.Kg(1)<small> @L["kg"]</small></div>
-                    @{ var change = points[^1].TrendKg - points[0].TrendKg; }
+                    @{ var change = Math.Round(points[^1].TrendKg - points[0].TrendKg, 1); }
                     <div class="footnote num" data-trend-change>@(points.Count < 2
                         ? L["Trend weight"]
                         : L["{0} kg over this range", (change > 0 ? "+" : change < 0 ? "−" : "±") + Math.Abs(change).Kg(1)])</div>
@@ -98,7 +102,7 @@
     }
     else
     {
-        <form method="get" action="/progress" class="list" style="margin-bottom: var(--s-3)" data-autosubmit>
+        <form method="get" action="/progress" class="list" style="margin-bottom: var(--s-3)" data-autosubmit data-soft-get>
             <input type="hidden" name="range" value="@Model.Weight.Range" />
             <div class="field-row">
                 <label for="exerciseId">@L["Exercise"]</label>
@@ -114,7 +118,7 @@
         <div class="card chart-card">
             @if (Model.E1rm.Count == 0)
             {
-                <p class="chart-sparse subhead">@L["No sets of 1 to 12 reps logged for this exercise yet."]</p>
+                <p class="chart-sparse subhead">@L["Log a set with added weight and 1 to 12 reps to see an estimate."]</p>
             }
             else
             {
@@ -125,8 +129,8 @@
                     </div>
                     @if (Model.E1rm.Count > 1)
                     {
-                        var change = Model.E1rm[^1].E1rmKg - Model.E1rm[0].E1rmKg;
-                        <span class="chip @(change >= 0 ? "good" : "")">@((change >= 0 ? "+" : "−") + Math.Abs(change).Kg(1)) @L["kg"]</span>
+                        var change = Math.Round(Model.E1rm[^1].E1rmKg - Model.E1rm[0].E1rmKg, 1);
+                        <span class="chip @(change >= 0 ? "good" : "")">@((change > 0 ? "+" : change < 0 ? "−" : "") + Math.Abs(change).Kg(1)) @L["kg"]</span>
                     }
                 </div>
                 @if (Model.E1rm.Count < 3)
@@ -163,7 +167,7 @@
 <section class="section">
     <h2 class="section-title">@L["Calories"]</h2>
     <div class="card chart-card">
-        @if (loggedDays.Count == 0)
+        @if (latestIntake is null)
         {
             <p class="chart-sparse subhead">@L["No food logged in the last 4 weeks."]</p>
         }
@@ -171,8 +175,8 @@
         {
             <div class="chart-head">
                 <div>
-                    <div class="chart-value num">@Math.Round(loggedDays.Average(d => d.Kcal!.Value))<small>@L["kcal"]</small></div>
-                    <div class="footnote">@L["Average on logged days, last 4 weeks"]</div>
+                    <div class="chart-value num">@Math.Round(loggedDays.Count > 0 ? loggedDays.Average(d => d.Kcal!.Value) : latestIntake.Kcal ?? 0)<small>@L["kcal"]</small></div>
+                    <div class="footnote">@(loggedDays.Count > 0 ? L["Average on logged days, last 4 weeks"] : Ui.DayMonth(latestIntake.Date))</div>
                 </div>
             </div>
             <div class="chart"><canvas id="calories-chart" role="img" aria-label="@L["Daily calories against target for the last 4 weeks"]"></canvas></div>
@@ -182,15 +186,15 @@
     </div>
 </section>
 
-@if (loggedDays.Count > 0)
+@if (latestIntake is not null)
 {
     <section class="section">
         <h2 class="section-title">@L["Protein"]</h2>
         <div class="card chart-card">
             <div class="chart-head">
                 <div>
-                    <div class="chart-value num">@Math.Round(loggedDays.Average(d => d.ProteinG ?? 0))<small>@L["g"]</small></div>
-                    <div class="footnote">@L["Average on logged days, last 4 weeks"]</div>
+                    <div class="chart-value num">@Math.Round(loggedDays.Count > 0 ? loggedDays.Average(d => d.ProteinG ?? 0) : latestIntake.ProteinG ?? 0)<small>@L["g"]</small></div>
+                    <div class="footnote">@(loggedDays.Count > 0 ? L["Average on logged days, last 4 weeks"] : Ui.DayMonth(latestIntake.Date))</div>
                 </div>
             </div>
             <div class="chart"><canvas id="protein-chart" role="img" aria-label="@L["Daily protein against the aim and minimum for the last 4 weeks"]"></canvas></div>

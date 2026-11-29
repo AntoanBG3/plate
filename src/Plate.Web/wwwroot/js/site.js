@@ -56,7 +56,13 @@
         if (theme) {
             document.documentElement.dataset.theme = theme;
         }
-        form.requestSubmit();
+        if (form.hasAttribute("data-soft-get") && window.gymNav) {
+            const url = new URL(form.action);
+            url.search = new URLSearchParams(new FormData(form)).toString();
+            window.gymNav(url.href, { keepScroll: true });
+        } else {
+            form.requestSubmit();
+        }
     });
 
     // Destructive and final forms ask first, in the app's own sheet (SPEC 7). Capture phase, so it runs before the busy
