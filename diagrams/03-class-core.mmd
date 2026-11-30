@@ -1,0 +1,235 @@
+classDiagram
+    direction TB
+
+    namespace Domain {
+        class UserProfile {
+            +string UserId
+            +string DisplayName
+            +string TimeZoneId
+            +int? HeightCm
+            +Sex? Sex
+            +int? BirthYear
+            +ActivityLevel? ActivityLevel
+            +Goal Goal
+            +decimal TargetRatePercentPerWeek
+            +decimal BarWeightKg
+            +List~decimal~ PlatesKg
+        }
+
+        class Exercise {
+            +int Id
+            +string Name
+            +Muscle PrimaryMuscle
+            +List~Muscle~ SecondaryMuscles
+            +Equipment Equipment
+            +string? OwnerUserId
+        }
+
+        class WorkoutTemplate {
+            +int Id
+            +string UserId
+            +string Name
+            +int SortOrder
+            +List~TemplateExercise~ Exercises
+        }
+
+        class TemplateExercise {
+            +int Id
+            +int TemplateId
+            +int ExerciseId
+            +int WorkingSets
+            +int RepMin
+            +int RepMax
+            +decimal? WeightIncrementKg
+        }
+
+        class WorkoutSession {
+            +int Id
+            +string UserId
+            +int? TemplateId
+            +DateTimeOffset StartedAt
+            +DateTimeOffset? EndedAt
+            +bool IsActive
+            +List~SessionExercise~ Exercises
+        }
+
+        class SessionExercise {
+            +int Id
+            +int SessionId
+            +int ExerciseId
+            +int RepMin
+            +int RepMax
+            +int WorkingSets
+            +decimal WeightIncrementKg
+            +List~SetEntry~ Sets
+        }
+
+        class SetEntry {
+            +int Id
+            +int SessionExerciseId
+            +int SetNumber
+            +decimal WeightKg
+            +int Reps
+            +decimal? Rpe
+            +bool IsWarmup
+            +Guid ClientId
+        }
+
+        class FoodItem {
+            +int Id
+            +string? OwnerUserId
+            +string Name
+            +string? NameBg
+            +string? Barcode
+            +decimal KcalPer100g
+            +decimal ProteinPer100g
+            +decimal CarbsPer100g
+            +decimal FatPer100g
+            +FoodUnit Unit
+            +FoodSource Source
+        }
+
+        class FoodLogEntry {
+            +int Id
+            +string UserId
+            +DateOnly Date
+            +Meal Meal
+            +decimal Grams
+            +decimal Kcal
+            +decimal ProteinG
+            +decimal CarbsG
+            +decimal FatG
+            +int? FoodItemId
+        }
+
+        class Recipe {
+            +int FoodItemId
+            +decimal? YieldGrams
+            +List~RecipeIngredient~ Ingredients
+        }
+
+        class RecipeIngredient {
+            +int Id
+            +int RecipeFoodItemId
+            +decimal Grams
+            +decimal KcalPer100g
+            +decimal ProteinPer100g
+        }
+
+        class BodyweightEntry {
+            +int Id
+            +string UserId
+            +DateOnly Date
+            +decimal WeightKg
+        }
+
+        class MaintenanceEstimate {
+            +int Id
+            +string UserId
+            +DateOnly CalculatedOn
+            +int EstimatedTdeeKcal
+            +int? TargetKcal
+            +int? TargetProteinG
+            +MaintenanceMethod Method
+        }
+    }
+
+    namespace PureCalculations {
+        class Progression {
+            <<static>>
+            +Suggest(ProgressionRules, recentSessions) ProgressionSuggestion?
+            +RoundNearest(decimal, decimal) decimal
+            +RoundDown(decimal, decimal) decimal
+        }
+
+        class PlateMath {
+            <<static>>
+            +BarFor(Equipment, decimal?, decimal) decimal?
+            +PerSide(decimal, decimal, IEnumerable~decimal~) PlateLoad
+        }
+
+        class OneRepMax {
+            <<static>>
+            +Estimate(decimal, int) decimal?
+            +Best(IEnumerable~LoggedSet~) decimal?
+        }
+
+        class WeeklyVolume {
+            <<static>>
+            +Calculate(IEnumerable~VolumeSet~) Dictionary
+        }
+
+        class TrendWeight {
+            <<static>>
+            +Series(weighIns, until) IReadOnlyList
+            +On(weighIns, day) decimal?
+        }
+
+        class AdaptiveMaintenance {
+            <<static>>
+            +Calculate(MaintenanceInput) MaintenanceResult?
+            +IsDue(DateOnly, DateOnly) bool
+        }
+
+        class GoalTargets {
+            <<static>>
+            +Calculate(int, UserProfile, decimal?, DateOnly) GoalTarget
+            +MinKcal(Sex?) int
+        }
+
+        class MacroTargets {
+            <<static>>
+            +Calculate(int, UserProfile, decimal?, DateOnly) MacroTarget?
+            +ReferenceWeight(decimal, int?) decimal
+        }
+
+        class RecipeMath {
+            <<static>>
+            +Validate(parts, yieldGrams) LocalText?
+            +Calculate(parts, yieldGrams) RecipeValues
+        }
+    }
+
+    namespace Abstractions {
+        class IFoodParser {
+            <<interface>>
+            +ParseAsync(string, CancellationToken) Task~FoodParseResult~
+        }
+
+        class IFoodMatchDecider {
+            <<interface>>
+            +DecideAsync(questions, CancellationToken) Task~MatchDecisions~
+        }
+
+        class IOnboardingAssistant {
+            <<interface>>
+            +ReplyAsync(request, CancellationToken) Task~OnboardingTurn~
+        }
+
+        class IWeeklySummaryWriter {
+            <<interface>>
+            +WriteAsync(facts, language, CancellationToken) Task~WeeklySummaryResult~
+        }
+    }
+
+    WorkoutTemplate *-- TemplateExercise : съдържа
+    TemplateExercise --> Exercise : сочи към
+    WorkoutSession o-- WorkoutTemplate : от шаблон
+    WorkoutSession *-- SessionExercise : съдържа
+    SessionExercise --> Exercise : сочи към
+    SessionExercise *-- SetEntry : съдържа
+
+    FoodLogEntry --> FoodItem : реферира
+    Recipe *-- FoodItem : 1 към 1
+    Recipe *-- RecipeIngredient : съдържа
+    RecipeIngredient --> FoodItem : съставка
+
+    Progression ..> SetEntry : анализира
+    OneRepMax ..> SetEntry : изчислява
+    WeeklyVolume ..> Exercise : групира мускули
+    PlateMath ..> UserProfile : ползва лост и дискове
+    TrendWeight ..> BodyweightEntry : изглажда EMA
+    AdaptiveMaintenance ..> TrendWeight : ползва тенденция
+    GoalTargets ..> UserProfile : чете цел
+    GoalTargets ..> MacroTargets : извиква
+    RecipeMath ..> RecipeIngredient : сумира и преизчислява

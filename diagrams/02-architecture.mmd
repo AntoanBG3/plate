@@ -1,0 +1,59 @@
+flowchart TB
+    subgraph Client["Клиентски слой (Мобилен / настолен браузър, PWA)"]
+        UI["HTML + CSS (tokens.css, app.css)\nhtmx 2.0 частични обновления"]
+        JS["Ванила JS модули\n(session.js, queue.js, scanner.js, progress.js)"]
+        WASM["Локални библиотеки (без CDN)\nChart.js, ZXing WASM, Fira Sans"]
+        SW["Service Worker (sw.js)\nPrecache + Offline страница"]
+        LS[("localStorage\ngym.pendingSets.v2.<userId>")]
+        UI <--> JS
+        JS <--> LS
+        JS --> WASM
+        SW -. "кешира ресурси" .-> UI
+    end
+
+    subgraph Edge["Мрежов достъп"]
+        CF["Cloudflare Tunnel (HTTPS)\n+ Cloudflare Access за /admin"]
+    end
+
+    subgraph Server["Docker контейнер: plate-app (.NET 10, non-root, read-only FS)"]
+        subgraph Web["Plate.Web (ASP.NET Core MVC + Razor)"]
+            MW["Middleware\nIdentity + Passkeys, Antiforgery, CSP,\nRate Limiting, QueueOwnerMiddleware"]
+            Ctrl["MVC контролери\n(Today, Train, Food, Progress, Settings, Admin)"]
+            Feat["Feature услуги\n(SessionService, FoodLogService, NutritionTargets,\nFoodMatcher, RecipeService, DataExport)"]
+            Integ["Integrations/\n(OpenRouter клиенти, FakeFoodParser,\nOpenFoodFactsClient)"]
+            Cli["CLI команди\n(create-user, invite, role, ai, feedback, admin)"]
+            DbCtx["AppDbContext (EF Core)\nГлобални филтри: Owner + SoftDelete"]
+        end
+
+        subgraph Core["Plate.Core (чиста домейн библиотека без външни зависимости)"]
+            Domain["Домейн модели и правила\n(Training, Nutrition, UserProfile)"]
+            Math["Чисти изчисления\nProgression, PlateMath (DP), OneRepMax,\nWeeklyVolume, TrendWeight, AdaptiveMaintenance,\nGoalTargets, MacroTargets, RecipeMath"]
+            Ifaces["Интерфейси\nIFoodParser, IFoodMatchDecider,\nIOnboardingAssistant, IWeeklySummaryWriter"]
+        end
+    end
+
+    subgraph Data["Docker контейнер: plate-db"]
+        PG[("PostgreSQL 18\npg_trgm (GIN индекси), jsonb,\n35 домейнови + Identity таблици")]
+    end
+
+    subgraph External["Външни услуги (опционални)"]
+        OR["OpenRouter API\n(LLM парсинг, визия, обобщения)"]
+        OFF["Open Food Facts API v3\n(баркод продукти)"]
+        TG["Telegram Bot API\n(известия за грешки и одит)"]
+    end
+
+    UI -- "HTTPS / HTTP" --> CF
+    JS -- "fetch + X-Gym-Queue" --> CF
+    CF --> MW
+    MW --> Ctrl
+    Ctrl --> Feat
+    Feat --> Math
+    Feat --> DbCtx
+    Feat --> Ifaces
+    Integ -. "имплементира" .-> Ifaces
+    Cli --> Feat
+    Cli --> DbCtx
+    DbCtx -- "Npgsql / параметризиран SQL" --> PG
+    Integ -- "HTTPS JSON" --> OR
+    Integ -- "HTTPS JSON" --> OFF
+    Feat -- "HTTPS JSON" --> TG
