@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace Plate.Core.Nutrition;
 
 /// <summary>
 /// Whether a food's name says it is raw or cooked, for the chip beside an entry's name and the matcher's ranking
 /// (SPEC 6.1). Whole words only, so "strawberry" is not raw and "uncooked" is.
 /// </summary>
-public static class FoodStates
+public static partial class FoodStates
 {
     private static readonly HashSet<string> RawWords = ["raw", "uncooked"];
 
@@ -37,8 +39,9 @@ public static class FoodStates
     // Words in what the user typed that say the weight is dry, beside the raw ones.
     private static readonly string[] DryWords = ["dry", "uncooked", "сух", "суха", "сухи", "сухо", "неварен", "неварена", "неварено", "неварени"];
 
-    // Poultry cuts people weigh either before or after cooking, which loses about a quarter of the weight as water:
-    // 200 g of chicken breast is about 240 kcal weighed raw and 330 kcal weighed cooked (QA 2026-11-24 M7).
+    // Poultry cuts and plain ground meats people weigh either before or after cooking, which loses water and fat:
+    // 200 g of chicken breast is about 240 kcal weighed raw and 330 kcal weighed cooked (QA 2026-11-24 M7), and
+    // 100 g of 80/20 ground beef goes from ~18 g protein raw to ~27 g cooked (feedback #14).
     // Each is (the cut, words for the animal, words for the part); Bulgarian ones are word beginnings.
     private static readonly (string Cut, string[] Animal, string[] Part)[] MeatsEn =
     [
@@ -55,12 +58,25 @@ public static class FoodStates
         ("turkey breast", ["пуешк", "пуйка"], ["филе", "гърд"]),
     ];
 
-    // Products and dishes made from the cut, which are eaten as they are: deli meat, breaded pieces, sandwiches.
-    private static readonly string[] NotACutEn = ["breaded", "breading", "batter", "flour", "nugget", "nuggets", "patty", "patties", "sandwich", "sub", "salad",
-        "soup", "roll", "deli", "sliced", "luncheon", "smoked", "prepackaged", "sausage", "ham", "frankfurter", "fast", "foods", "babyfood", "pie", "pizza"];
+    private static readonly (string Cut, string[] AnimalEn, string[] AnimalBg)[] GroundMeats =
+    [
+        ("ground beef", ["beef"], ["телешк", "говежд"]),
+        ("ground pork", ["pork"], ["свинск"]),
+        ("ground turkey", ["turkey"], ["пуешк", "пуйк"]),
+        ("ground chicken", ["chicken"], ["пилешк", "пиле"]),
+        ("ground lamb", ["lamb"], ["агнешк"]),
+    ];
 
-    private static readonly string[] NotACutBg = ["панир", "сандвич", "салата", "супа", "роле", "нарязан", "слайс", "пушен", "шунка", "деликатес", "кренвирш",
-        "наденица", "хапки", "бургер", "трамезини", "пица", "дюнер", "баница", "пай", "крокет", "кюфте"];
+    private static readonly HashSet<string> GroundWordsEn = ["ground", "mince", "minced"];
+    private static readonly HashSet<string> GroundWordsBg = ["кайма", "каймата"];
+
+    // Products and dishes made from the cut, which are eaten as they are: deli meat, breaded pieces, patties, loaves, sandwiches.
+    private static readonly string[] NotACutEn = ["breaded", "breading", "batter", "flour", "nugget", "nuggets", "patty", "patties", "loaf", "meatloaf",
+        "burger", "burgers", "meatball", "meatballs", "sandwich", "sub", "salad", "soup", "roll", "deli", "sliced", "luncheon", "smoked",
+        "prepackaged", "sausage", "ham", "frankfurter", "fast", "foods", "babyfood", "pie", "pizza", "taco", "nachos", "lasagna", "spaghetti", "sauce", "chili", "extender"];
+
+    private static readonly string[] NotACutBg = ["панир", "сандвич", "салата", "супа", "роле", "руло", "нарязан", "слайс", "пушен", "шунка", "деликатес", "кренвирш",
+        "наденица", "хапки", "бургер", "трамезини", "пица", "дюнер", "баница", "пай", "крокет", "кюфте", "тако", "начос", "лазаня", "спагети", "сос", "принцес", "добавка", "пълнител"];
 
     /// <summary>The English word that names the staple in <paramref name="name"/> ("rice" for "basmati rice"), or null when it isn't one.</summary>
     public static string? Staple(string? name)
@@ -112,9 +128,9 @@ public static class FoodStates
     }
 
     /// <summary>
-    /// The poultry cut <paramref name="name"/> is ("chicken breast" for "пилешко филе" or "Chicken, broilers or fryers,
-    /// breast, meat only, cooked, roasted"), or null when it isn't one or is a product made from it (deli slices, breaded
-    /// pieces, a sandwich).
+    /// The poultry cut or plain ground meat <paramref name="name"/> is ("chicken breast" for "пилешко филе",
+    /// "ground beef" for "Beef, ground, 80% lean meat / 20% fat, raw"), or null when it isn't one, mixes animals
+    /// ("Beef and pork, ground, raw"), or is a product made from it (deli slices, patties, loaf, breaded pieces).
     /// </summary>
     public static string? Meat(string? name)
     {
@@ -127,6 +143,28 @@ public static class FoodStates
         if (words.Any(NotACutEn.Contains) || words.Any(w => NotACutBg.Any(w.StartsWith)))
         {
             return null;
+        }
+
+        if (words.Any(GroundWordsEn.Contains) || words.Any(GroundWordsBg.Contains))
+        {
+            string? matched = null;
+            foreach (var (cut, animalEn, animalBg) in GroundMeats)
+            {
+                if (words.Any(animalEn.Contains) || words.Any(w => animalBg.Any(w.StartsWith)))
+                {
+                    if (matched is not null)
+                    {
+                        return null;
+                    }
+
+                    matched = cut;
+                }
+            }
+
+            if (matched is not null)
+            {
+                return matched;
+            }
         }
 
         foreach (var (cut, animal, part) in MeatsEn)
@@ -147,6 +185,62 @@ public static class FoodStates
 
         return null;
     }
+
+    public static bool IsGroundMeat(string? cut) =>
+        cut is not null && cut.StartsWith("ground ", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The lean percentage named on a ground meat ("80% lean", "80/20", "20% fat", "20% мазнини" -> 80;
+    /// "fat free" / "обезмаслена" -> 100), or null when unspecified.
+    /// </summary>
+    public static int? LeanPercent(string? name, string? nameBg = null) =>
+        ParseLeanPercent(name) ?? ParseLeanPercent(nameBg);
+
+    private static int? ParseLeanPercent(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var lower = text.ToLowerInvariant();
+        if (lower.Contains("fat free") || lower.Contains("fat-free") || lower.Contains("обезмаслен"))
+        {
+            return 100;
+        }
+
+        var leanMatch = LeanPctRegex().Match(lower);
+        if (leanMatch.Success && int.TryParse(leanMatch.Groups[1].Value, out var lean) && lean is >= 65 and <= 99)
+        {
+            return lean;
+        }
+
+        var ratioMatch = LeanRatioRegex().Match(lower);
+        if (ratioMatch.Success
+            && int.TryParse(ratioMatch.Groups[1].Value, out var a)
+            && int.TryParse(ratioMatch.Groups[2].Value, out var b)
+            && a + b == 100 && a is >= 65 and <= 99)
+        {
+            return a;
+        }
+
+        var fatMatch = FatPctRegex().Match(lower);
+        if (fatMatch.Success && int.TryParse(fatMatch.Groups[1].Value, out var fat) && fat is >= 1 and <= 35)
+        {
+            return 100 - fat;
+        }
+
+        return null;
+    }
+
+    [GeneratedRegex(@"\b(\d{2})\s*%\s*lean\b")]
+    private static partial Regex LeanPctRegex();
+
+    [GeneratedRegex(@"\b(\d{2})\s*/\s*(\d{1,2})\b")]
+    private static partial Regex LeanRatioRegex();
+
+    [GeneratedRegex(@"\b(\d{1,2})\s*%\s*(?:fat\b|мазнини\b)")]
+    private static partial Regex FatPctRegex();
 
     /// <summary>A poultry cut's state from its names; a plain cut that says neither ("Пилешко филе") is sold raw.</summary>
     public static FoodState OfMeat(string? name, string? nameBg) =>

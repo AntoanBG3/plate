@@ -236,15 +236,60 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     }
 
     [Fact]
+    public async Task Weighed_ground_beef_offers_the_matching_lean_percent_cooked_counterpart()
+    {
+        // Feedback #14/#15 (run 56): "100g ground beef" matched raw 80/20 with no raw/cooked toggle.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        var beef80 = (await s.Matcher.ResolveAsync("100g ground beef", [Chicken("ground beef, 80/20", "ground beef", 100, FoodState.Raw)], default)).Single();
+        beef80.Choice.Should().NotBeNull();
+        beef80.Choice!.Current.Should().Be(FoodState.Raw);
+        beef80.Choice.Other.State.Should().Be(FoodState.Cooked);
+        beef80.Choice.Other.Name.Should().Contain("80% lean").And.Contain("crumbles");
+        beef80.Choice.Other.Per100.Protein.Should().BeGreaterThan(25);
+
+        var beef93 = (await s.Matcher.ResolveAsync("150g 93/7 ground beef", [Chicken("ground beef, 93/7", "93/7 ground beef", 150, FoodState.Raw)], default)).Single();
+        beef93.Choice.Should().NotBeNull();
+        beef93.Choice!.Current.Should().Be(FoodState.Raw);
+        beef93.Choice.Other.Name.Should().Contain("93% lean").And.Contain("crumbles");
+
+        var cooked = (await s.Matcher.ResolveAsync("100g cooked ground beef", [Chicken("ground beef, 80/20, cooked", "cooked ground beef", 100, FoodState.Cooked, "cooked")], default)).Single();
+        cooked.Choice.Should().NotBeNull();
+        cooked.Choice!.Current.Should().Be(FoodState.Cooked);
+        cooked.Choice.Other.State.Should().Be(FoodState.Raw);
+        cooked.Choice.Other.Name.Should().Contain("80% lean").And.Contain("raw");
+    }
+
+    [Theory]
+    [InlineData("ground pork", "свинска кайма", "Pork, fresh, ground, cooked")]
+    [InlineData("ground turkey", "пуешка кайма", "Turkey, Ground, cooked")]
+    [InlineData("ground chicken", "пилешка кайма", "Chicken, ground, crumbles, cooked, pan-browned")]
+    public async Task Weighed_ground_meats_read_as_raw_offer_the_plain_cooked_counterpart(string nameEn, string original, string cooked)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        var row = (await s.Matcher.ResolveAsync(original + " 150г", [Chicken(nameEn, original, 150, FoodState.Raw)], default)).Single();
+
+        row.Choice.Should().NotBeNull();
+        row.Choice!.Current.Should().Be(FoodState.Raw);
+        row.Choice.Other.State.Should().Be(FoodState.Cooked);
+        row.Choice.Other.Name.Should().Be(cooked);
+    }
+
+    [Fact]
     public async Task Meat_the_user_called_raw_or_deli_meat_is_not_asked_about()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
         var raw = (await s.Matcher.ResolveAsync("пилешко филе сурово 150г", [Chicken("chicken breast, raw", "пилешко филе сурово", 150, FoodState.Raw)], default)).Single();
+        var rawBeef = (await s.Matcher.ResolveAsync("raw ground beef 100g", [Chicken("ground beef, 80/20", "raw ground beef", 100, FoodState.Raw)], default)).Single();
         var smoked = (await s.Matcher.ResolveAsync("пушено пилешко филе 50г", [Chicken("smoked chicken breast", "пушено пилешко филе", 50, FoodState.Cooked)], default)).Single();
+        var patty = (await s.Matcher.ResolveAsync("ground beef patty 150g", [Chicken("ground beef patty", "ground beef patty", 150, FoodState.Cooked)], default)).Single();
 
         raw.Choice.Should().BeNull("the text says raw");
+        rawBeef.Choice.Should().BeNull("the text says raw");
         smoked.Choice.Should().BeNull("smoked deli chicken is eaten as it is");
+        patty.Choice.Should().BeNull("a burger patty is not plain ground meat");
     }
 
     [Fact]
