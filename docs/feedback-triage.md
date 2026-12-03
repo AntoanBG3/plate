@@ -1,6 +1,6 @@
 ---
-name: feedback
-description: Read and triage the Plate feedback stored on wizard (reports, parse ratings and corrections, browser and server errors), then fix and answer them. Use when the user says /feedback, asks what feedback or bugs have come in, asks to look at a report by number, or asks to work through reported problems.
+name: feedback-triage
+description: Read and triage the Plate feedback stored on wizard (reports, parse ratings and corrections, browser and server errors), then fix and answer them. Use when the user says /feedback-triage, asks what feedback or bugs have come in, asks to look at a report by number, or asks to work through reported problems.
 ---
 
 # Feedback triage
