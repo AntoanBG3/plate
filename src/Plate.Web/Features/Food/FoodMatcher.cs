@@ -219,7 +219,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// </summary>
     private async Task OfferStatesAsync(List<ParsedFoodItem> items, List<ConfirmItem> result, CancellationToken ct)
     {
-        var found = new Dictionary<(string, FoodState), FoodMatch?>();
+        var found = new Dictionary<(string, FoodState, int?), FoodMatch?>();
         // A recipe named after a staple ("Ориз с пиле") is a dish, not rice that was weighed cooked or dry.
         var recipes = await foods.RecipeIdsAsync(result.Select(r => r.FoodItemId).OfType<int>(), ct);
         for (var n = 0; n < result.Count; n++)
@@ -227,8 +227,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             var (item, row) = (items[n], result[n]);
             var typed = item.NameOriginal + " " + item.Preparation;
             var staple = FoodStates.Staple(item.NameEn) ?? FoodStates.Staple(item.NameOriginal);
-            // A poultry cut is weighed raw or cooked as often as rice (QA 2026-11-24 M7). Only a raw word settles it:
-            // "на скара" says how it was made, not when it was weighed.
+            // Poultry cuts and plain ground meats are weighed raw or cooked as often as rice (QA 2026-11-24 M7,
+            // feedback #14). Only a raw word settles it: "на скара" says how it was made, not when it was weighed.
             var meat = staple is null ? FoodStates.Meat(item.NameEn) ?? FoodStates.Meat(item.NameOriginal) : null;
             if (row.FoodItemId is not { } id || recipes.Contains(id) || (staple ?? meat) is not { } kind)
             {
@@ -253,7 +253,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             }
 
             // The matched food has to be the staple too: a rice bar matched for "basmati rice" has no cooked version, nor
-            // do deli slices of chicken breast.
+            // do deli slices of chicken breast or beef patties.
             var matchedName = row.MatchedNameEn ?? row.MatchedName;
             var current = staple is not null
                 ? FoodStates.Staple(matchedName) == staple || FoodStates.Staple(row.MatchedName) == staple
@@ -268,9 +268,10 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 // roll): the plain cut in the parser's reading, raw unless it said cooked, is what was meant (QA 2026-11-24
                 // M7). A pick of the matching model's stands: it saw the products and chose.
                 var reading = desired == FoodState.Cooked ? FoodState.Cooked : FoodState.Raw;
-                if (!found.TryGetValue((kind, reading), out var plain))
+                var plainLean = FoodStates.IsGroundMeat(meat) ? FoodStates.LeanPercent(item.NameEn, item.NameOriginal) : null;
+                if (!found.TryGetValue((kind, reading, plainLean), out var plain))
                 {
-                    found[(kind, reading)] = plain = await MeatCounterpartAsync(kind, reading, ct);
+                    found[(kind, reading, plainLean)] = plain = await MeatCounterpartAsync(kind, reading, plainLean, ct);
                 }
 
                 if (plain is not null)
@@ -292,9 +293,14 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 continue;
             }
 
-            if (!found.TryGetValue((kind, other), out var counterpart))
+            var lean = meat is not null && FoodStates.IsGroundMeat(meat)
+                ? FoodStates.LeanPercent(row.MatchedNameEn ?? row.MatchedName, row.MatchedName) ?? FoodStates.LeanPercent(item.NameEn, item.NameOriginal)
+                : null;
+            if (!found.TryGetValue((kind, other, lean), out var counterpart))
             {
-                found[(kind, other)] = counterpart = staple is not null ? await CounterpartAsync(staple, other, ct) : await MeatCounterpartAsync(kind, other, ct);
+                found[(kind, other, lean)] = counterpart = staple is not null
+                    ? await CounterpartAsync(staple, other, ct)
+                    : await MeatCounterpartAsync(kind, other, lean, ct);
             }
 
             if (counterpart is null)
@@ -344,30 +350,54 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     }
 
     /// <summary>
-    /// The plain shared poultry cut in a state: the meat alone, roasted when cooked, as USDA's reference rows give it
-    /// ("Chicken, broilers or fryers, breast, meat only, cooked, roasted", 165 kcal), not one with its skin, a solution
-    /// added or a product's own recipe.
+    /// The plain shared poultry cut or ground meat in a state: for poultry, the meat alone and roasted when cooked
+    /// ("Chicken, broilers or fryers, breast, meat only, cooked, roasted", 165 kcal); for ground meat, the matching
+    /// lean percentage as pan-browned crumbles when cooked (or unspecified/80% when none was named), never patties,
+    /// loaves or branded products.
     /// </summary>
-    private async Task<FoodMatch?> MeatCounterpartAsync(string cut, FoodState state, CancellationToken ct) =>
-        // "chicken thigh" alone fills the 120 results with other chicken before the plain roasted thigh, so the plain
-        // cut's own words are searched too.
-        (await foods.SearchAsync(cut, 120, MatchThreshold, ct))
-            .Concat(await foods.SearchAsync(cut + ", meat only, " + (state == FoodState.Cooked ? "cooked, roasted" : "raw"), 120, MatchThreshold, ct))
+    private async Task<FoodMatch?> MeatCounterpartAsync(string cut, FoodState state, int? leanPercent, CancellationToken ct)
+    {
+        var ground = FoodStates.IsGroundMeat(cut);
+        var secondQuery = ground
+            ? cut["ground ".Length..] + ", ground"
+              + (leanPercent switch { 100 => ", fat free", { } p => $", {p}% lean", _ => "" })
+              + (state == FoodState.Cooked ? ", cooked, crumbles" : ", raw")
+            : cut + ", meat only, " + (state == FoodState.Cooked ? "cooked, roasted" : "raw");
+
+        // "chicken thigh" alone fills the 120 results with other chicken before the plain roasted thigh, and ground beef
+        // has dozens of fat/preparation rows, so the plain cut's own words are searched too.
+        return (await foods.SearchAsync(cut, 120, MatchThreshold, ct))
+            .Concat(await foods.SearchAsync(secondQuery, 120, MatchThreshold, ct))
             .DistinctBy(f => f.Id)
             .Where(f => !f.Own && FoodStates.Meat(f.Name) == cut && FoodStates.OfMeat(f.Name, f.NameBg) == state)
-            .OrderByDescending(f => PlainCut(f, state))
+            .OrderByDescending(f => PlainCut(f, state, ground, leanPercent))
             .ThenByDescending(f => Rank(f, cut + (state == FoodState.Cooked ? " cooked" : " raw"), state))
             .FirstOrDefault();
+    }
 
-    internal static int PlainCut(FoodMatch f, FoodState state)
+    internal static int PlainCut(FoodMatch f, FoodState state, bool ground = false, int? leanPercent = null)
     {
         var name = (f.Name + " | " + f.NameBg).ToLowerInvariant();
         var score = 0;
-        if (name.Contains("meat only") || name.Contains("skinless") || name.Contains("без кожа")) score += 2;
-        if (name.Contains("meat and skin") || name.Contains("с кожа") || name.Contains("pre-basted") || name.Contains("added solution")
-            || name.Contains("marinated") || name.Contains("маринов") || name.Contains("seasoned")) score -= 3;
-        if (state == FoodState.Cooked && (name.Contains("roasted") || name.Contains("grilled"))) score += 1;
-        if (name.Contains("fried") || name.Contains("пърж")) score -= 1;
+        if (ground)
+        {
+            var candidateLean = FoodStates.LeanPercent(f.Name, f.NameBg);
+            score += leanPercent is { } target
+                ? candidateLean == target ? 100 : candidateLean is { } other ? -Math.Abs(target - other) : -10
+                : candidateLean is null ? 2 : candidateLean == 80 ? 1 : 0;
+            if (state == FoodState.Cooked && (name.Contains("crumbles") || name.Contains("pan-browned"))) score += 1;
+            if (name.Contains("grass-fed") || name.Contains("australian") || name.Contains("new zealand")
+                || name.Contains("with additives") || name.Contains("frozen")) score -= 2;
+        }
+        else
+        {
+            if (name.Contains("meat only") || name.Contains("skinless") || name.Contains("без кожа")) score += 2;
+            if (name.Contains("meat and skin") || name.Contains("с кожа") || name.Contains("pre-basted") || name.Contains("added solution")
+                || name.Contains("marinated") || name.Contains("маринов") || name.Contains("seasoned")) score -= 3;
+            if (state == FoodState.Cooked && (name.Contains("roasted") || name.Contains("grilled"))) score += 1;
+            if (name.Contains("fried") || name.Contains("пърж")) score -= 1;
+        }
+
         // A product's name is its Bulgarian name: its own recipe, not the reference cut.
         if (string.Equals(f.Name, f.NameBg, StringComparison.OrdinalIgnoreCase)) score -= 2;
         return score;
