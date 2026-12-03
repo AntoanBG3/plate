@@ -27,7 +27,9 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     public async Task A_period_counts_only_its_own_days()
     {
         await using var app = new AppFactory(fixture);
-        var clock = new Clock { Now = new DateTimeOffset(2026, 9, 1, 10, 0, 0, TimeSpan.Zero) };
+        // Stay inside SoftDeletePurge's 90-day error window so startup purge cannot race with this test.
+        var day1 = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-5), TimeSpan.Zero);
+        var clock = new Clock { Now = day1.AddHours(10) };
         var recorder = Recorder(app, clock);
         var type = "DayError" + Guid.NewGuid().ToString("N")[..8];
 
@@ -40,8 +42,8 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var error = await db.ErrorEvents.SingleAsync(e => e.Type == type);
         error.Count.Should().Be(3, "the lifetime count stays");
         var admin = app.Services.CreateScope().ServiceProvider.GetRequiredService<FeedbackAdmin>();
-        (await admin.ErrorCountsSinceAsync([error.Id], new DateTimeOffset(2026, 9, 2, 0, 0, 0, TimeSpan.Zero), default))[error.Id].Should().Be(1, "the two from the 1st are outside");
-        (await admin.ErrorCountsSinceAsync([error.Id], new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero), default))[error.Id].Should().Be(3);
+        (await admin.ErrorCountsSinceAsync([error.Id], day1.AddDays(1), default))[error.Id].Should().Be(1, "the two from day 1 are outside");
+        (await admin.ErrorCountsSinceAsync([error.Id], day1, default))[error.Id].Should().Be(3);
     }
 
     [Fact]
