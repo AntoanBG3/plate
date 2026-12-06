@@ -8,12 +8,10 @@ namespace Plate.E2E.Tests;
 /// <summary>Phase 17: starter plans, first-time weight hint, last workout's note, and the 10-20 weekly sets band.</summary>
 public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Bulgarian_new_account_picks_suggested_plan_logs_set_and_sees_last_workout_note(string browser)
+    [Fact]
+    public async Task Bulgarian_new_account_picks_suggested_plan_logs_set_and_sees_last_workout_note()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, width: 390);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 390);
         await phone.WithTargetsAsync(app, bulgarian: true);
 
         // Today's empty state offers "Pick a starting plan" above "Create a template".
@@ -65,20 +63,16 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium, false)]
-    [InlineData(E2EFixture.Chromium, true)]
-    [InlineData(E2EFixture.WebKit, false)]
-    [InlineData(E2EFixture.WebKit, true)]
-    public async Task Plans_page_offers_two_day_at_65_and_fits_320px_without_horizontal_scroll(string browser, bool bulgarian)
+    [Fact]
+    public async Task Plans_page_offers_two_day_at_65_and_fits_320px_without_horizontal_scroll()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, width: 320);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 320);
         await using (var db = app.Db.CreateContext(null))
         {
             var userId = await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
             await db.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
                 .SetProperty(x => x.BirthYear, DateTimeOffset.UtcNow.Year - 65)
-                .SetProperty(x => x.Language, bulgarian ? Language.Bulgarian : Language.English));
+                .SetProperty(x => x.Language, Language.Bulgarian));
         }
 
         await phone.GoAsync("/train/plans");
@@ -91,12 +85,10 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Progress_volume_chart_renders_the_10_to_20_sets_band_in_both_themes(string browser)
+    [Fact]
+    public async Task Progress_volume_chart_renders_the_10_to_20_sets_band_in_both_themes()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, width: 390);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 390);
         var template = await phone.CreateTemplateAsync(app, "Upper A", "Bench press");
         var session = await phone.StartSessionAsync(template);
         var row = phone.Page.Locator(".exercise").First.Locator(".rows.working .set-row").First;

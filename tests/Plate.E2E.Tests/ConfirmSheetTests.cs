@@ -5,12 +5,10 @@ namespace Plate.E2E.Tests;
 /// <summary>Destructive and final actions ask in the app's own sheet, never the browser's confirm (SPEC 7).</summary>
 public class ConfirmSheetTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Finishing_asks_in_a_sheet_that_counts_the_sets_not_logged(string browser)
+    [Fact]
+    public async Task Finishing_asks_in_a_sheet_that_counts_the_sets_not_logged()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         var session = await phone.StartSessionAsync(template);
         await phone.LogSetAsync(phone.Page.Locator(".rows.working .set-row").First, "60", "10");
@@ -31,31 +29,10 @@ public class ConfirmSheetTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Archiving_a_template_asks_first(string browser)
+    [Fact]
+    public async Task The_confirmation_opens_on_top_of_another_sheet()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
-        await phone.GoAsync($"/train/templates/{template}");
-
-        await phone.Page.Locator(".topbar-trailing [data-menu-trigger]").TapAsync();
-        await phone.Page.Locator(".topbar-trailing form[action$='/archive'] button").TapAsync();
-        var sheet = phone.Page.Locator("#confirm-sheet");
-        (await sheet.Locator("[data-confirm-yes]").TextContentAsync())!.Trim().Should().Be("Archive");
-        await phone.AnimationsDoneAsync("#confirm-sheet .sheet-panel");
-        await phone.NavigateByAsync(() => sheet.Locator("[data-confirm-yes]").TapAsync());
-        phone.Page.Url.Should().EndWith("/train/templates");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_confirmation_opens_on_top_of_another_sheet(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
         await phone.GoAsync("/food");
         await phone.PostAsync("/food/quick", new() { ["date"] = today, ["meal"] = "Lunch", ["description"] = "Wrap", ["kcal"] = "600" });

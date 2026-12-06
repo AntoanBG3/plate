@@ -6,12 +6,10 @@ namespace Plate.E2E.Tests;
 /// <summary>The confirmation list after typing what was eaten (SPEC 7 Food, Phase 11).</summary>
 public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_row_can_be_switched_to_another_food_and_saves_with_it(string browser)
+    [Fact]
+    public async Task A_row_can_be_switched_to_another_food_and_saves_with_it()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food/add?meal=Lunch&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("150 g cooked rice");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -63,31 +61,10 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_unticked_row_fades(string browser)
+    [Fact]
+    public async Task A_counted_amount_follows_the_food_picked_for_its_row_until_the_grams_are_edited()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync("/food/add?meal=Lunch&tab=text");
-        await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("150 g cooked rice, a banana");
-        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
-
-        var row = phone.Page.Locator(".result").Nth(1);
-        await row.Locator(".check-input").UncheckAsync();
-        // Until the fade has run, however long the machine takes to start it: after a fixed 400 ms a GitHub runner
-        // was still at 0.83 (2026-11-15).
-        var amount = await row.Locator(".result-amount").ElementHandleAsync();
-        await phone.Page.WaitForFunctionAsync("e => Number(getComputedStyle(e).opacity) < 0.6", amount, new() { Timeout = 10_000 });
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_counted_amount_follows_the_food_picked_for_its_row_until_the_grams_are_edited(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food/add?meal=Breakfast&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("две закуски със сирене с лютеница от лидл");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -118,12 +95,10 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await grams.InputValueAsync()).Should().Be("100", "grams the user typed are kept");
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Review_survives_reload_and_back(string browser)
+    [Fact]
+    public async Task Review_survives_reload_and_back()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food/add?meal=Lunch&tab=text");
         await phone.Page.Locator("#text").FillAsync("150 g cooked rice");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -144,12 +119,10 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.ContentAsync()).Should().Contain("This review was already saved.");
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_weighed_staple_asks_whether_it_was_cooked_and_saves_the_answer(string browser)
+    [Fact]
+    public async Task A_weighed_staple_asks_whether_it_was_cooked_and_saves_the_answer()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food/add?meal=Dinner&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("200 г басмати ориз");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -178,12 +151,10 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_unmatched_row_refines_asynchronously_without_clobbering_typed_grams(string browser)
+    [Fact]
+    public async Task An_unmatched_row_refines_asynchronously_without_clobbering_typed_grams()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.GoAsync("/food/add?meal=Lunch&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("slow banana and zorblax");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());

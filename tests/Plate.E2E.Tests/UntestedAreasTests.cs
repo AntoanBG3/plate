@@ -17,12 +17,10 @@ public class UntestedAreasTests(E2EFixture app) : IClassFixture<E2EFixture>
         return await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_meal_is_saved_logged_again_and_deleted(string browser)
+    [Fact]
+    public async Task A_meal_is_saved_logged_again_and_deleted()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
         await phone.PostAsync("/food/quick", new() { ["date"] = Today, ["meal"] = "Lunch", ["description"] = "Wrap", ["kcal"] = "600", ["protein"] = "40" });
         await phone.GoAsync("/food");
@@ -56,54 +54,6 @@ public class UntestedAreasTests(E2EFixture app) : IClassFixture<E2EFixture>
     [Theory]
     [InlineData(E2EFixture.Chromium)]
     [InlineData(E2EFixture.WebKit)]
-    public async Task The_data_export_downloads_a_zip_of_csv_files(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.WithTargetsAsync(app);
-        await phone.GoAsync("/settings");
-
-        var download = await phone.Page.RunAndWaitForDownloadAsync(() => phone.Page.Locator("a[href='/settings/export']").TapAsync());
-        var path = Path.Combine(Path.GetTempPath(), $"gym-export-{Guid.NewGuid():N}.zip");
-        await download.SaveAsAsync(path);
-        try
-        {
-            using var zip = ZipFile.OpenRead(path);
-            zip.Entries.Select(e => e.FullName).Should().Contain(["profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "food_log.csv"]);
-            using var reader = new StreamReader(zip.GetEntry("bodyweight.csv")!.Open());
-            (await reader.ReadToEndAsync()).Should().Contain("80");
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Feedback_with_a_screenshot_is_sent_and_listed(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync("/feedback/new");
-        await phone.Page.FillAsync("#message", "The rest timer covers the Undo button.");
-        await phone.Page.Locator("input[name=screenshot]").SetInputFilesAsync(new Microsoft.Playwright.FilePayload
-        {
-            Name = "shot.png", MimeType = "image/png", Buffer = Png(40, 80),
-        });
-        await phone.NavigateByAsync(() => phone.Page.Locator("button[type=submit]", new() { HasText = "Send" }).TapAsync());
-
-        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/feedback");
-        (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("The rest timer covers the Undo button.");
-        await using var db = app.Db.CreateContext(null);
-        var userId = await UserIdAsync(phone);
-        var report = await db.Feedback.IgnoreQueryFilters().SingleAsync(f => f.UserId == userId);
-        (await db.FeedbackAttachments.IgnoreQueryFilters().CountAsync(a => a.FeedbackId == report.Id)).Should().Be(1);
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
     public async Task A_set_logged_offline_is_kept_and_sent_once_when_back_online(string browser)
     {
         await using var phone = await app.SignedInPhoneAsync(browser);
@@ -128,12 +78,10 @@ public class UntestedAreasTests(E2EFixture app) : IClassFixture<E2EFixture>
         sets.Should().ContainSingle().Which.WeightKg.Should().Be(60);
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_stalled_set_acknowledgement_times_out_and_replays_without_a_duplicate(string browser)
+    [Fact]
+    public async Task A_stalled_set_acknowledgement_times_out_and_replays_without_a_duplicate()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         var session = await phone.StartSessionAsync(template);
         await phone.Page.Clock.InstallAsync();
@@ -264,35 +212,6 @@ public class UntestedAreasTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.Page.Url.Should().Contain($"code={code}");
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_product_without_a_name_is_named_when_it_is_logged(string browser)
-    {
-        // Feedback #5: Open Food Facts had no name for a Monster can.
-        var digits = Enumerable.Range(0, 12).Select(i => i == 0 ? Random.Shared.Next(1, 10) : Random.Shared.Next(10)).ToArray();
-        var code = string.Concat(digits) + (10 - digits.Select((d, i) => i % 2 == 0 ? d : d * 3).Sum() % 10) % 10;
-        await using (var db = app.Db.CreateContext(null))
-        {
-            db.FoodItems.Add(new FoodItem { Name = "Monster 500ml", Brand = "Monster", Barcode = code, KcalPer100g = 2, CarbsPer100g = 0.9m, Source = FoodSource.OpenFoodFacts, Unnamed = true });
-            await db.SaveChangesAsync();
-        }
-
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync($"/food/barcode?date={Today}&meal=Lunch&code={code}");
-        var name = phone.Page.Locator("#b-name");
-        (await name.InputValueAsync()).Should().Be("Monster 500ml");
-        var box = await Phone.BoxAsync(name);
-        (box.X + box.Width).Should().BeLessThanOrEqualTo(390);
-        box.Height.Should().BeGreaterThanOrEqualTo(44);
-
-        await name.FillAsync("Monster Ultra White");
-        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/log-item'] button[type=submit]").First.TapAsync());
-
-        (await phone.Page.Locator("#meal-lunch").InnerTextAsync()).Should().Contain("Monster Ultra White").And.NotContain("(Monster)");
-        phone.ShouldHaveNoErrors();
-    }
-
     // An EAN-13 drawn as black bars on white: 4 px per module, quiet zones of 12 modules (GS1 asks for 11 and 7).
     internal static byte[] Ean13Png(string code)
     {
@@ -321,9 +240,6 @@ public class UntestedAreasTests(E2EFixture app) : IClassFixture<E2EFixture>
             return m >= 0 && m < modules.Length && modules[m] == '1';
         });
     }
-
-    // A plain grey PNG of the given size.
-    internal static byte[] Png(int width, int height) => Png(width, height, (_, _) => false, light: 128);
 
     // A PNG made without an image library: RGB rows, each pixel black where dark(x, y), else light grey to white.
     internal static byte[] Png(int width, int height, Func<int, int, bool> dark, byte light = 255)

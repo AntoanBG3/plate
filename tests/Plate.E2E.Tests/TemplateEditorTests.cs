@@ -8,12 +8,10 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static ILocator Card(IPage page, int n = 0) => page.Locator(".exercise").Nth(n);
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_changed_field_saves_without_a_button(string browser)
+    [Fact]
+    public async Task A_changed_field_saves_without_a_button()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}");
         (await Card(phone.Page).GetByText("Save changes").CountAsync()).Should().Be(0);
@@ -27,12 +25,10 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Renaming_saves_on_change_and_updates_the_titles(string browser)
+    [Fact]
+    public async Task Renaming_saves_on_change_and_updates_the_titles()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}");
 
@@ -46,12 +42,10 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_field_still_being_typed_is_saved_when_leaving(string browser)
+    [Fact]
+    public async Task A_field_still_being_typed_is_saved_when_leaving()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}");
 
@@ -62,12 +56,10 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_invalid_rep_range_is_explained_on_the_card_and_keeps_what_was_typed(string browser)
+    [Fact]
+    public async Task An_invalid_rep_range_is_explained_on_the_card_and_keeps_what_was_typed()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}");
 

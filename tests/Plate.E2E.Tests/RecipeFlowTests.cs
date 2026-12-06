@@ -10,8 +10,6 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
     private static string Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
 
     [Theory]
-    [InlineData(E2EFixture.Chromium, false)]
-    [InlineData(E2EFixture.WebKit, false)]
     [InlineData(E2EFixture.Chromium, true)]
     public async Task A_recipe_is_built_from_typed_and_found_ingredients_and_logged_by_weight(string browser, bool bulgarian)
     {

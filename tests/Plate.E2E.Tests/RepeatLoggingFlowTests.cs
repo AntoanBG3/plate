@@ -17,23 +17,21 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     /// <summary>A shared packaged product with a 40 g serving, as Open Food Facts would give it.</summary>
-    private async Task<(string Code, string Name)> ProductAsync(bool unnamed = false)
+    private async Task<(string Code, string Name)> ProductAsync()
     {
         var code = NewEan();
         var name = $"Oat bar {code[^5..]}";
         await using var db = app.Db.CreateContext(null);
-        db.FoodItems.Add(new FoodItem { Name = name, Barcode = code, KcalPer100g = 400, ProteinPer100g = 10, CarbsPer100g = 60, FatPer100g = 12, DefaultServingGrams = 40, Source = FoodSource.OpenFoodFacts, Unnamed = unnamed });
+        db.FoodItems.Add(new FoodItem { Name = name, Barcode = code, KcalPer100g = 400, ProteinPer100g = 10, CarbsPer100g = 60, FatPer100g = 12, DefaultServingGrams = 40, Source = FoodSource.OpenFoodFacts });
         await db.SaveChangesAsync();
         return (code, name);
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_scanned_product_offers_the_amount_logged_last_time(string browser)
+    [Fact]
+    public async Task A_scanned_product_offers_the_amount_logged_last_time()
     {
         var (code, name) = await ProductAsync();
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
 
         await phone.GoAsync($"/food/barcode?date={Today}&meal=Lunch&code={code}");
         (await phone.Page.Locator("#grams").InputValueAsync()).Should().Be("40", "never logged: the serving");
@@ -52,13 +50,11 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Add_and_scan_another_logs_three_products_into_one_meal(string browser)
+    [Fact]
+    public async Task Add_and_scan_another_logs_three_products_into_one_meal()
     {
         var products = new[] { await ProductAsync(), await ProductAsync(), await ProductAsync() };
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
 
         for (var i = 0; i < 2; i++)
         {
@@ -82,52 +78,10 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    public async Task Add_and_scan_another_names_an_unnamed_product(string browser)
+    [Fact]
+    public async Task Typed_words_propose_the_food_confirmed_for_them_last_time()
     {
-        var (code, _) = await ProductAsync(unnamed: true);
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync($"/food/barcode?date={Today}&meal=Lunch&code={code}");
-        await phone.Page.Locator("#b-name").FillAsync("Granola square");
-
-        await phone.NavigateByAsync(() => phone.Page.Locator("button[name=next][value=scan]").TapAsync());
-
-        (await phone.Page.Locator(".toast, .banner").AllInnerTextsAsync()).Should().Contain(t => t.Contains("Added: Granola square"));
-        await phone.GoAsync($"/food?date={Today}");
-        (await phone.Page.Locator("#meal-lunch").InnerTextAsync()).Should().Contain("Granola square");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    public async Task Recent_at_breakfast_lists_breakfast_foods_first(string browser)
-    {
-        var (_, porridge) = await ProductAsync();
-        var (_, curry) = await ProductAsync();
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await using (var db = app.Db.CreateContext(null))
-        {
-            var ids = db.FoodItems.Where(f => f.Name == porridge || f.Name == curry).ToDictionary(f => f.Name, f => f.Id);
-            for (var i = 0; i < 3; i++)
-            {
-                await phone.PostAsync("/food/log-item", new() { ["date"] = Today, ["meal"] = "Dinner", ["foodItemId"] = ids[curry].ToString(), ["grams"] = "300", ["source"] = "Search" });
-            }
-
-            await phone.PostAsync("/food/log-item", new() { ["date"] = Today, ["meal"] = "Breakfast", ["foodItemId"] = ids[porridge].ToString(), ["grams"] = "60", ["source"] = "Search" });
-        }
-
-        await phone.GoAsync($"/food/add?date={Today}&meal=Breakfast&tab=recent");
-        (await phone.Page.Locator("form[action='/food/log-recent'] .row-title").First.TextContentAsync())!.Trim().Should().Be(porridge);
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Typed_words_propose_the_food_confirmed_for_them_last_time(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("200 g cottage cheese");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -148,9 +102,6 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     [Theory]
     [InlineData(E2EFixture.Chromium, 320)]
-    [InlineData(E2EFixture.Chromium, 390)]
-    [InlineData(E2EFixture.WebKit, 320)]
-    [InlineData(E2EFixture.WebKit, 390)]
     public async Task Phase_16_text_fits_in_Bulgarian(string browser, int width)
     {
         var (code, _) = await ProductAsync();

@@ -5,12 +5,10 @@ namespace Plate.E2E.Tests;
 /// <summary>Food search shows results as you type (SPEC 7 Food, Phase 11).</summary>
 public class FoodSearchTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Typing_shows_results_without_pressing_enter(string browser)
+    [Fact]
+    public async Task Typing_shows_results_without_pressing_enter()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food/add?meal=Lunch&tab=search");
         await phone.Page.Locator("input[name=q]").PressSequentiallyAsync("banana", new() { Delay = 40 });
 

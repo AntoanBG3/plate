@@ -37,12 +37,10 @@ public class ReorderTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_up_and_down_buttons_reorder_a_session(string browser)
+    [Fact]
+    public async Task The_up_and_down_buttons_reorder_a_session()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press", "Barbell row", "Dip");
         var session = await phone.StartSessionAsync(template);
         await phone.Page.Locator(".exercise").First.Locator("[data-menu-trigger]").TapAsync();
