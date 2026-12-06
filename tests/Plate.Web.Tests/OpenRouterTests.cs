@@ -653,17 +653,21 @@ public class OpenRouterNamerTests
     [Fact]
     public async Task A_slow_answer_gives_no_names()
     {
-        var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"names":[]}""")) { Delay = OpenRouterFoodNamer.Timeout + TimeSpan.FromSeconds(1) };
+        var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"names":[]}""")) { Delay = TimeSpan.FromSeconds(5) };
+        var namer = stub.Namer();
+        namer.AttemptTimeout = TimeSpan.FromMilliseconds(50);
 
-        (await stub.Namer().NameAsync(Two, "k", "openai/gpt-x", default)).Should().BeNull();
+        (await namer.NameAsync(Two, "k", "openai/gpt-x", default)).Should().BeNull();
     }
 
     [Fact]
     public async Task A_catalog_lookup_uses_the_naming_deadline()
     {
-        var stub = new StubOpenRouter { CatalogDelay = OpenRouterFoodNamer.Timeout + TimeSpan.FromSeconds(1) };
+        var stub = new StubOpenRouter { CatalogDelay = TimeSpan.FromSeconds(1) };
+        var namer = stub.Namer();
+        namer.AttemptTimeout = TimeSpan.FromMilliseconds(100);
 
-        var names = await stub.Namer().NameAsync(Two, "k", "openai/gpt-x", default);
+        var names = await namer.NameAsync(Two, "k", "openai/gpt-x", default);
 
         stub.CatalogCancelled.Should().BeTrue();
         stub.CatalogCalls.Should().Be(1);
