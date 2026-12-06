@@ -9,8 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>Future days can't be logged; past days show the targets in force then (SPEC 7 Food, Phase 11).</summary>
-public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class FoodDaysTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
 {
+    private readonly AppFactory app = new(fixture);
+
+    public void Dispose() => app.Dispose();
+
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 
     [Fact]
@@ -37,7 +41,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task The_food_pages_send_a_future_day_back_to_today()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var tomorrow = Today.AddDays(1).ToString("yyyy-MM-dd");
 
@@ -50,7 +53,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task A_past_day_uses_the_estimate_in_force_that_day()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         await using var system = fixture.CreateContext(null);
         var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
@@ -75,7 +77,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task Copy_yesterday_is_offered_only_for_meals_yesterday_has()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food")).Should().NotContain("Copy yesterday's");
 
@@ -91,7 +92,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task Nothing_to_copy_is_a_neutral_note_not_a_success()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var request = new HttpRequestMessage(HttpMethod.Post, "/food/copy")
@@ -106,7 +106,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task A_wrong_barcode_keeps_the_digits_and_says_why_next_to_them()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food/barcode?date=2026-09-28&meal=Lunch&code=12345678"));
         html.Should().Contain("value=\"12345678\"").And.Contain("class=\"field-error\"").And.Contain("isn't a valid EAN or UPC barcode");
@@ -116,7 +115,6 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task Weekly_sets_name_the_dates_not_the_week_number()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         await using var system = fixture.CreateContext(null);
         var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
@@ -128,5 +126,55 @@ public class FoodDaysTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
         html.Should().MatchRegex(@"this week \(\d{1,2} \w+–\d{1,2} \w+\) against last week").And.NotMatchRegex(@"week \d+ against");
+    }
+
+    [Fact]
+    public async Task Progress_chart_uses_the_saved_minimum_for_yesterday()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
+            .SetProperty(x => x.Sex, Sex.Male).SetProperty(x => x.BirthYear, 1990).SetProperty(x => x.HeightCm, 180));
+        await using (var seed = new UserScope(fixture, userId))
+        {
+            await seed.Bodyweights.SetAsync(Today, 80, default);
+        }
+
+        await client.GetStringAsync("/progress");
+        await using (var db = fixture.CreateContext(userId))
+        {
+            var now = await db.NutritionTargetDays.SingleAsync();
+            var yesterday = now.Date.AddDays(-1);
+            var values = System.Text.Json.Nodes.JsonNode.Parse(now.Values)!;
+            values["macros"]!["proteinMinG"] = 95;
+            db.NutritionTargetDays.Add(new() { UserId = userId, Date = yesterday, Values = values.ToJsonString() });
+            db.FoodLog.Add(new() { UserId = userId, Date = yesterday, Description = "Stored day", Kcal = 200, CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
+        var html = await client.GetStringAsync("/progress");
+        var json = System.Text.RegularExpressions.Regex.Match(html, "<script[^>]*id=\"protein-data\"[^>]*>(.*?)</script>", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        var minimum = System.Text.Json.Nodes.JsonNode.Parse(json)!["minimum"]!.AsArray();
+        minimum[^2]!.GetValue<int>().Should().Be(95);
+    }
+
+    [Fact]
+    public async Task Bulgarian_progress_keeps_the_custom_exercise_name()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
+            .SetProperty(x => x.Language, Language.Bulgarian));
+        await using var s = new UserScope(fixture, userId);
+        var custom = await s.Exercises.CreateAsync("Warm-up", Muscle.Chest, Equipment.Other, [], default);
+        var session = await s.Sessions.StartAsync(null, default);
+        var item = await s.Sessions.AddExerciseAsync(session.Id, custom.Id, default);
+        await s.Sessions.LogSetAsync(new(Guid.NewGuid(), item, 20, 10, null, false, null), default);
+        await s.Sessions.FinishAsync(session.Id, default);
+
+        var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
+        html.Should().MatchRegex(@"<option value=""\d+"" selected=""selected"">Warm-up</option>");
     }
 }

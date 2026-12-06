@@ -175,4 +175,18 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await s.Db.Bodyweights.Where(b => b.Date == day).Select(b => b.WeightKg).ToListAsync()).Should().Equal(82.1m);
         await s.Invoking(x => x.Bodyweights.SetAsync(day, 5, default)).Should().ThrowAsync<ValidationException>();
     }
+
+    [Fact]
+    public async Task Archived_pick_rolls_back_the_entire_selection()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var template = await s.Templates.CreateAsync("Partial pick", default);
+        var stale = await s.Exercises.CreateAsync("Audit old movement", Plate.Core.Domain.Muscle.Chest, Plate.Core.Domain.Equipment.Other, [], default);
+        var good = (await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id;
+        await s.Exercises.ArchiveAsync(stale.Id, default);
+
+        await s.Invoking(x => x.Templates.AddExercisesAsync(template.Id, [good, stale.Id], default))
+            .Should().ThrowAsync<NotFoundException>();
+        (await s.Db.TemplateExercises.Where(x => x.TemplateId == template.Id).ToListAsync()).Should().BeEmpty();
+    }
 }
