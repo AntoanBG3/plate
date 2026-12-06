@@ -16,7 +16,8 @@ namespace Plate.Web.Integrations;
 /// </summary>
 public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterFoodEstimator> log)
 {
-    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(12);
+    /// <summary>Per call; settable so tests don't wait 12 seconds.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(12);
 
     private const string Instructions = """
         You estimate nutrition values for foods that aren't in a nutrition database.
@@ -83,7 +84,7 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
 
         var clock = Stopwatch.StartNew();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(AttemptTimeout);
         try
         {
             var body = await BodyAsync(text, items, model, effort, timeout.Token);
@@ -104,7 +105,7 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            log.LogWarning("Food estimator: {Model} took longer than {Seconds} s", model, Timeout.TotalSeconds);
+            log.LogWarning("Food estimator: {Model} took longer than {Seconds} s", model, AttemptTimeout.TotalSeconds);
             return failed;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)

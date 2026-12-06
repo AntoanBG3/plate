@@ -19,13 +19,16 @@ public sealed class E2EFixture : IAsyncLifetime
     private static readonly Dictionary<string, Task<IBrowser>> Browsers = [];
 
     private readonly PostgresFixture db = new();
+    private readonly Lock aiLock = new();
     private AppFactory? factory;
     private AppFactory? aiFactory;
+    private string? aiBaseUrl;
+    private Dictionary<string, string?> settings = [];
 
     public string BaseUrl { get; private set; } = "";
 
-    /// <summary>A second app on the same database whose AI models are stubs (AiStubs.cs), as if a key were set.</summary>
-    public string AiBaseUrl { get; private set; } = "";
+    /// <summary>A second app on the same database whose AI models are stubs (AiStubs.cs), as if a key were set. Started lazily on first use.</summary>
+    public string AiBaseUrl => EnsureAiBaseUrl();
 
     public AppFactory App => factory ?? throw new InvalidOperationException("Not started.");
 
@@ -36,7 +39,7 @@ public sealed class E2EFixture : IAsyncLifetime
         await db.InitializeAsync();
 
         // Every test signs in from the same address, so the login, passkey and join limits are raised for the run.
-        var settings = new Dictionary<string, string?>
+        settings = new Dictionary<string, string?>
         {
             ["Auth:HostCookies"] = "false",
             ["RateLimits:LoginGlobalPerWindow"] = "10000",
@@ -46,20 +49,37 @@ public sealed class E2EFixture : IAsyncLifetime
         };
         factory = new AppFactory(db, settings: settings);
         BaseUrl = StartOnLoopback(factory);
+    }
 
-        aiFactory = new AppFactory(db, settings: settings, services: s =>
+    private string EnsureAiBaseUrl()
+    {
+        if (aiBaseUrl is not null)
         {
-            s.AddScoped<Plate.Core.Nutrition.IFoodParser, StubFoodParser>();
-            s.AddScoped<Plate.Core.Nutrition.IFoodNamer, StubFoodNamer>();
-            s.AddScoped<Plate.Core.Nutrition.IFoodEstimator, StubFoodEstimator>();
-            s.AddScoped<Plate.Core.Onboarding.IOnboardingAssistant, StubOnboardingAssistant>();
-            s.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, StubWeeklySummaryWriter>();
-            s.AddHttpContextAccessor();
-            s.AddScoped<Plate.Core.Nutrition.ILabelReader, StubLabelReader>();
-            // Barcode misses for label photos; never the real Open Food Facts from a test.
-            s.AddSingleton<Plate.Core.Nutrition.IFoodDatabase, Plate.Web.Tests.FakeFoodDatabase>();
-        });
-        AiBaseUrl = StartOnLoopback(aiFactory);
+            return aiBaseUrl;
+        }
+
+        lock (aiLock)
+        {
+            if (aiBaseUrl is not null)
+            {
+                return aiBaseUrl;
+            }
+
+            aiFactory = new AppFactory(db, settings: settings, services: s =>
+            {
+                s.AddScoped<Plate.Core.Nutrition.IFoodParser, StubFoodParser>();
+                s.AddScoped<Plate.Core.Nutrition.IFoodNamer, StubFoodNamer>();
+                s.AddScoped<Plate.Core.Nutrition.IFoodEstimator, StubFoodEstimator>();
+                s.AddScoped<Plate.Core.Onboarding.IOnboardingAssistant, StubOnboardingAssistant>();
+                s.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, StubWeeklySummaryWriter>();
+                s.AddHttpContextAccessor();
+                s.AddScoped<Plate.Core.Nutrition.ILabelReader, StubLabelReader>();
+                // Barcode misses for label photos; never the real Open Food Facts from a test.
+                s.AddSingleton<Plate.Core.Nutrition.IFoodDatabase, Plate.Web.Tests.FakeFoodDatabase>();
+            });
+            aiBaseUrl = StartOnLoopback(aiFactory);
+            return aiBaseUrl;
+        }
     }
 
     private static async Task<IPlaywright> StartPlaywrightAsync()

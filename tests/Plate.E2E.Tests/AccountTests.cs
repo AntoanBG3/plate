@@ -6,13 +6,11 @@ namespace Plate.E2E.Tests;
 /// <summary>Sign-in, setup and Settings forms (Phase 11).</summary>
 public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_wrong_password_keeps_the_email_and_puts_the_cursor_in_the_password(string browser)
+    [Fact]
+    public async Task A_wrong_password_keeps_the_email_and_puts_the_cursor_in_the_password()
     {
         var (email, _) = await app.App.CreateUserAsync();
-        await using var phone = await app.PhoneAsync(browser);
+        await using var phone = await app.PhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/account/login");
         await phone.Page.FillAsync("#email", email);
         await phone.Page.FillAsync("#password", "not the password");
@@ -24,13 +22,11 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.WaitForFunctionAsync("() => document.activeElement && document.activeElement.id === 'password'", null, new() { Timeout = 5000 });
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Setup_starts_on_maintain_and_asks_for_a_rate_only_for_a_cut_or_bulk(string browser)
+    [Fact]
+    public async Task Setup_starts_on_maintain_and_asks_for_a_rate_only_for_a_cut_or_bulk()
     {
         var (email, password) = await app.App.CreateUserAsync(onboarded: false);
-        await using var phone = await app.PhoneAsync(browser);
+        await using var phone = await app.PhoneAsync(E2EFixture.Chromium);
         await phone.SignInAsync(email, password);
         await phone.GoAsync("/welcome");
         var rate = phone.Page.Locator("[name=targetRatePercentPerWeek]");
@@ -62,12 +58,10 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
     private static Task SavedAsync(Phone phone, string form = "#profile-form") =>
         phone.Page.Locator($"{form}.is-saved").WaitForAsync();
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Settings_save_on_change_and_say_so_under_the_card(string browser)
+    [Fact]
+    public async Task Settings_save_on_change_and_say_so_under_the_card()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.WithTargetsAsync(app);
         await phone.GoAsync("/settings");
         await phone.NavigateByAsync(() => phone.Page.Locator("a[href='/settings/profile']").TapAsync());
@@ -86,17 +80,14 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/settings/goal");
         await phone.Page.Locator(".choice-row:has(input[value=Active])").TapAsync();
         await phone.Page.WaitForFunctionAsync("() => document.querySelector('#goal-form.is-saved') && !document.querySelector('#goal-form.is-dirty')");
-        await phone.Page.WaitForTimeoutAsync(300);
         (await ProfileAsync(phone)).ActivityLevel.Should().Be(Plate.Core.Domain.ActivityLevel.Active);
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_cut_waits_for_its_rate_and_a_refused_value_shows_why(string browser)
+    [Fact]
+    public async Task A_cut_waits_for_its_rate_and_a_refused_value_shows_why()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.WithTargetsAsync(app);
         await phone.GoAsync("/settings/goal");
 

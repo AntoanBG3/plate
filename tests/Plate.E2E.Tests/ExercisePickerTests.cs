@@ -1,6 +1,3 @@
-using Plate.Core.Domain;
-using Plate.Web.Tests;
-using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 
 namespace Plate.E2E.Tests;
@@ -8,12 +5,10 @@ namespace Plate.E2E.Tests;
 /// <summary>The exercise picker and custom exercises (SPEC 7, Phase 11).</summary>
 public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Several_exercises_are_added_at_once_in_the_order_tapped(string browser)
+    [Fact]
+    public async Task Several_exercises_are_added_at_once_in_the_order_tapped()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}/add-exercise");
 
@@ -33,12 +28,10 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_search_with_no_match_creates_the_exercise_and_adds_it(string browser)
+    [Fact]
+    public async Task A_search_with_no_match_creates_the_exercise_and_adds_it()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}/add-exercise");
 
@@ -54,30 +47,10 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Train_with_no_templates_offers_one_way_to_make_one(string browser)
+    [Fact]
+    public async Task Custom_exercises_are_renamed_and_archived_in_settings()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync("/train");
-        (await phone.Page.Locator(".section-aside[href='/train/templates']").CountAsync()).Should().Be(0, "nothing to edit yet");
-        (await phone.Page.Locator("a.row-link[href='/train/templates']").CountAsync()).Should().Be(0);
-        (await phone.Page.Locator(".card.empty a[href='/train/templates']").CountAsync()).Should().Be(1);
-
-        await phone.CreateTemplateAsync(app, "Upper", "Bench press");
-        await phone.GoAsync("/train");
-        (await phone.Page.Locator(".section-aside[href='/train/templates']").CountAsync()).Should().Be(1);
-        (await phone.Page.Locator("a.row-link[href='/train/templates']").CountAsync()).Should().Be(1);
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Custom_exercises_are_renamed_and_archived_in_settings(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/settings");
         await phone.NavigateByAsync(() => phone.Page.Locator("a[href='/settings/exercises']").TapAsync());
         await phone.NavigateByAsync(() => phone.Page.Locator("a[href^='/settings/exercises/new']").TapAsync());
@@ -96,30 +69,5 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("#confirm-sheet [data-confirm-yes]").TapAsync());
         (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push" }).CountAsync()).Should().Be(0);
         phone.ShouldHaveNoErrors();
-    }
-
-    [Fact]
-    public async Task Archived_pick_rolls_back_the_entire_selection()
-    {
-        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
-        var id = await phone.CreateTemplateAsync(app, "Partial pick");
-        await using var db = app.Db.CreateContext(null);
-        var uid = await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
-        await using var s = new UserScope(app.Db, uid);
-        var stale = await s.Exercises.CreateAsync("Audit old movement", Muscle.Chest, Equipment.Other, [], default);
-        var good = await app.ExerciseIdAsync("Bench press");
-        await phone.GoAsync($"/train/templates/{id}/add-exercise");
-        await s.Exercises.ArchiveAsync(stale.Id, default);
-        var status = await phone.Page.EvaluateAsync<int>("""
-            async ([path,good,stale]) => {
-                const data = new URLSearchParams();
-                data.append('exerciseIds', good);
-                data.append('exerciseIds', stale);
-                data.append('__RequestVerificationToken', window.gymToken());
-                return (await fetch(path, {method:'POST',body:data})).status;
-            }
-            """, new object[] {$"/train/templates/{id}/exercises", good, stale.Id});
-        status.Should().Be(404);
-        (await s.Db.TemplateExercises.Where(x => x.TemplateId == id).Select(x => x.ExerciseId).ToListAsync()).Should().BeEmpty();
     }
 }

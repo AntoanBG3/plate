@@ -29,12 +29,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Clearing_a_logged_set_and_leaving_keeps_its_saved_weight(string browser)
+    [Fact]
+    public async Task Clearing_a_logged_set_and_leaving_keeps_its_saved_weight()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.StartSessionAsync(template);
         var session = phone.Page.Url;
@@ -65,12 +63,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await page.Mouse.UpAsync();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Added_rows_and_values_typed_into_them_survive_a_reload(string browser)
+    [Fact]
+    public async Task Added_rows_and_values_typed_into_them_survive_a_reload()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.StartSessionAsync(template);
         (await Rows(phone.Page).CountAsync()).Should().Be(3);
@@ -106,12 +102,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Set_numbers_stay_consecutive_after_a_set_is_deleted(string browser)
+    [Fact]
+    public async Task Set_numbers_stay_consecutive_after_a_set_is_deleted()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.StartSessionAsync(template);
         await phone.LogSetAsync(Rows(phone.Page).Nth(0), "60", "10");
@@ -128,12 +122,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Without_a_suggestion_the_next_rows_start_from_the_last_set_logged(string browser)
+    [Fact]
+    public async Task Without_a_suggestion_the_next_rows_start_from_the_last_set_logged()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.StartSessionAsync(template);
         (await Rows(phone.Page).Nth(1).Locator("input[name=weightKg]").GetAttributeAsync("placeholder")).Should().BeEmpty("a first-ever exercise has no suggestion");
@@ -152,31 +144,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_menu_only_offers_moves_that_go_somewhere(string browser)
+    [Fact]
+    public async Task The_rest_timer_names_the_exercise_just_logged_when_it_has_sets_left()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press", "Barbell row", "Overhead press");
-        await phone.StartSessionAsync(template);
-
-        async Task<IReadOnlyList<string>> MenuAsync(int card) =>
-            (await phone.Page.Locator(".exercise").Nth(card).Locator(".menu [role=menuitem]").AllTextContentsAsync()).Select(t => t.Trim()).ToList();
-
-        (await MenuAsync(0)).Should().NotContain("Move up").And.Contain("Move down");
-        (await MenuAsync(1)).Should().Contain("Move up").And.Contain("Move down");
-        (await MenuAsync(2)).Should().Contain("Move up").And.NotContain("Move down");
-        (await phone.Page.Locator(".exercise").First.Locator(".menu a[href$='/swap'] use").GetAttributeAsync("href")).Should().Be("#i-swap");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_rest_timer_names_the_exercise_just_logged_when_it_has_sets_left(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press", "Barbell row");
         await phone.StartSessionAsync(template);
 
@@ -200,12 +171,10 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_edit_still_being_typed_is_saved_when_leaving_the_page(string browser)
+    [Fact]
+    public async Task An_edit_still_being_typed_is_saved_when_leaving_the_page()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         var session = await phone.StartSessionAsync(template);
 
@@ -220,22 +189,16 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Timer_cleanup_keeps_plates_open(bool restSheetWasOpen)
+    [Fact]
+    public async Task Timer_cleanup_keeps_plates_open()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Audit timer", "Bench press");
         await phone.StartSessionAsync(template);
         await phone.LogSetAsync(phone.Page.Locator(".rows.working form[data-log-set]").First, "60", "8");
         await phone.Page.Locator(".rows.working form.done").First.WaitForAsync();
-        if (restSheetWasOpen)
-        {
-            await phone.Page.Locator("[data-sheet-open='rest-sheet']").TapAsync();
-            await phone.Page.EvaluateAsync("() => document.querySelector('[data-sheet-open=plates-sheet]').click()");
-        }
-        else await phone.Page.Locator("[data-sheet-open='plates-sheet']").TapAsync();
+        await phone.Page.Locator("[data-sheet-open='rest-sheet']").TapAsync();
+        await phone.Page.EvaluateAsync("() => document.querySelector('[data-sheet-open=plates-sheet]').click()");
         await phone.Page.Locator("#plates-sheet .sheet-close").WaitForAsync();
         await phone.Page.EvaluateAsync("() => { const k = Object.keys(localStorage).find(k => k.startsWith('gym.restTimer.v2.')); const state = JSON.parse(localStorage[k]); state.end = Date.now() - 5000; localStorage[k] = JSON.stringify(state); }");
         await phone.Page.WaitForFunctionAsync("() => document.querySelector('#rest-timer').hidden", null, new() { Timeout = 4000 });

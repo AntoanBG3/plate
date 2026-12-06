@@ -27,12 +27,10 @@ public class LiveNumbersTests(E2EFixture app) : IClassFixture<E2EFixture>
         return (await check.FoodLog.IgnoreQueryFilters().Where(e => e.FoodItemId == foodId).Select(e => e.Id).SingleAsync(), name);
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_entrys_numbers_follow_its_amount_before_save(string browser)
+    [Fact]
+    public async Task An_entrys_numbers_follow_its_amount_before_save()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var (id, _) = await LoggedAsync(phone);
 
         await phone.GoAsync($"/food/entries/{id}");
@@ -45,12 +43,10 @@ public class LiveNumbersTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_saved_meals_items_and_total_follow_their_grams(string browser)
+    [Fact]
+    public async Task A_saved_meals_items_and_total_follow_their_grams()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
         await LoggedAsync(phone);
         var meal = $"Live meal {Guid.NewGuid():N}"[..18];

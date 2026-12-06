@@ -22,7 +22,8 @@ public record NameBatchResult(
 /// </summary>
 public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterFoodNamer> log)
 {
-    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    /// <summary>Default per call; settable so tests don't wait 5 seconds.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     private const string Instructions = """
         You shorten nutrition database food names into names a person would write in a food diary.
@@ -84,7 +85,7 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
             return new NameBatchResult([], 0, 0, null, false);
         }
 
-        var effectiveTimeout = timeout ?? Timeout;
+        var effectiveTimeout = timeout ?? AttemptTimeout;
         var clock = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(effectiveTimeout);

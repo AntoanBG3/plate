@@ -293,8 +293,10 @@ public class OpenRouterFoodEstimatorTests
     [Fact]
     public async Task A_slow_answer_gives_no_values()
     {
-        var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"estimates":[]}""")) { Delay = OpenRouterFoodEstimator.Timeout + TimeSpan.FromSeconds(1) };
+        var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"estimates":[]}""")) { Delay = TimeSpan.FromSeconds(5) };
+        var estimator = stub.Estimator();
+        estimator.AttemptTimeout = TimeSpan.FromMilliseconds(50);
 
-        (await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
+        (await estimator.EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
     }
 }

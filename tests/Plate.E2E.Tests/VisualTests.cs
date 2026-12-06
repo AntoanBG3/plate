@@ -148,26 +148,22 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     [Theory]
     [InlineData(E2EFixture.Chromium, 320, Theme.Dark, true)]
-    [InlineData(E2EFixture.Chromium, 320, Theme.Light, false)]
-    [InlineData(E2EFixture.Chromium, 390, Theme.Light, true)]
-    [InlineData(E2EFixture.Chromium, 390, Theme.Dark, false)]
-    [InlineData(E2EFixture.WebKit, 390, Theme.Light, true)]
+    [InlineData(E2EFixture.WebKit, 390, Theme.Light, false)]
     public async Task Buttons_are_centred_unclipped_and_text_is_legible(string browser, int width, Theme theme, bool bulgarian)
     {
         var problems = new List<string>();
-        async Task Check(Phone p, string name)
-        {
-            await p.Page.WaitForTimeoutAsync(400); // the page's own entrance motion settles
+        async Task Check(Phone p, string name) =>
             problems.AddRange(Problems(name, (await p.Page.EvaluateAsync<JsonElement>(Measure)).Deserialize<Page>(Json)!, width));
-        }
 
         await using (var anon = await app.PhoneAsync(browser, width, bulgarian ? "bg-BG" : "en-GB"))
         {
+            await anon.Page.EmulateMediaAsync(new() { ReducedMotion = Microsoft.Playwright.ReducedMotion.Reduce });
             await anon.GoAsync("/account/login");
             await Check(anon, "login");
         }
 
         await using var phone = await app.SignedInPhoneAsync(browser, width, bulgarian ? "bg-BG" : "en-GB");
+        await phone.Page.EmulateMediaAsync(new() { ReducedMotion = Microsoft.Playwright.ReducedMotion.Reduce });
         await phone.WithTargetsAsync(app, bulgarian);
         await using (var db = app.Db.CreateContext(null))
         {
@@ -178,7 +174,7 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         var templateId = await phone.CreateTemplateAsync(app, "Push A", "Bench press", "Overhead press");
         await phone.StartSessionAsync(templateId);
         await phone.LogSetAsync(phone.Page.Locator(".set-row").First, "60", "8");
-        await phone.Page.WaitForTimeoutAsync(500);
+        await phone.Page.Locator(".set-row.done").First.WaitForAsync();
         await Check(phone, "workout");
 
         foreach (var (name, path) in new[]

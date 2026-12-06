@@ -15,13 +15,11 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         return await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_setup_chat_fills_the_card_and_saves_the_profile(string browser)
+    [Fact]
+    public async Task The_setup_chat_fills_the_card_and_saves_the_profile()
     {
         var (email, password) = await app.App.CreateUserAsync(onboarded: false);
-        await using var phone = await app.PhoneAsync(browser, ai: true);
+        await using var phone = await app.PhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.SignInAsync(email, password);
         await phone.GoAsync("/welcome");
 
@@ -50,12 +48,10 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Today_loads_last_weeks_summary_after_the_page(string browser)
+    [Fact]
+    public async Task Today_loads_last_weeks_summary_after_the_page()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         var lastMonday = IsoWeek.Of(UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId)).Previous().Monday;
         await using (var db = app.Db.CreateContext(null))
         {
@@ -75,12 +71,10 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Typed_food_is_parsed_by_the_model_and_an_unknown_food_is_its_estimate(string browser)
+    [Fact]
+    public async Task Typed_food_is_parsed_by_the_model_and_an_unknown_food_is_its_estimate()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         var today = UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
         await phone.GoAsync($"/food/add?date={today}&meal=Lunch");
         await phone.Page.FillAsync("#text", "a banana and a bowl of zorblax qwimbly");

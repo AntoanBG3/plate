@@ -362,6 +362,8 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
 
         (await AppFactory.PostAsync(client, "/feedback/client-error", token, new() { ["message"] = message, ["stack"] = "render@https://plate.peychev.uk/js/nav.js:10:5", ["page"] = "/train" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await AppFactory.PostAsync(client, "/feedback/client-error", token, new() { ["message"] = "Transition was aborted because of invalid state. Document hidden", ["page"] = "/food" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await AppFactory.PostAsync(client, "/feedback/client-error", token, new() { ["message"] = "x", ["stack"] = new string('a', 9000) }))
             .StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
 
@@ -369,6 +371,7 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
         var expected = message["Uncaught TypeError: ".Length..];
         var error = await db.ErrorEvents.SingleAsync(e => e.Message == expected);
         (error.Origin, error.Type, error.Path).Should().Be((ErrorOrigin.Client, "TypeError", "/train"));
+        (await db.ErrorEvents.IgnoreQueryFilters().AnyAsync(e => e.Message.Contains("Transition was aborted"))).Should().BeFalse();
     }
 
     [Fact]

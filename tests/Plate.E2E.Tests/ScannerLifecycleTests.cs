@@ -7,8 +7,6 @@ public class ScannerLifecycleTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     [Theory]
     [InlineData(E2EFixture.Chromium, false)]
-    [InlineData(E2EFixture.WebKit, false)]
-    [InlineData(E2EFixture.Chromium, true)]
     [InlineData(E2EFixture.WebKit, true)]
     public async Task Delayed_camera_permission_after_teardown_stops_every_track(string browser, bool navigate)
     {

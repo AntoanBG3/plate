@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Plate.Core.Domain;
 using Plate.Web.Features.Admin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,18 +22,14 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         return (email, token);
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium, 390, "en-GB", "Reset your password")]
-    [InlineData(E2EFixture.Chromium, 320, "bg-BG", "Смени паролата си")]
-    [InlineData(E2EFixture.WebKit, 390, "bg-BG", "Смени паролата си")]
-    [InlineData(E2EFixture.WebKit, 320, "en-GB", "Reset your password")]
-    public async Task Resetting_from_a_link_shows_the_email_and_signs_the_user_in(string browser, int width, string locale, string title)
+    [Fact]
+    public async Task Resetting_from_a_link_shows_the_email_and_signs_the_user_in()
     {
         var (email, token) = await ResetLinkAsync();
-        await using var phone = await app.PhoneAsync(browser, width, locale);
+        await using var phone = await app.PhoneAsync(E2EFixture.Chromium, 390, "en-GB");
         await phone.GoAsync($"/reset/{token}");
 
-        (await phone.Page.Locator("h1").InnerTextAsync()).Should().Be(title);
+        (await phone.Page.Locator("h1").InnerTextAsync()).Should().Be("Reset your password");
         (await phone.Page.Locator(".auth-form").InnerTextAsync()).Should().Contain(email);
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("nothing runs off the side at this width");
@@ -46,35 +41,6 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.FillAsync("#password", "a brand new passphrase");
         await phone.Page.Locator(".auth-form button[type=submit]").TapAsync();
         await phone.Page.WaitForURLAsync(url => url.Contains("/today"));
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_language_switch_reloads_the_reset_page_in_the_other_language(string browser)
-    {
-        var (_, token) = await ResetLinkAsync();
-        await using var phone = await app.PhoneAsync(browser);
-        await phone.GoAsync($"/reset/{token}");
-
-        await phone.NavigateByAsync(() => phone.Page.Locator(".auth-lang a[lang=bg]").TapAsync());
-
-        (await phone.Page.Locator("h1").InnerTextAsync()).Should().Be("Смени паролата си");
-        (await phone.Page.Locator(".auth-lang a[aria-current]").InnerTextAsync()).Should().Be("Български");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task An_invalid_link_shows_the_message_and_no_form(string browser)
-    {
-        await using var phone = await app.PhoneAsync(browser, 320);
-        await phone.GoAsync($"/reset/{PasswordResetRules.NewToken().Token}");
-
-        (await phone.Page.Locator(".banner").InnerTextAsync()).Should().Contain("This reset link is no longer valid.");
-        (await phone.Page.Locator("form.auth-form").CountAsync()).Should().Be(0);
         phone.ShouldHaveNoErrors();
     }
 

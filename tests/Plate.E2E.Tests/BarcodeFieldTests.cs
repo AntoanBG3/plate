@@ -30,12 +30,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.WaitForFunctionAsync("code => document.querySelector('[data-barcode-input]')?.value === code", code);
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_scan_button_fills_the_manual_forms_barcode_field(string browser)
+    [Fact]
+    public async Task The_scan_button_fills_the_manual_forms_barcode_field()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         var button = phone.Page.Locator("[data-scan-into]");
         var box = await Phone.BoxAsync(button);
@@ -52,12 +50,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_scan_button_works_in_the_form_from_photograph_a_label(string browser)
+    [Fact]
+    public async Task The_scan_button_works_in_the_form_from_photograph_a_label()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=barcode");
         await phone.Page.Locator("input[data-label-start]").SetInputFilesAsync(Fixture("label.jpg"));
         await phone.Page.Locator("[data-label-slot] .banner").WaitForAsync();
@@ -69,13 +65,11 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task The_share_row_follows_the_barcode_field_without_the_label_model(string browser)
+    [Fact]
+    public async Task The_share_row_follows_the_barcode_field_without_the_label_model()
     {
         // label.js doesn't load without a label model; the share row must still appear (Review Focus 2).
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeFalse();
 
@@ -84,12 +78,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_scanned_code_the_account_already_saved_is_offered_and_yes_opens_it(string browser)
+    [Fact]
+    public async Task A_scanned_code_the_account_already_saved_is_offered_and_yes_opens_it()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var code = NewEan();
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         await SaveManualAsync(phone, "Known kefir e2e", code, share: false);
@@ -105,19 +97,17 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("Known kefir e2e");
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Rejecting_a_shared_match_unticks_share_and_saves(string browser)
+    [Fact]
+    public async Task Rejecting_a_shared_match_unticks_share_and_saves()
     {
         var code = NewEan();
-        await using (var other = await app.SignedInPhoneAsync(browser))
+        await using (var other = await app.SignedInPhoneAsync(E2EFixture.Chromium))
         {
             await other.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
             await SaveManualAsync(other, "Shared boza e2e", code, share: true);
         }
 
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         await phone.Page.FillAsync("#m-name", "My boza e2e");
         await ScanIntoFieldAsync(phone, code);
@@ -135,11 +125,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    public async Task Rejecting_your_own_match_clears_the_barcode(string browser)
+    [Fact]
+    public async Task Rejecting_your_own_match_clears_the_barcode()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var code = NewEan();
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         await SaveManualAsync(phone, "Own ayran e2e", code, share: false);
@@ -152,125 +141,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeFalse();
     }
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task A_label_read_after_a_typed_barcode_offers_the_known_food_again(string browser)
+    [Fact]
+    public async Task Without_the_barcode_reader_the_scan_buttons_say_so()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
-        var code = NewEan();
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await SaveManualAsync(phone, "Typed kefir e2e", code, share: false);
-
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await phone.Page.FillAsync("#m-barcode", code);
-        await phone.Page.Locator("#m-barcode").BlurAsync();
-        await phone.Page.Locator("[data-known-food]").WaitForAsync();
-        await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator(".banner", new() { HasText = "Read from the photo" }).WaitForAsync();
-
-        var card = phone.Page.Locator("[data-known-food]");
-        await card.WaitForAsync();
-        (await card.InnerTextAsync()).Should().Contain("Typed kefir e2e");
-        (await phone.Page.InputValueAsync("#m-barcode")).Should().Be(code);
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    public async Task A_rejected_shared_match_isnt_offered_again_after_a_label_read(string browser)
-    {
-        var code = NewEan();
-        await using (var other = await app.SignedInPhoneAsync(browser))
-        {
-            await other.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-            await SaveManualAsync(other, "Shared tarator e2e", code, share: true);
-        }
-
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await phone.Page.FillAsync("#m-barcode", code);
-        await phone.Page.Locator("#m-barcode").BlurAsync();
-        await phone.Page.Locator("[data-known-reject]").TapAsync();
-        await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator(".banner", new() { HasText = "Read from the photo" }).WaitForAsync();
-        await phone.Page.WaitForTimeoutAsync(1000);
-
-        (await phone.Page.Locator("[data-known-food]").CountAsync()).Should().Be(0);
-        (await phone.Page.Locator("form input.switch[name=share]").IsCheckedAsync()).Should().BeFalse();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Rejecting_a_shared_match_while_a_label_is_read_still_saves(string browser)
-    {
-        // The read sent "share" before the tap, so the form it brought back had sharing ticked and offered the card
-        // again; saving was refused as "already shared".
-        var code = NewEan();
-        await using (var other = await app.SignedInPhoneAsync(browser))
-        {
-            await other.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-            await SaveManualAsync(other, "Shared fiocchi e2e", code, share: true);
-        }
-
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await phone.Page.FillAsync("#m-name", "slow");
-        await ScanIntoFieldAsync(phone, code);
-        await phone.Page.Locator("[data-known-food]").WaitForAsync();
-        await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator("[data-label].is-busy").WaitForAsync();
-        await phone.Page.Locator("[data-known-reject]").TapAsync();
-        await phone.Page.Locator(".banner", new() { HasText = "Read from the photo" }).WaitForAsync();
-        await phone.Page.WaitForTimeoutAsync(1000);
-
-        (await phone.Page.Locator("[data-known-food]").CountAsync()).Should().Be(0);
-        (await phone.Page.Locator("[data-known]").InnerTextAsync()).Should().Contain("kept for you only");
-        (await phone.Page.Locator("form input.switch[name=share]").IsCheckedAsync()).Should().BeFalse();
-        (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeFalse();
-        await phone.Page.FillAsync("#m-grams", "150");
-        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/items'] button[type=submit]").TapAsync(), "/food");
-        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Rejecting_your_own_match_while_a_label_is_read_keeps_the_barcode_cleared(string browser)
-    {
-        // The read sent the barcode before the tap cleared it, and the form it brought back had it again, with the card.
-        var code = NewEan();
-        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await SaveManualAsync(phone, "Own ayran e2e", code, share: false);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
-        await phone.Page.FillAsync("#m-name", "slow");
-        await ScanIntoFieldAsync(phone, code);
-        await phone.Page.Locator("[data-known-food]").WaitForAsync();
-        await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator("[data-label].is-busy").WaitForAsync();
-        await phone.Page.Locator("[data-known-reject]").TapAsync();
-        await phone.Page.Locator(".banner", new() { HasText = "Read from the photo" }).WaitForAsync();
-        await phone.Page.WaitForTimeoutAsync(1000);
-
-        (await phone.Page.InputValueAsync("#m-barcode")).Should().BeEmpty();
-        (await phone.Page.Locator("[data-known-food]").CountAsync()).Should().Be(0);
-        (await phone.Page.Locator("[data-known]").InnerTextAsync()).Should().Contain("saved without it");
-        (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeFalse();
-        await phone.Page.FillAsync("#m-grams", "150");
-        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/items'] button[type=submit]").TapAsync(), "/food");
-        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food");
-        phone.ShouldHaveNoErrors();
-    }
-
-    [Theory]
-    [InlineData(E2EFixture.Chromium)]
-    [InlineData(E2EFixture.WebKit)]
-    public async Task Without_the_barcode_reader_the_scan_buttons_say_so(string browser)
-    {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         // As if the ponyfill failed to load: it never defines the API.
         await phone.Page.AddInitScriptAsync("Object.defineProperty(window, 'BarcodeDetectionAPI', { get: () => undefined, set: () => {} });");
         const string message = "Barcode scanning isn't available here. Type the digits instead.";

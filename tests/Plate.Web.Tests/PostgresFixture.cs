@@ -47,6 +47,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         return container;
     }
 
+    private readonly List<(string Name, string ConnectionString)> created = [];
+
     public string ConnectionString { get; private set; } = "";
 
     public async Task InitializeAsync()
@@ -68,9 +70,29 @@ public sealed class PostgresFixture : IAsyncLifetime
         }
 
         ConnectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name }.ConnectionString;
+        created.Add((name, ConnectionString));
     }
 
-    public Task DisposeAsync() => Task.CompletedTask;
+    public async Task DisposeAsync()
+    {
+        if (created.Count == 0 || !Shared.IsValueCreated || !Shared.Value.IsCompletedSuccessfully)
+        {
+            return;
+        }
+
+        var container = Shared.Value.Result;
+        var server = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = "postgres" }.ConnectionString;
+        foreach (var (name, connStr) in created)
+        {
+            NpgsqlConnection.ClearPool(new NpgsqlConnection(connStr));
+            await using var admin = new NpgsqlConnection(server);
+            await admin.OpenAsync();
+            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {name} WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+
+        created.Clear();
+    }
 
     // Identity builds its tables from IdentityOptions in the application services; give contexts made here the
     // same schema version as the app (Version 3, with passkeys) so the model matches the migrations.
@@ -87,16 +109,19 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>A new empty database in the shared container, for tests that need their own (migrations, seeding).</summary>
     public async Task<string> NewDatabaseAsync(string name)
     {
-        await using (var admin = new NpgsqlConnection(ConnectionString))
+        var server = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = "postgres" }.ConnectionString;
+        await using (var admin = new NpgsqlConnection(server))
         {
             await admin.OpenAsync();
-            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {name}", admin);
+            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {name} WITH (FORCE)", admin);
             await drop.ExecuteNonQueryAsync();
             await using var create = new NpgsqlCommand($"CREATE DATABASE {name}", admin);
             await create.ExecuteNonQueryAsync();
         }
 
-        return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = name }.ConnectionString;
+        var connStr = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = name }.ConnectionString;
+        created.Add((name, connStr));
+        return connStr;
     }
 
     /// <summary>Inserts a user and profile directly, bypassing Identity, for service-level tests.</summary>
