@@ -767,12 +767,6 @@
   "Dip": [
     "exercise"
   ],
-  "Discard": [
-    "src/Plate.Web/Views/Feedback/Index.cshtml"
-  ],
-  "Discard these reports? They can't be recovered.": [
-    "src/Plate.Web/Views/Feedback/Index.cshtml"
-  ],
   "Dismiss for a week": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1015,9 +1009,6 @@
   ],
   "Food name, e.g. Кисело мляко 2%": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
-  ],
-  "Food rating": [
-    "wwwroot/js"
   ],
   "Food search": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2184,9 +2175,6 @@
   "Saved as a meal.": [
     "src/Plate.Web/Controllers/SavedMealsController.cs"
   ],
-  "Saved before an update": [
-    "src/Plate.Web/Views/Feedback/Index.cshtml"
-  ],
   "Saved for your account, so every phone you sign in on looks the same.": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
@@ -2267,9 +2255,6 @@
     "src/Plate.Web/Views/Feedback/Index.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
-  ],
-  "Send from this account": [
-    "src/Plate.Web/Views/Feedback/Index.cshtml"
   ],
   "Sent": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2380,9 +2365,6 @@
   ],
   "Some foods have no fiber or saturated fat value, so these are at least what is shown.": [
     "src/Plate.Web/Views/Food/Index.cshtml"
-  ],
-  "Some older sets on this phone couldn't be sent from this account. They send when the account that logged them signs in.": [
-    "wwwroot/js"
   ],
   "Some sets are still waiting to send. Try finishing again when you have signal.": [
     "wwwroot/js"
@@ -2764,9 +2746,6 @@
   "These values are estimated from the recipe, not read from a label.": [
     "extra",
     "wwwroot/js"
-  ],
-  "These were saved on this phone before reports were linked to an account. Send them only if you wrote them.": [
-    "src/Plate.Web/Views/Feedback/Index.cshtml"
   ],
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
