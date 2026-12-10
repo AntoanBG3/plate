@@ -65,6 +65,7 @@ public static class ExerciseSeed
         E("Dumbbell curl", Dumbbell, Biceps, Forearms),
         E("Hammer curl", Dumbbell, Biceps, Forearms),
         E("Cable curl", Cable, Biceps),
+        E("Bayesian curl", Cable, Biceps),
         E("EZ-bar curl", Barbell, Biceps, Forearms),
         E("Preacher curl", Barbell, Biceps),
         E("Incline dumbbell curl", Dumbbell, Biceps),
@@ -101,6 +102,7 @@ public static class ExerciseSeed
         E("Good morning", Barbell, Hamstrings, Back, Glutes),
         E("Glute bridge", Bodyweight, Glutes, Hamstrings),
         E("Hip abduction machine", Machine, Glutes),
+        E("Cable hip abduction", Cable, Glutes),
         E("Kettlebell swing", Other, Glutes, Hamstrings, Back),
         E("Leg press calf raise", Machine, Calves),
 
