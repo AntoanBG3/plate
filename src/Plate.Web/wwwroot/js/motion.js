@@ -610,18 +610,55 @@
 
     // ---- instant filter for long lists (exercise picker) ----
 
+    // Two words match when one is the start of the other as typed so far ("abd" for "abduction"), or when they are
+    // forms of the same word: a shared start of at least four letters, or all of a three-letter item word, with at
+    // most three letters differing at the end of each ("curls" and "curl", "abductor" and "abduction", "клекове" and
+    // "клек", "rows" and "row"). Two-letter item words ("up" in "Push-up") only match as typed so far or as a plural
+    // ("ups"), so "upright" doesn't find every push-up.
+    function sameWord(typed, word) {
+        let common = 0;
+        while (common < typed.length && common < word.length && typed[common] === word[common]) {
+            common++;
+        }
+        if (common === typed.length || typed === word + "s" || typed === word + "es") {
+            return true;
+        }
+        return word.length >= 3 && common >= Math.min(4, word.length)
+            && typed.length - common <= 3 && word.length - common <= 3;
+    }
+
+    // An item matches when it contains the query as text, with or without spaces and hyphens ("pull down" finds "Lat
+    // pulldown"), or when every word of the query matches one of its words, in any order ("row cable", "cable flies").
+    function filterMatches(query, text) {
+        const q = query.trim().toLocaleLowerCase();
+        const item = text.toLocaleLowerCase();
+        if (!q || item.includes(q)) {
+            return true;
+        }
+        const joined = (s) => s.replace(/[^\p{L}\p{N}]+/gu, "");
+        if (joined(q) && joined(item).includes(joined(q))) {
+            return true;
+        }
+        // "flies" is read as "fly" ("flyes" already matches it).
+        const words = (s) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+            .map((w) => (w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y" : w));
+        const typed = words(q);
+        const itemWords = words(item);
+        return typed.length > 0 && typed.every((w) => itemWords.some((word) => sameWord(w, word)));
+    }
+
     document.addEventListener("input", (event) => {
         const input = event.target.closest("[data-filter]");
         if (!input) {
             return;
         }
         const scope = document.querySelector(input.dataset.filter);
-        const q = input.value.trim().toLocaleLowerCase();
+        const q = input.value;
         let any = false;
         $$("[data-filter-group]", scope).forEach((group) => {
             let shown = 0;
             $$("[data-filter-item]", group).forEach((item) => {
-                const match = !q || item.dataset.filterItem.toLocaleLowerCase().includes(q);
+                const match = filterMatches(q, item.dataset.filterItem);
                 item.hidden = !match;
                 shown += match ? 1 : 0;
             });
