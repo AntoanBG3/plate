@@ -198,50 +198,6 @@
         drain().then(renderPending);
     });
 
-    // ---- reports and ratings saved before queues had owners (Your feedback page) ----
-    // Nothing on the server can tell whose a report is, so the person signed in decides: send it from this account,
-    // or discard it. Discard asks first (data-confirm on its form, site.js).
-
-    window.gymModule("feedback-legacy", (section) => {
-        const list = section.querySelector("[data-legacy-list]");
-        const sendForm = section.querySelector("[data-legacy-send]");
-        const discardForm = section.querySelector("[data-legacy-discard]");
-
-        function render() {
-            const items = queue.legacyItems();
-            list.replaceChildren(...items.map((r) => {
-                const row = document.createElement("div");
-                row.className = "row";
-                const text = document.createElement("span");
-                text.className = "row-main row-ellipsis";
-                text.textContent = r.preview || (r.kind === "report" ? t("Report") : t("Food rating"));
-                row.appendChild(text);
-                return row;
-            }));
-            section.hidden = items.length === 0;
-        }
-
-        const onSend = (event) => {
-            event.preventDefault();
-            queue.adoptLegacy((item) => item.key);
-            render();
-            renderPending();
-            drain().then(renderPending);
-        };
-        const onDiscard = (event) => {
-            event.preventDefault();
-            queue.discardLegacy();
-            render();
-        };
-        sendForm.addEventListener("submit", onSend);
-        discardForm.addEventListener("submit", onDiscard);
-        render();
-        return () => {
-            sendForm.removeEventListener("submit", onSend);
-            discardForm.removeEventListener("submit", onDiscard);
-        };
-    });
-
     // ---- ratings on the Check foods screen ----
 
     window.gymModule("parse-rating", (form) => {

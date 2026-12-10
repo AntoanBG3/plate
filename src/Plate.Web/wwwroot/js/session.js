@@ -12,8 +12,6 @@
     const REST_KEY = "gym.restTimer.v2." + encodeURIComponent(owner);
     const RETRY_MS = 15000;
     const SEND_TIMEOUT_MS = 15000;
-    // Ownerless sets older than this are dropped rather than kept for an account that may never sign in.
-    const LEGACY_DAYS = 30;
 
     // Set while a session page is shown (the "session" page module below); the queue itself runs on every page.
     let sessionId = null;
@@ -44,16 +42,6 @@
 
     const loadQueue = queue.load;
     const saveQueue = queue.save;
-
-    // The previous version kept one ownerless queue, rest timer and drafts per phone. Sets can be adopted: the server
-    // only finds a session exercise through the signed-in user's filter, so a set from another account gets a 404 and
-    // is handed back for its owner (send). A rest timer or typed draft is not worth guessing an owner for.
-    const setId = (item) => item.clientId;
-    queue.adoptLegacy(setId, (item) => Date.parse(item.completedAt) > Date.now() - LEGACY_DAYS * 864e5);
-    if (owner) {
-        write("gym.restTimer.v1", null);
-        write("gym.setDrafts.v1", null);
-    }
 
     // Shown once while a send keeps failing the same way, not on every retry.
     let told = null;
@@ -103,17 +91,15 @@
             clearTimeout(statusTimer);
             statusTimer = null;
         }
-        if (count > 0 && status.hidden && navigator.onLine && !queue.hasLegacy() && !late) {
+        if (count > 0 && status.hidden && navigator.onLine && !late) {
             statusTimer ??= setTimeout(() => {
                 statusTimer = null;
                 updateStatus(true);
             }, STATUS_GRACE_MS);
             return;
         }
-        status.hidden = count === 0 && !queue.hasLegacy();
-        status.textContent = queue.hasLegacy() && count === 0
-            ? t("Some older sets on this phone couldn't be sent from this account. They send when the account that logged them signs in.")
-            : !queue.durable && count > 0
+        status.hidden = count === 0;
+        status.textContent = !queue.durable && count > 0
             ? t("This browser can't save pending changes. Keep this page open until they are sent.")
             : count === 1
             ? t("1 set is saved on this phone and will send when the connection is back.")
@@ -132,7 +118,7 @@
         if (sending || !queue.active()) return sending || Promise.resolve();
         sending = (async () => {
             await null;
-            // A legacy item can remain after a failed storage handoff. Try it once per drain.
+            // Each item is tried once per drain, so one that stays queued can't loop.
             const attempted = new Set();
             try {
                 while (queue.active()) {
@@ -239,13 +225,6 @@
                 tellOnce(t("Your sign-in changed. Sign back into this account in another tab, then return here to send pending changes."));
             }
             return "stop";
-        }
-
-        if (response.status === 404 && item.legacy) {
-            // Logged by another account before queues had owners: it sends when that account signs in. If storage is
-            // too full to hand it back, it stays in this queue rather than being deleted, and the rest carry on.
-            queue.returnLegacy(item, setId);
-            return "next";
         }
 
         if (response.status === 400 || response.status === 404) {
