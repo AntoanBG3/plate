@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Microsoft.Playwright;
 
@@ -206,4 +207,83 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Keyboard.PressAsync("Escape");
         (await phone.Page.EvaluateAsync<bool>("() => !document.body.classList.contains('sheet-open')")).Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_set_logged_offline_is_kept_and_sent_once_when_back_online(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        var session = await phone.StartSessionAsync(template);
+
+        await phone.Page.Context.SetOfflineAsync(true);
+        await phone.LogSetAsync(phone.Page.Locator(".rows.working .set-row").First, "60", "10");
+        var status = phone.Page.Locator("#queue-status");
+        await status.WaitForAsync();
+        (await status.InnerTextAsync()).Should().Contain("1 set is saved on this phone");
+
+        // Back online: the queue sends by itself, once.
+        await phone.Page.Context.SetOfflineAsync(false);
+        await phone.Page.EvaluateAsync("() => window.dispatchEvent(new Event('online'))");
+        await status.WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
+        await phone.GoAsync($"/train/sessions/{session}");
+        (await phone.Page.Locator(".set-row.done").CountAsync()).Should().Be(1);
+
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).ToListAsync();
+        sets.Should().ContainSingle().Which.WeightKg.Should().Be(60);
+    }
+
+    [Fact]
+    public async Task A_stalled_set_acknowledgement_times_out_and_replays_without_a_duplicate()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        var session = await phone.StartSessionAsync(template);
+        await phone.Page.Clock.InstallAsync();
+        await phone.Page.EvaluateAsync("""
+            () => {
+                const original = window.fetch;
+                window.__setAttempts = [];
+                window.fetch = async (url, options) => {
+                    if (url !== "/train/sets") return original(url, options);
+                    window.__setAttempts.push(new URLSearchParams(options.body).get("clientId"));
+                    const first = window.__setAttempts.length === 1;
+                    const response = await original(url, options);
+                    if (!first) return response;
+                    // The real server has saved the set, but its acknowledgement never reaches the queue.
+                    window.__setSaved = true;
+                    return new Promise((_, reject) => {
+                        options.signal?.addEventListener("abort", () => {
+                            window.__setAborted = true;
+                            reject(new DOMException("Timed out", "AbortError"));
+                        }, { once: true });
+                    });
+                };
+            }
+            """);
+
+        await phone.LogSetAsync(phone.Page.Locator(".rows.working .set-row").First, "60", "10");
+        await phone.Page.WaitForFunctionAsync("() => window.__setSaved === true");
+        // The banner waits 1.5 s while online, so a set that is sent straight away never shows it.
+        (await phone.Page.Locator("#queue-status").IsHiddenAsync()).Should().BeTrue();
+        await phone.Page.Clock.FastForwardAsync(1_500);
+        (await phone.Page.Locator("#queue-status").InnerTextAsync()).Should().Contain("1 set is saved on this phone");
+        await phone.Page.Clock.FastForwardAsync(13_501);
+        await phone.Page.WaitForFunctionAsync("() => window.__setAborted === true");
+        await phone.Page.EvaluateAsync("() => window.dispatchEvent(new Event('online'))");
+        await phone.Page.Locator("#queue-status").WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
+
+        var attempts = await phone.Page.EvaluateAsync<string[]>("window.__setAttempts");
+        attempts.Should().HaveCount(2);
+        attempts.Distinct().Should().ContainSingle();
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).ToListAsync();
+        sets.Should().ContainSingle().Which.ClientId.ToString().Should().Be(attempts[0]);
+        (await phone.Page.Locator(".set-row.done").CountAsync()).Should().Be(1);
+    }
+
+    // Chromium only: Playwright's WebKit fails an offline load before the service worker can answer it. Safari on the
+    // iPhone does answer it; that is on the iOS checklist.
 }

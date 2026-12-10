@@ -138,4 +138,28 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await dinner.Locator(".row-link").First.TextContentAsync()).Should().Contain("650");
         phone.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    public async Task Offline_a_page_that_cannot_load_shows_the_offline_page(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync("/today");
+        await phone.Page.EvaluateAsync("() => navigator.serviceWorker.ready.then(() => true)");
+
+        await phone.Page.Context.SetOfflineAsync(true);
+        try
+        {
+            await phone.Page.GotoAsync("/progress");
+        }
+        finally
+        {
+            await phone.Page.Context.SetOfflineAsync(false);
+        }
+
+        (await phone.Page.TitleAsync()).Should().Be("Offline · Plate");
+    }
+
+    // Chromium only: the virtual authenticator is a Chrome DevTools feature. It stands in for Face ID: resident key,
+    // user verification done (the app requires it, SPEC 12).
 }
