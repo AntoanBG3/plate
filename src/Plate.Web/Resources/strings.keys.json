@@ -403,6 +403,9 @@
   "Based on {0} kg, a healthy weight for your height.": [
     "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
   ],
+  "Bayesian curl": [
+    "exercise"
+  ],
   "Before cooking": [
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
@@ -454,6 +457,9 @@
     "exercise"
   ],
   "Cable fly": [
+    "exercise"
+  ],
+  "Cable hip abduction": [
     "exercise"
   ],
   "Cable lateral raise": [

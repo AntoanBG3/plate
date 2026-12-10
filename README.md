@@ -14,7 +14,7 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
 
 ## Features
 
-- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 91 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
+- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 93 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
 - **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary) with a shaded 10–20 sets reference band.
 - **Food logging:** Five input paths in one tabbed flow:
   - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving.
@@ -466,7 +466,7 @@ ssh wizard "cd ~/docker/plate && docker compose -f docker/docker-compose.yml run
 
 ### Food data
 
-On startup, Plate seeds its 91 exercises and imports food sources idempotently (adding only missing rows and filling new columns on existing databases):
+On startup, Plate seeds its 93 exercises and imports food sources idempotently (adding only missing rows and filling new columns on existing databases):
 
 - **USDA FoodData Central (CC0):** `src/Plate.Web/Data/Seed/usda-foods.csv` (~8,000 generic foods). Rebuild with `python3 tools/usda/build_usda_subset.py` and refresh Bulgarian names (`name_bg`) with `node tools/foods/translate-usda.mjs`.
 - **Open Food Facts products and hand-curated foods:** `src/Plate.Web/Data/Seed/bg-foods.csv` holds ~3,440 products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (ODbL) plus curated generic entries from `tools/foods/lidl-bakery.csv` (sources and methodology in [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) and `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` verifies curated rows are never dropped.
