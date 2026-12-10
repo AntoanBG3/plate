@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Time;
@@ -164,5 +165,39 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         using var db = app.Db.CreateContext(null);
         return db.FoodItems.Single(f => f.Barcode == code).Id.ToString();
+    }
+
+    [Fact]
+    public async Task A_meal_is_saved_logged_again_and_deleted()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/food");
+        await phone.PostAsync("/food/quick", new() { ["date"] = Today, ["meal"] = "Lunch", ["description"] = "Wrap", ["kcal"] = "600", ["protein"] = "40" });
+        await phone.GoAsync("/food");
+
+        // Save lunch as a meal from the meal's menu.
+        await phone.Page.Locator("#meal-lunch [data-menu-trigger]").TapAsync();
+        await phone.Page.Locator("#meal-lunch [role=menuitem]", new() { HasText = "Save as a meal" }).TapAsync();
+        await phone.Page.FillAsync("#meal-name", "Usual lunch");
+        await phone.NavigateByAsync(() => phone.Page.Locator("#food-sheet-body button[type=submit]").TapAsync());
+        (await phone.Page.Locator(".toast, .banner").AllInnerTextsAsync()).Should().Contain(t => t.Contains("Saved as a meal."));
+
+        // Log it to dinner from Recent.
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=recent");
+        await phone.Page.Locator("button.row-link", new() { HasText = "Usual lunch" }).TapAsync();
+        await phone.Page.Locator("#food-sheet-body form[action$='/log'] button[type=submit]").WaitForAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("#food-sheet-body form[action$='/log'] button[type=submit]").TapAsync());
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain("Wrap");
+
+        // Delete it, through the confirmation sheet.
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=recent");
+        await phone.Page.Locator("button.row-link", new() { HasText = "Usual lunch" }).TapAsync();
+        await phone.Page.Locator("#food-sheet-body form[action$='/delete'] button[type=submit]").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("#confirm-sheet [data-confirm-yes]").TapAsync());
+        (await phone.Page.Locator("button.row-link", new() { HasText = "Usual lunch" }).CountAsync()).Should().Be(0);
+
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        (await db.SavedMeals.CountAsync()).Should().Be(0);
+        phone.ShouldHaveNoErrors();
     }
 }

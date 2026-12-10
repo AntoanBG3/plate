@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Plate.Web.Tests;
 using Microsoft.Playwright;
@@ -179,6 +180,13 @@ public sealed class E2EFixture : IAsyncLifetime
         await phone.SignInAsync(email, password);
         phone.Email = email;
         return phone;
+    }
+
+    /// <summary>The id of the account signed in on <paramref name="phone"/>.</summary>
+    public async Task<string> UserIdAsync(Phone phone)
+    {
+        await using var db = Db.CreateContext(null);
+        return await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
     }
 
     private static string StartOnLoopback(AppFactory app)
