@@ -4,14 +4,6 @@ using Plate.Core.Nutrition;
 
 namespace Plate.Web.Integrations;
 
-public class OpenFoodFactsOptions
-{
-    public string BaseUrl { get; set; } = "https://world.openfoodfacts.org/";
-
-    /// <summary>Open Food Facts asks every app to identify itself with a contact address.</summary>
-    public string ContactEmail { get; set; } = "";
-}
-
 /// <summary>
 /// Open Food Facts lookups (SPEC 6.2): product by barcode through API v3, and text search. The API allows
 /// 15 product reads and 10 searches per minute per IP, shared by all users, so callers cache every hit and
