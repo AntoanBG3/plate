@@ -66,4 +66,34 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator(".result [data-state-choice]").CountAsync()).Should().Be(0);
         phone.ShouldHaveNoErrors();
     }
+
+    /// <summary>
+    /// The amount field's enlarged tap area once covered the input: a tap focused it through the label with the caret at
+    /// the start, so Backspace deleted nothing and typed digits went in front of the old amount.
+    /// </summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task An_ingredients_amount_is_edited_by_tapping_it(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync($"/food/recipes/new?date={Today}&meal=Dinner");
+        await phone.Page.Locator("[data-module=recipe-editor] input[name=q]").FillAsync("olive oil");
+        var result = phone.Page.Locator("#recipe-search-results [data-recipe-add]").First;
+        await result.WaitForAsync();
+        await phone.Page.RunAndWaitForResponseAsync(() => result.TapAsync(), r => r.Url.Contains("/food/recipes/ingredient"));
+        var grams = phone.Page.Locator("#recipe-rows .result input[name$='.Grams']").First;
+        await grams.WaitForAsync();
+        var before = await grams.InputValueAsync();
+        // The new row slides in; measure it where it comes to rest.
+        await phone.Page.Locator("#recipe-rows .result").First.EvaluateAsync("r => Promise.all(r.getAnimations({ subtree: true }).map(a => a.finished))");
+
+        (await grams.EvaluateAsync<bool>("g => { const r = g.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === g; }"))
+            .Should().BeTrue("a tap on the amount reaches the field itself");
+        var box = await Phone.BoxAsync(grams);
+        await phone.Page.Touchscreen.TapAsync(box.X + box.Width - 2, box.Y + box.Height / 2);
+        await phone.Page.Keyboard.PressAsync("Backspace");
+        (await grams.InputValueAsync()).Should().Be(before[..^1], "the caret goes where the amount was tapped, after its last digit");
+        phone.ShouldHaveNoErrors();
+    }
 }

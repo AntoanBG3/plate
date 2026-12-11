@@ -1016,6 +1016,8 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
 /* Compact controls get a 44 px hit area without changing how they look. */
 .set-row.warmup .set-field, .result-amount .grams, .portion-line .grams, .send-btn { position: relative; }
 .set-row.warmup .set-field::before, .result-amount .grams::before, .portion-line .grams::before { content: ""; position: absolute; inset: -4px 0; }
+/* The field sits above the larger area, so a tap on it places the caret there instead of focusing it through the label. */
+.set-row.warmup .set-field input, .result-amount .grams input, .portion-line .grams input { position: relative; z-index: 1; }
 .send-btn::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .section-title .section-aside { padding: 12px 10px; margin: 0 -10px; }
 
