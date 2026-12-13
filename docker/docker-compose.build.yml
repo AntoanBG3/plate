@@ -1,0 +1,8 @@
+# Local/emergency build override used by tools/deploy.sh when deploying directly from Mac.
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-unknown}

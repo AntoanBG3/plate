@@ -5,6 +5,12 @@ on:
     # Dependabot's branches run as pull requests; a push run as well would only double the minutes.
     branches-ignore: ['dependabot/**']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Optional existing GHCR tag to deploy/rollback (e.g. sha-abc1234) — skips checks and build"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -19,6 +25,7 @@ concurrency:
 jobs:
   test:
     name: ${{ matrix.name }}
+    if: ${{ inputs.image_tag == '' }}
     # Pinned: when ubuntu-latest moved to 26.04 (between 2026-11-08 and 2026-11-14) WebKit began to drop taps and
     # stall there, failing a different browser test on almost every run. 24.04 was the last image with green runs.
     # Move to 26.04 when a Playwright release with a steadier WebKit for it passes several runs in a row.
@@ -79,6 +86,7 @@ jobs:
   # they run there. ShellCheck ships with GitHub's Ubuntu images.
   shellcheck:
     name: Shell scripts
+    if: ${{ inputs.image_tag == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -94,6 +102,7 @@ jobs:
   # digest that's gone) would otherwise surface only there, after the database dump.
   docker:
     name: Docker image
+    if: ${{ inputs.image_tag == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -110,3 +119,156 @@ jobs:
         env:
           APP_VERSION: ${{ github.sha }}
         run: bash tools/smoke-image.sh plate:ci "${APP_VERSION::7}"
+
+  publish:
+    name: Build & Push Image
+    needs: [test, shellcheck, docker]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Image metadata
+        id: meta
+        run: |
+          ver="${GITHUB_SHA::7}"
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${ver}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push GHCR image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: |
+            ghcr.io/antoanbg3/plate:main
+            ghcr.io/antoanbg3/plate:${{ steps.meta.outputs.image_tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to wizard
+    needs: publish
+    if: >-
+      always() && (
+        needs.publish.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.image_tag != '')
+      )
+    runs-on: [self-hosted, wizard]
+    timeout-minutes: 10
+    concurrency:
+      group: plate-production-deploy
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://plate.peychev.uk
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Pull image, backup DB, deploy & verify live version
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ inputs.image_tag != '' && inputs.image_tag || needs.publish.outputs.image_tag }}
+          EXPECTED_VERSION: ${{ inputs.image_tag != '' && '' || needs.publish.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$IMAGE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid IMAGE_TAG: $IMAGE_TAG" >&2
+            exit 1
+          fi
+
+          IMAGE_REF="ghcr.io/antoanbg3/plate:${IMAGE_TAG}"
+          LIVE_REF="ghcr.io/antoanbg3/plate:main"
+          STACK_DIR="$HOME/docker/plate"
+          mkdir -p "$STACK_DIR/docker" "$STACK_DIR/tools" "$STACK_DIR/db" "$STACK_DIR/keys" "$STACK_DIR/data"
+
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"
+          mkdir -p "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+          echo "Pulling $IMAGE_REF"
+          docker pull "$IMAGE_REF"
+
+          PREV_IMAGE_ID=$(docker inspect -f '{{.Image}}' plate-app 2>/dev/null || true)
+          if [ -n "$PREV_IMAGE_ID" ]; then
+            docker tag "$PREV_IMAGE_ID" "rollback/plate-app:pre-${IMAGE_TAG}" || true
+          fi
+
+          # Pre-deploy Postgres backup + verification
+          if docker ps --format '{{.Names}}' | grep -qx plate-db; then
+            DUMP="$HOME/plate-pre-${IMAGE_TAG}-$(date +%Y%m%d-%H%M).dump"
+            echo "Dumping live database to $DUMP"
+            docker exec plate-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$DUMP"
+            docker exec -i plate-db pg_restore --list < "$DUMP" > /dev/null
+          fi
+
+          cp docker/docker-compose.yml "$STACK_DIR/docker/docker-compose.yml"
+          cp tools/prune-predeploy-dumps.sh "$STACK_DIR/tools/prune-predeploy-dumps.sh"
+          chmod +x "$STACK_DIR/tools/prune-predeploy-dumps.sh"
+
+          docker tag "$IMAGE_REF" "$LIVE_REF"
+          (cd "$STACK_DIR" && docker compose -f docker/docker-compose.yml up -d --no-build)
+
+          # Verify live site serves the expected version (migrations run at startup)
+          healthy=false
+          for _ in $(seq 60); do
+            body=$(curl -fsS --max-time 10 https://plate.peychev.uk/account/login 2>/dev/null || true)
+            if [ -n "$body" ]; then
+              if [ -z "$EXPECTED_VERSION" ] || echo "$body" | grep -q "data-version=\"${EXPECTED_VERSION}\""; then
+                healthy=true
+                break
+              fi
+            fi
+            sleep 5
+          done
+
+          if [ "$healthy" != "true" ]; then
+            echo "Health check failed for $IMAGE_REF; rolling back!" >&2
+            if [ -n "$PREV_IMAGE_ID" ]; then
+              docker tag "$PREV_IMAGE_ID" "$LIVE_REF"
+              (cd "$STACK_DIR" && docker compose -f docker/docker-compose.yml up -d --no-build) || true
+            fi
+            if [ -x /usr/local/bin/homeserver-notify ]; then
+              /usr/local/bin/homeserver-notify "Plate deploy FAILED ($IMAGE_TAG)" "Health check failed; rolled back to previous image." || true
+            fi
+            docker logs --tail 40 plate-app || true
+            exit 1
+          fi
+
+          echo "plate.peychev.uk is live on $IMAGE_TAG"
+          bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
+          docker image prune -f --filter "until=168h" > /dev/null 2>&1 || true

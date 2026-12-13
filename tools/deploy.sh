@@ -101,7 +101,7 @@ copy
 
 echo "Building and starting $VERSION"
 # shellcheck disable=SC2029
-ssh wizard "cd ~/docker/plate && APP_VERSION=$VERSION docker compose -f docker/docker-compose.yml up -d --build \
+ssh wizard "cd ~/docker/plate && APP_VERSION=$VERSION docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build \
     && docker builder prune -f > /dev/null"
 
 # Migrations run at startup, so the old page can answer for a while after compose returns.

@@ -28,13 +28,7 @@ services:
     restart: unless-stopped
 
   app:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-      args:
-        # Set by the deploy command from the Mac: APP_VERSION=$(git rev-parse --short HEAD)
-        APP_VERSION: ${APP_VERSION:-unknown}
-    image: plate-app:latest
+    image: ghcr.io/antoanbg3/plate:main
     container_name: plate-app
     # antoan, so the bind-mounted keys directory is writable without sudo.
     user: "1000:1000"
