@@ -14,7 +14,7 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
 
 ## Features
 
-- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 93 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer, and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
+- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 93 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer with a configurable default in **Settings → Training** (0–1800 s, optional per-template override), and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
 - **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary) with a shaded 10–20 sets reference band.
 - **Food logging:** Five input paths in one tabbed flow:
   - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving.
@@ -53,7 +53,7 @@ tests/
   Plate.Web.Tests/       PostgreSQL integration tests via Testcontainers, including user isolation and translation checks
   Plate.E2E.Tests/       Playwright browser tests (Chromium and WebKit at 390 px and 320 px)
   js/                    Node.js tests for offline queue, service worker cache, scanner, deploy gate, restore drill, and seed data
-docker/                  Dockerfile, production compose, dev Postgres compose, local override, and .env.example
+docker/                  Dockerfile, production compose, build override, dev Postgres compose, local override, and .env.example
 tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
 docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
 design-samples/          Static design prototypes and screenshot scripts (dev only, excluded from Docker image)
@@ -83,13 +83,15 @@ Create a local account (prompts for a password of at least 12 characters, or rea
 dotnet run --project src/Plate.Web -- create-user --email alex@example.test --name Alex
 ```
 
-To run the production Docker build locally on `http://localhost:8088` without Cloudflare or HTTPS:
+To build and run the production Docker image locally on `http://localhost:8088` without Cloudflare or HTTPS:
 
 ```sh
 cp docker/.env.example docker/.env   # set POSTGRES_PASSWORD
 mkdir -p keys data
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.local.yml up -d --build
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml -f docker/docker-compose.local.yml up -d --build
 ```
+
+(To run the prebuilt `ghcr.io/antoanbg3/plate:main` image instead of building locally, omit `-f docker/docker-compose.build.yml` and `--build`.)
 
 ### Tests and checks
 
@@ -114,7 +116,7 @@ Notes on the test environment:
 - Docker Desktop must be running for `Plate.Web.Tests` and `Plate.E2E.Tests`; each test class gets its own `postgres:18` database via Testcontainers. If Docker Hub pulls fail with "authentication required", run `docker pull testcontainers/ryuk:0.14.0` once.
 - `tests/Plate.E2E.Tests` drives Chromium and WebKit (closest to iOS Safari) at 390 px and 320 px widths with `Auth:HostCookies=false` over plain HTTP. The first run downloads Playwright's browsers.
 - GitHub Actions runs two workflows:
-  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (split into Core/Web and Browser jobs), runs `shellcheck` on every tracked `.sh` script, builds the Docker image, and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits to verify migrations, seeding, version reporting, and precached assets.
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (split into Core/Web and Browser jobs), runs `shellcheck` on every tracked `.sh` script, builds the Docker image and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits, publishes `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>` on pushes to `main`, and deploys automatically on the self-hosted `wizard` runner (with pre-deploy `pg_dump`, live version verification, and automatic rollback). Supports manual rollback or redeploy via `workflow_dispatch` with `image_tag`.
   - [.github/workflows/dependencies.yml](.github/workflows/dependencies.yml) (`Dependencies`): scans direct and transitive NuGet packages for known advisories every Monday and when project files change. It stays outside the deploy gate so an unrelated advisory does not block a deploy, while standard `dotnet build` and Docker builds fail on high or critical advisories (`NU1903`, `NU1904`).
 - Add a new EF Core migration with:
 
@@ -161,7 +163,7 @@ Copy the repository from the Mac. The `P` filters protect server-side state from
 
 ```sh
 rsync -av --delete --filter='P /db/' --filter='P /keys/' --filter='P /data/' --filter='P /docker/.env' \
-    --filter=':- .gitignore' --exclude .git ~/Projects/homeserver-gym/ wizard:docker/plate/
+    --filter=':- .gitignore' --exclude .git ~/Projects/services/plate/ wizard:docker/plate/
 ```
 
 If you maintain the optional private dishes file (`data/bg-dishes.csv`), copy it once with `scp` into `~/docker/plate/data/`.
@@ -173,9 +175,10 @@ cd ~/docker/plate
 mkdir -p keys data                           # create before first start so uid 1000 owns them
 cp docker/.env.example docker/.env           # fill in POSTGRES_PASSWORD and optional settings
 openssl rand -base64 32 | tr -d '/+='        # generate POSTGRES_PASSWORD
-docker compose -f docker/docker-compose.yml up -d --build
-docker builder prune -f                      # keep SDK build cache off the boot SSD
+docker compose -f docker/docker-compose.yml up -d
 ```
+
+To build the image directly on wizard instead of pulling from GHCR, add `-f docker/docker-compose.build.yml --build` and run `docker builder prune -f` afterwards to keep SDK cache off the boot SSD.
 
 Lock down the Data Protection keys directory (the keys can sign authentication cookies and decrypt the stored OpenRouter API key):
 
@@ -270,7 +273,9 @@ With `--app`, the script copies Data Protection keys from the same nightly snaps
 
 ### Updating
 
-Deploy from a clean `main` branch on the Mac:
+**Primary path (automated CI/CD):** Pushing to `main` triggers [.github/workflows/ci.yml](.github/workflows/ci.yml), which runs all tests and the image smoke test, pushes `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>`, and deploys on the self-hosted `wizard` runner (taking and verifying a pre-deploy `pg_dump`, tagging the previous image for rollback, bringing up the new image, polling `https://plate.peychev.uk/account/login` for `data-version`, automatically rolling back on failure, and pruning old pre-deploy dumps). To roll back to an earlier image, run the workflow via `workflow_dispatch` with `image_tag` (e.g. `sha-abc1234`).
+
+**Manual fallback (direct from Mac):** If GitHub Actions or GHCR is unavailable, deploy from a clean `main` branch with `tools/deploy.sh`, which builds on wizard using `docker-compose.yml` + `docker-compose.build.yml`:
 
 ```sh
 tools/deploy.sh --dry-run   # preview rsync changes without touching wizard
@@ -283,7 +288,7 @@ What `tools/deploy.sh` does:
 1. Queries GitHub Actions (`gh`) for the `ci.yml` run on the exact commit being deployed. A failed or cancelled run aborts the deploy; an in-progress run is waited on after local checks finish.
 2. Runs the full local `bash tools/check.sh` gate.
 3. Dumps the live database to `~/plate-pre-<commit>-<time>.dump` on wizard and validates it with `pg_restore --list`.
-4. Syncs the checkout, builds with `APP_VERSION=<short-sha>`, prunes the Docker build cache, and polls `https://plate.peychev.uk/account/login` until `data-version` matches the new commit.
+4. Syncs the checkout, builds with `APP_VERSION=<short-sha>` via `docker-compose.yml` + `docker-compose.build.yml`, prunes the Docker build cache, and polls `https://plate.peychev.uk/account/login` until `data-version` matches the new commit.
 5. Runs [tools/prune-predeploy-dumps.sh](tools/prune-predeploy-dumps.sh) `--apply` on wizard, keeping the newest 5 pre-deploy dumps and all dumps from the last 30 days, and moving older ones into `~/predeploy-dumps-archive` (never deleting automatically).
 
 To inspect and clean the dump archive manually:
