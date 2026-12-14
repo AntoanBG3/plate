@@ -2077,8 +2077,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Reps": [
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Reps must be between 0 and {0}.": [
     "src/Plate.Core/Training/SetRules.cs"
