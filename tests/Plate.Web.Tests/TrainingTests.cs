@@ -102,6 +102,34 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var ex = session.Exercises[0];
         (ex.WorkingSets, ex.RepMin, ex.RepMax, ex.WeightIncrementKg, ex.RestSeconds).Should().Be((4, 6, 10, 1.25m, 180));
         session.Exercises[1].WeightIncrementKg.Should().Be(2.5m, "an unset increment falls back to the profile default");
+        session.Exercises[1].RestSeconds.Should().Be(120, "an unset rest falls back to the profile default");
+    }
+
+    [Fact]
+    public async Task Unset_template_and_session_rest_follows_the_profiles_default_rest()
+    {
+        var (s, templateId) = await UserWithTemplateAsync();
+        await using var _ = s;
+        var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
+        await s.Templates.AddExerciseAsync(templateId, squat.Id, default);
+        var template = await s.Templates.GetAsync(templateId, default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, null, 180), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[1].Id, new TemplateExerciseInput(3, 8, 12, null, 0), default);
+        await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultRestSeconds = 90, default);
+
+        var started = await s.Sessions.StartAsync(templateId, default);
+        var curl = await s.Db.Exercises.FirstAsync(e => e.Name == "Dumbbell curl");
+        await s.Sessions.AddExerciseAsync(started.Id, curl.Id, default);
+
+        s.Db.ChangeTracker.Clear();
+        var session = await s.Sessions.GetAsync(started.Id, default);
+        session.Exercises.Select(e => e.RestSeconds).Should().Equal(180, 0, 90, 90);
+
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, null, null), default);
+        await s.Sessions.FinishAsync(started.Id, default);
+        var next = await s.Sessions.StartAsync(templateId, default);
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetAsync(next.Id, default)).Exercises[0].RestSeconds.Should().Be(90, "clearing rest on the template falls back to the profile default");
     }
 
     [Fact]

@@ -278,6 +278,19 @@ public class ProfileRulesTests
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(120, true)]
+    [InlineData(1800, true)]
+    [InlineData(-1, false)]
+    [InlineData(1801, false)]
+    public void Default_rest_must_be_0_to_1800_seconds(int seconds, bool valid)
+    {
+        var p = Valid();
+        p.DefaultRestSeconds = seconds;
+        (ProfileRules.Validate(p, 2026) is null).Should().Be(valid);
+    }
+
+    [Theory]
     [InlineData("A", true)]
     [InlineData("  Antoan  ", true)]   // measured after trimming
     [InlineData("   ", false)]

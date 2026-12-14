@@ -41,7 +41,8 @@ public class TemplateExercise
     /// <summary>Null falls back to the profile's default increment.</summary>
     public decimal? WeightIncrementKg { get; set; }
 
-    public int RestSeconds { get; set; } = DefaultRestSeconds;
+    /// <summary>Null falls back to the profile's default rest.</summary>
+    public int? RestSeconds { get; set; }
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }

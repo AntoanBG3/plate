@@ -78,4 +78,42 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.Errors.Should().OnlyContain(error => error.Contains("status of 400", StringComparison.Ordinal)
             || error.StartsWith("Response Status Error Code 400 from /train/templates/exercises/", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Minimum_and_maximum_reps_have_their_own_rows_and_edit_by_tapping(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.GoAsync($"/train/templates/{template}");
+
+        var min = Card(phone.Page).Locator("input[name=repMin]");
+        var max = Card(phone.Page).Locator("input[name=repMax]");
+        var minBox = await Phone.BoxAsync(min);
+        var maxBox = await Phone.BoxAsync(max);
+
+        minBox.Width.Should().BeGreaterThanOrEqualTo(44, "minimum reps needs a full-sized tap target");
+        minBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        maxBox.Width.Should().BeGreaterThanOrEqualTo(44, "maximum reps needs a full-sized tap target");
+        maxBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        maxBox.Y.Should().BeGreaterThan(minBox.Y, "minimum and maximum reps sit on their own rows");
+
+        await phone.Page.Touchscreen.TapAsync(minBox.X + minBox.Width - 2, minBox.Y + minBox.Height / 2);
+        await phone.Page.Keyboard.PressAsync("Backspace");
+        await phone.Page.Keyboard.TypeAsync("6");
+
+        await phone.Page.Touchscreen.TapAsync(maxBox.X + maxBox.Width - 2, maxBox.Y + maxBox.Height / 2);
+        await phone.Page.Keyboard.PressAsync("Backspace");
+        await phone.Page.Keyboard.PressAsync("Backspace");
+        await phone.Page.Keyboard.TypeAsync("10");
+
+        await phone.Page.Locator(".large-title").TapAsync();
+        await Card(phone.Page).Locator("form.is-saved").WaitForAsync(new() { Timeout = 5000 });
+
+        await phone.GoAsync($"/train/templates/{template}");
+        (await Card(phone.Page).Locator("input[name=repMin]").InputValueAsync()).Should().Be("6");
+        (await Card(phone.Page).Locator("input[name=repMax]").InputValueAsync()).Should().Be("10");
+        phone.ShouldHaveNoErrors();
+    }
 }

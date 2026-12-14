@@ -50,6 +50,13 @@ public class ProfileService(AppDbContext db, TimeProvider time)
 /// <summary>Small read-only profile lookups used by other services.</summary>
 public class ProfileLookup(AppDbContext db)
 {
-    public async Task<decimal> DefaultIncrementAsync(CancellationToken ct) =>
-        await db.Profiles.Select(p => (decimal?)p.DefaultWeightIncrementKg).SingleOrDefaultAsync(ct) ?? 2.5m;
+    public async Task<(decimal WeightIncrementKg, int RestSeconds)> TrainingDefaultsAsync(CancellationToken ct)
+    {
+        var defaults = await db.Profiles
+            .Select(p => new { p.DefaultWeightIncrementKg, p.DefaultRestSeconds })
+            .SingleOrDefaultAsync(ct);
+        return defaults is null
+            ? (2.5m, TemplateExercise.DefaultRestSeconds)
+            : (defaults.DefaultWeightIncrementKg, defaults.DefaultRestSeconds);
+    }
 }

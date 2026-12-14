@@ -80,7 +80,7 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         {
             ["activityLevel"] = "Active", ["goal"] = "Cut", ["targetRatePercentPerWeek"] = "0.5", ["proteinGramsPerKg"] = "2.2", ["initialMaintenanceKcal"] = "2600",
         });
-        await AppFactory.PostAsync(client, "/settings/training", token, new() { ["defaultWeightIncrementKg"] = "5", ["barWeightKg"] = "15", ["platesKg"] = "10" });
+        await AppFactory.PostAsync(client, "/settings/training", token, new() { ["defaultWeightIncrementKg"] = "5", ["defaultRestSeconds"] = "90", ["barWeightKg"] = "15", ["platesKg"] = "10" });
         await AppFactory.PostAsync(client, "/settings/time-zone", token, new() { ["timeZoneId"] = "Europe/London" });
         var profile = Form();
         profile["heightCm"] = "172";
@@ -91,7 +91,7 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         var saved = await ctx.Profiles.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.UserId == id);
         (saved.HeightCm, saved.ActivityLevel, saved.Goal, saved.TargetRatePercentPerWeek, saved.ProteinGramsPerKg, saved.InitialMaintenanceKcal)
             .Should().Be((172, ActivityLevel.Active, Goal.Cut, 0.5m, 2.2m, 2600));
-        (saved.DefaultWeightIncrementKg, saved.BarWeightKg, saved.TimeZoneId).Should().Be((5m, 15m, "Europe/London"));
+        (saved.DefaultWeightIncrementKg, saved.DefaultRestSeconds, saved.BarWeightKg, saved.TimeZoneId).Should().Be((5m, 90, 15m, "Europe/London"));
         saved.PlatesKg.Should().Equal(10m);
     }
 
@@ -111,7 +111,7 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
             (await client.GetAsync($"/settings/{page}")).StatusCode.Should().Be(HttpStatusCode.OK, page);
         }
 
-        WebUtility.HtmlDecode(html).Should().Contain("Cut · 0.5% a week · Low active").And.Contain("Bar 20 kg · Jump 2.5 kg").And.Contain("Password only");
+        WebUtility.HtmlDecode(html).Should().Contain("Cut · 0.5% a week · Low active").And.Contain("Bar 20 kg · Jump 2.5 kg · Rest 2:00").And.Contain("Password only");
         html.Should().NotContain("name=\"heightCm\"", "the fields are on their own pages");
     }
 
@@ -167,5 +167,46 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         var year = DateTime.UtcNow.Year;
         html.Should().Contain($"name=\"birthYear\" min=\"{year - 100}\" max=\"{year - 18}\"");
         html.Should().Contain("name=\"displayName\" value=\"Test\" maxlength=\"50\"");
+
+        var training = await client.GetStringAsync("/settings/training");
+        training.Should().Contain("name=\"defaultRestSeconds\" value=\"120\" min=\"0\" max=\"1800\"");
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("1801")]
+    public async Task Default_rest_outside_the_limits_is_refused(string seconds)
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/training");
+
+        var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
+        {
+            ["defaultWeightIncrementKg"] = "2.5",
+            ["defaultRestSeconds"] = seconds,
+            ["barWeightKg"] = "20",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Be("Rest must be between 0 and 1800 seconds.");
+    }
+
+    [Fact]
+    public async Task Default_rest_can_be_set_to_zero_and_shows_on_the_hub()
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/training");
+
+        var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
+        {
+            ["autosave"] = "true",
+            ["defaultWeightIncrementKg"] = "2.5",
+            ["defaultRestSeconds"] = "0",
+            ["barWeightKg"] = "20",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetStringAsync("/settings/training")).Should().Contain("name=\"defaultRestSeconds\" value=\"0\"");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/settings")).Should().Contain("Bar 20 kg · Jump 2.5 kg · Rest 0:00");
     }
 }

@@ -109,13 +109,14 @@ public class SettingsController(
         await profiles.UpdateAsync(p =>
         {
             p.DefaultWeightIncrementKg = form.DefaultWeightIncrementKg ?? 2.5m;
+            p.DefaultRestSeconds = form.DefaultRestSeconds ?? Plate.Core.Domain.TemplateExercise.DefaultRestSeconds;
             p.BarWeightKg = form.BarWeightKg ?? 20m;
             p.PlatesKg = (form.PlatesKg ?? []).Distinct().OrderDescending().ToList();
         }, ct);
         return Saved(autosave, "/settings/training");
     }
 
-    public record TrainingForm(decimal? DefaultWeightIncrementKg, decimal? BarWeightKg, List<decimal>? PlatesKg);
+    public record TrainingForm(decimal? DefaultWeightIncrementKg, int? DefaultRestSeconds, decimal? BarWeightKg, List<decimal>? PlatesKg);
 
     [HttpGet("general")]
     public async Task<IActionResult> General(CancellationToken ct) => View(await profiles.GetAsync(ct));

@@ -717,6 +717,9 @@
   "Decline bench press": [
     "exercise"
   ],
+  "Default rest": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Delete": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -2077,8 +2080,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Reps": [
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Reps must be between 0 and {0}.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -2094,14 +2096,18 @@
     "src/Plate.Web/Views/Train/Session.cshtml",
     "wwwroot/js"
   ],
-  "Rest must be between 0 and 1800 seconds.": [
-    "src/Plate.Web/Features/Training/TemplateService.cs"
+  "Rest must be between {0} and {1} seconds.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Rest over": [
     "wwwroot/js"
   ],
   "Rest timer": [
-    "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+    "src/Plate.Web/Features/Feedback/FeedbackText.cs",
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Rest {0}": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Resume workout": [
     "src/Plate.Web/Views/Today/Index.cshtml",
@@ -2952,6 +2958,9 @@
   "Use this plan": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
+  "Used for new exercises and templates whose own rest is left empty. Set 0 to turn it off.": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Values per": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -3336,6 +3345,7 @@
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "s": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
   "saturated fat": [
