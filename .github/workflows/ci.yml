@@ -270,5 +270,8 @@ jobs:
           fi
 
           echo "plate.peychev.uk is live on $IMAGE_TAG"
+          if [ -x /usr/local/bin/homeserver-notify ]; then
+            /usr/local/bin/homeserver-notify "Plate deployed ($IMAGE_TAG)" "plate.peychev.uk is live on $IMAGE_TAG." || true
+          fi
           bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
           docker image prune -f --filter "until=168h" > /dev/null 2>&1 || true
