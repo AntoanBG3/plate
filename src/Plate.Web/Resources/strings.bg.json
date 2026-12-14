@@ -425,7 +425,7 @@
   "Reps must be between 0 and {0}.": "Повторенията трябва да са между 0 и {0}.",
   "Reps, suggested {0}": "Повторения, предложение: {0}",
   "Rest": "Почивка",
-  "Rest must be between 0 and 1800 seconds.": "Почивката трябва да е между 0 и 1800 секунди.",
+  "Rest must be between {0} and {1} seconds.": "Почивката трябва да е между {0} и {1} секунди.",
   "Rest over": "Почивката свърши",
   "Rest timer": "Таймер за почивка",
   "Resume workout": "Продължи",
@@ -1053,5 +1053,8 @@
   "Upper B": "Горна част Б",
   "Use this plan": "Използвай този план",
   "{0} days a week · about {1} min": "{0} дни седмично · около {1} мин",
-  "{0} days a week · about {1}–{2} min": "{0} дни седмично · около {1}–{2} мин"
+  "{0} days a week · about {1}–{2} min": "{0} дни седмично · около {1}–{2} мин",
+  "Default rest": "Почивка по подразбиране",
+  "Rest {0}": "Почивка {0}",
+  "Used for new exercises and templates whose own rest is left empty. Set 0 to turn it off.": "Използва се за нови упражнения и шаблони без зададена почивка. Задай 0, за да го изключиш."
 }

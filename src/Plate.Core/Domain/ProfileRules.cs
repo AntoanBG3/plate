@@ -24,6 +24,7 @@ public static class ProfileRules
             ?? RateError(p.Goal, p.TargetRatePercentPerWeek)
             ?? ProteinError(p.ProteinGramsPerKg)
             ?? IncrementError(p.DefaultWeightIncrementKg)
+            ?? RestError(p.DefaultRestSeconds)
             ?? TimeZoneError(p.TimeZoneId)
             ?? BarError(p.BarWeightKg)
             ?? (p.PlatesKg.Any(w => !UserProfile.PlateChoicesKg.Contains(w)) ? new LocalText("Plate weights must be from the list.") : null);
@@ -77,6 +78,11 @@ public static class ProfileRules
     private static LocalText? IncrementError(decimal kg) =>
         kg < ProfileLimits.MinWeightIncrementKg || kg > ProfileLimits.MaxWeightIncrementKg
             ? new LocalText("Weight increment must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightIncrementKg), Number(ProfileLimits.MaxWeightIncrementKg))
+            : null;
+
+    public static LocalText? RestError(int seconds) =>
+        seconds is < ProfileLimits.MinRestSeconds or > ProfileLimits.MaxRestSeconds
+            ? new LocalText("Rest must be between {0} and {1} seconds.", ProfileLimits.MinRestSeconds, ProfileLimits.MaxRestSeconds)
             : null;
 
     private static LocalText? TimeZoneError(string timeZoneId)

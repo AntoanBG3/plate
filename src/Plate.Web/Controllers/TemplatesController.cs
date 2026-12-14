@@ -25,7 +25,12 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var template = await templates.GetAsync(id, ct);
-        return View(new TemplateEditViewModel(template, await settings.ForAsync(template.Exercises.Select(e => e.ExerciseId), ct), (await profiles.GetAsync(ct)).DefaultWeightIncrementKg));
+        var profile = await profiles.GetAsync(ct);
+        return View(new TemplateEditViewModel(
+            template,
+            await settings.ForAsync(template.Exercises.Select(e => e.ExerciseId), ct),
+            profile.DefaultWeightIncrementKg,
+            profile.DefaultRestSeconds));
     }
 
     [HttpPost("{id:int}/rename")]
@@ -108,7 +113,7 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     }
 
     [HttpPost("exercises/{id:int}")]
-    public async Task<IActionResult> UpdateExercise(int id, int workingSets, int repMin, int repMax, decimal? weightIncrementKg, int restSeconds, CancellationToken ct)
+    public async Task<IActionResult> UpdateExercise(int id, int workingSets, int repMin, int repMax, decimal? weightIncrementKg, int? restSeconds, CancellationToken ct)
     {
         var input = new TemplateExerciseInput(workingSets, repMin, repMax, weightIncrementKg, restSeconds);
         await templates.UpdateExerciseAsync(id, input, ct);

@@ -102,6 +102,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `WeeklySummaryEnabled` (default true; 6.5)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
 - `DefaultWeightIncrementKg` (default 2.5)
+- `DefaultRestSeconds` (default 120)
 - `BarWeightKg` (default 20) and `PlatesKg` (the plates the gym has; default 25, 20, 15, 10, 5, 2.5, 1.25), used by the plate calculator
 
 **Invite** (not user-owned, no user filter; section 9)
@@ -136,7 +137,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `Id`, `TemplateId`, `ExerciseId`, `SortOrder`
 - `WorkingSets` (int), `RepMin`, `RepMax`
 - `WeightIncrementKg` (nullable; falls back to profile default)
-- `RestSeconds` (default 120)
+- `RestSeconds` (nullable; falls back to profile default)
 
 **WorkoutSession**
 - `Id`, `UserId`, `TemplateId` (nullable for freestyle sessions)
@@ -145,7 +146,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 
 **SessionExercise**
 - `Id`, `SessionId`, `ExerciseId`, `SortOrder`
-- Snapshot of `RepMin`, `RepMax`, `WorkingSets`, `WeightIncrementKg` at session start, so editing a template later does not rewrite history.
+- Snapshot of `RepMin`, `RepMax`, `WorkingSets`, `WeightIncrementKg` and `RestSeconds` at session start, so editing a template later does not rewrite history.
 
 **SetEntry**
 - `Id`, `SessionExerciseId`, `SetNumber`
@@ -604,7 +605,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the custom exercise editor.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · Jump 2.5 kg"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback; Export all data, and Admin for `Dev` accounts only; Log out, with the account's email under it.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · Jump 2.5 kg · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback; Export all data, and Admin for `Dev` accounts only; Log out, with the account's email under it.
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, protein, starting maintenance, then activity level.
@@ -615,7 +616,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
     - Active: everyday life plus about two hours of activity a day, some of it hard (cycling, a sport), or a job on your feet with lifting and carrying.
     - Very active: more than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.
     Under it: "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate." (An hour of lifting is about 3.5 to 5 MET, so 200 to 320 kcal above rest for 80 kg; four a week is 115 to 185 kcal a day against about 220 kcal between inactive and low active.)
-- Training page: weight jump; bar and plates (the profile bar weight and which plates the gym has).
+- Training page: weight jump; default rest timer (0 to 1800 s, default 120 s; used for new exercises and templates whose own rest is left empty; 0 turns it off); bar and plates (the profile bar weight and which plates the gym has).
 - Custom exercises: create (name, primary muscle, equipment, optional secondary muscles), rename and archive the user's own exercises. They appear in the picker with the shared library and are never visible to other accounts.
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter."
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.

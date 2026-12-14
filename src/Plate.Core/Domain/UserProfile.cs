@@ -35,6 +35,7 @@ public class UserProfile
     /// <summary>Cut check-ins are hidden through this day.</summary>
     public DateOnly? CutCheckDismissedUntil { get; set; }
     public decimal DefaultWeightIncrementKg { get; set; } = 2.5m;
+    public int DefaultRestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
     public Theme Theme { get; set; } = Theme.Dark;
     public Language Language { get; set; } = Language.English;
 

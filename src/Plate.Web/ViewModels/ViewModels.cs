@@ -137,7 +137,8 @@ public record ProgressViewModel(
 public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
 
 /// <param name="DefaultIncrementKg">The profile's weight jump, used where an exercise leaves its own empty.</param>
-public record TemplateEditViewModel(WorkoutTemplate Template, IReadOnlyDictionary<int, UserExerciseSettings> Settings, decimal DefaultIncrementKg);
+/// <param name="DefaultRestSeconds">The profile's rest time, used where an exercise leaves its own empty.</param>
+public record TemplateEditViewModel(WorkoutTemplate Template, IReadOnlyDictionary<int, UserExerciseSettings> Settings, decimal DefaultIncrementKg, int DefaultRestSeconds);
 
 public record ExerciseSettingsFormViewModel(Exercise Exercise, UserExerciseSettings? Settings, decimal ProfileBarKg, string ReturnUrl);
 
@@ -160,7 +161,7 @@ public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(in
 public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo);
 
 /// <summary>One exercise's fields in the template editor.</summary>
-public record TemplateExerciseFormViewModel(TemplateExercise Item, decimal DefaultIncrementKg);
+public record TemplateExerciseFormViewModel(TemplateExercise Item, decimal DefaultIncrementKg, int DefaultRestSeconds);
 
 public record AdminUnlockViewModel(string ReturnUrl, bool HasPasskey);
 

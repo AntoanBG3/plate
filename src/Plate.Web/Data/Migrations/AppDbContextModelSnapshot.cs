@@ -18,7 +18,7 @@ namespace Plate.Web.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -1460,7 +1460,7 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("RepMin")
                         .HasColumnType("integer");
 
-                    b.Property<int>("RestSeconds")
+                    b.Property<int?>("RestSeconds")
                         .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
@@ -1532,6 +1532,9 @@ namespace Plate.Web.Data.Migrations
 
                     b.Property<DateOnly?>("CutStartedOn")
                         .HasColumnType("date");
+
+                    b.Property<int>("DefaultRestSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("DefaultWeightIncrementKg")
                         .HasPrecision(6, 2)

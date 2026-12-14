@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-public record TemplateExerciseInput(int WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int RestSeconds);
+public record TemplateExerciseInput(int WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int? RestSeconds);
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
@@ -272,9 +272,9 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             throw new ValidationException("Increment must be above 0 and at most 50 kg.");
         }
 
-        if (input.RestSeconds is < 0 or > 1800)
+        if (input.RestSeconds is { } rest && ProfileRules.RestError(rest) is { } restError)
         {
-            throw new ValidationException("Rest must be between 0 and 1800 seconds.");
+            throw new ValidationException(restError);
         }
     }
 

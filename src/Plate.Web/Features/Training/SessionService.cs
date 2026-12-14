@@ -80,7 +80,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct)
                 ?? throw new NotFoundException("Template not found.");
 
-            var defaultIncrement = await profiles.DefaultIncrementAsync(ct);
+            var (defaultIncrement, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
             session.TemplateId = template.Id;
             session.Exercises = template.Exercises
                 .OrderBy(e => e.SortOrder)
@@ -92,7 +92,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     RepMax = e.RepMax,
                     WorkingSets = e.WorkingSets,
                     WeightIncrementKg = e.WeightIncrementKg ?? defaultIncrement,
-                    RestSeconds = e.RestSeconds,
+                    RestSeconds = e.RestSeconds ?? defaultRest,
                 })
                 .ToList();
         }
@@ -275,7 +275,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var existing = session.Exercises.Select(e => e.ExerciseId).ToHashSet();
         var duplicate = exerciseIds.FirstOrDefault(existing.Contains);
         var next = session.Exercises.Count == 0 ? 0 : session.Exercises.Max(e => e.SortOrder) + 1;
-        var increment = await profiles.DefaultIncrementAsync(ct);
+        var (increment, rest) = await profiles.TrainingDefaultsAsync(ct);
         SessionExercise? first = null;
         foreach (var id in exerciseIds)
         {
@@ -287,6 +287,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 RepMax = 12,
                 WorkingSets = 3,
                 WeightIncrementKg = increment,
+                RestSeconds = rest,
             };
             session.Exercises.Add(item);
             first ??= item;
