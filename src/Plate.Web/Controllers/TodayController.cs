@@ -36,7 +36,12 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
         var recent = await sessions.RecentFinishedAsync(5, ct);
         var lastTemplateId = recent.FirstOrDefault(s => s.TemplateId is not null)?.TemplateId
             ?? (recent.Count < 5 ? null : await sessions.LastCompletedTemplateIdAsync(ct));
-        var nextId = NextWorkout.Pick(list.Select(t => new TemplateOrder(t.Id, t.SortOrder)).ToList(), lastTemplateId);
+        var templateHistory = list.Count > 0
+            ? (await sessions.RecentTemplateHistoryAsync(NextWorkout.WeekdayWindowDays, ct))
+                .Select(s => new CompletedTemplateSession(s.TemplateId, Plate.Core.Time.UserClock.Today(s.StartedAt, profile.TimeZoneId)))
+                .ToList()
+            : [];
+        var nextId = NextWorkout.Pick(list.Select(t => new TemplateOrder(t.Id, t.SortOrder)).ToList(), lastTemplateId, today, templateHistory);
         var day = await food.DayAsync(today, ct);
         var doneToday = active is not null ? [] : recent
             .Where(s => Plate.Core.Time.UserClock.Today(s.EndedAt!.Value, profile.TimeZoneId) == today)

@@ -437,6 +437,19 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             .Select(s => s.TemplateId)
             .FirstOrDefaultAsync(ct);
 
+    /// <summary>Finished template sessions within the recent weekday-detection window, newest started first.</summary>
+    public async Task<List<(int TemplateId, DateTimeOffset StartedAt)>> RecentTemplateHistoryAsync(int windowDays, CancellationToken ct)
+    {
+        // +2 days covers any UTC/local time-zone offset before converting StartedAt to local DateOnly.
+        var since = time.GetUtcNow().AddDays(-(windowDays + 2));
+        var rows = await db.Sessions
+            .Where(s => s.EndedAt != null && s.TemplateId != null && s.StartedAt >= since)
+            .OrderByDescending(s => s.StartedAt)
+            .Select(s => new { TemplateId = s.TemplateId!.Value, s.StartedAt })
+            .ToListAsync(ct);
+        return rows.Select(r => (r.TemplateId, r.StartedAt)).ToList();
+    }
+
     private async Task<SetEntry?> FindByClientIdAsync(Guid clientId, CancellationToken ct)
     {
         // Look past the query filter so another user's ClientId is recognised, then refuse it explicitly.

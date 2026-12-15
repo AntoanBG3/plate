@@ -551,7 +551,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
 - Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it.
-- Next suggested workout: the template after the last one completed, in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
+- Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
 ### Train

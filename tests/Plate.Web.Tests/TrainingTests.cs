@@ -266,4 +266,29 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
         today.Should().NotContain("Done today");
     }
+
+    [Fact]
+    public async Task Today_suggests_the_template_usually_done_on_this_weekday()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var s = new UserScope(fixture, userId);
+
+        var push = await s.Templates.CreateAsync("Push Day", default);
+        var pull = await s.Templates.CreateAsync("Pull Day", default);
+        var legs = await s.Templates.CreateAsync("Legs Day", default);
+
+        var now = DateTimeOffset.UtcNow;
+        // User did Legs Day on this weekday for the last two weeks, and Push Day two days ago (so rotation would pick Pull Day).
+        s.Db.Sessions.AddRange(
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = legs.Id, StartedAt = now.AddDays(-14), EndedAt = now.AddDays(-14).AddHours(1) },
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = legs.Id, StartedAt = now.AddDays(-7), EndedAt = now.AddDays(-7).AddHours(1) },
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = push.Id, StartedAt = now.AddDays(-2), EndedAt = now.AddDays(-2).AddHours(1) });
+        await s.Db.SaveChangesAsync();
+
+        var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
+        today.Should().Contain("Legs Day").And.NotContain("Start Pull Day");
+    }
 }
