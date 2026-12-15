@@ -19,8 +19,16 @@
   "1 new reply": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "1 pack": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "wwwroot/js"
+  ],
   "1 passkey": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "1 pc": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "wwwroot/js"
   ],
   "1 planned set isn't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
@@ -33,6 +41,10 @@
     "wwwroot/js"
   ],
   "1 set is saved on this phone and will send when the connection is back.": [
+    "wwwroot/js"
+  ],
+  "1 srv": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "10–20 sets": [
@@ -674,6 +686,9 @@
   "Couldn't remove the passkey. Try again.": [
     "src/Plate.Web/Controllers/PasskeyController.cs"
   ],
+  "Count": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+  ],
   "Counted as weighed after cooking.": [
     "extra",
     "wwwroot/js"
@@ -886,6 +901,9 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
+  "Edit text": [
+    "src/Plate.Web/Views/Food/Confirm.cshtml"
+  ],
   "Edit workout": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -955,6 +973,9 @@
   "Estimated 1RM, was {0} kg": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
+  "Estimated amount": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+  ],
   "Estimated one-rep max from your best working set each session (Epley formula).": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -990,6 +1011,9 @@
   "Female": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
+  ],
+  "Fewer": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
   "Fiber": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
@@ -1498,6 +1522,9 @@
   ],
   "Missed a food": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "More": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
   "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -2443,9 +2470,6 @@
   ],
   "Start an empty workout": [
     "src/Plate.Web/Views/Train/Index.cshtml"
-  ],
-  "Start over": [
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Start {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml",
@@ -3481,8 +3505,16 @@
   "{0} of {1} kcal eaten": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "{0} packs": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "wwwroot/js"
+  ],
   "{0} passkeys": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "{0} pcs": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "wwwroot/js"
   ],
   "{0} planned sets aren't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
@@ -3495,6 +3527,10 @@
     "wwwroot/js"
   ],
   "{0} sets are saved on this phone and will send when the connection is back.": [
+    "wwwroot/js"
+  ],
+  "{0} srvs": [
+    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "{0} · min {1}": [
