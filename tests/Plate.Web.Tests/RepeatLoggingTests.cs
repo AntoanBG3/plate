@@ -350,4 +350,36 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
             matches.Should().BeEmpty("\"пилешко филе на скара\" must not become the raw fillet confirmed for \"пилешко филе\"");
         }
     }
+
+    [Fact]
+    public async Task Answering_after_cooking_for_meat_or_staple_is_remembered_when_later_parses_omit_the_state()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var cookedChicken = (await s.Foods.SearchAsync("chicken breast meat only cooked roasted", 10, 0.3, default))
+            .First(f => FoodStates.Meat(f.Name) == "chicken breast" && FoodStates.OfMeat(f.Name, f.NameBg) == FoodState.Cooked);
+        await s.Repeat.RememberAsync([("пилешка гърда", cookedChicken.Id)], default);
+
+        // Parser defaults unstated meat to Raw: the remembered cooked cut must still win, while keeping the toggle available.
+        var unstatedMeat = new ParsedFoodItem("chicken breast", "пилешка гърда", 200, FoodState.Raw, null, null, new Per100g(120, 22, 0, 2.6m), AmountGiven: true, GramsStated: true);
+        var resolved = (await s.Matcher.ResolveAsync("200г пилешка гърда", [unstatedMeat], default)).Single();
+        resolved.FoodItemId.Should().Be(cookedChicken.Id);
+        resolved.Usual.Should().BeTrue();
+        resolved.Choice.Should().NotBeNull();
+        resolved.Choice!.Current.Should().Be(FoodState.Cooked);
+
+        // Explicitly typing raw still skips the cooked usual food.
+        var explicitRaw = unstatedMeat with { NameOriginal = "пилешка гърда", Preparation = "сурова" };
+        (await s.Repeat.UsualMatchesAsync([explicitRaw], default)).Should().BeEmpty();
+
+        // Same for staples: cooked oats saved for "oats" survives the parser's default Raw reading, but "dry oats" skips it.
+        var cookedOats = (await s.Foods.SearchAsync("oats cooked with water", 10, 0.3, default))
+            .First(f => FoodStates.OfStaple(f.Name, f.NameBg, f.Per100.Kcal) == FoodState.Cooked);
+        await s.Repeat.RememberAsync([("oats", cookedOats.Id)], default);
+
+        var unstatedOats = new ParsedFoodItem("oats", "oats", 100, FoodState.Raw, null, null, new Per100g(389, 17, 66, 7), AmountGiven: true, GramsStated: true);
+        (await s.Repeat.UsualMatchesAsync([unstatedOats], default)).Should().ContainSingle().Which.Value.Id.Should().Be(cookedOats.Id);
+
+        var dryOats = unstatedOats with { NameEn = "oats, dry" };
+        (await s.Repeat.UsualMatchesAsync([dryOats], default)).Should().BeEmpty();
+    }
 }

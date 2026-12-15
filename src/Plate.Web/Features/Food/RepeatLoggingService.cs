@@ -62,7 +62,7 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
         {
             foreach (var key in keys[n])
             {
-                if (key is not null && byPhrase.TryGetValue(key, out var id) && foods.TryGetValue(id, out var food) && !Contradicts(items[n].State, food))
+                if (key is not null && byPhrase.TryGetValue(key, out var id) && foods.TryGetValue(id, out var food) && !Contradicts(items[n], food))
                 {
                     result[n] = Match(food);
                     break;
@@ -132,11 +132,42 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
     }
 
     /// <summary>
-    /// The item says raw and the food's name says cooked, or the other way round: "пилешко филе на скара" is not the raw
-    /// fillet confirmed for "пилешко филе". A state that isn't stated on either side never blocks.
+    /// The item explicitly states raw and the food is cooked, or the other way round: "пилешко филе на скара" is not the
+    /// raw fillet confirmed for "пилешко филе". For meats and staples, the parser's unstated default (raw for meat,
+    /// cooked or dry for staples) never blocks a remembered cooked/raw choice.
     /// </summary>
-    private static bool Contradicts(FoodState item, FoodItem food) =>
-        (item, FoodStates.FromName(food.Name, food.NameBg)) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw);
+    internal static bool Contradicts(ParsedFoodItem item, FoodItem food)
+    {
+        var typed = item.NameOriginal + " " + item.Preparation;
+        var staple = FoodStates.Staple(item.NameEn) ?? FoodStates.Staple(item.NameOriginal);
+        var meat = staple is null ? FoodStates.Meat(item.NameEn) ?? FoodStates.Meat(item.NameOriginal) : null;
+
+        FoodState itemState;
+        if (staple is not null)
+        {
+            itemState = FoodStates.Stated(typed) || FoodStates.SaysDry(item.NameEn)
+                ? FoodStates.StatedState(typed, item.NameEn)
+                : FoodState.NotApplicable;
+        }
+        else if (meat is not null)
+        {
+            itemState = item.State == FoodState.Raw && !FoodStates.StatesRaw(typed)
+                ? FoodState.NotApplicable
+                : item.State;
+        }
+        else
+        {
+            itemState = item.State;
+        }
+
+        var foodState = staple is not null && (FoodStates.Staple(food.Name) == staple || FoodStates.Staple(food.NameBg) == staple)
+            ? FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g)
+            : meat is not null && (FoodStates.Meat(food.Name) == meat || FoodStates.Meat(food.NameBg) == meat)
+                ? FoodStates.OfMeat(food.Name, food.NameBg)
+                : FoodStates.FromName(food.Name, food.NameBg);
+
+        return (itemState, foodState) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw);
+    }
 
     private FoodMatch Match(FoodItem f) =>
         new(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g,
