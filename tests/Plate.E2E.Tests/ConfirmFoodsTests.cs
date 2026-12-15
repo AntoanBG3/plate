@@ -176,4 +176,56 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator(".result").Nth(1).Locator("input[name$='Kcal']").InputValueAsync()).Should().Be("240");
         phone.ShouldHaveNoErrors();
     }
+
+    [Fact]
+    public async Task A_guessed_counted_row_highlights_its_amount_and_steps_by_piece()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 320);
+        await phone.GoAsync("/food/add?meal=Snack&tab=text");
+        await phone.Page.Locator("#text").FillAsync("a banana");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
+
+        var row = phone.Page.Locator(".result").First;
+        var gramsWrap = row.Locator("[data-grams-wrap]");
+        var grams = row.Locator("input[name$='Grams']");
+        var stepper = row.Locator("[data-count-stepper]");
+
+        (await gramsWrap.GetAttributeAsync("class")).Should().Contain("is-guess");
+        (await row.Locator("[data-amount-guess]").IsVisibleAsync()).Should().BeTrue();
+        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("1 pc");
+        (await stepper.Locator("[data-step='-1']").IsDisabledAsync()).Should().BeTrue();
+        var oneGrams = decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture);
+
+        var overflow = await phone.Page.EvaluateAsync<double>("() => document.documentElement.scrollWidth - window.innerWidth");
+        overflow.Should().BeLessThanOrEqualTo(0, "the stepper and grams fit at 320 px");
+
+        await stepper.Locator("[data-step='1']").TapAsync();
+        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("2 pcs");
+        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams * 2);
+        (await gramsWrap.GetAttributeAsync("class")).Should().NotContain("is-guess");
+        (await row.Locator("[data-amount-guess]").IsHiddenAsync()).Should().BeTrue();
+
+        await phone.Page.ReloadAsync();
+        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("2 pcs");
+        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams * 2);
+        (await gramsWrap.GetAttributeAsync("class")).Should().NotContain("is-guess");
+
+        await stepper.Locator("[data-step='-1']").TapAsync();
+        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("1 pc");
+        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams);
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task Tapping_edit_text_returns_to_type_with_the_original_text_kept()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/food/add?meal=Lunch&tab=text");
+        await phone.Page.Locator("#text").FillAsync("200g chicken breast\na banana");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
+
+        await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync());
+        (await phone.Page.Locator("#text").InputValueAsync()).Should().Be("200g chicken breast\na banana");
+        phone.ShouldHaveNoErrors();
+    }
 }

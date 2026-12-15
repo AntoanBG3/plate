@@ -17,11 +17,13 @@
     var amountMinimum = Model.IndexField ? "1" : "0.1";
     var amountNotes = item.AmountGuessed ? item.Notes.Where(FoodMatcher.IsAmountGuessNote).ToList() : [];
     var foodNotes = item.AmountGuessed ? item.Notes.Where(n => !FoodMatcher.IsAmountGuessNote(n)).ToList() : item.Notes;
+    var unitGrams = item.Count is { Units: > 0 } c && item.Grams > 0 ? Math.Round(item.Grams / c.Units, 2) : (decimal?)null;
     string? Value(string field, string? fallback) => ViewData.ModelState[$"items[{key}].{field}"]?.AttemptedValue ?? fallback;
 }
-@* A counted amount ("две закуски") goes with the row, so its grams follow when another food is picked (site.js). *@
+@* A counted amount ("две закуски") goes with the row, so its grams follow when another food is picked or stepped (site.js). *@
 <div class="result portion@(Model.Millilitres ? " in-millilitres" : "")" data-row="@key" data-per100="@item.Per100.Kcal.Kg(),@item.Per100.Protein.Kg()" style="animation-delay: @(Model.Position * 70)ms"
-     data-amount-count="@item.Count?.Units.ToString(inv)" data-amount-of="@item.Count?.Of.ToString().ToLowerInvariant()" data-amount-grams="@(item.Count is null ? null : item.Grams.ToString(inv))">
+     data-amount-count="@item.Count?.Units.ToString(inv)" data-amount-of="@item.Count?.Of.ToString().ToLowerInvariant()" data-amount-grams="@(item.Count is null ? null : item.Grams.ToString(inv))"
+     data-unit-grams="@unitGrams?.ToString(inv)">
     @if (Model.IndexField)
     {
         <input type="hidden" name="items.Index" value="@key" />
@@ -39,6 +41,21 @@
     </div>
     <div class="result-amount">
         <label class="grams@(item.AmountGuessed ? " is-guess" : "")" data-grams-wrap><input type="text" name="items[@key].Grams" value="@Value("Grams", item.Grams.Kg())" min="@amountMinimum" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required />@Ui.UnitWords(L, "footnote")</label>
+        @if (item.Count is { Units: > 0 } count && unitGrams is { } perUnit and > 0)
+        {
+            var step = count.Units % 1 != 0 ? 0.5m : 1m;
+            var countLabel = count.Of switch
+            {
+                Plate.Core.Nutrition.CountUnit.Pack => count.Units == 1 ? L["1 pack"] : L["{0} packs", count.Units.Kg()],
+                Plate.Core.Nutrition.CountUnit.Serving => count.Units == 1 ? L["1 srv"] : L["{0} srvs", count.Units.Kg()],
+                _ => count.Units == 1 ? L["1 pc"] : L["{0} pcs", count.Units.Kg()],
+            };
+            <div class="count-stepper" data-count-stepper role="group" aria-label="@L["Count"]">
+                <button type="button" class="count-step" data-step="-1" disabled="@(count.Units <= step)" aria-label="@L["Fewer"]">−</button>
+                <span class="count-value num" data-count-label>@countLabel</span>
+                <button type="button" class="count-step" data-step="1" disabled="@(count.Units >= 100 || item.Grams + perUnit * step > 3000)" aria-label="@L["More"]">+</button>
+            </div>
+        }
         <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(item.Per100.Kcal * item.Grams / 100), (item.Per100.Protein * item.Grams / 100).ToString("0.0", inv)]</span>
     </div>
     @if (item.AmountGuessed)

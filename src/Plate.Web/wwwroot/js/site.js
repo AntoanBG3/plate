@@ -412,6 +412,9 @@
                 const grams = String(Math.round(count * weight * 10) / 10);
                 gramsInput.value = grams;
                 changeRow.dataset.amountGrams = grams;
+                changeRow.dataset.unitGrams = String(weight);
+                syncCountStepper(changeRow);
+                clearAmountGuess(changeRow);
                 const formats = millilitres
                     ? { pack: "{0} × a pack of {1} ml", serving: "{0} × a serving of {1} ml", piece: "{0} × a piece of {1} ml" }
                     : { pack: "{0} × a pack of {1} g", serving: "{0} × a serving of {1} g", piece: "{0} × a piece of {1} g" };
@@ -605,6 +608,59 @@
         if (guess) guess.hidden = true;
     }
 
+    function formatCount(units, of) {
+        const n = String(units);
+        if (of === "pack") return units === 1 ? t("1 pack") : t("{0} packs", n);
+        if (of === "serving") return units === 1 ? t("1 srv") : t("{0} srvs", n);
+        return units === 1 ? t("1 pc") : t("{0} pcs", n);
+    }
+
+    function syncCountStepper(row) {
+        const stepper = row.querySelector("[data-count-stepper]");
+        if (!stepper) return;
+        const count = Number(row.dataset.amountCount);
+        const unitGrams = Number(row.dataset.unitGrams);
+        if (!(count > 0 && unitGrams > 0)) return;
+        const step = Number.isInteger(count) ? 1 : 0.5;
+        const label = stepper.querySelector("[data-count-label]");
+        if (label) label.textContent = formatCount(count, row.dataset.amountOf || "piece");
+        const down = stepper.querySelector('[data-step="-1"]');
+        const up = stepper.querySelector('[data-step="1"]');
+        if (down) down.disabled = count <= step;
+        if (up) up.disabled = count >= 100 || Math.round((count + step) * unitGrams * 10) / 10 > 3000;
+    }
+
+    // Counted-row piece/pack/serving stepper: adjusts count and grams in one tap.
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-count-stepper] [data-step]");
+        if (!button || button.disabled) return;
+        const row = button.closest(".result");
+        if (!row) return;
+        const count = Number(row.dataset.amountCount);
+        const unitGrams = Number(row.dataset.unitGrams);
+        const dir = Number(button.dataset.step);
+        if (!(count > 0 && unitGrams > 0 && (dir === 1 || dir === -1))) return;
+        const step = Number.isInteger(count) ? 1 : 0.5;
+        const nextCount = Math.round((count + dir * step) * 10) / 10;
+        if (nextCount < step || nextCount > 100) return;
+        const nextGrams = Math.round(nextCount * unitGrams * 10) / 10;
+        if (!(nextGrams > 0 && nextGrams <= 3000)) return;
+        const gramsInput = row.querySelector('input[name$=".Grams"]');
+        if (!gramsInput || gramsInput.readOnly) return;
+        const oldPrefix = `${count} × `;
+        row.querySelectorAll(".result-notes [data-note]").forEach((note) => {
+            if (note.textContent.startsWith(oldPrefix)) {
+                note.textContent = `${nextCount} × ` + note.textContent.slice(oldPrefix.length);
+            }
+        });
+        gramsInput.value = String(nextGrams);
+        row.dataset.amountCount = String(nextCount);
+        row.dataset.amountGrams = String(nextGrams);
+        syncCountStepper(row);
+        clearAmountGuess(row);
+        gramsInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
     // Puts a food's id, values, name and state into a confirmation row's fields.
     function setRowFood(row, id, d) {
         const i = row.dataset.row;
@@ -654,7 +710,10 @@
             row.classList.toggle("in-millilitres", match.unit === "ml");
         }
         // A restored review shows the cooked-or-dry answer it was left on; another food picked has no such question.
-        if (!match.state) row.querySelector("[data-state-choice]")?.remove();
+        if (!match.state) {
+            row.querySelector("[data-state-choice]")?.remove();
+            row.querySelector("[data-amount-hint]")?.remove();
+        }
         row.querySelectorAll("[data-state-choice] [data-choice-food]").forEach((b) => {
             const on = b.dataset.state === match.state;
             b.setAttribute("aria-pressed", String(on));
@@ -788,6 +847,12 @@
                 }
                 if (draft.editedNutrition) row.dataset.userEditedNutrition = "1";
                 if (draft.amountConfirmed) clearAmountGuess(row);
+                if (draft.count) {
+                    row.dataset.amountCount = draft.count;
+                    if (draft.unitGrams) row.dataset.unitGrams = draft.unitGrams;
+                    if (draft.amountGrams) row.dataset.amountGrams = draft.amountGrams;
+                    syncCountStepper(row);
+                }
                 if (draft.match) showChosenFood(row, draft.match);
                 syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
@@ -801,6 +866,9 @@
                 match: row.dataset.chosenFood ? JSON.parse(row.dataset.chosenFood) : null,
                 editedNutrition: row.dataset.userEditedNutrition === "1",
                 amountConfirmed: row.dataset.amountConfirmed === "1",
+                count: row.dataset.amountCount || null,
+                unitGrams: row.dataset.unitGrams || null,
+                amountGrams: row.dataset.amountGrams || null,
             }));
             try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(drafts).slice(-8)))); } catch {}
         }

@@ -35,6 +35,12 @@ public static class ScriptText
         "Counted as weighed after cooking.",
         "Counted as weighed before cooking.",
         "The detailed estimate didn't come back, so these are rough numbers. Check them.",
+        "1 pc",
+        "{0} pcs",
+        "1 pack",
+        "{0} packs",
+        "1 srv",
+        "{0} srvs",
         // session.js
         "This browser can't save pending changes. Keep this page open until they are sent.",
         "Your sign-in changed. Reload this page before sending pending changes.",
