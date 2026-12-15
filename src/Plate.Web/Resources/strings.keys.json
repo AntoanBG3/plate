@@ -1732,7 +1732,7 @@
   "OK": [
     "wwwroot/js"
   ],
-  "Oats, skyr, кашкавал…": [
+  "Oats, skyr, cheddar…": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Offline and sending": [
@@ -2050,7 +2050,7 @@
   "Recipe deleted.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
   ],
-  "Recipe name, e.g. Мусака": [
+  "Recipe name, e.g. Chicken stew": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Recipe saved.": [
@@ -3245,7 +3245,7 @@
   "e.g. 200 g chicken breast, 150 g cooked rice, a banana": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
-  "e.g. 500 г картофи, 400 г кайма, 2 яйца": [
+  "e.g. 500 g potatoes, 400 g minced beef, 2 eggs": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "fat": [
