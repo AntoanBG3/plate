@@ -124,7 +124,7 @@ public class HttpSecurityTests(PostgresFixture db) : IDisposable, IClassFixture<
         (await client.GetStringAsync("/today")).Should().Contain("Logged today: 82.4 kg");
 
         var progress = await client.GetStringAsync("/progress?range=4w");
-        progress.Should().Contain("id=\"weight-data\"").And.Contain("82.4<small> kg</small>");
+        progress.Should().Contain("id=\"weight-data\"").And.Contain("82.4<small>kg</small>");
     }
 
     [Fact]
