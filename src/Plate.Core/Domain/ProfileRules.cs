@@ -24,6 +24,7 @@ public static class ProfileRules
             ?? RateError(p.Goal, p.TargetRatePercentPerWeek)
             ?? ProteinError(p.ProteinGramsPerKg)
             ?? IncrementError(p.DefaultWeightIncrementKg)
+            ?? WorkingSetsError(p.DefaultWorkingSets)
             ?? RestError(p.DefaultRestSeconds)
             ?? TimeZoneError(p.TimeZoneId)
             ?? BarError(p.BarWeightKg)
@@ -78,6 +79,11 @@ public static class ProfileRules
     private static LocalText? IncrementError(decimal kg) =>
         kg < ProfileLimits.MinWeightIncrementKg || kg > ProfileLimits.MaxWeightIncrementKg
             ? new LocalText("Weight increment must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightIncrementKg), Number(ProfileLimits.MaxWeightIncrementKg))
+            : null;
+
+    public static LocalText? WorkingSetsError(int sets) =>
+        sets is < ProfileLimits.MinWorkingSets or > ProfileLimits.MaxWorkingSets
+            ? new LocalText("Working sets must be between {0} and {1}.", ProfileLimits.MinWorkingSets, ProfileLimits.MaxWorkingSets)
             : null;
 
     public static LocalText? RestError(int seconds) =>

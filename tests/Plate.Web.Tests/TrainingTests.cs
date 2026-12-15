@@ -133,6 +133,30 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     [Fact]
+    public async Task Unset_template_and_session_sets_follow_the_profiles_default_sets()
+    {
+        var (s, templateId) = await UserWithTemplateAsync();
+        await using var _ = s;
+        var template = await s.Templates.GetAsync(templateId, default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 8, 12, null, null), default);
+        await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultWorkingSets = 4, default);
+
+        var started = await s.Sessions.StartAsync(templateId, default);
+        var curl = await s.Db.Exercises.FirstAsync(e => e.Name == "Dumbbell curl");
+        await s.Sessions.AddExerciseAsync(started.Id, curl.Id, default);
+
+        s.Db.ChangeTracker.Clear();
+        var session = await s.Sessions.GetAsync(started.Id, default);
+        session.Exercises.Select(e => e.WorkingSets).Should().Equal(5, 4, 4);
+
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(null, 8, 12, null, null), default);
+        await s.Sessions.FinishAsync(started.Id, default);
+        var next = await s.Sessions.StartAsync(templateId, default);
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetAsync(next.Id, default)).Exercises[0].WorkingSets.Should().Be(4, "clearing sets on the template falls back to the profile default");
+    }
+
+    [Fact]
     public async Task Invalid_template_values_are_rejected()
     {
         var (s, templateId) = await UserWithTemplateAsync();
@@ -216,5 +240,79 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await s.Invoking(x => x.Templates.AddExercisesAsync(template.Id, [good, stale.Id], default))
             .Should().ThrowAsync<NotFoundException>();
         (await s.Db.TemplateExercises.Where(x => x.TemplateId == template.Id).ToListAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Deleting_a_finished_workout_from_history_removes_all_its_rows_completely()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var s = new UserScope(fixture, userId);
+
+        var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        var row = await s.Db.Exercises.FirstAsync(e => e.Name == "Barbell row");
+        var template = await s.Templates.CreateAsync("Push A", default);
+        await s.Templates.AddExercisesAsync(template.Id, [bench.Id, row.Id], default);
+
+        var session = await s.Sessions.StartAsync(template.Id, default);
+        var ex1 = session.Exercises[0].Id;
+        var ex2 = session.Exercises[1].Id;
+        var set1 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex1, 80, 8, null, false, null), default);
+        var set2 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex1, 40, 10, null, true, null), default);
+        var set3 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex2, 60, 10, null, false, null), default);
+        // Leave both a soft-deleted set and a soft-deleted exercise inside the finished session.
+        await s.Sessions.DeleteSetAsync(set2.Id, default);
+        await s.Sessions.RemoveExerciseAsync(ex2, default);
+        await s.Sessions.FinishAsync(session.Id, default);
+
+        var historyBefore = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/history"));
+        historyBefore.Should().Contain("Push A").And.Contain($"/train/sessions/{session.Id}/delete");
+
+        var token = await AppFactory.TokenAsync(client, "/train/history");
+        var response = await AppFactory.PostAsync(client, $"/train/sessions/{session.Id}/delete", token, new());
+        AppFactory.IsRedirectTo(response, "/train/history").Should().BeTrue();
+
+        // Confirm hard deletion across the session, exercises (including soft-deleted), and sets (including soft-deleted).
+        await using var check = fixture.CreateContext(null);
+        (await check.Sessions.IgnoreQueryFilters().Where(x => x.Id == session.Id).ToListAsync()).Should().BeEmpty();
+        (await check.SessionExercises.IgnoreQueryFilters().Where(x => x.SessionId == session.Id).ToListAsync()).Should().BeEmpty();
+        var setIds = new[] { set1.Id, set2.Id, set3.Id };
+        (await check.Sets.IgnoreQueryFilters().Where(x => setIds.Contains(x.Id)).ToListAsync()).Should().BeEmpty();
+
+        var historyAfter = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/history"));
+        historyAfter.Should().NotContain($"/train/sessions/{session.Id}").And.Contain("No workouts yet");
+
+        var progress = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
+        progress.Should().Contain("No strength data yet").And.Contain("No working sets in the last two weeks.");
+
+        var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
+        today.Should().NotContain("Done today");
+    }
+
+    [Fact]
+    public async Task Today_suggests_the_template_usually_done_on_this_weekday()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var s = new UserScope(fixture, userId);
+
+        var push = await s.Templates.CreateAsync("Push Day", default);
+        var pull = await s.Templates.CreateAsync("Pull Day", default);
+        var legs = await s.Templates.CreateAsync("Legs Day", default);
+
+        var now = DateTimeOffset.UtcNow;
+        // User did Legs Day on this weekday for the last two weeks, and Push Day two days ago (so rotation would pick Pull Day).
+        s.Db.Sessions.AddRange(
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = legs.Id, StartedAt = now.AddDays(-14), EndedAt = now.AddDays(-14).AddHours(1) },
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = legs.Id, StartedAt = now.AddDays(-7), EndedAt = now.AddDays(-7).AddHours(1) },
+            new Plate.Core.Domain.WorkoutSession { UserId = userId, TemplateId = push.Id, StartedAt = now.AddDays(-2), EndedAt = now.AddDays(-2).AddHours(1) });
+        await s.Db.SaveChangesAsync();
+
+        var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
+        today.Should().Contain("Legs Day").And.NotContain("Start Pull Day");
     }
 }

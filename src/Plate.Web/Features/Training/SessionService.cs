@@ -80,7 +80,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct)
                 ?? throw new NotFoundException("Template not found.");
 
-            var (defaultIncrement, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
+            var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
             session.TemplateId = template.Id;
             session.Exercises = template.Exercises
                 .OrderBy(e => e.SortOrder)
@@ -90,7 +90,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     SortOrder = i,
                     RepMin = e.RepMin,
                     RepMax = e.RepMax,
-                    WorkingSets = e.WorkingSets,
+                    WorkingSets = e.WorkingSets ?? defaultSets,
                     WeightIncrementKg = e.WeightIncrementKg ?? defaultIncrement,
                     RestSeconds = e.RestSeconds ?? defaultRest,
                 })
@@ -275,7 +275,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var existing = session.Exercises.Select(e => e.ExerciseId).ToHashSet();
         var duplicate = exerciseIds.FirstOrDefault(existing.Contains);
         var next = session.Exercises.Count == 0 ? 0 : session.Exercises.Max(e => e.SortOrder) + 1;
-        var (increment, rest) = await profiles.TrainingDefaultsAsync(ct);
+        var (increment, workingSets, rest) = await profiles.TrainingDefaultsAsync(ct);
         SessionExercise? first = null;
         foreach (var id in exerciseIds)
         {
@@ -285,7 +285,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 SortOrder = next++,
                 RepMin = 8,
                 RepMax = 12,
-                WorkingSets = 3,
+                WorkingSets = workingSets,
                 WeightIncrementKg = increment,
                 RestSeconds = rest,
             };
@@ -436,6 +436,19 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             .OrderByDescending(s => s.StartedAt)
             .Select(s => s.TemplateId)
             .FirstOrDefaultAsync(ct);
+
+    /// <summary>Finished template sessions within the recent weekday-detection window, newest started first.</summary>
+    public async Task<List<(int TemplateId, DateTimeOffset StartedAt)>> RecentTemplateHistoryAsync(int windowDays, CancellationToken ct)
+    {
+        // +2 days covers any UTC/local time-zone offset before converting StartedAt to local DateOnly.
+        var since = time.GetUtcNow().AddDays(-(windowDays + 2));
+        var rows = await db.Sessions
+            .Where(s => s.EndedAt != null && s.TemplateId != null && s.StartedAt >= since)
+            .OrderByDescending(s => s.StartedAt)
+            .Select(s => new { TemplateId = s.TemplateId!.Value, s.StartedAt })
+            .ToListAsync(ct);
+        return rows.Select(r => (r.TemplateId, r.StartedAt)).ToList();
+    }
 
     private async Task<SetEntry?> FindByClientIdAsync(Guid clientId, CancellationToken ct)
     {

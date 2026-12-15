@@ -163,7 +163,7 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
         var template = await check.Templates.IgnoreQueryFilters().Include(t => t.Exercises).SingleAsync(t => t.Id == b.TemplateId);
         template.Name.Should().Be("B upper");
         template.IsArchived.Should().BeFalse();
-        template.Exercises.Should().ContainSingle().Which.WorkingSets.Should().Be(3);
+        template.Exercises.Should().ContainSingle().Which.WorkingSets.Should().BeNull();
     }
 
     [Fact]

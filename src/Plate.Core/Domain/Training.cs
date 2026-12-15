@@ -26,6 +26,7 @@ public class WorkoutTemplate
 
 public class TemplateExercise
 {
+    public const int DefaultWorkingSets = 3;
     public const int DefaultRestSeconds = 120;
 
     public int Id { get; set; }
@@ -34,7 +35,10 @@ public class TemplateExercise
     public int ExerciseId { get; set; }
     public Exercise Exercise { get; set; } = null!;
     public int SortOrder { get; set; }
-    public int WorkingSets { get; set; } = 3;
+
+    /// <summary>Null falls back to the profile's default working sets.</summary>
+    public int? WorkingSets { get; set; }
+
     public int RepMin { get; set; } = 8;
     public int RepMax { get; set; } = 12;
 

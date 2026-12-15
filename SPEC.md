@@ -102,6 +102,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `WeeklySummaryEnabled` (default true; 6.5)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
 - `DefaultWeightIncrementKg` (default 2.5)
+- `DefaultWorkingSets` (default 3)
 - `DefaultRestSeconds` (default 120)
 - `BarWeightKg` (default 20) and `PlatesKg` (the plates the gym has; default 25, 20, 15, 10, 5, 2.5, 1.25), used by the plate calculator
 
@@ -135,7 +136,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 
 **TemplateExercise**
 - `Id`, `TemplateId`, `ExerciseId`, `SortOrder`
-- `WorkingSets` (int), `RepMin`, `RepMax`
+- `WorkingSets` (nullable int; falls back to profile default), `RepMin`, `RepMax`
 - `WeightIncrementKg` (nullable; falls back to profile default)
 - `RestSeconds` (nullable; falls back to profile default)
 
@@ -551,7 +552,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
 - Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it.
-- Next suggested workout: the template after the last one completed, in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
+- Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
 ### Train
@@ -573,7 +574,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
     - Create and resume one `AudioContext` on the check-button tap, so it is unlocked by a user gesture before the timer ends.
     - Always compute the remaining time from the stored end timestamp, never by counting ticks, because iOS suspends timers in the background.
   - Finish button ends the session and shows a summary: duration, total working sets, new e1RM records, and a "First time" list for exercises done for the first time (a baseline, not a record). The confirmation says how many planned sets are not logged. The summary's back link goes to Train.
-- **History:** sessions list, newest first; tap to view or edit a past session.
+- **History:** sessions list, newest first; tap to view or edit a past session, or delete a finished workout from its menu (permanently removes the session, its exercises and all sets).
 - **Templates:** create, edit, duplicate (the copy goes to the end of the list as "Name (copy)"), reorder exercises, set rep ranges, sets, increment and rest per exercise. Every field saves on its own when it changes, with an inline error that keeps what was typed. Duplicate and Archive are in the page's menu.
 - **Exercise picker** (adding to a template or a session): pick several at once, added in the order tapped; exercises already there are marked. The search looks at the English and Bulgarian names: each word typed matches a word of the name in any order, as its start or as another form of it ("cable flies" finds Cable fly, "hip abductor" finds Hip abduction machine), and spaces and hyphens are ignored ("pull down", "pushup"). When nothing matches the search, it offers to create a custom exercise with that name.
 
@@ -605,7 +606,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the custom exercise editor.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · Jump 2.5 kg · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback; Export all data, and Admin for `Dev` accounts only; Log out, with the account's email under it.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · Jump 2.5 kg · 3 sets · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback; Export all data, and Admin for `Dev` accounts only; Log out, with the account's email under it.
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, protein, starting maintenance, then activity level.
@@ -616,7 +617,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
     - Active: everyday life plus about two hours of activity a day, some of it hard (cycling, a sport), or a job on your feet with lifting and carrying.
     - Very active: more than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.
     Under it: "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate." (An hour of lifting is about 3.5 to 5 MET, so 200 to 320 kcal above rest for 80 kg; four a week is 115 to 185 kcal a day against about 220 kcal between inactive and low active.)
-- Training page: weight jump; default rest timer (0 to 1800 s, default 120 s; used for new exercises and templates whose own rest is left empty; 0 turns it off); bar and plates (the profile bar weight and which plates the gym has).
+- Training page: weight jump; default working sets (1 to 20, default 3) and default rest timer (0 to 1800 s, default 120 s; both used for new exercises and templates whose own field is left empty; 0 rest turns the timer off); bar and plates (the profile bar weight and which plates the gym has).
 - Custom exercises: create (name, primary muscle, equipment, optional secondary muscles), rename and archive the user's own exercises. They appear in the picker with the shared library and are never visible to other accounts.
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter."
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.

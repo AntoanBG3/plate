@@ -179,6 +179,7 @@ public sealed record OnboardingDraft
         ProteinGramsPerKg = ProteinGramsPerKg,
         InitialMaintenanceKcal = StartingMaintenanceKcal,
         DefaultWeightIncrementKg = profile.DefaultWeightIncrementKg,
+        DefaultWorkingSets = profile.DefaultWorkingSets,
         DefaultRestSeconds = profile.DefaultRestSeconds,
         BarWeightKg = profile.BarWeightKg,
         PlatesKg = profile.PlatesKg,

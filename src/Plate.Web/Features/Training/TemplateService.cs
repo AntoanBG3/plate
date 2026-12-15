@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-public record TemplateExerciseInput(int WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int? RestSeconds);
+public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int? RestSeconds);
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
@@ -257,9 +257,9 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
 
     private static void Validate(TemplateExerciseInput input)
     {
-        if (input.WorkingSets is < 1 or > 20)
+        if (input.WorkingSets is { } sets && ProfileRules.WorkingSetsError(sets) is { } setsError)
         {
-            throw new ValidationException("Working sets must be between 1 and 20.");
+            throw new ValidationException(setsError);
         }
 
         if (input.RepMin < 1 || input.RepMax > 100 || input.RepMin > input.RepMax)

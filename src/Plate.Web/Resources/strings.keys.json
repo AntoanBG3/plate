@@ -26,6 +26,7 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "1 set": [
+    "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
@@ -169,7 +170,8 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Templates/Index.cshtml",
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Active": [
     "enum"
@@ -757,9 +759,13 @@
   "Default rest": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
+  "Default sets": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Delete": [
     "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
@@ -777,9 +783,11 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
   ],
   "Delete this workout and all its sets? This can't be undone.": [
+    "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Delete workout": [
+    "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Description": [
@@ -2128,8 +2136,7 @@
     "wwwroot/js"
   ],
   "Rest timer": [
-    "src/Plate.Web/Features/Feedback/FeedbackText.cs",
-    "src/Plate.Web/Views/Settings/Training.cshtml"
+    "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Rest {0}": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
@@ -2308,6 +2315,9 @@
   "Sets": [
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
+  "Sets and rest": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Settings": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Feedback/Index.cshtml",
@@ -2463,6 +2473,7 @@
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "Summary": [
+    "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -3073,14 +3084,17 @@
   "Working sets": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
-  "Working sets must be between 1 and 20.": [
-    "src/Plate.Web/Features/Training/TemplateService.cs"
+  "Working sets must be between {0} and {1}.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Working sets per muscle this week and last week": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Workout": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Workout deleted.": [
+    "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Workout finished": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
@@ -3474,6 +3488,7 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "{0} sets": [
+    "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",

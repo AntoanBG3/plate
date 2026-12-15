@@ -30,8 +30,9 @@
     </section>
 
     <section class="section">
-        <h2 class="section-title">@L["Rest timer"]</h2>
+        <h2 class="section-title">@L["Sets and rest"]</h2>
         <div class="list">
+            <div class="field-row"><label for="sets">@L["Default sets"]</label><input id="sets" class="num" type="number" name="defaultWorkingSets" value="@Model.DefaultWorkingSets" min="@ProfileLimits.MinWorkingSets" max="@ProfileLimits.MaxWorkingSets" step="1" inputmode="numeric" required /></div>
             <div class="field-row"><label for="rest">@L["Default rest"]</label><input id="rest" class="num" type="number" name="defaultRestSeconds" value="@Model.DefaultRestSeconds" min="@ProfileLimits.MinRestSeconds" max="@ProfileLimits.MaxRestSeconds" step="1" inputmode="numeric" required /> <span class="unit">@L["s"]</span></div>
         </div>
     </section>

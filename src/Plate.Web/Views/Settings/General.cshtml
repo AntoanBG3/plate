@@ -14,7 +14,7 @@
         <div class="list">
             <div class="field-row stacked">
                 <span class="field-label">@L["Theme"]</span>
-                <div class="segmented tall" data-thumb role="radiogroup" aria-label="@L["Theme"]">
+                <div class="segmented" role="radiogroup" aria-label="@L["Theme"]">
                     @foreach (var theme in new[] { Theme.Dark, Theme.Light, Theme.System })
                     {
                         <label class="segment"><input type="radio" name="theme" value="@theme" checked="@(Model.Theme == theme)" data-theme-preview="@theme.ToString().ToLowerInvariant()" />@L[theme == Theme.System ? "Match phone" : theme.ToString()]</label>
@@ -23,7 +23,7 @@
             </div>
             <div class="field-row stacked">
                 <span class="field-label">@L["Language"]</span>
-                <div class="segmented tall" role="radiogroup" aria-label="@L["Language"]">
+                <div class="segmented" role="radiogroup" aria-label="@L["Language"]">
                     <label class="segment"><input type="radio" name="language" value="English" checked="@(Model.Language == Language.English)" />English</label>
                     <label class="segment" lang="bg"><input type="radio" name="language" value="Bulgarian" checked="@(Model.Language == Language.Bulgarian)" />Български</label>
                 </div>

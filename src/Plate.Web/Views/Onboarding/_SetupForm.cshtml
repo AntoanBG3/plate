@@ -39,7 +39,7 @@
             <div class="field-row"><label for="setup-name">@L["Name"]</label><input id="setup-name" type="text" name="displayName" value="@Value("displayName", d.Name)" maxlength="@ProfileLimits.MaxNameLength" required autocomplete="name" /></div>
             <div class="field-row stacked">
                 <span class="field-label">@L["Sex"]</span>
-                <div class="segmented tall" role="radiogroup" aria-label="@L["Sex"]">
+                <div class="segmented" role="radiogroup" aria-label="@L["Sex"]">
                     <label class="segment"><input type="radio" name="sex" value="Male" checked="@(d.Sex == Sex.Male)" required />@L["Male"]</label>
                     <label class="segment"><input type="radio" name="sex" value="Female" checked="@(d.Sex == Sex.Female)" />@L["Female"]</label>
                 </div>
@@ -88,7 +88,7 @@
         </h2>
         <div class="list">
             <div class="field-row stacked">
-                <div class="segmented tall" role="radiogroup" aria-label="@L["Goal"]">
+                <div class="segmented" role="radiogroup" aria-label="@L["Goal"]">
                     @foreach (var goal in Enum.GetValues<Goal>())
                     {
                         <label class="segment"><input type="radio" name="goal" value="@goal" checked="@((d.Goal ?? Goal.Maintain) == goal)" required />@L.Enum(goal)</label>

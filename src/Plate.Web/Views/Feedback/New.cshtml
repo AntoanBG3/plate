@@ -28,7 +28,7 @@
     }
 
     <section class="section">
-        <div class="segmented tall" data-thumb role="radiogroup" aria-label="@L["Kind"]">
+        <div class="segmented" role="radiogroup" aria-label="@L["Kind"]">
             @foreach (var (kind, text) in FeedbackText.Kinds)
             {
                 <label class="segment"><input type="radio" name="kind" value="@kind" checked="@(kind == draft.Kind)" />@L[text]</label>

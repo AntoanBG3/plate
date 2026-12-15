@@ -11,7 +11,7 @@
         Model.Goal == Goal.Maintain ? null : L["{0}% a week", Model.TargetRatePercentPerWeek.Kg()],
         Model.ActivityLevel is { } level ? L.Enum(level) : null,
     }.Where(s => s is not null));
-    var training = $"{L["Bar {0} kg", Model.BarWeightKg.Kg()]} · {L["Jump {0} kg", Model.DefaultWeightIncrementKg.Kg()]} · {L["Rest {0}", Format.Rest(Model.DefaultRestSeconds)]}";
+    var training = $"{L["Bar {0} kg", Model.BarWeightKg.Kg()]} · {L["Jump {0} kg", Model.DefaultWeightIncrementKg.Kg()]} · {L.Count(Model.DefaultWorkingSets, "1 set", "{0} sets")} · {L["Rest {0}", Format.Rest(Model.DefaultRestSeconds)]}";
     var general = $"{L[Model.Theme == Theme.System ? "Match phone" : Model.Theme.ToString()]} · {(Model.Language == Language.Bulgarian ? "Български" : "English")}";
 }
 <header class="page-head">
