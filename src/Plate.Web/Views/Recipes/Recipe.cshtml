@@ -11,7 +11,6 @@
 }
 <header class="page-head">
     <h1 class="large-title">@(isNew ? L["New recipe"] : L["Edit recipe"])</h1>
-    <p class="subhead">@L["Build a dish once from what goes into it, then log it by weight like any food."]</p>
 </header>
 
 @if (Model.Error is not null)
@@ -26,8 +25,8 @@
         <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Мусака"]" autocomplete="off" /></div>
     </div>
 
-    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Ingredients"]</h2>
-    <p class="section-footer" data-recipe-empty hidden="@(draft.Items.Count > 0)">@L["Add what goes into the dish: type it, or find each food below. Weigh it raw, before cooking."]</p>
+    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Ingredients (raw)"]</h2>
+    <p class="section-footer" data-recipe-empty hidden="@(draft.Items.Count > 0)">@L["No ingredients yet."]</p>
     <div class="list" id="recipe-rows">
         @for (var i = 0; i < draft.Items.Count; i++)
         {
@@ -51,9 +50,19 @@
 
     <h2 class="section-header" style="margin-top: var(--s-5)">@L["The dish"]</h2>
     <div class="list">
-        <div class="field-row is-optional"><label for="r-yield">@L["Weight when cooked"]</label><input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
+        <div class="field-row is-optional">
+            <label for="r-yield" class="info-row">
+                <span>@L["Weight when cooked"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About cooked weight"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["Weigh the finished dish without the pot. Left empty, the raw weights are used."]</p>
+                    </div>
+                </span>
+            </label>
+            <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
+        </div>
     </div>
-    <p class="section-footer">@L["Weigh the finished dish without the pot. Left empty, the raw weights are used."]</p>
     <p class="footnote num" data-recipe-summary aria-live="polite" style="margin: var(--s-3) var(--s-4) 0"></p>
 
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Save recipe"]</button>

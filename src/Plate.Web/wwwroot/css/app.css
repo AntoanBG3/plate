@@ -847,7 +847,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .info-btn.is-pressed { transform: scale(0.88); }
 .info-popover {
     position: absolute; left: 0; top: calc(100% + 6px); z-index: 35;
-    width: min(320px, calc(100vw - 32px));
+    width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--s-3) var(--s-4);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
     border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);

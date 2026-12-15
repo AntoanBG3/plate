@@ -38,10 +38,9 @@
             <input type="hidden" name="meal" value="@Model.Meal" />
             <div class="composer">
                 <label for="text" class="sr-only">@L["What did you eat?"]</label>
-                <textarea id="text" name="text" rows="1" maxlength="1000" placeholder="@L["What did you eat?"]" autofocus required>@Model.Text</textarea>
+                <textarea id="text" name="text" rows="1" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required>@Model.Text</textarea>
                 <button type="submit" class="send-btn" aria-label="@L["Read it"]">@Ui.Icon("send")</button>
             </div>
-            <p class="composer-hint footnote">@L["For example: 200 g chicken breast, 150 g cooked rice, a banana. English or Bulgarian. You check every item before anything is saved."]</p>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
         </form>
         @if (Model.Error is not null)
@@ -57,15 +56,22 @@
             <button type="button" class="btn btn-primary" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
             @if (Model.LabelAvailable)
             {
-                <label class="btn btn-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
-                    <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
-                </label>
+                <div class="btn-with-info">
+                    <label class="btn btn-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
+                        <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
+                    </label>
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p data-label-privacy>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
+                        </div>
+                    </span>
+                </div>
             }
         </div>
         @if (Model.LabelAvailable)
         {
             @* For products without a barcode: the filled manual form opens here. *@
-            <p class="section-footer" data-label-privacy>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
             <p class="thinking" role="status" data-label-status><i></i><i></i><i></i><span>@L["Reading the label…"]</span></p>
             <div data-label-slot data-date="@date" data-meal="@Model.Meal" style="margin-top: var(--s-5)"></div>
         }
@@ -77,7 +83,7 @@
             <div class="list">
                 <div class="field-row">
                     <label for="code" class="sr-only">@L["Barcode digits"]</label>
-                    <input id="code" class="num" type="text" name="code" value="@Model.Text" inputmode="numeric" pattern="[0-9 \-]{8,16}" placeholder="@L["Digits under the barcode"]" required style="text-align: left; flex: 1; color: var(--label)" />
+                    <input id="code" class="num" type="text" name="code" value="@Model.Text" inputmode="numeric" pattern="[0-9 \-]{8,16}" placeholder="@L["8–13 digits"]" required style="text-align: left; flex: 1; color: var(--label)" />
                     <button type="submit" class="btn btn-plain">@L["Look up"]</button>
                 </div>
                 @if (Model.Error is { } barcodeError)
@@ -87,7 +93,6 @@
             </div>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Looking it up…"]</span></p>
         </form>
-        <p class="section-footer">@L["EAN-13, EAN-8, UPC-A or UPC-E: 8, 12 or 13 digits."] @L["The camera may ask for permission each time the app opens."]</p>
         break;
 
     case "search":
@@ -118,7 +123,10 @@
                                 <input type="hidden" name="foodItemId" value="@f.Id" />
                                 <input type="hidden" name="source" value="Search" />
                                 <div class="row-title headline">@f.DisplayName</div>
-                                <div class="row-sub">@(f.Brand is null ? "" : f.Brand + " · ")@L.KcalProteinPerHundred(f.KcalPer100g, f.ProteinPer100g, f.PerMillilitre)@(f.ByOther ? " · " + L["Added by another user"] : "")</div>
+                                @if (f.Brand is not null || f.ByOther)
+                                {
+                                    <div class="row-sub">@string.Join(" · ", new[] { f.Brand, f.ByOther ? L["Added by another user"] : null }.Where(s => s is not null))</div>
+                                }
                                 @{ var serving = Model.LastGrams is { } lastGrams && lastGrams.TryGetValue(f.Id, out var last) ? last : f.DefaultServingGrams ?? f.PieceGrams ?? 100; }
                                 <div class="portion-line">
                                     <label class="grams"><input type="text" name="grams" value="@serving.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(f.Unit)</span></label>
@@ -216,7 +224,7 @@
                         <input type="hidden" name="foodItemId" value="@r.Id" />
                         <input type="hidden" name="source" value="Recent" />
                         <div class="row-title headline">@r.Name <a class="footnote food-inline-action" href="/food/recipes/@r.Id?date=@date&amp;meal=@Model.Meal" style="margin-left: var(--s-2)">@L["Edit"]</a></div>
-                        <div class="row-sub">@L["{0} kcal, {1} g protein per 100 g", Math.Round(r.Per100.Kcal), r.Per100.Protein.Kg(1)] · @L.Count(r.Ingredients, "1 ingredient", "{0} ingredients")</div>
+                        <div class="row-sub">@L.Count(r.Ingredients, "1 ingredient", "{0} ingredients")</div>
                         <div class="portion-line">
                             <label class="grams"><input type="text" name="grams" value="300" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Grams"]" required /><span class="footnote">@L["g"]</span></label>
                             <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(r.Per100.Kcal * 3), (r.Per100.Protein * 3).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</span>
@@ -258,8 +266,8 @@
                         <div class="row-title headline">@L.Entry(r.Description)</div>
                         <div class="portion-line">
                             <label class="grams"><input type="text" name="grams" value="@r.LastGrams.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(r.Unit)</span></label>
-                            <span class="footnote" data-totals>@L.Count(r.Times, "logged once in 30 days", "logged {0}× in 30 days")</span>
-                            <button type="submit" class="btn btn-tinted btn-small">@L["Add"]</button>
+                            <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(r.Per100.Kcal * r.LastGrams / 100), (r.Per100.Protein * r.LastGrams / 100).ToString("0.0", inv)]</span>
+                            <button type="submit" class="btn btn-tinted btn-small" style="padding: 0 var(--s-3)" aria-label="@L["Add"]">@Ui.Icon("plus", "icon-sm")</button>
                         </div>
                     </form>
                 }

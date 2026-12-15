@@ -24,14 +24,21 @@
     @if (Model.LabelAvailable)
     {
         <div class="label-pick" data-label data-label-photos>
-            <label class="btn btn-secondary btn-block" data-label-button data-label-single>@Ui.Icon("photo")@L["Read the label from a photo"]
-                <input type="file" accept="image/*" class="sr-only" data-label-photo />
-            </label>
+            <div class="btn-with-info" data-label-single>
+                <label class="btn btn-secondary btn-block" data-label-button>@Ui.Icon("photo")@L["Read the label from a photo"]
+                    <input type="file" accept="image/*" class="sr-only" data-label-photo />
+                </label>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
+                    </div>
+                </span>
+            </div>
             @if (label is not null)
             {
                 <partial name="_LabelPhotoSlots" />
             }
-            <p class="section-footer">@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading the label…"]</span></p>
         </div>
     }
@@ -95,12 +102,19 @@
         @* Shown only with a barcode: others find a shared food by scanning it (SPEC 4). Without one the server keeps it private. *@
         <div class="list" data-share style="margin-top: var(--s-5)" hidden="@(!hasBarcode || declined)">
             <label class="field-row switch-row">
-                <span>@L["Share with other users"]</span>
+                <span class="info-row">
+                    <span>@L["Share with other users"]</span>
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About sharing"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p>@L["Others who scan this barcode get this food instead of entering it again. Your name isn't shown."]</p>
+                        </div>
+                    </span>
+                </span>
                 <input type="checkbox" class="switch" name="share" value="true" checked="@(Model.Share && !declined)" />
                 <input type="hidden" name="share" value="false" />
             </label>
         </div>
-        <p class="section-footer" data-share hidden="@(!hasBarcode || declined)">@L["Others who scan this barcode get this food instead of entering it again. Your name isn't shown."]</p>
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Save and add"]</button>
     </form>
 </div>
