@@ -46,11 +46,13 @@ docker run -d --name "$name-db" --network "$name" --network-alias db \
     -e POSTGRES_DB=plate -e POSTGRES_USER=plate -e POSTGRES_PASSWORD="$password" \
     --memory 256m postgres:18 postgres -c shared_buffers=32MB -c max_connections=15 -c jit=off > /dev/null
 docker run -d --name "$name-proxy" --network "$name" --ip "$proxy_ip" --entrypoint sleep "$curl_image" infinity > /dev/null
+# Poll over TCP (-h 127.0.0.1): the official Postgres entrypoint runs initdb on a temporary Unix-socket-only server
+# and restarts before listening on TCP, so a plain pg_isready can succeed once and fail during the restart gap.
 for _ in $(seq 60); do
-    docker exec "$name-db" pg_isready -U plate -d plate > /dev/null 2>&1 && break
+    docker exec "$name-db" pg_isready -h 127.0.0.1 -U plate -d plate > /dev/null 2>&1 && break
     sleep 1
 done
-docker exec "$name-db" pg_isready -U plate -d plate > /dev/null || fail "Postgres didn't start."
+docker exec "$name-db" pg_isready -h 127.0.0.1 -U plate -d plate > /dev/null || fail "Postgres didn't start."
 
 # /keys is a bind mount on wizard; a tmpfs owned by the same user stands in for it.
 docker run -d --name "$name-app" --network "$name" --network-alias app \
