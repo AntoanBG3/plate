@@ -17,11 +17,6 @@
 }
 
 <section class="section">
-    @* With no templates the empty card's button is the one way in; Edit and the Templates row come once there is one. *@
-    <h2 class="section-title">@L["Workouts"]@if (Model.Templates.Count > 0)
-        {
-            <a class="section-aside" href="/train/templates">@L["Edit"]</a>
-        }</h2>
     @if (Model.Templates.Count == 0)
     {
         <div class="card empty">

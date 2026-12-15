@@ -6,11 +6,17 @@
 @* Saves on change (site.js data-autosave); the status and error update in place. *@
 <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id" class="list"
       data-autosave hx-post="/train/templates/exercises/@item.Id" hx-trigger="change delay:400ms, submit" hx-sync="this:replace" hx-target="this" hx-swap="none">
-    <div class="field-row"><label for="sets-@item.Id">@L["Working sets"]</label><input id="sets-@item.Id" class="num" type="number" name="workingSets" value="@item.WorkingSets" min="1" max="20" inputmode="numeric" required /></div>
-    <div class="field-row"><label for="min-@item.Id">@L["Minimum reps"]</label><input id="min-@item.Id" class="num" type="number" name="repMin" value="@item.RepMin" min="1" max="100" inputmode="numeric" required /></div>
-    <div class="field-row"><label for="max-@item.Id">@L["Maximum reps"]</label><input id="max-@item.Id" class="num" type="number" name="repMax" value="@item.RepMax" min="1" max="100" inputmode="numeric" required /></div>
-    <div class="field-row"><label for="inc-@item.Id">@L["Weight jump"]</label><input id="inc-@item.Id" class="num" type="text" name="weightIncrementKg" value="@(item.WeightIncrementKg?.Kg())" step="any" min="0" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.DefaultIncrementKg.Kg()" /><span class="unit">@L["kg"]</span></div>
-    <div class="field-row"><label for="rest-@item.Id">@L["Rest"]</label><input id="rest-@item.Id" class="num" type="number" name="restSeconds" value="@item.RestSeconds" min="@ProfileLimits.MinRestSeconds" max="@ProfileLimits.MaxRestSeconds" step="1" inputmode="numeric" placeholder="@Model.DefaultRestSeconds" /><span class="unit">@L["s"]</span></div>
+    <div class="field-row"><label for="sets-@item.Id">@L["Sets"]</label><input id="sets-@item.Id" class="num" type="number" name="workingSets" value="@item.WorkingSets" min="1" max="20" inputmode="numeric" required /></div>
+    <div class="field-row">
+        <label for="min-@item.Id">@L["Reps"]</label>
+        <div class="template-reps">
+            <input id="min-@item.Id" class="num" type="number" name="repMin" value="@item.RepMin" min="1" max="100" inputmode="numeric" aria-label="@L["Minimum reps"]" required />
+            <span class="muted" aria-hidden="true">–</span>
+            <input id="max-@item.Id" class="num" type="number" name="repMax" value="@item.RepMax" min="1" max="100" inputmode="numeric" aria-label="@L["Maximum reps"]" required />
+        </div>
+    </div>
+    <div class="field-row"><label for="inc-@item.Id">@L["Step"]</label><input id="inc-@item.Id" class="num" type="text" name="weightIncrementKg" value="@(item.WeightIncrementKg?.Kg())" step="any" min="0" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.DefaultIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span></div>
+    <div class="field-row"><label for="rest-@item.Id">@L["Rest"]</label><input id="rest-@item.Id" class="num" type="number" name="restSeconds" value="@item.RestSeconds" min="@ProfileLimits.MinRestSeconds" max="@ProfileLimits.MaxRestSeconds" step="1" inputmode="numeric" placeholder="@Model.DefaultRestSeconds" /> <span class="unit">@L["s"]</span></div>
     <p class="field-error" role="alert" data-autosave-error hidden>@Ui.Icon("alert", "icon-sm")<span></span></p>
     <p class="autosave-status" role="status"><span data-state="saving">@L["Saving…"]</span><span data-state="saved">@Ui.Icon("check", "icon-sm")@L["Saved"]</span><span data-state="unsaved">@L["Not saved yet. It tries again when you have signal."]</span></p>
 </form>
