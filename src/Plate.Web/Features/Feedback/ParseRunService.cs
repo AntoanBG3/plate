@@ -242,6 +242,17 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     public Task<string?> SavedLocationAsync(Guid id, CancellationToken ct) =>
         db.FoodLogRequests.Where(r => r.RequestId == id).Select(r => r.Location).SingleOrDefaultAsync(ct);
 
+    /// <summary>The typed text of one of this account's parses, so returning to edit from Check foods keeps it (SPEC 7).</summary>
+    public async Task<string?> ReviewTextAsync(int? runId, Guid? draftId, CancellationToken ct)
+    {
+        if (runId is { } id)
+        {
+            return await db.ParseRuns.AsNoTracking().Where(r => r.Id == id).Select(r => r.Text).SingleOrDefaultAsync(ct);
+        }
+
+        return draftId is { } guid && cache.TryGetValue((currentUser.UserId, guid), out ConfirmViewModel? draft) ? draft?.Text : null;
+    }
+
     public async Task<ConfirmViewModel?> ReviewAsync(int? runId, Guid id, CancellationToken ct)
     {
         if (runId is null) return cache.Get<ConfirmViewModel>((currentUser.UserId, id));

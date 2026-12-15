@@ -242,6 +242,25 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
         email.Should().NotBeEmpty();
     }
 
+    [Fact]
+    public async Task Returning_from_check_foods_keeps_the_typed_text_for_that_account_only()
+    {
+        using var app = new AppFactory(fixture);
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/food/add");
+
+        var confirm = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Lunch", ["text"] = "150g banana\n200g chicken breast" });
+        var html = await confirm.Content.ReadAsStringAsync();
+        var backHref = System.Net.WebUtility.HtmlDecode(Regex.Match(html, """class="topbar-back" href="([^"]+)""").Groups[1].Value);
+        backHref.Should().Contain("tab=text").And.Contain("from=");
+
+        var returned = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync(backHref));
+        returned.Should().Contain("150g banana\n200g chicken breast");
+
+        var (other, _) = await app.SignedInClientAsync();
+        (await other.GetStringAsync(backHref)).Should().NotContain("150g banana", "another account must never see this text");
+    }
+
     [GeneratedRegex("name=\"parseRunId\" value=\"(\\d+)\"")]
     private static partial Regex RunIdField();
 }
