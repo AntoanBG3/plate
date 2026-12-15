@@ -117,9 +117,7 @@
                 </div>
             </div>
         }
-        <p class="gauges-foot footnote">@(macros is not null && macros.ProteinMinG < protein
-            ? L["Eaten {0} of {1} kcal and {2} of {3} g protein (minimum {4} g)", Math.Round(eaten.Kcal), kcal, eatenP, protein, macros.ProteinMinG]
-            : L["Eaten {0} of {1} kcal and {2} of {3} g protein", Math.Round(eaten.Kcal), kcal, eatenP, protein])</p>
+        <p class="gauges-foot footnote num">@L["{0} / {1} kcal · {2} / {3} g protein", Math.Round(eaten.Kcal), kcal, eatenP, protein]</p>
     }
     else
     {
@@ -232,10 +230,10 @@ else if (Model.Weekly.CanWrite)
         <div class="card card-pad" data-up-next>
             <p class="footnote">@L["Up next"]</p>
             <p class="large-title" style="font-size: var(--text-title-1); margin: 4px 0 2px; view-transition-name: none">@next.Name</p>
-            <p class="subhead row-ellipsis" style="margin-bottom: var(--s-4)">@string.Join(", ", next.Exercises.OrderBy(e => e.SortOrder).Select(e => L.Exercise(e.Exercise)))</p>
+            <p class="subhead" style="margin-bottom: var(--s-4)">@L.Count(next.Exercises.Count, "1 exercise", "{0} exercises")</p>
             <form method="post" asp-antiforgery="true" action="/train/start">
                 <input type="hidden" name="templateId" value="@next.Id" />
-                <button type="submit" class="btn btn-primary btn-block">@Ui.Icon("play")@L["Start {0}", next.Name]</button>
+                <button type="submit" class="btn btn-primary btn-block" aria-label="@L["Start {0}", next.Name]">@Ui.Icon("play")@L["Start"]</button>
             </form>
         </div>
     }
@@ -283,7 +281,7 @@ else if (Model.Weekly.CanWrite)
         <form method="post" asp-antiforgery="true" action="/today/weight" class="field-row">
             <label for="weightKg">@L["Today's weight"]</label>
             <input id="weightKg" class="num" type="text" name="weightKg" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" step="any" min="@ProfileLimits.MinWeightKg.Kg()" max="@ProfileLimits.MaxWeightKg.Kg()"
-                   placeholder="—" required value="@(Model.TodayWeight?.WeightKg.Kg())" @(Model.TodayWeight is null ? "autofocus" : "") />
+                   placeholder="—" required value="@(Model.TodayWeight?.WeightKg.Kg())" />
             <span class="unit">@L["kg"]</span>
             <button type="submit" class="btn btn-plain">@(Model.TodayWeight is null ? L["Save"] : L["Update"])</button>
         </form>
@@ -294,7 +292,7 @@ else if (Model.Weekly.CanWrite)
     }
     else if (Model.LatestWeight is not null)
     {
-        <p class="section-footer">@L["Last weigh-in: {0} kg on {1}", Model.LatestWeight.WeightKg.Kg(), Ui.DayMonth(Model.LatestWeight.Date)]</p>
+        <p class="section-footer">@(trendNow is not null ? L["Last weigh-in: {0}", Ui.DayMonth(Model.LatestWeight.Date)] : L["Last weigh-in: {0} kg on {1}", Model.LatestWeight.WeightKg.Kg(), Ui.DayMonth(Model.LatestWeight.Date)])</p>
     }
 </section>
 
@@ -304,10 +302,6 @@ else if (Model.Weekly.CanWrite)
             <span class="row-icon">@Ui.Icon("food")</span>
             <span class="row-main">
                 <span class="row-title">@L["Log food"]</span>
-                @if (Model.LastFood is not null)
-                {
-                    <span class="row-sub row-ellipsis" style="display: block">@L["Last: {0}", L.Entry(Model.LastFood)]</span>
-                }
             </span>
             @Ui.Icon("chevron", "row-chevron")
         </a>
@@ -316,26 +310,38 @@ else if (Model.Weekly.CanWrite)
 
 @if (t.Estimate is { } estimate)
 {
-    <p class="section-footer" style="margin-top: var(--s-6)">
-        @if (estimate.Method == MaintenanceMethod.Adaptive)
-        {
-            @L["Maintenance {0} kcal, adaptive from {1} days of data.", estimate.EstimatedTdeeKcal, estimate.DaysOfData]
-            if (estimate.LowConfidence)
-            {
-                <span class="warn"> @L["Low confidence: weigh-ins had a gap of 3 or more days."]</span>
-            }
-        }
-        else
-        {
-            @(estimate.DaysOfData > 0
-                ? L["Maintenance {0} kcal, initial estimate ({1} days of data, food logged on {2}%).", estimate.EstimatedTdeeKcal, estimate.DaysOfData, (int)Math.Round(estimate.LoggingCompleteness * 100)]
-                : L["Maintenance {0} kcal, initial estimate.", estimate.EstimatedTdeeKcal])
-            @(" ")@L["It adapts weekly once you have 2 weeks of weigh-ins on most days and food logged on 80% of days."]
-        }
+    <div class="section-footer info-row" style="margin-top: var(--s-6)">
+        <span class="num">@L["Maintenance: {0} kcal", estimate.EstimatedTdeeKcal]</span>
         @if (t.FloorApplied)
         {
-            <span class="warn"> @L["Raised to the {0} kcal minimum. Consider a slower rate in Settings.", t.FloorKcal]</span>
+            <span class="warn">· @L["{0} kcal min", t.FloorKcal]</span>
         }
-    </p>
-    <a class="btn btn-plain" style="margin-left: var(--s-2); font-size: var(--text-footnote)" href="/feedback/new?about=Maintenance&id=@estimate.Id">@L["Seems off?"]</a>
+        <span class="info-wrap">
+            <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About maintenance calories"]">@Ui.Icon("help", "icon-sm")</button>
+            <div class="info-popover" role="region">
+                <p>
+                    @if (estimate.Method == MaintenanceMethod.Adaptive)
+                    {
+                        @L["Maintenance {0} kcal, adaptive from {1} days of data.", estimate.EstimatedTdeeKcal, estimate.DaysOfData]
+                        if (estimate.LowConfidence)
+                        {
+                            <span class="warn"> @L["Low confidence: weigh-ins had a gap of 3 or more days."]</span>
+                        }
+                    }
+                    else
+                    {
+                        @(estimate.DaysOfData > 0
+                            ? L["Maintenance {0} kcal, initial estimate ({1} days of data, food logged on {2}%).", estimate.EstimatedTdeeKcal, estimate.DaysOfData, (int)Math.Round(estimate.LoggingCompleteness * 100)]
+                            : L["Maintenance {0} kcal, initial estimate.", estimate.EstimatedTdeeKcal])
+                        @(" ")@L["It adapts weekly once you have 2 weeks of weigh-ins on most days and food logged on 80% of days."]
+                    }
+                </p>
+                @if (t.FloorApplied)
+                {
+                    <p class="warn">@L["Raised to the {0} kcal minimum. Consider a slower rate in Settings.", t.FloorKcal]</p>
+                }
+                <a href="/feedback/new?about=Maintenance&id=@estimate.Id">@L["Seems off?"]</a>
+            </div>
+        </span>
+    </div>
 }

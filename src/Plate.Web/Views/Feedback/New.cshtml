@@ -8,7 +8,6 @@
 }
 <header class="page-head">
     <h1 class="large-title">@L["Send feedback"]</h1>
-    <p class="subhead">@L["It goes straight to the developer. The answer shows under Your feedback in Settings."]</p>
 </header>
 
 <form method="post" asp-antiforgery="true" action="/feedback" enctype="multipart/form-data" data-module="feedback-form">
@@ -89,7 +88,15 @@
             </div>
         </div>
         <p class="section-footer" data-shot-offline hidden>@L["Screenshots need a connection. The message alone can wait on this phone."]</p>
-        <p class="section-footer">@L["Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone."]</p>
+        <div class="section-footer info-row">
+            <span>@L["Includes diagnostics"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["What is sent"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone."]</p>
+                </div>
+            </span>
+        </div>
     </section>
 
     <div class="banner is-success" role="status" data-queued hidden>@Ui.Icon("pending")<span data-queued-text>@L["Saved on this phone. It will send when you're back online."]</span></div>

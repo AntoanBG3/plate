@@ -7,8 +7,14 @@
     ViewData["BackLabel"] = L["Settings"];
     var year = Time.GetUtcNow().Year;
 }
-<header class="page-head">
+<header class="page-head" style="display: flex; align-items: center; justify-content: space-between; gap: var(--s-2)">
     <h1 class="large-title">@L["Profile"]</h1>
+    <span class="info-wrap">
+        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About profile fields"]">@Ui.Icon("help", "icon-sm")</button>
+        <div class="info-popover" role="region">
+            <p>@L["Sex, age and height are used to estimate your starting calories and protein target."]</p>
+        </div>
+    </span>
 </header>
 
 <form method="post" asp-antiforgery="true" action="/settings/profile" id="profile-form"
@@ -29,7 +35,6 @@
             <div class="field-row"><label for="birthYear">@L["Birth year"]</label><input id="birthYear" class="num" type="number" name="birthYear" value="@Model.BirthYear" min="@ProfileLimits.MinBirthYear(year)" max="@ProfileLimits.MaxBirthYear(year)" inputmode="numeric" /></div>
             <div class="field-row"><label for="heightCm">@L["Height"]</label><input id="heightCm" class="num" type="number" name="heightCm" value="@Model.HeightCm" min="@ProfileLimits.MinHeightCm" max="@ProfileLimits.MaxHeightCm" inputmode="numeric" /><span class="unit">@L["cm"]</span></div>
         </div>
-        <p class="section-footer">@L["Sex, age and height are used to estimate your starting calories and protein target."]</p>
     </section>
 
     <partial name="_AutosaveStatus" />

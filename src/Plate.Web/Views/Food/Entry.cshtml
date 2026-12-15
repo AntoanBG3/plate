@@ -8,10 +8,9 @@
 <header class="page-head">
     <p class="eyebrow">@Ui.ShortDate(Model.Date) · @L.Enum(Model.Meal)</p>
     <h1 class="large-title" style="font-size: var(--text-title-1)">@L.Entry(Model.Description)</h1>
-    @if (Model.Source != EntrySource.Quick)
+    @if (Model.Source != EntrySource.Quick && L.Status(Model.Status, ViewData["FoodState"] as Plate.Core.Nutrition.FoodState? ?? default, L.Entry(Model.Description)) is { } status)
     {
-        <p class="subhead entry-title"><span class="num">@L.Amount(Model.Grams, Model.Unit)</span>@if (L.Status(Model.Status, ViewData["FoodState"] as Plate.Core.Nutrition.FoodState? ?? default, L.Entry(Model.Description)) is { } status)
-            {<span class="chip status-chip" data-status>@status</span>}</p>
+        <p class="subhead entry-title"><span class="chip status-chip" style="margin-left: 0" data-status>@status</span></p>
     }
 </header>
 
@@ -25,24 +24,28 @@
 
 @* Where the numbers come from: the database food it was matched to, or that there is none (Phase 11). *@
 <div class="section"><div class="list">
-    <div class="row">
-        <span class="row-main">@L["Food"]</span>
-        <span class="row-value" data-matched>@(ViewData["MatchedName"] as string ?? (Model.Source == EntrySource.Quick ? L["Quick add, typed in"] : L["An estimate, no database food"]))</span>
-    </div>
+    @if (Model.Source != EntrySource.Quick)
+    {
+        @* Change food: tapping the food row opens the same search as on Check foods (site.js). *@
+        <button type="button" class="row row-link" style="width: 100%; text-align: left"
+                data-change-food="" data-query="@Plate.Core.Text.FoodText.StripAmount(L.Entry(Model.Description))" aria-label="@L["Change food"]">
+            <span class="row-main">@L["Food"]</span>
+            <span class="row-value row-ellipsis" data-matched>@(ViewData["MatchedName"] as string ?? L["An estimate, no database food"])</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </button>
+    }
+    else
+    {
+        <div class="row">
+            <span class="row-main">@L["Food"]</span>
+            <span class="row-value" data-matched>@L["Quick add, typed in"]</span>
+        </div>
+    }
     @if (ViewData["AddedByAnother"] is true)
     {
         <div class="row">
             <span class="row-main">@L["Added by another user"]</span>
         </div>
-    }
-    @if (Model.Source != EntrySource.Quick)
-    {
-        @* Change food: the same search as on Check foods; a pick posts the food and the entry takes it at this amount (site.js). *@
-        <button type="button" class="row row-link" style="width: 100%; text-align: left; color: var(--accent-text)"
-                data-change-food="" data-query="@Plate.Core.Text.FoodText.StripAmount(L.Entry(Model.Description))">
-            <span class="row-main">@L["Change food"]</span>
-            @Ui.Icon("chevron", "row-chevron")
-        </button>
     }
     @if (ViewData["RecipeId"] is int recipeId)
     {
@@ -73,7 +76,6 @@
                 </select>
             </div>
         </div>
-        <p class="section-footer">@L["Changing the amount scales calories and macros with it."]</p>
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Save"]</button>
     </form>
 }

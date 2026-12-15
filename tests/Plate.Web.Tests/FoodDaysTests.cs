@@ -109,7 +109,7 @@ public class FoodDaysTests(PostgresFixture fixture) : IDisposable, IClassFixture
         var (client, _) = await app.SignedInClientAsync();
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food/barcode?date=2026-09-28&meal=Lunch&code=12345678"));
         html.Should().Contain("value=\"12345678\"").And.Contain("class=\"field-error\"").And.Contain("isn't a valid EAN or UPC barcode");
-        html.Should().Contain("EAN-13, EAN-8, UPC-A or UPC-E");
+        html.Should().Contain("placeholder=\"8–13 digits\"");
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class FoodDaysTests(PostgresFixture fixture) : IDisposable, IClassFixture
         await s.Sessions.LogSetAsync(new Plate.Web.Features.Training.LogSetInput(Guid.NewGuid(), session.Exercises[0].Id, 60, 10, null, false, null), default);
 
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
-        html.Should().MatchRegex(@"this week \(\d{1,2} \w+–\d{1,2} \w+\) against last week").And.NotMatchRegex(@"week \d+ against");
+        html.Should().MatchRegex(@"\d{1,2} \w+–\d{1,2} \w+").And.NotMatchRegex(@"week \d+ against");
     }
 
     [Fact]

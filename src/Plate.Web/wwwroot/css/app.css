@@ -834,6 +834,39 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .list:has(.menu-wrap) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 .list:has(.menu-wrap) > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 
+/* Info popovers (?): secondary explanations stay out of the layout (display: none) until tapped,
+   then open fixed and clamped to the viewport by motion.js so closed popovers never widen the page. */
+.info-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.info-btn {
+    position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none;
+    border-radius: 50%; color: var(--label-2);
+    transition: transform var(--dur-page) var(--ease-snappy), color var(--dur-small) var(--ease-out);
+}
+.info-btn::before { content: ""; position: absolute; inset: -10px; }
+.info-btn .icon { width: 17px; height: 17px; }
+.info-btn[aria-expanded="true"] { color: var(--accent-text); }
+.info-btn.is-pressed { transform: scale(0.88); }
+.info-popover {
+    display: none;
+    position: fixed; z-index: 80;
+    width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--s-3) var(--s-4);
+    background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+    border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
+    font-size: var(--text-footnote); font-weight: var(--weight-regular); line-height: 1.42; letter-spacing: -0.006em; color: var(--label);
+    text-align: left; white-space: normal;
+}
+.info-popover.is-open { display: block; animation: appear var(--dur-menu) var(--ease-out); }
+.info-popover p + p, .info-popover p + ul, .info-popover ul + p, .info-popover div + p, .info-popover p + div { margin-top: var(--s-2); }
+.info-popover ul { margin: 0; padding-left: 1.15em; display: grid; gap: var(--s-2); }
+.info-popover a { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-1); font-weight: var(--weight-semibold); }
+.info-popover .section-footer { margin: 0; color: inherit; }
+.info-popover .section-footer + .section-footer { margin-top: var(--s-2); }
+.info-row { display: inline-flex; align-items: center; gap: var(--s-1); max-width: 100%; }
+.section-title-group { display: inline-flex; align-items: center; gap: var(--s-1); min-width: 0; }
+.btn-with-info { display: flex; align-items: center; gap: var(--s-2); }
+.btn-with-info > :first-child { flex: 1; min-width: 0; }
+
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
     position: fixed; z-index: 35; left: var(--s-2); right: var(--s-2); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));

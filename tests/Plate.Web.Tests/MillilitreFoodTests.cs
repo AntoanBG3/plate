@@ -100,7 +100,7 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
         var day = WebUtility.HtmlDecode(await client.GetStringAsync("/food?date=2026-10-05"));
         day.Should().Contain("· 250 ml");
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/food/entries/{entry.Id}"));
-        page.Should().Contain("250 ml").And.MatchRegex("id=\"grams\"[^>]*/><span class=\"unit\">ml</span>");
+        page.Should().MatchRegex("id=\"grams\"[^>]*value=\"250\"[^>]*/><span class=\"unit\">ml</span>");
     }
 
     [Fact]

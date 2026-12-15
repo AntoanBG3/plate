@@ -30,7 +30,7 @@
 
     // ---- tap feedback (iOS only applies :active with a touch listener, so drive a class) ----
 
-    const pressable = ".btn, .tap, .tab, .icon-btn, .done-btn, .segment, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .row-link";
+    const pressable = ".btn, .tap, .tab, .icon-btn, .info-btn, .done-btn, .segment, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .row-link";
     document.addEventListener("pointerdown", (event) => {
         const el = event.target.closest(pressable);
         if (!el || el.disabled) {
@@ -427,6 +427,7 @@
     });
     document.addEventListener("gym:beforeswap", () => {
         while (openSheet) hideSheet();
+        closeInfo();
     });
     document.addEventListener("keydown", (event) => {
         if (openSheet && event.key === "Tab") {
@@ -440,6 +441,7 @@
         if (event.key === "Escape") {
             hideSheet();
             closeMenus();
+            closeInfo();
         }
     });
 
@@ -511,6 +513,7 @@
     document.addEventListener("click", (event) => {
         const trigger = event.target.closest("[data-menu-trigger]");
         if (trigger) {
+            closeInfo();
             const menu = trigger.parentElement.querySelector(".menu");
             closeMenus(menu);
             const open = menu.classList.toggle("is-open");
@@ -527,6 +530,67 @@
             closeMenus();
         }
     });
+
+    // ---- info popovers (?) ----
+
+    function closeInfo(except) {
+        $$(".info-popover.is-open").forEach((pop) => {
+            if (pop !== except) {
+                pop.classList.remove("is-open");
+                const trigger = pop.parentElement.querySelector("[data-info-trigger]");
+                if (trigger) {
+                    trigger.setAttribute("aria-expanded", "false");
+                    if (pop.contains(document.activeElement)) {
+                        trigger.focus({ preventScroll: true });
+                    }
+                }
+            }
+        });
+    }
+
+    function positionInfo(trigger, pop) {
+        const gutter = 16;
+        const tr = trigger.getBoundingClientRect();
+        const width = pop.offsetWidth;
+        const height = pop.offsetHeight;
+        // Centre under the trigger, clamped inside the viewport gutters; flip above near the bottom bar.
+        const left = Math.max(gutter, Math.min(window.innerWidth - gutter - width, tr.left + tr.width / 2 - width / 2));
+        const below = window.innerHeight - 64 - tr.bottom;
+        const above = tr.top - 56;
+        const top = below < height + 8 && above > below
+            ? Math.max(56, tr.top - height - 6)
+            : Math.min(window.innerHeight - gutter - height, tr.bottom + 6);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
+    }
+
+    document.addEventListener("click", (event) => {
+        const trigger = event.target.closest("[data-info-trigger]");
+        if (trigger) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenus();
+            const pop = trigger.parentElement.querySelector(".info-popover");
+            if (!pop) return;
+            closeInfo(pop);
+            const willOpen = !pop.classList.contains("is-open");
+            pop.classList.toggle("is-open", willOpen);
+            trigger.setAttribute("aria-expanded", String(willOpen));
+            if (willOpen) {
+                positionInfo(trigger, pop);
+            }
+            return;
+        }
+        if (!event.target.closest(".info-popover")) {
+            closeInfo();
+        }
+    });
+    window.addEventListener("resize", () => closeInfo(), { passive: true });
+    window.addEventListener("scroll", (event) => {
+        if (!event.target?.closest?.(".info-popover")) {
+            closeInfo();
+        }
+    }, { capture: true, passive: true });
 
     // ---- swipe a set row left to reveal its button (Delete on a logged set, Remove on an empty one); vertical drags still scroll ----
 

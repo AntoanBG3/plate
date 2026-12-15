@@ -25,16 +25,21 @@
                 <div class="list">
                     @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
                     {
-                        <label class="row row-link pick-row" data-filter-item="@L.Exercise(exercise) @exercise.Name">
+                        var exName = L.Exercise(exercise);
+                        var eqName = L.Enum(exercise.Equipment);
+                        <label class="row row-link pick-row" data-filter-item="@exName @exercise.Name">
                             <input type="checkbox" class="check-input" name="exerciseIds" value="@exercise.Id" />
                             <span class="row-main">
-                                <span class="row-title">@L.Exercise(exercise)</span>
+                                <span class="row-title">@exName</span>
                                 @if (added.Contains(exercise.Id))
                                 {
                                     <span class="chip muted pick-added" data-added>@Ui.Icon("check", "icon-sm")@L["Added"]</span>
                                 }
                             </span>
-                            <span class="row-value subhead">@L.Enum(exercise.Equipment)</span>
+                            @if (ShowEquipment(exName, eqName))
+                            {
+                                <span class="row-value subhead">@eqName</span>
+                            }
                         </label>
                     }
                 </div>
@@ -63,11 +68,16 @@ else
                 <div class="list">
                     @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
                     {
-                        <form method="post" asp-antiforgery="true" action="@Model.PostUrl" class="row row-link" data-filter-item="@L.Exercise(exercise) @exercise.Name">
+                        var exName = L.Exercise(exercise);
+                        var eqName = L.Enum(exercise.Equipment);
+                        <form method="post" asp-antiforgery="true" action="@Model.PostUrl" class="row row-link" data-filter-item="@exName @exercise.Name">
                             <input type="hidden" name="exerciseId" value="@exercise.Id" />
                             <button type="submit" class="row-main" style="text-align: left; display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; min-height: 22px">
-                                <span class="row-title">@L.Exercise(exercise)</span>
-                                <span class="row-value subhead">@L.Enum(exercise.Equipment)</span>
+                                <span class="row-title">@exName</span>
+                                @if (ShowEquipment(exName, eqName))
+                                {
+                                    <span class="row-value subhead">@eqName</span>
+                                }
                             </button>
                         </form>
                     }
@@ -76,4 +86,15 @@ else
         }
         <p class="empty" data-filter-empty hidden>@L["No exercise matches."]</p>
     </div>
+}
+
+@functions {
+    // Skip the right-side equipment tag when the exercise name already mentions it (including Bulgarian singular/plural stems).
+    private static bool ShowEquipment(string exerciseName, string equipmentName)
+    {
+        if (string.IsNullOrWhiteSpace(equipmentName)) return false;
+        if (exerciseName.Contains(equipmentName, StringComparison.OrdinalIgnoreCase)) return false;
+        var stem = equipmentName.Length >= 6 ? equipmentName[..^1] : equipmentName;
+        return !exerciseName.Contains(stem, StringComparison.OrdinalIgnoreCase);
+    }
 }

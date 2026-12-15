@@ -37,7 +37,7 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
 
         AppFactory.IsRedirectTo(saved, "/food/add?date=2026-11-20&meal=Dinner&tab=recent").Should().BeTrue();
         var recent = WebUtility.HtmlDecode(await client.GetStringAsync("/food/add?date=2026-11-20&meal=Dinner&tab=recent"));
-        recent.Should().Contain("Леща яхния").And.Contain("114 kcal, 7.7 g protein per 100 g").And.Contain("2 ingredients", "the unticked row isn't saved");
+        recent.Should().Contain("Леща яхния").And.Contain("342 kcal · 23.1 g protein").And.Contain("2 ingredients", "the unticked row isn't saved");
         var id = System.Text.RegularExpressions.Regex.Match(recent, @"/food/recipes/(\d+)\?").Groups[1].Value;
         var editor = WebUtility.HtmlDecode(await client.GetStringAsync($"/food/recipes/{id}?date=2026-11-20&meal=Dinner"));
         editor.Should().Contain("Edit recipe").And.Contain("Леща").And.Contain("Морков").And.MatchRegex("name=\"yieldGrams\" value=\"1000\"");

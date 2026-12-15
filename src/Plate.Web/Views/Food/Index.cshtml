@@ -65,7 +65,7 @@
             @if (macros is not null)
             {
                 <text>@Ui.Meter(day.Totals.ProteinG, macros.ProteinAimG, L["{0} of {1} g protein, minimum {2} g", Math.Round(day.Totals.ProteinG), macros.ProteinAimG, macros.ProteinMinG], notches: [macros.ProteinMinG])</text>
-                <div class="caption num">@(macros.ProteinMinG < macros.ProteinAimG ? L["aim {0} · min {1}", macros.ProteinAimG, macros.ProteinMinG] : L["aim {0}", macros.ProteinAimG])</div>
+                <div class="caption num">@(macros.ProteinMinG < macros.ProteinAimG ? L["{0} · min {1}", macros.ProteinAimG, macros.ProteinMinG] : L["aim {0}", macros.ProteinAimG])</div>
             }
             else if (targetProtein is { } tp)
             {
@@ -106,7 +106,18 @@
                 {
                     <small> @L["g"]</small>
                 }</div>
-            <div class="footnote">@L["fiber"]</div>
+            <div class="footnote info-row">
+                <span>@L["fiber"]</span>
+                @if (!q.FiberComplete || !q.SaturatedFatComplete)
+                {
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About partial values"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p>@L["Some foods have no fiber or saturated fat value, so these are at least what is shown."]</p>
+                        </div>
+                    </span>
+                }
+            </div>
             @if (macros is not null)
             {
                 <text>@Ui.Meter(fiber, macros.FiberMinG, L["{0} of {1} g fiber", Math.Round(fiber), macros.FiberMinG])</text>
@@ -126,10 +137,6 @@
             }
         </div>
     </div>
-    @if (!q.FiberComplete || !q.SaturatedFatComplete)
-    {
-        <p class="caption" style="margin-top: var(--s-2)">@L["Some foods have no fiber or saturated fat value, so these are at least what is shown."]</p>
-    }
     @if (Model.Targets is null && !isToday)
     {
         <p class="footnote" style="margin-top: var(--s-3)">@(Model.TargetsStart is { } start ? L["Targets start on {0}", Ui.LongDate(start)] : L["No targets for this day yet."])</p>
@@ -174,19 +181,19 @@
                         <span class="row-title entry-title">@L.Entry(e.Description)@if (grams || status is not null)
                             {<text> </text><span class="entry-tail">@if (grams)
                                 {<span class="entry-grams num">· @L.Amount(e.Grams, e.Unit)</span>}@if (status is not null)
-                                {<span class="chip status-chip" data-status>@status</span>}</span>}</span>
+                                {<text> </text><span class="chip status-chip" data-status>@status</span>}</span>}</span>
                         <span class="row-sub num" style="display: block">@L["{0} kcal · {1} g protein", Math.Round(e.Kcal), e.ProteinG.Kg(1)]</span>
                     </span>
                     @Ui.Icon("chevron", "row-chevron")
                 </a>
                 </div>
             }
-            <a class="row row-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" style="color: var(--accent-text)">
-                @Ui.Icon("plus", "icon-sm")<span class="row-main">@L[AddTo[meal]]</span>
-            </a>
-            <button type="button" class="row row-link" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet" style="width: 100%; color: var(--accent-text); text-align: left">
-                @Ui.Icon("plus", "icon-sm")<span class="row-main">@L["Quick add"]</span>
-            </button>
+            <div class="row" style="padding-top: 0; padding-bottom: 0; gap: var(--s-2)">
+                <a class="row-main row-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" aria-label="@L[AddTo[meal]]" style="display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); color: var(--accent-text)">
+                    @Ui.Icon("plus", "icon-sm")<span>@L["Add"]</span>
+                </a>
+                <button type="button" class="btn btn-plain" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet" style="font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2)">@L["Quick add"]</button>
+            </div>
             @if (entries.Count == 0 && Model.PreviousDayMeals?.Contains(meal) == true)
             {
                 <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="row" style="padding-top: 0; padding-bottom: 0">

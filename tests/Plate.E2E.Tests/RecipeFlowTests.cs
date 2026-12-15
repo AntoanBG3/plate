@@ -49,8 +49,8 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var recipe = phone.Page.Locator("[data-recipes] form.portion", new() { HasText = name });
         (await recipe.TextContentAsync()).Should().Contain(T("3 ingredients", "3 съставки"));
         var kcalPer100 = int.Parse(System.Text.RegularExpressions.Regex.Match(summary!, @"^\d+").Value);
-        // The Bulgarian text keeps the number and unit together with a non-breaking space.
-        (await recipe.TextContentAsync()).Should().MatchRegex($@"\b{kcalPer100}\s{T("kcal", "ккал")}", "the saved values are those previewed");
+        // The Bulgarian text keeps the number and unit together with a non-breaking space; the row defaults to 300 g.
+        (await recipe.TextContentAsync()).Should().MatchRegex($@"\b{kcalPer100 * 3}\s{T("kcal", "ккал")}", "the saved values are those previewed");
 
         // Logged from Recent by weight.
         await recipe.Locator("input[name=grams]").FillAsync("350");

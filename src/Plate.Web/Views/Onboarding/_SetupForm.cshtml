@@ -51,7 +51,17 @@
     </section>
 
     <section class="section">
-        <h2 class="section-title">@L["Activity"]</h2>
+        <h2 class="section-title">
+            <span class="section-title-group">
+                <span>@L["Activity"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About activity levels"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L[ActivityLevels.Note]</p>
+                    </div>
+                </span>
+            </span>
+        </h2>
         <div class="list" role="radiogroup" aria-label="@L["Activity level"]">
             @foreach (var level in Enum.GetValues<ActivityLevel>())
             {
@@ -62,11 +72,20 @@
                 </label>
             }
         </div>
-        <p class="section-footer">@L[ActivityLevels.Note]</p>
     </section>
 
     <section class="section">
-        <h2 class="section-title">@L["Goal"]</h2>
+        <h2 class="section-title">
+            <span class="section-title-group">
+                <span>@L["Goal"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["How your targets are set"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["Cuts are capped at 1% and bulks at 0.5% of bodyweight per week; the rate is ignored for maintain. Leave maintenance empty unless you know it from tracking."]</p>
+                    </div>
+                </span>
+            </span>
+        </h2>
         <div class="list">
             <div class="field-row stacked">
                 <div class="segmented tall" role="radiogroup" aria-label="@L["Goal"]">
@@ -76,11 +95,10 @@
                     }
                 </div>
             </div>
-            <div class="field-row" data-rate-row><label for="setup-rate">@L["Rate per week"]</label><input id="setup-rate" class="num" type="text" name="targetRatePercentPerWeek" value="@Value("targetRatePercentPerWeek", d.RatePercentPerWeek?.Kg())" min="0" max="@ProfileLimits.MaxCutRatePercent.Kg()" step="0.05" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" data-hint-cut="0.5" data-hint-bulk="0.25" data-missing="@L["Enter a weekly rate for a cut or bulk."]" /><span class="unit">@L["% of weight"]</span></div>
-            <div class="field-row"><label for="setup-protein">@L["Protein"]</label><input id="setup-protein" class="num" type="text" name="proteinGramsPerKg" value="@Value("proteinGramsPerKg", d.ProteinGramsPerKg?.Kg())" placeholder="@L["Auto"]" min="@ProfileLimits.MinProteinGramsPerKg.Kg()" max="@ProfileLimits.MaxProteinGramsPerKg.Kg()" step="0.1" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /><span class="unit">@L["g per kg"]</span></div>
-            <div class="field-row is-optional"><label for="setup-maintenance">@L["Starting maintenance"]</label><input id="setup-maintenance" class="num" type="number" name="initialMaintenanceKcal" value="@Value("initialMaintenanceKcal", d.StartingMaintenanceKcal?.ToString())" min="@ProfileLimits.MinMaintenanceKcal" max="@ProfileLimits.MaxMaintenanceKcal" inputmode="numeric" placeholder="@L["Estimate"]" /><span class="unit">@L["kcal"]</span></div>
+            <div class="field-row" data-rate-row><label for="setup-rate">@L["Rate per week"]</label><input id="setup-rate" class="num" type="text" name="targetRatePercentPerWeek" value="@Value("targetRatePercentPerWeek", d.RatePercentPerWeek?.Kg())" min="0" max="@ProfileLimits.MaxCutRatePercent.Kg()" step="0.05" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" data-hint-cut="0.5" data-hint-bulk="0.25" data-missing="@L["Enter a weekly rate for a cut or bulk."]" /> <span class="unit">@L["% of weight"]</span></div>
+            <div class="field-row"><label for="setup-protein">@L["Protein"]</label><input id="setup-protein" class="num" type="text" name="proteinGramsPerKg" value="@Value("proteinGramsPerKg", d.ProteinGramsPerKg?.Kg())" placeholder="@L["Auto"]" min="@ProfileLimits.MinProteinGramsPerKg.Kg()" max="@ProfileLimits.MaxProteinGramsPerKg.Kg()" step="0.1" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> <span class="unit">@L["g/kg"]</span></div>
+            <div class="field-row is-optional"><label for="setup-maintenance">@L["Maintenance"]</label><input id="setup-maintenance" class="num" type="number" name="initialMaintenanceKcal" value="@Value("initialMaintenanceKcal", d.StartingMaintenanceKcal?.ToString())" min="@ProfileLimits.MinMaintenanceKcal" max="@ProfileLimits.MaxMaintenanceKcal" inputmode="numeric" placeholder="@L["Estimate"]" /> <span class="unit">@L["kcal"]</span></div>
         </div>
-        <p class="section-footer">@L["Cuts are capped at 1% and bulks at 0.5% of bodyweight per week; the rate is ignored for maintain. Leave starting maintenance empty unless you know it from tracking."]</p>
     </section>
 
     <button type="submit" class="btn btn-primary btn-block">@L["Save"]</button>

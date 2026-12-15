@@ -91,7 +91,17 @@
 </section>
 
 <section class="section">
-    <h2 class="section-title">@L["Estimated 1RM"]</h2>
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Estimated 1RM"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About estimated 1RM"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["Estimated one-rep max from your best working set each session (Epley formula)."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
     @if (Model.Selected is null)
     {
         <div class="card empty">
@@ -125,7 +135,7 @@
                 <div class="chart-head">
                     <div>
                         <div class="chart-value num">@Model.E1rm[^1].E1rmKg.Kg()<small>@L["kg"]</small></div>
-                        <div class="footnote">@L["Latest, best set of the session (Epley)"]</div>
+                        <div class="footnote">@L["Latest"]</div>
                     </div>
                     @if (Model.E1rm.Count > 1)
                     {
@@ -148,7 +158,18 @@
 </section>
 
 <section class="section">
-    <h2 class="section-title">@L["Weekly sets"]</h2>
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Weekly sets"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About weekly sets"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["Secondary muscles count as half a set."]</p>
+                    <p data-volume-band-note>@L["Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
     <div class="card chart-card">
         @if (trained.Count == 0)
         {
@@ -156,10 +177,9 @@
         }
         else
         {
-            <div class="chart-head"><div class="footnote">@L["Working sets per muscle, this week ({0}–{1}) against last week. Secondary muscles count as half a set.", Ui.DayMonth(Model.Volume.ThisWeek.Monday), Ui.DayMonth(Model.Volume.ThisWeek.Monday.AddDays(6))]</div></div>
+            <div class="chart-head"><div class="footnote">@Ui.DayMonth(Model.Volume.ThisWeek.Monday)–@Ui.DayMonth(Model.Volume.ThisWeek.Monday.AddDays(6))</div></div>
             <div class="chart tall" style="height: @(Math.Max(160, trained.Count * 40))px"><canvas id="volume-chart" role="img" aria-label="@L["Working sets per muscle this week and last week"]"></canvas></div>
             <div class="legend"><span><i style="background: var(--accent)"></i>@L["This week"]</span><span><i style="background: var(--fill-strong)"></i>@L["Last week"]</span><span><i style="background: var(--volume-band)"></i>@L["10–20 sets"]</span></div>
-            <p class="footnote chart-foot" data-volume-band-note>@L["Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."]</p>
             <script type="application/json" id="volume-data">@Html.Raw(volume)</script>
         }
     </div>
@@ -177,7 +197,7 @@
             <div class="chart-head">
                 <div>
                     <div class="chart-value num">@Math.Round(loggedDays.Count > 0 ? loggedDays.Average(d => d.Kcal!.Value) : latestIntake.Kcal ?? 0)<small>@L["kcal"]</small></div>
-                    <div class="footnote">@(loggedDays.Count > 0 ? L["Average on logged days, last 4 weeks"] : Ui.DayMonth(latestIntake.Date))</div>
+                    <div class="footnote">@(loggedDays.Count > 0 ? L["4-week average"] : Ui.DayMonth(latestIntake.Date))</div>
                 </div>
             </div>
             <div class="chart"><canvas id="calories-chart" role="img" aria-label="@L["Daily calories against target for the last 4 weeks"]"></canvas></div>
@@ -195,7 +215,7 @@
             <div class="chart-head">
                 <div>
                     <div class="chart-value num">@Math.Round(loggedDays.Count > 0 ? loggedDays.Average(d => d.ProteinG ?? 0) : latestIntake.ProteinG ?? 0)<small>@L["g"]</small></div>
-                    <div class="footnote">@(loggedDays.Count > 0 ? L["Average on logged days, last 4 weeks"] : Ui.DayMonth(latestIntake.Date))</div>
+                    <div class="footnote">@(loggedDays.Count > 0 ? L["4-week average"] : Ui.DayMonth(latestIntake.Date))</div>
                 </div>
             </div>
             <div class="chart"><canvas id="protein-chart" role="img" aria-label="@L["Daily protein against the aim and minimum for the last 4 weeks"]"></canvas></div>
