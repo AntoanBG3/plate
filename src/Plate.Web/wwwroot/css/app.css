@@ -400,6 +400,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .gauge-label { font-size: var(--text-footnote); line-height: 1.15; color: var(--label-2); margin-top: 4px; }
 .gauge .notch { stroke: var(--surface); stroke-width: 3; stroke-linecap: butt; }
 .mini-macros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-3); padding: var(--s-2) var(--s-4) 0; }
+.mini-macros .num { white-space: nowrap; }
 .mini-macros .caption { margin-top: 4px; }
 .mini-macros > div { display: flex; flex-direction: column; justify-content: flex-end; }
 .switch-row { justify-content: space-between; min-height: 44px; cursor: pointer; }
