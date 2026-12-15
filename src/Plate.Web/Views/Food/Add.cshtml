@@ -56,21 +56,22 @@
             <button type="button" class="btn btn-primary" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
             @if (Model.LabelAvailable)
             {
-                <div class="btn-with-info">
-                    <label class="btn btn-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
-                        <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
-                    </label>
-                    <span class="info-wrap">
-                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
-                        <div class="info-popover" role="region">
-                            <p data-label-privacy>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
-                        </div>
-                    </span>
-                </div>
+                <label class="btn btn-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
+                    <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
+                </label>
             }
         </div>
         @if (Model.LabelAvailable)
         {
+            <div class="section-footer info-row" style="margin-top: var(--s-2)">
+                <span>@L["About label photos"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p data-label-privacy>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
+                    </div>
+                </span>
+            </div>
             @* For products without a barcode: the filled manual form opens here. *@
             <p class="thinking" role="status" data-label-status><i></i><i></i><i></i><span>@L["Reading the label…"]</span></p>
             <div data-label-slot data-date="@date" data-meal="@Model.Meal" style="margin-top: var(--s-5)"></div>
@@ -102,7 +103,7 @@
             <input type="hidden" name="tab" value="search" />
             <div class="search-field">
                 @Ui.Icon("search")
-                <input type="search" class="input" name="q" value="@Model.Query" placeholder="@L["Oats, skyr, кашкавал…"]" aria-label="@L["Search foods"]" autofocus enterkeyhint="search" autocomplete="off"
+                <input type="search" class="input" name="q" value="@Model.Query" placeholder="@L["Oats, skyr, cheddar…"]" aria-label="@L["Search foods"]" autofocus enterkeyhint="search" autocomplete="off"
                        hx-get="/food/add" hx-include="closest form" hx-trigger="input changed delay:300ms, search" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML" hx-replace-url="true" />
             </div>
         </form>

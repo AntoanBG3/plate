@@ -28,12 +28,14 @@
         <input type="checkbox" class="check-input" name="items[@key].Include" value="true" checked="@Model.Included" aria-label="@L["Include {0}", item.Description]" />
         @* Grows to fit a long food name (field-sizing); Enter doesn't add a line (site.js). *@
         <textarea class="input name-input" name="items[@key].Description" rows="1" maxlength="200" aria-label="@L["Description"]" data-one-line required>@Value("Description", item.Description)</textarea>
-        <span class="chip status-chip" data-status @(status is null ? "hidden" : null)>@status</span>
-        <span class="chip @chip" data-chip>@label</span>
         @if (Model.Rated)
         {
             <button type="button" class="rate-btn" data-rate="Down" data-item="@key" aria-pressed="false" aria-label="@L["{0} is wrong", item.Description]" hidden>@Ui.Icon("thumb-down")</button>
         }
+    </div>
+    <div class="result-meta">
+        <span class="chip status-chip" data-status @(status is null ? "hidden" : null)>@status</span>
+        <span class="chip @chip" data-chip>@label</span>
     </div>
     <div class="result-amount">
         <label class="grams"><input type="text" name="items[@key].Grams" value="@Value("Grams", item.Grams.Kg())" min="@amountMinimum" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required />@Ui.UnitWords(L, "footnote")</label>

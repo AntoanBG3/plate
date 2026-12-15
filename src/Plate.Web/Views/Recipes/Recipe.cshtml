@@ -18,52 +18,58 @@
     <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[Model.Error]</span></div>
 }
 
-<form method="post" asp-antiforgery="true" action="@(isNew ? "/food/recipes" : $"/food/recipes/{draft.Id}")" data-module="recipe-editor" style="margin-top: var(--s-4)">
+<form method="post" asp-antiforgery="true" action="@(isNew ? "/food/recipes" : $"/food/recipes/{draft.Id}")" data-module="recipe-editor">
     <input type="hidden" name="date" value="@date" />
     <input type="hidden" name="meal" value="@Model.Meal" />
     <div class="list">
-        <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Мусака"]" autocomplete="off" /></div>
+        <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Chicken stew"]" autocomplete="off" /></div>
     </div>
 
-    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Ingredients (raw)"]</h2>
-    <p class="section-footer" data-recipe-empty hidden="@(draft.Items.Count > 0)">@L["No ingredients yet."]</p>
-    <div class="list" id="recipe-rows">
-        @for (var i = 0; i < draft.Items.Count; i++)
-        {
-            <partial name="~/Views/Food/_ReviewRow.cshtml" model="new ReviewRowModel(draft.Items[i], Model.PostedKeys?.ElementAtOrDefault(i) ?? i.ToString(inv), i, Rated: false, IndexField: true, Included: Model.Included?[i] ?? true)" />
-        }
-    </div>
-
-    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Add ingredients"]</h2>
-    <div class="list">
-        <div class="field-row stacked"><label for="r-text" class="sr-only">@L["Ingredients as text"]</label><textarea id="r-text" class="textarea" name="text" rows="2" maxlength="1000" placeholder="@L["e.g. 500 г картофи, 400 г кайма, 2 яйца"]"></textarea></div>
-    </div>
-    <button type="button" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)" data-recipe-parse
-            hx-post="/food/recipes/parse" hx-target="#recipe-rows" hx-swap="beforeend" hx-disabled-elt="this" hx-indicator="#recipe-thinking">@Ui.Icon("text")@L["Add these"]</button>
-    <p class="thinking htmx-indicator" id="recipe-thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
-    <div class="search-field" style="margin-top: var(--s-4)">
-        @Ui.Icon("search")
-        <input type="search" class="input" name="q" aria-label="@L["Find a food to add"]" placeholder="@L["Find a food to add"]" autocomplete="off" enterkeyhint="search"
-               hx-get="/food/recipes/search" hx-trigger="input changed delay:300ms, search" hx-target="#recipe-search-results" hx-swap="innerHTML" hx-include="this" />
-    </div>
-    <div id="recipe-search-results"></div>
-
-    <h2 class="section-header" style="margin-top: var(--s-5)">@L["The dish"]</h2>
-    <div class="list">
-        <div class="field-row is-optional">
-            <label for="r-yield" class="info-row">
-                <span>@L["Weight when cooked"]</span>
-                <span class="info-wrap">
-                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About cooked weight"]">@Ui.Icon("help", "icon-sm")</button>
-                    <div class="info-popover" role="region">
-                        <p>@L["Weigh the finished dish without the pot. Left empty, the raw weights are used."]</p>
-                    </div>
-                </span>
-            </label>
-            <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
+    <section class="section">
+        <h2 class="section-title">@L["Ingredients (raw)"]</h2>
+        <p class="section-footer" data-recipe-empty hidden="@(draft.Items.Count > 0)">@L["No ingredients yet."]</p>
+        <div class="list" id="recipe-rows">
+            @for (var i = 0; i < draft.Items.Count; i++)
+            {
+                <partial name="~/Views/Food/_ReviewRow.cshtml" model="new ReviewRowModel(draft.Items[i], Model.PostedKeys?.ElementAtOrDefault(i) ?? i.ToString(inv), i, Rated: false, IndexField: true, Included: Model.Included?[i] ?? true)" />
+            }
         </div>
-    </div>
-    <p class="footnote num" data-recipe-summary aria-live="polite" style="margin: var(--s-3) var(--s-4) 0"></p>
+    </section>
+
+    <section class="section">
+        <h2 class="section-title">@L["Add ingredients"]</h2>
+        <div class="list">
+            <div class="field-row stacked"><label for="r-text" class="sr-only">@L["Ingredients as text"]</label><textarea id="r-text" class="textarea" name="text" rows="2" maxlength="1000" style="background: none; padding: 0; box-shadow: none" placeholder="@L["e.g. 500 g potatoes, 400 g minced beef, 2 eggs"]"></textarea></div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)" data-recipe-parse
+                hx-post="/food/recipes/parse" hx-target="#recipe-rows" hx-swap="beforeend" hx-disabled-elt="this" hx-indicator="#recipe-thinking">@Ui.Icon("text")@L["Add these"]</button>
+        <p class="thinking htmx-indicator" id="recipe-thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
+        <div class="search-field" style="margin-top: var(--s-4)">
+            @Ui.Icon("search")
+            <input type="search" class="input" name="q" aria-label="@L["Find a food to add"]" placeholder="@L["Find a food to add"]" autocomplete="off" enterkeyhint="search"
+                   hx-get="/food/recipes/search" hx-trigger="input changed delay:300ms, search" hx-target="#recipe-search-results" hx-swap="innerHTML" hx-include="this" />
+        </div>
+        <div id="recipe-search-results"></div>
+    </section>
+
+    <section class="section">
+        <h2 class="section-title">@L["The dish"]</h2>
+        <div class="list">
+            <div class="field-row is-optional">
+                <label for="r-yield" class="info-row">
+                    <span>@L["Weight when cooked"]</span>
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About cooked weight"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p>@L["Weigh the finished dish without the pot. Left empty, the raw weights are used."]</p>
+                        </div>
+                    </span>
+                </label>
+                <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
+            </div>
+        </div>
+        <p class="footnote num" data-recipe-summary aria-live="polite" style="margin: var(--s-3) var(--s-4) 0"></p>
+    </section>
 
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Save recipe"]</button>
 </form>
