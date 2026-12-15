@@ -382,4 +382,29 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
         var dryOats = unstatedOats with { NameEn = "oats, dry" };
         (await s.Repeat.UsualMatchesAsync([dryOats], default)).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task An_AI_estimate_remembers_the_accounts_last_amount_when_typed_without_one()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        var est = new Per100g(260, 10, 28, 12);
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Палачинки с лютеница и луканка", 400, est, null, EntrySource.Ai)], default);
+
+        var parsed = new ParsedFoodItem("pancakes with lyutenitsa and lukanka", "палачинки с лютеница и луканка", 150, FoodState.NotApplicable, null,
+            "Estimated 150 g.", est, AmountGiven: false);
+        var repeated = (await s.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single();
+        repeated.FoodItemId.Should().BeNull();
+        repeated.Grams.Should().Be(400);
+        repeated.Count.Should().BeNull();
+        repeated.Notes.Should().Contain(n => n.Format == "Your usual amount, {0} g");
+        repeated.Notes.Should().Contain(n => n.Format.Contains("No database match"));
+        repeated.Notes.Should().NotContain(n => n.Format == "Estimated 150 g.");
+
+        // An explicit amount is never replaced, and another account never sees this amount.
+        var explicitAmount = (await s.Matcher.ResolveAsync("250г палачинки с лютеница и луканка", [parsed with { Grams = 250, AmountGiven = true, GramsStated = true }], default)).Single();
+        explicitAmount.Grams.Should().Be(250);
+        var foreign = (await other.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single();
+        foreign.Grams.Should().Be(150);
+    }
 }

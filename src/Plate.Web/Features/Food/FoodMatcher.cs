@@ -574,34 +574,59 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private const string EstimatedNote = "These values are estimated from the recipe, not read from a label.";
 
     /// <summary>
-    /// SPEC 6.1 step 4: when the text gave no amount, a matched food takes the account's last amount, and the note
-    /// about the guessed amount gives way to "Your usual amount". An amount the user gave is never replaced.
+    /// SPEC 6.1 step 4: when the text gave no amount, a matched food takes the account's last amount (and an AI estimate
+    /// takes the account's last logged amount for the same words), and the note about the guessed amount gives way to
+    /// "Your usual amount". An amount the user gave is never replaced.
     /// </summary>
     private async Task UseLastAmountsAsync(List<ParsedFoodItem> items, List<ConfirmItem> result, CancellationToken ct)
     {
-        var open = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && result[n].FoodItemId is not null).ToList();
-        if (open.Count == 0)
+        var openMatched = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && result[n].FoodItemId is not null).ToList();
+        if (openMatched.Count > 0)
         {
-            return;
-        }
-
-        var ids = open.Select(n => result[n].FoodItemId!.Value).Distinct().ToList();
-        var last = await repeat!.LastAmountsAsync(ids, ct);
-        if (last.Count == 0) return;
-        var millilitres = await foods.MillilitreFoodsAsync(last.Keys, ct);
-        foreach (var n in open)
-        {
-            if (last.TryGetValue(result[n].FoodItemId!.Value, out var grams))
+            var ids = openMatched.Select(n => result[n].FoodItemId!.Value).Distinct().ToList();
+            var last = await repeat!.LastAmountsAsync(ids, ct);
+            if (last.Count > 0)
             {
-                var notes = result[n].Notes
-                    .Where(note => note.Format != items[n].Assumption && !Portions.Notes.Contains(note.Format))
-                    .Append(millilitres.Contains(result[n].FoodItemId!.Value)
-                        ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
-                        : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
-                    .ToList();
-                result[n] = result[n] with { Grams = grams, Notes = notes };
+                var millilitres = await foods.MillilitreFoodsAsync(last.Keys, ct);
+                foreach (var n in openMatched)
+                {
+                    if (last.TryGetValue(result[n].FoodItemId!.Value, out var grams))
+                    {
+                        ApplyUsualAmount(items, result, n, grams, millilitres.Contains(result[n].FoodItemId!.Value));
+                    }
+                }
             }
         }
+
+        var openEstimates = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && result[n].FoodItemId is null).ToList();
+        if (openEstimates.Count > 0)
+        {
+            var keysByIndex = openEstimates.ToDictionary(n => n, n => new[] { UsualFoods.Key(items[n].NameOriginal), UsualFoods.Key(items[n].NameEn) });
+            var phrases = keysByIndex.Values.SelectMany(k => k).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+            var lastEstimates = await repeat!.LastEstimateAmountsAsync(phrases, ct);
+            foreach (var n in openEstimates)
+            {
+                foreach (var key in keysByIndex[n])
+                {
+                    if (key is not null && lastEstimates.TryGetValue(key, out var found))
+                    {
+                        ApplyUsualAmount(items, result, n, found.Grams, found.Millilitres);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void ApplyUsualAmount(List<ParsedFoodItem> items, List<ConfirmItem> result, int n, decimal grams, bool millilitres)
+    {
+        var notes = result[n].Notes
+            .Where(note => note.Format != items[n].Assumption && !Portions.Notes.Contains(note.Format))
+            .Append(millilitres
+                ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
+                : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null };
     }
 
     /// <summary>

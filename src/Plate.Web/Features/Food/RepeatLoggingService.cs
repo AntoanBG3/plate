@@ -40,6 +40,41 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
     }
 
     /// <summary>
+    /// The last amount logged for each AI-estimate phrase (5.10 key) within the last-amount window.
+    /// Reads the account's own unlinked food log entries through the owner and soft-delete query filters.
+    /// </summary>
+    public async Task<Dictionary<string, (decimal Grams, bool Millilitres)>> LastEstimateAmountsAsync(IReadOnlyCollection<string> phrases, CancellationToken ct)
+    {
+        if (phrases.Count == 0)
+        {
+            return [];
+        }
+
+        var wanted = phrases.ToHashSet(StringComparer.Ordinal);
+        var now = time.GetUtcNow();
+        var since = now - LastAmount.Window;
+        var rows = await db.FoodLog
+            .Where(e => e.FoodItemId == null && e.CreatedAt >= since && e.CreatedAt < now && e.Grams > 0)
+            .Select(e => new { e.Description, e.Grams, e.Unit, e.CreatedAt })
+            .ToListAsync(ct);
+
+        var result = new Dictionary<string, (decimal Grams, bool Millilitres)>(StringComparer.Ordinal);
+        foreach (var group in rows
+            .Select(r => (Key: UsualFoods.Key(r.Description), Row: r))
+            .Where(x => x.Key is not null && wanted.Contains(x.Key))
+            .GroupBy(x => x.Key!, StringComparer.Ordinal))
+        {
+            if (LastAmount.Pick(group.Select(x => new AmountUse(x.Row.Grams, x.Row.CreatedAt)), now) is { } grams)
+            {
+                var latest = group.OrderByDescending(x => x.Row.CreatedAt).First().Row;
+                result[group.Key] = (grams, latest.Unit == FoodUnit.Millilitres);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// The food this account means by each item's words (SPEC 6.1 step 1), by item index: its <c>NameOriginal</c> key, else
     /// its <c>NameEn</c> key. A row whose food the account can no longer see, or whose raw or cooked state contradicts the
     /// item's, is skipped.
