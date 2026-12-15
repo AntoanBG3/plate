@@ -86,14 +86,14 @@
                 <div class="gauge-center">
                     <div class="gauge-value num"><span data-count="@Math.Max(0, leftP)">@Math.Max(0, leftP)</span><small> @L["g"]</small></div>
                     <div class="gauge-label">@L["protein left"]</div>
-                    @if (macros is not null && macros.ProteinMinG < protein)
-                    {
-                        <div class="gauge-sub num@(minReached ? " reached" : "")" data-protein-min>@if (minReached)
-                            {
-                                @Ui.Icon("check", "icon-sm")
-                            }@L["min {0} g", macros.ProteinMinG]</div>
-                    }
                 </div>
+                @if (macros is not null && macros.ProteinMinG < protein)
+                {
+                    <div class="gauge-sub num@(minReached ? " reached" : "")" data-protein-min>@if (minReached)
+                        {
+                            @Ui.Icon("check", "icon-sm")
+                        }@L["min {0} g", macros.ProteinMinG]</div>
+                }
             </div>
         </div>
         @if (macros is not null)

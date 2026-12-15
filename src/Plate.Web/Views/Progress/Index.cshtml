@@ -69,7 +69,7 @@
             <div class="chart-head">
                 <div>
                     @* The trend is the big number; under it, how much it moved over the range shown (it used to repeat it). *@
-                    <div class="chart-value num">@points[^1].TrendKg.Kg(1)<small> @L["kg"]</small></div>
+                    <div class="chart-value num">@points[^1].TrendKg.Kg(1)<small>@L["kg"]</small></div>
                     @{ var change = Math.Round(points[^1].TrendKg - points[0].TrendKg, 1); }
                     <div class="footnote num" data-trend-change>@(points.Count < 2
                         ? L["Trend weight"]
