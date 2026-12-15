@@ -98,7 +98,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["saved_meal_items.csv"].Should().Contain($"{ids.Meal},0,{ids.Food},My item,125,0,15");
         files["exercise_settings.csv"].Should().Contain($"{ids.Exercise},Bench press,My item,15");
         string.Concat(files.Values).Should().NotContain("Someone else's item");
-        files["profile.csv"].Should().Contain("activity_level").And.Contain("default_rest_seconds");
+        files["profile.csv"].Should().Contain("activity_level").And.Contain("default_working_sets").And.Contain("default_rest_seconds");
     }
 
     [Fact]

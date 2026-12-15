@@ -30,6 +30,9 @@ public static class ProfileLimits
     public const decimal MinWeightIncrementKg = 0.25m;
     public const decimal MaxWeightIncrementKg = 20m;
 
+    public const int MinWorkingSets = 1;
+    public const int MaxWorkingSets = 20;
+
     public const int MinRestSeconds = 0;
     public const int MaxRestSeconds = 1800;
 

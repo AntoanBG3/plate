@@ -133,6 +133,30 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     [Fact]
+    public async Task Unset_template_and_session_sets_follow_the_profiles_default_sets()
+    {
+        var (s, templateId) = await UserWithTemplateAsync();
+        await using var _ = s;
+        var template = await s.Templates.GetAsync(templateId, default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 8, 12, null, null), default);
+        await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultWorkingSets = 4, default);
+
+        var started = await s.Sessions.StartAsync(templateId, default);
+        var curl = await s.Db.Exercises.FirstAsync(e => e.Name == "Dumbbell curl");
+        await s.Sessions.AddExerciseAsync(started.Id, curl.Id, default);
+
+        s.Db.ChangeTracker.Clear();
+        var session = await s.Sessions.GetAsync(started.Id, default);
+        session.Exercises.Select(e => e.WorkingSets).Should().Equal(5, 4, 4);
+
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(null, 8, 12, null, null), default);
+        await s.Sessions.FinishAsync(started.Id, default);
+        var next = await s.Sessions.StartAsync(templateId, default);
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetAsync(next.Id, default)).Exercises[0].WorkingSets.Should().Be(4, "clearing sets on the template falls back to the profile default");
+    }
+
+    [Fact]
     public async Task Invalid_template_values_are_rejected()
     {
         var (s, templateId) = await UserWithTemplateAsync();

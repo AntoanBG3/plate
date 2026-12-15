@@ -1473,7 +1473,7 @@ namespace Plate.Web.Data.Migrations
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
 
-                    b.Property<int>("WorkingSets")
+                    b.Property<int?>("WorkingSets")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -1539,6 +1539,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<decimal>("DefaultWeightIncrementKg")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
+
+                    b.Property<int>("DefaultWorkingSets")
+                        .HasColumnType("integer");
 
                     b.Property<DateOnly?>("DietBreakUntil")
                         .HasColumnType("date");

@@ -278,6 +278,19 @@ public class ProfileRulesTests
     }
 
     [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(20, true)]
+    [InlineData(0, false)]
+    [InlineData(21, false)]
+    public void Default_working_sets_must_be_1_to_20(int sets, bool valid)
+    {
+        var p = Valid();
+        p.DefaultWorkingSets = sets;
+        (ProfileRules.Validate(p, 2026) is null).Should().Be(valid);
+    }
+
+    [Theory]
     [InlineData(0, true)]
     [InlineData(120, true)]
     [InlineData(1800, true)]
