@@ -43,7 +43,8 @@ public record ConfirmItem(
     CountedAmount? Count = null,
     StateChoice? Choice = null,
     bool Own = false,
-    string? EstimateModel = null);
+    string? EstimateModel = null,
+    bool AmountGuessed = false);
 
 /// <summary>
 /// The cooked-or-dry question for a weighed staple (SPEC 6.1 step 4): the row's food is in <paramref name="Current"/> state,
@@ -95,8 +96,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <summary>A "none" below this falls back to Rank (pre-registered in the Phase 0b evaluation).</summary>
     internal const decimal NoneGate = 0.9m;
 
-    /// <summary>The lowest Jev confidence at which every food pick in both evaluation rounds was correct.</summary>
-    internal const decimal JevHighConfidence = 0.95m;
+    /// <summary>The lowest decider confidence promoted to High ("Database") without needing "Check match".</summary>
+    internal const decimal JevHighConfidence = 0.75m;
 
     /// <summary>
     /// A pick below this is a guess: the item gets the AI estimate instead (feedback #7-#10: Lidl pastries matched a
@@ -276,7 +277,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
                 if (plain is not null)
                 {
-                    result[n] = row = Matched(item, plain, row.Grams, Confidence.Medium, row.Notes.ToList(), row.MatchModel);
+                    result[n] = row = Matched(item, plain, (row.Grams, row.AmountGuessed), Confidence.Medium, row.Notes.ToList(), row.MatchModel);
                     id = plain.Id;
                     current = reading;
                 }
@@ -314,7 +315,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 var notes = askChoice
                     ? row.Notes.Append(new LocalText(other == FoodState.Cooked ? CookedNote : DryNote)).ToList()
                     : row.Notes.ToList();
-                result[n] = Matched(item, counterpart, row.Grams, Confidence.Medium, notes, row.MatchModel) with
+                result[n] = Matched(item, counterpart, (row.Grams, row.AmountGuessed), Confidence.Medium, notes, row.MatchModel) with
                 {
                     Choice = askChoice ? new StateChoice(other, mine) : null,
                     State = other,
@@ -626,7 +627,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
                 : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
-        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null };
+        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null, AmountGuessed = false };
     }
 
     /// <summary>
@@ -789,8 +790,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private static string Typed(ParsedFoodItem item, string? reading = null) =>
         item.NameOriginal + " " + item.NameEn + (reading is null ? "" : " " + reading);
 
-    /// <summary>The grams for an item on this food (<see cref="Portions.For"/>), with a note on how they were reached.</summary>
-    private static decimal Portion(ParsedFoodItem item, FoodMatch food, List<LocalText> notes)
+    /// <summary>The grams for an item on this food (<see cref="Portions.For"/>), whether they are a guess, and a note on how they were reached.</summary>
+    private static (decimal Grams, bool Guessed) Portion(ParsedFoodItem item, FoodMatch food, List<LocalText> notes)
     {
         var portion = Portions.For(item, food.Weights, food.PerMillilitre ? FoodUnit.Millilitres : FoodUnit.Grams);
         if (portion.Basis == PortionBasis.Count)
@@ -804,8 +805,30 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             notes.Add(note);
         }
 
-        return portion.Grams;
+        var guessed = !item.GramsStated && (!item.AmountGiven || portion.Basis == PortionBasis.Parser);
+        return (portion.Grams, guessed);
     }
+
+    private static readonly HashSet<string> FoodNoteFormats =
+    [
+        "No database match, so these numbers are the AI's estimate.",
+        "The detailed estimate didn't come back, so these are rough numbers. Check them.",
+        "The calories don't add up from the macros.",
+        EstimatedNote,
+        CookedNote,
+        DryNote,
+        "Your usual amount, {0} g",
+        "Your usual amount, {0} ml",
+        Portions.PieceNote,
+        Portions.PackNote,
+        Portions.ServingNote,
+        Portions.PieceVolumeNote,
+        Portions.PackVolumeNote,
+        Portions.ServingVolumeNote,
+    ];
+
+    /// <summary>Notes that explain an estimated/guessed amount (shown beside the grams field rather than under the database name).</summary>
+    public static bool IsAmountGuessNote(LocalText note) => !FoodNoteFormats.Contains(note.Format);
 
     /// <summary>The food's main word (before the first comma, in USDA's naming) is one the user wrote.</summary>
     internal static bool HeadMatches(FoodMatch food, string query, bool bulgarian = false)
@@ -844,7 +867,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     }
 
     /// <summary>A database food: the row takes its name, so the log says which food the numbers are (a namer may shorten it later).</summary>
-    private static ConfirmItem Matched(ParsedFoodItem item, FoodMatch food, decimal grams, Confidence confidence, List<LocalText> notes, string? matchModel)
+    private static ConfirmItem Matched(ParsedFoodItem item, FoodMatch food, (decimal Grams, bool Guessed) portion, Confidence confidence, List<LocalText> notes, string? matchModel)
     {
         var name = food.DisplayName.Length > 200 ? food.DisplayName[..200] : food.DisplayName;
         if (food.ValuesEstimated)
@@ -852,9 +875,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             notes.Add(new LocalText(EstimatedNote));
         }
 
-        return new ConfirmItem(name, grams, food.Per100, food.Id, food.DisplayName, confidence, notes, matchModel,
+        return new ConfirmItem(name, portion.Grams, food.Per100, food.Id, food.DisplayName, confidence, notes, matchModel,
             Typed: Description(item), State: FoodStates.FromName(food.Name, food.NameBg),
-            MatchedNameEn: food.DisplayName == food.Name ? null : food.Name, Count: Counted(item), Own: food.Own);
+            MatchedNameEn: food.DisplayName == food.Name ? null : food.Name, Count: Counted(item), Own: food.Own, AmountGuessed: portion.Guessed);
     }
 
     private static CountedAmount? Counted(ParsedFoodItem item) =>
@@ -876,7 +899,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         var typed = Description(item);
         return new ConfirmItem(FoodText.Capitalize(typed), item.Grams, item.Estimated, null, null, Confidence.Low, notes, matchModel, Typed: typed, State: item.State,
-            Status: FoodNaming.AcceptStatus(item.Preparation, item.State), Count: Counted(item));
+            Status: FoodNaming.AcceptStatus(item.Preparation, item.State), Count: Counted(item), AmountGuessed: !item.GramsStated);
     }
 
     /// <summary>An estimate row with the estimator's values instead of the parser's; the macros note follows the new values.</summary>

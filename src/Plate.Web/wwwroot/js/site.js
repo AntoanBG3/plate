@@ -552,7 +552,10 @@
         if (!row) {
             return;
         }
-        // A decimal field may hold a comma (the Bulgarian keypad).
+        // Clear the guessed-amount highlight once the user edits the grams directly.
+        if (event.isTrusted && event.target.matches('input[name$=".Grams"]')) {
+            clearAmountGuess(row);
+        }
         const grams = parseFloat(((row.querySelector('input[name$="Grams"], input[name="grams"]') || {}).value || "").replace(",", ".")) || 0;
         const per = row.matches("[data-row]")
             ? ["Kcal", "Protein"].map(name => Number(row.querySelector(`[name$=".${name}"]`).value.replace(",", ".")) || 0)
@@ -594,6 +597,13 @@
             stat.textContent = String(Math.round(Number(stat.dataset.stat) * f));
         });
     });
+
+    function clearAmountGuess(row) {
+        row.dataset.amountConfirmed = "1";
+        row.querySelector("[data-grams-wrap]")?.classList.remove("is-guess");
+        const guess = row.querySelector("[data-amount-guess]");
+        if (guess) guess.hidden = true;
+    }
 
     // Puts a food's id, values, name and state into a confirmation row's fields.
     function setRowFood(row, id, d) {
@@ -777,6 +787,7 @@
                     else field.value = draft.fields[field.name];
                 }
                 if (draft.editedNutrition) row.dataset.userEditedNutrition = "1";
+                if (draft.amountConfirmed) clearAmountGuess(row);
                 if (draft.match) showChosenFood(row, draft.match);
                 syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
@@ -789,6 +800,7 @@
                 fields: Object.fromEntries(fields(row).map(f => [f.name, f.type === "checkbox" ? f.checked : f.value])),
                 match: row.dataset.chosenFood ? JSON.parse(row.dataset.chosenFood) : null,
                 editedNutrition: row.dataset.userEditedNutrition === "1",
+                amountConfirmed: row.dataset.amountConfirmed === "1",
             }));
             try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(drafts).slice(-8)))); } catch {}
         }
@@ -812,9 +824,12 @@
         if (controller) {
             form.addEventListener("submit", onSubmit);
             const replaceNotes = (row, notes) => {
-                row.querySelectorAll("[data-note]").forEach(n => n.remove());
-                const changeButton = row.querySelector("[data-change-food]");
+                const container = row.querySelector(".result-notes");
+                const amountNotes = new Set(Array.from(row.querySelectorAll("[data-amount-note]")).map(n => n.textContent));
+                container.querySelectorAll("[data-note]").forEach(n => n.remove());
+                const changeButton = container.querySelector("[data-change-food]");
                 for (const text of notes || []) {
+                    if (amountNotes.has(text)) continue;
                     const span = document.createElement("span");
                     span.dataset.note = "";
                     span.textContent = text;

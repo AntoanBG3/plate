@@ -15,6 +15,8 @@
     var status = L.Status(item.Status, item.State, item.Description);
     var fixedNutrition = Model.IndexField && item.FoodItemId is not null;
     var amountMinimum = Model.IndexField ? "1" : "0.1";
+    var amountNotes = item.AmountGuessed ? item.Notes.Where(FoodMatcher.IsAmountGuessNote).ToList() : [];
+    var foodNotes = item.AmountGuessed ? item.Notes.Where(n => !FoodMatcher.IsAmountGuessNote(n)).ToList() : item.Notes;
     string? Value(string field, string? fallback) => ViewData.ModelState[$"items[{key}].{field}"]?.AttemptedValue ?? fallback;
 }
 @* A counted amount ("две закуски") goes with the row, so its grams follow when another food is picked (site.js). *@
@@ -36,9 +38,19 @@
         }
     </div>
     <div class="result-amount">
-        <label class="grams"><input type="text" name="items[@key].Grams" value="@Value("Grams", item.Grams.Kg())" min="@amountMinimum" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required />@Ui.UnitWords(L, "footnote")</label>
+        <label class="grams@(item.AmountGuessed ? " is-guess" : "")" data-grams-wrap><input type="text" name="items[@key].Grams" value="@Value("Grams", item.Grams.Kg())" min="@amountMinimum" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required />@Ui.UnitWords(L, "footnote")</label>
         <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(item.Per100.Kcal * item.Grams / 100), (item.Per100.Protein * item.Grams / 100).ToString("0.0", inv)]</span>
     </div>
+    @if (item.AmountGuessed)
+    {
+        <div class="amount-hint footnote" data-amount-hint>
+            <span class="amount-guess-label" data-amount-guess>@L["Estimated amount"]</span>
+            @foreach (var note in amountNotes)
+            {
+                <span data-note data-amount-note>@L[note]</span>
+            }
+        </div>
+    }
     @if (item.Choice is { } choice && item.FoodItemId is { } choiceId)
     {
         @* A weighed staple without a state: the same food cooked and dry, one tap apart (site.js). *@
@@ -64,7 +76,7 @@
         {
             <span class="estimating-note" data-estimating>@L["Refining estimate..."]</span>
         }
-        @foreach (var note in item.Notes)
+        @foreach (var note in foodNotes)
         {
             <span data-note>@L[note]</span>
         }
