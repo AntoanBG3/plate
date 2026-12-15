@@ -23,14 +23,10 @@ public class ViewHygieneTests
     public void Pages_have_no_inline_scripts() =>
         Offenders(@"<script(?![^>]*(\bsrc=|type=""application/json""))[^>]*>").Should().BeEmpty();
 
-    // The sliding segment thumb has one view-transition-name; two on a page make the browser skip the whole transition
-    // and log an error (app.css). Settings got a second one once (Phase 11).
+    // Segmented controls fade in place across the whole app; the old sliding thumb (data-thumb) and dead "tall" class are gone.
     [Fact]
-    public void A_view_has_at_most_one_sliding_segment_thumb() =>
-        Directory.EnumerateFiles(Path.Combine(RepoPaths.Web, "Views"), "*.cshtml", SearchOption.AllDirectories)
-            .Where(f => Regex.Matches(File.ReadAllText(f), @"\bdata-thumb\b").Count > 1)
-            .Select(Path.GetFileName)
-            .Should().BeEmpty();
+    public void Segmented_controls_use_the_standard_fade_markup() =>
+        Offenders(@"\bdata-thumb\b|class=""[^""]*\bsegmented\b[^""]*\btall\b|class=""[^""]*\btall\b[^""]*\bsegmented\b").Should().BeEmpty();
 
     // .list resets its margin and comes after .section in app.css, so one element with both loses the section's space
     // and sits flush against the card above it (the entry page's Food row did).

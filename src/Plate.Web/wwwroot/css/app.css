@@ -252,26 +252,20 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .check-input:checked { background: var(--accent); box-shadow: none; }
 .check-input:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); opacity: 1; }
 
-/* Segmented control. When the same page comes back with another segment selected, the thumb glides to it. */
-/* Segments share the width, and a label may take two lines. A single word that can't fit its share pushes the last
-   segment onto a line of its own instead of out of the control ("Качване на маса" was cut off at 320 px in a wider
-   font, beside "Отслабване" and "Поддържане"). */
+/* Segmented control: segments share the width and crossfade their active fill in place. A label may take two lines;
+   a single word that can't fit its share pushes the last segment onto a line of its own instead of out of the control
+   ("Качване на маса" was cut off at 320 px in a wider font, beside "Отслабване" and "Поддържане"). */
 .segmented { display: flex; flex-wrap: wrap; padding: 2px; border-radius: 9px; background: var(--fill); gap: 2px; }
 .segment {
     position: relative; flex: 1; min-height: 40px; display: grid; place-items: center; padding: 0 var(--s-2);
     border-radius: 7px; color: var(--label); font-size: var(--text-footnote); font-weight: var(--weight-semibold); text-align: center; line-height: 1.15;
+    cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), transform var(--dur-page) var(--ease-snappy);
 }
 .segment.is-active, .segment:has(:checked) { background: var(--segment-thumb); box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04); }
-/* One sliding thumb per page: a view-transition-name must be unique, or the whole transition is skipped. It is named
-   only for a change in place ("same", "swap"). On any other page change it travels with its page: named, it had no
-   partner on the page that was left, so it faded in at its final spot over the page while the page was still
-   sliding in. After a full load the page that was left couldn't name it either. */
-html:is([data-nav="same"], [data-nav="swap"]):not(.is-full-load) .segmented[data-thumb] .segment:is(.is-active, :has(:checked)) { view-transition-name: segment-thumb; }
 .segment input { position: absolute; opacity: 0; pointer-events: none; }
 /* Reaches over the control's 2 px padding so each segment is 44 px tall to tap. */
 .segment::before { content: ""; position: absolute; inset: -2px -1px; }
 .segment:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
-.segment { cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), transform var(--dur-page) var(--ease-snappy); }
 .segmented-wrap { padding: var(--s-1) 0 var(--s-4); }
 /* Amounts in g or ml (Ui.UnitWords): the manual form follows its "Per 100 g / Per 100 ml" choice, a Check foods row
    the food picked for it. */
@@ -983,9 +977,8 @@ html[data-nav="tab"]::view-transition-new(page) { animation: var(--dur-medium) v
 
 /* The same page again ("same": a change saved on it) or with other contents ("swap": a chart range, another day,
    a deleted row): old and new crossfade in place, so what didn't change stays still and nothing blinks. The top bar
-   and title are the same ones and are left alone; a segmented control's thumb still slides at its own pace. */
+   and title are the same ones and are left alone; the add-food mode bar still glides at its own pace. */
 html:is([data-nav="same"], [data-nav="swap"])::view-transition-group(*) { animation-duration: var(--dur-swap); animation-timing-function: var(--ease-out); }
-html:is([data-nav="same"], [data-nav="swap"])::view-transition-group(segment-thumb),
 html:is([data-nav="same"], [data-nav="swap"])::view-transition-group(mode-bar) { animation-duration: var(--dur-page); animation-timing-function: var(--ease-snappy); }
 /* The add-food mode bar glides to the new word only on such a change; on any other it travels with its page, as it
    does after a full load, where the page that was left had no name on its bar to match. */
