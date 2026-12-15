@@ -343,6 +343,8 @@
         if (openSheet) {
             backgroundSheets.push({ sheet: openSheet, opener: lastFocus });
             openSheet.inert = true;
+        } else {
+            document.body.style.setProperty("--sheet-origin-y", `${Math.round(window.scrollY)}px`);
         }
         lastFocus = opener;
         sheet.inert = false;
@@ -382,6 +384,9 @@
         const done = () => {
             if (openSheet !== sheet && !backgroundSheets.some(entry => entry.sheet === sheet)) {
                 sheet.hidden = true;
+            }
+            if (!openSheet) {
+                document.body.style.removeProperty("--sheet-origin-y");
             }
         };
         reduce.matches ? done() : setTimeout(done, tokenMs("--dur-sheet-out", 260));

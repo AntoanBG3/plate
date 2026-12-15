@@ -159,12 +159,22 @@
             form.gymSaveRequest = new Promise(resolve => event.detail.xhr.addEventListener("loadend", resolve, { once: true }));
         }
     });
+    const markSaved = (form) => {
+        form.classList.add("is-saved");
+        const status = form.querySelector(".set-save, .autosave-status");
+        const clear = () => form.classList.remove("is-saved");
+        if (status) {
+            status.addEventListener("animationend", clear, { once: true });
+        }
+        clearTimeout(form.gymSavedTimer);
+        form.gymSavedTimer = setTimeout(clear, 2600);
+    };
     // Save status follows the request without replacing fields the user may still be editing.
     document.body.addEventListener("htmx:afterRequest", (event) => {
         const form = event.detail.elt;
         if (event.detail.successful && form.matches && form.matches(AUTOSAVE) && form.getAttribute("hx-swap") === "none") {
             form.classList.remove("is-saving");
-            if (!form.classList.contains("is-dirty")) form.classList.add("is-saved");
+            if (!form.classList.contains("is-dirty")) markSaved(form);
         }
     });
     // A field the browser refuses (a required rate left empty) stops the save; say which, under it.
@@ -221,7 +231,7 @@
                 form.classList.remove("has-error", "is-unsaved");
                 const error = form.querySelector("[data-autosave-error]");
                 if (error) error.hidden = true;
-                form.classList.add("is-saved");
+                markSaved(form);
             } else if (response.status === 400) {
                 showError(form, form.gymChanged, await response.text());
             } else if (response.status >= 500 || response.status === 429) {

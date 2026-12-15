@@ -257,9 +257,9 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
    ("Качване на маса" was cut off at 320 px in a wider font, beside "Отслабване" and "Поддържане"). */
 .segmented { display: flex; flex-wrap: wrap; padding: 2px; border-radius: 9px; background: var(--fill); gap: 2px; }
 .segment {
-    position: relative; flex: 1; min-height: 40px; display: grid; place-items: center; padding: 0 var(--s-2);
+    position: relative; flex: 1; min-height: 40px; display: grid; place-items: center; padding: 6px var(--s-2);
     border-radius: 7px; color: var(--label); font-size: var(--text-footnote); font-weight: var(--weight-semibold); text-align: center; line-height: 1.15;
-    cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), transform var(--dur-page) var(--ease-snappy);
+    cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out), transform var(--dur-page) var(--ease-snappy);
 }
 .segment.is-active, .segment:has(:checked) { background: var(--segment-thumb); box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04); }
 .segment input { position: absolute; opacity: 0; pointer-events: none; }
@@ -597,9 +597,9 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .portion-line .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
 .portion-line [data-totals] { flex: 1; min-width: 0; }
 
-.scanner-panel { display: flex; flex-direction: column; background: #000; color: #fff; }
-.scanner-panel .sheet-head { padding: 0 var(--s-4); color: #fff; }
-.scanner-panel .sheet-close { color: #fff; }
+.sheet-panel.scanner-panel { display: flex; flex-direction: column; background: #000; color: #fff; }
+.sheet-panel.scanner-panel .sheet-head { padding: 0 var(--s-4); color: #fff; }
+.sheet-panel.scanner-panel .sheet-close { color: #fff; }
 .viewfinder { position: relative; flex: 1; min-height: 50vh; overflow: hidden; background: #000; }
 .viewfinder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .viewfinder-frame { position: absolute; left: 12%; right: 12%; top: 50%; aspect-ratio: 1.6; transform: translateY(-50%); border-radius: var(--r-lg); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45); }
@@ -661,7 +661,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
     position: relative; z-index: 1;
     display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr) 44px; gap: var(--s-3); align-items: center;
     padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); background: var(--surface);
-    touch-action: pan-y; transition: transform var(--dur-page) var(--ease-snappy);
+    touch-action: pan-y; transition: transform var(--dur-page) var(--ease-snappy), opacity var(--dur-small) var(--ease-out);
 }
 .rows > .set-row + .set-row .set-content::before { content: ""; position: absolute; top: 0; left: calc(var(--s-4) + 1.6rem + var(--s-3)); right: 0; border-top: 0.5px solid var(--separator); }
 .warmups:not(:empty) + .working > .set-row:first-child .set-content::before { content: ""; position: absolute; top: 0; left: calc(var(--s-4) + 1.6rem + var(--s-3)); right: 0; border-top: 0.5px solid var(--separator); }
@@ -703,7 +703,6 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .set-row.just-done .done-btn { animation: done-pop 300ms var(--ease-snappy); }
 .set-row.pending .set-content { transition: background-color var(--dur-small) var(--ease-out); }
 .htmx-added .set-content { opacity: 0; }
-.set-content { transition: transform var(--dur-page) var(--ease-snappy), opacity var(--dur-small) var(--ease-out); }
 .set-row.htmx-swapping .set-content { opacity: 0; transform: translateX(-100%); transition: transform 180ms var(--ease-in-out), opacity 180ms var(--ease-out); }
 .set-row.pending .set-field { background: transparent; }
 .set-row.pending .set-field input { opacity: 1; -webkit-text-fill-color: var(--label); }
@@ -715,7 +714,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* A logged set being edited in place (session.js): one status line under the fields while saving, briefly once saved,
    and until it is sent when saving failed. The check button turns into a hollow "save" until then. */
 .set-content > [data-autosave-error] { grid-column: 2 / -1; padding: 0; }
-.set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; }
+.set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; overflow: hidden; }
 .set-save > span { display: none; align-items: center; gap: 4px; }
 .set-save .icon { width: 14px; height: 14px; }
 .set-row:is(.is-saving, .is-saved, .is-unsaved) .set-save { display: flex; }
@@ -725,9 +724,9 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .set-row.is-unsaved [data-state="unsaved"] { color: var(--destructive); }
 .set-row.done:is(.is-dirty, .is-unsaved) .disc { background: var(--accent-soft); }
 .set-row.done:is(.is-dirty, .is-unsaved) .done-btn svg { stroke: var(--accent); }
-@keyframes saved-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes saved-fade { 0%, 72% { opacity: 1; max-height: 28px; } 100% { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; } }
 /* The same states for a whole form that saves on change (template exercise, Settings), and its inline error. */
-.autosave-status { display: none; align-items: center; gap: 4px; margin: 0; padding: 0 var(--s-4) var(--s-3); font-size: var(--text-caption); color: var(--label-2); }
+.autosave-status { display: none; align-items: center; gap: 4px; margin: 0; padding: 0 var(--s-4) var(--s-3); font-size: var(--text-caption); color: var(--label-2); overflow: hidden; }
 .autosave-status > span { display: none; align-items: center; gap: 4px; }
 .autosave-status .icon { width: 14px; height: 14px; }
 form:is(.is-saving, .is-saved, .is-unsaved) .autosave-status { display: flex; }
@@ -841,16 +840,20 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .info-btn[aria-expanded="true"] { color: var(--accent-text); }
 .info-btn.is-pressed { transform: scale(0.88); }
 .info-popover {
-    display: none;
-    position: fixed; z-index: 80;
+    position: fixed; left: 0; top: 0; z-index: 80;
     width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--s-3) var(--s-4);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
     border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
     font-size: var(--text-footnote); font-weight: var(--weight-regular); line-height: 1.42; letter-spacing: -0.006em; color: var(--label);
     text-align: left; white-space: normal;
+    opacity: 0; transform: translateY(4px) scale(0.98); visibility: hidden; pointer-events: none;
+    transition: opacity var(--dur-menu-out) var(--ease-out), transform var(--dur-menu-out) var(--ease-out), visibility 0s linear var(--dur-menu-out);
 }
-.info-popover.is-open { display: block; animation: appear var(--dur-menu) var(--ease-out); }
+.info-popover.is-open {
+    opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out), visibility 0s;
+}
 .info-popover p + p, .info-popover p + ul, .info-popover ul + p, .info-popover div + p, .info-popover p + div { margin-top: var(--s-2); }
 .info-popover ul { margin: 0; padding-left: 1.15em; display: grid; gap: var(--s-2); }
 .info-popover a { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-1); font-weight: var(--weight-semibold); }
@@ -913,10 +916,12 @@ body.sheet-open .sheet-panel { transform: none; transition-duration: var(--dur-s
 body.sheet-open { overflow: hidden; }
 /* A sheet on its way out is still in the page until its animation ends; taps go to what is under it. */
 body:not(.sheet-open) .sheet { pointer-events: none; }
-.app-scale { transform-origin: 50% 0; transition: transform var(--dur-sheet-out) var(--ease-out), border-radius var(--dur-sheet-out) var(--ease-out); }
-body.sheet-open .app-scale {
-    transform: translateY(calc(env(safe-area-inset-top) + 8px)) scale(calc(0.94 + 0.06 * (1 - var(--sheet-progress, 1))));
-    border-radius: var(--r-md); overflow: hidden; transition-duration: var(--dur-sheet);
+/* Scale only #main (anchored at the current scroll top), never .app-scale: transforming an ancestor of position: fixed
+   detaches .topbar and .tabbar from the viewport whenever the page is scrolled. */
+#main { transform-origin: 50% var(--sheet-origin-y, 0px); transition: transform var(--dur-sheet-out) var(--ease-out), border-radius var(--dur-sheet-out) var(--ease-out); }
+body.sheet-open #main {
+    transform: translateY(calc(env(safe-area-inset-top) + 8px)) scale(calc(0.95 + 0.05 * (1 - var(--sheet-progress, 1))));
+    border-radius: var(--r-md); transition-duration: var(--dur-sheet);
 }
 
 /* ---------- charts ---------- */
@@ -937,7 +942,7 @@ body.sheet-open .app-scale {
 /* ---------- motion ---------- */
 
 /* Tap feedback: a quick press, released with the snappy spring. */
-.btn, .tap, .tab, .icon-btn, .done-btn, .segment, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button {
+.btn, .tap, .tab, .icon-btn, .done-btn, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button {
     transition: transform var(--dur-page) var(--ease-snappy), background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
 }
 .is-pressed { transform: scale(0.97); transition-duration: var(--dur-tap); transition-timing-function: var(--ease-out); }
@@ -1029,9 +1034,9 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
     .sheet-scrim, .toast, .topbar, .topbar-title { transition: opacity 150ms linear !important; }
-    .menu { transition: opacity 150ms linear, visibility 0s linear 150ms !important; }
-    .menu.is-open { transition: opacity 150ms linear, visibility 0s !important; }
-    .menu, .topbar-title { transform: none !important; }
+    .menu, .info-popover { transition: opacity 150ms linear, visibility 0s linear 150ms !important; }
+    .menu.is-open, .info-popover.is-open { transition: opacity 150ms linear, visibility 0s !important; }
+    .menu, .info-popover, .topbar-title { transform: none !important; }
     .is-pressed { transform: none !important; }
     ::view-transition-group(*) { animation-duration: 1ms !important; }
     ::view-transition-old(*) { animation: 150ms linear both vt-fade-out !important; }
@@ -1053,7 +1058,7 @@ html.is-navigating::before {
     background: var(--accent); transform-origin: 0 50%;
     animation: nav-progress 1.2s var(--ease-out) forwards;
 }
-html.is-navigating #main { opacity: 0.72; transition: opacity 160ms var(--ease-out) 60ms; }
+html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: opacity 160ms var(--ease-out) 60ms; }
 @keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
 #main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { html.is-navigating::before { animation: none; transform: scaleX(1); opacity: 0.6; } }

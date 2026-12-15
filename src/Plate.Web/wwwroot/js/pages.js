@@ -52,36 +52,56 @@
     document.addEventListener("DOMContentLoaded", () => mount(document));
 
     // Runs fn(el) once el is on screen: at once if any of it shows already (or it has no box to wait for), otherwise
-    // when its top comes within 85 % of the viewport height, as apple.com's staggered reveals do. Waits end when the
-    // page is swapped.
+    // when its top comes within 96 % of the viewport height. Also reveals elements that were jumped past in a single
+    // fast scroll step so nothing can stay stuck at opacity: 0. Waits end when the page is swapped.
     let seenObserver = null;
     const waiting = new Map();
+    const fireSeen = (el) => {
+        if (seenObserver) {
+            seenObserver.unobserve(el);
+        }
+        const callbacks = waiting.get(el) || [];
+        waiting.delete(el);
+        if (waiting.size === 0) {
+            window.removeEventListener("scroll", sweepSeen, true);
+        }
+        callbacks.forEach((callback) => {
+            try {
+                callback(el);
+            } catch (e) {
+                console.error(e); // one failing callback must not strand the rest of the batch
+            }
+        });
+    };
+    const sweepSeen = () => {
+        const cutoff = window.innerHeight * 0.96;
+        for (const el of Array.from(waiting.keys())) {
+            const box = el.getBoundingClientRect();
+            if ((box.width === 0 && box.height === 0) || box.top <= cutoff) {
+                fireSeen(el);
+            }
+        }
+    };
     window.gymWhenSeen = (el, fn) => {
         const box = el.getBoundingClientRect();
-        if (!("IntersectionObserver" in window) || (box.width === 0 && box.height === 0) || (box.top < window.innerHeight && box.bottom > 0)) {
+        if (!("IntersectionObserver" in window) || (box.width === 0 && box.height === 0) || box.top <= window.innerHeight * 0.96) {
             fn(el);
             return;
         }
         if (!seenObserver) {
             seenObserver = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
-                    if (!entry.isIntersecting) {
+                    if (!entry.isIntersecting && entry.boundingClientRect.top > window.innerHeight * 0.96) {
                         return;
                     }
-                    seenObserver.unobserve(entry.target);
-                    const callbacks = waiting.get(entry.target) || [];
-                    waiting.delete(entry.target);
-                    callbacks.forEach((callback) => {
-                        try {
-                            callback(entry.target);
-                        } catch (e) {
-                            console.error(e); // one failing callback must not strand the rest of the batch
-                        }
-                    });
+                    fireSeen(entry.target);
                 });
-            }, { rootMargin: "0px 0px -15% 0px" });
+            }, { rootMargin: "0px 0px -4% 0px" });
         }
         if (!waiting.has(el)) {
+            if (waiting.size === 0) {
+                window.addEventListener("scroll", sweepSeen, { passive: true, capture: true });
+            }
             waiting.set(el, []);
             seenObserver.observe(el);
         }
@@ -92,5 +112,6 @@
             seenObserver.disconnect();
         }
         waiting.clear();
+        window.removeEventListener("scroll", sweepSeen, true);
     });
 })();
