@@ -550,21 +550,18 @@
 
     function positionInfo(trigger, pop) {
         const gutter = 16;
-        pop.style.setProperty("--info-shift", "0px");
-        pop.classList.remove("is-above");
         const tr = trigger.getBoundingClientRect();
         const width = pop.offsetWidth;
         const height = pop.offsetHeight;
-        // Centre under the trigger, then clamp within the viewport gutters.
-        let left = tr.left + tr.width / 2 - width / 2;
-        left = Math.max(gutter, Math.min(window.innerWidth - gutter - width, left));
-        const shift = Math.round(left - tr.left);
-        pop.style.setProperty("--info-shift", `${shift}px`);
+        // Centre under the trigger, clamped inside the viewport gutters; flip above near the bottom bar.
+        const left = Math.max(gutter, Math.min(window.innerWidth - gutter - width, tr.left + tr.width / 2 - width / 2));
         const below = window.innerHeight - 64 - tr.bottom;
         const above = tr.top - 56;
-        if (below < height + 8 && above > below) {
-            pop.classList.add("is-above");
-        }
+        const top = below < height + 8 && above > below
+            ? Math.max(56, tr.top - height - 6)
+            : Math.min(window.innerHeight - gutter - height, tr.bottom + 6);
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
     }
 
     document.addEventListener("click", (event) => {
@@ -577,17 +574,23 @@
             if (!pop) return;
             closeInfo(pop);
             const willOpen = !pop.classList.contains("is-open");
+            pop.classList.toggle("is-open", willOpen);
+            trigger.setAttribute("aria-expanded", String(willOpen));
             if (willOpen) {
                 positionInfo(trigger, pop);
             }
-            pop.classList.toggle("is-open", willOpen);
-            trigger.setAttribute("aria-expanded", String(willOpen));
             return;
         }
         if (!event.target.closest(".info-popover")) {
             closeInfo();
         }
     });
+    window.addEventListener("resize", () => closeInfo(), { passive: true });
+    window.addEventListener("scroll", (event) => {
+        if (!event.target?.closest?.(".info-popover")) {
+            closeInfo();
+        }
+    }, { capture: true, passive: true });
 
     // ---- swipe a set row left to reveal its button (Delete on a logged set, Remove on an empty one); vertical drags still scroll ----
 

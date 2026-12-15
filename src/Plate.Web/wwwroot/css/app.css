@@ -829,12 +829,13 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 /* The app's "are you sure" sheet (site.js). */
 .confirm-text { margin: var(--s-2) var(--s-2) var(--s-5); font-size: var(--text-body); text-align: center; color: var(--label); }
 .menu .icon { width: 20px; height: 20px; }
-/* A list's overflow clip would hide a menu or info popover that drops below its row, so round the end rows instead. */
-.list:has(.menu-wrap, .info-wrap) { overflow: visible; }
-.list:has(.menu-wrap, .info-wrap) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
-.list:has(.menu-wrap, .info-wrap) > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+/* A list's overflow clip would hide a menu that drops below its row, so round the end rows instead. */
+.list:has(.menu-wrap) { overflow: visible; }
+.list:has(.menu-wrap) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.list:has(.menu-wrap) > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 
-/* Info popovers (?): secondary explanations stay out of sight until tapped, clamped to the viewport by motion.js. */
+/* Info popovers (?): secondary explanations stay out of the layout (display: none) until tapped,
+   then open fixed and clamped to the viewport by motion.js so closed popovers never widen the page. */
 .info-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .info-btn {
     position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none;
@@ -846,21 +847,16 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .info-btn[aria-expanded="true"] { color: var(--accent-text); }
 .info-btn.is-pressed { transform: scale(0.88); }
 .info-popover {
-    position: absolute; left: 0; top: calc(100% + 6px); z-index: 35;
+    display: none;
+    position: fixed; z-index: 80;
     width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--s-3) var(--s-4);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
     border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
     font-size: var(--text-footnote); font-weight: var(--weight-regular); line-height: 1.42; letter-spacing: -0.006em; color: var(--label);
     text-align: left; white-space: normal;
-    transform-origin: top center; transform: translateX(var(--info-shift, 0px)) scale(0.95); opacity: 0; pointer-events: none; visibility: hidden;
-    transition: transform var(--dur-menu-out) var(--ease-out), opacity var(--dur-menu-out) var(--ease-out), visibility 0s linear var(--dur-menu-out);
 }
-.info-popover.is-above { top: auto; bottom: calc(100% + 6px); transform-origin: bottom center; }
-.info-popover.is-open {
-    transform: translateX(var(--info-shift, 0px)) scale(1); opacity: 1; pointer-events: auto; visibility: visible;
-    transition: transform var(--dur-menu) var(--ease-out), opacity var(--dur-tap) var(--ease-out), visibility 0s;
-}
+.info-popover.is-open { display: block; animation: appear var(--dur-menu) var(--ease-out); }
 .info-popover p + p, .info-popover p + ul, .info-popover ul + p, .info-popover div + p, .info-popover p + div { margin-top: var(--s-2); }
 .info-popover ul { margin: 0; padding-left: 1.15em; display: grid; gap: var(--s-2); }
 .info-popover a { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-1); font-weight: var(--weight-semibold); }
@@ -870,9 +866,6 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .section-title-group { display: inline-flex; align-items: center; gap: var(--s-1); min-width: 0; }
 .btn-with-info { display: flex; align-items: center; gap: var(--s-2); }
 .btn-with-info > :first-child { flex: 1; min-width: 0; }
-.template-reps { display: flex; align-items: center; gap: var(--s-2); flex: 0 1 auto; }
-.template-reps input { flex: 0 1 4ch; width: 4ch; }
-.meal-quick-icon { margin-right: -4px; }
 
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
@@ -1043,10 +1036,9 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
     .sheet-scrim, .toast, .topbar, .topbar-title { transition: opacity 150ms linear !important; }
-    .menu, .info-popover { transition: opacity 150ms linear, visibility 0s linear 150ms !important; }
-    .menu.is-open, .info-popover.is-open { transition: opacity 150ms linear, visibility 0s !important; }
+    .menu { transition: opacity 150ms linear, visibility 0s linear 150ms !important; }
+    .menu.is-open { transition: opacity 150ms linear, visibility 0s !important; }
     .menu, .topbar-title { transform: none !important; }
-    .info-popover { transform: translateX(var(--info-shift, 0px)) !important; }
     .is-pressed { transform: none !important; }
     ::view-transition-group(*) { animation-duration: 1ms !important; }
     ::view-transition-old(*) { animation: 150ms linear both vt-fade-out !important; }

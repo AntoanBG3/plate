@@ -77,8 +77,7 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
         System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food")).Should().Contain(">Quick add</span>");
         await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.Language, Language.Bulgarian));
-        System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food")).Should().Contain(">Бързо добавяне</span>");
-        System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today")).Should().Contain("Бързо добавяне").And.NotContain("Quick add");
+        System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food")).Should().Contain(">Бързо добавяне</span>").And.NotContain(">Quick add</span>");
     }
 
     // The neuter "сготвено" was the fallback for every food, and the AI's status didn't always match its name either.
@@ -111,8 +110,7 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food/quick?date=2026-09-28&meal=Lunch"));
-        html.Should().Contain("Quick add to lunch");
-        System.Text.RegularExpressions.Regex.Matches(html, "placeholder=\"Optional\"").Count.Should().Be(5);
+        html.Should().Contain("Quick add to lunch").And.Contain("Macros (optional)").And.NotContain("placeholder=\"Optional\"");
     }
 
     [Fact]

@@ -1472,7 +1472,7 @@
   "Match phone": [
     "extra"
   ],
-  "Maximum reps": [
+  "Max reps": [
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
   "Meal": [
@@ -1481,12 +1481,12 @@
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
+  "Min reps": [
+    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+  ],
   "Minimum": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
-  ],
-  "Minimum reps": [
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
   "Missed a food": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2105,8 +2105,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Reps": [
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Reps must be between 0 and {0}.": [
     "src/Plate.Core/Training/SetRules.cs"
