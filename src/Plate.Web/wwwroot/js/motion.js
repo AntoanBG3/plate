@@ -30,7 +30,7 @@
 
     // ---- tap feedback (iOS only applies :active with a touch listener, so drive a class) ----
 
-    const pressable = ".btn, .tap, .tab, .icon-btn, .done-btn, .segment, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .row-link";
+    const pressable = ".btn, .tap, .tab, .icon-btn, .info-btn, .done-btn, .segment, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .row-link";
     document.addEventListener("pointerdown", (event) => {
         const el = event.target.closest(pressable);
         if (!el || el.disabled) {
@@ -427,6 +427,7 @@
     });
     document.addEventListener("gym:beforeswap", () => {
         while (openSheet) hideSheet();
+        closeInfo();
     });
     document.addEventListener("keydown", (event) => {
         if (openSheet && event.key === "Tab") {
@@ -440,6 +441,7 @@
         if (event.key === "Escape") {
             hideSheet();
             closeMenus();
+            closeInfo();
         }
     });
 
@@ -511,6 +513,7 @@
     document.addEventListener("click", (event) => {
         const trigger = event.target.closest("[data-menu-trigger]");
         if (trigger) {
+            closeInfo();
             const menu = trigger.parentElement.querySelector(".menu");
             closeMenus(menu);
             const open = menu.classList.toggle("is-open");
@@ -525,6 +528,64 @@
         }
         if (!event.target.closest(".menu")) {
             closeMenus();
+        }
+    });
+
+    // ---- info popovers (?) ----
+
+    function closeInfo(except) {
+        $$(".info-popover.is-open").forEach((pop) => {
+            if (pop !== except) {
+                pop.classList.remove("is-open");
+                const trigger = pop.parentElement.querySelector("[data-info-trigger]");
+                if (trigger) {
+                    trigger.setAttribute("aria-expanded", "false");
+                    if (pop.contains(document.activeElement)) {
+                        trigger.focus({ preventScroll: true });
+                    }
+                }
+            }
+        });
+    }
+
+    function positionInfo(trigger, pop) {
+        const gutter = 16;
+        pop.style.setProperty("--info-shift", "0px");
+        pop.classList.remove("is-above");
+        const tr = trigger.getBoundingClientRect();
+        const width = pop.offsetWidth;
+        const height = pop.offsetHeight;
+        // Centre under the trigger, then clamp within the viewport gutters.
+        let left = tr.left + tr.width / 2 - width / 2;
+        left = Math.max(gutter, Math.min(window.innerWidth - gutter - width, left));
+        const shift = Math.round(left - tr.left);
+        pop.style.setProperty("--info-shift", `${shift}px`);
+        const below = window.innerHeight - 64 - tr.bottom;
+        const above = tr.top - 56;
+        if (below < height + 8 && above > below) {
+            pop.classList.add("is-above");
+        }
+    }
+
+    document.addEventListener("click", (event) => {
+        const trigger = event.target.closest("[data-info-trigger]");
+        if (trigger) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenus();
+            const pop = trigger.parentElement.querySelector(".info-popover");
+            if (!pop) return;
+            closeInfo(pop);
+            const willOpen = !pop.classList.contains("is-open");
+            if (willOpen) {
+                positionInfo(trigger, pop);
+            }
+            pop.classList.toggle("is-open", willOpen);
+            trigger.setAttribute("aria-expanded", String(willOpen));
+            return;
+        }
+        if (!event.target.closest(".info-popover")) {
+            closeInfo();
         }
     });
 
