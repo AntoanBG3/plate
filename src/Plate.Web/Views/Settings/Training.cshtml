@@ -44,7 +44,7 @@
             <fieldset class="field-row stacked" style="border: 0; margin: 0">
                 <legend class="sr-only">@L["Plates you have"]</legend>
                 <span aria-hidden="true">@L["Plates you have"]</span>
-                <div class="plate-choices">
+                <div class="plate-choices plate-choices-grid">
                     @foreach (var plate in UserProfile.PlateChoicesKg)
                     {
                         <label class="plate-choice"><input type="checkbox" name="platesKg" value="@plate.Kg()" checked="@Model.PlatesKg.Contains(plate)" /><span class="num">@plate.Kg()</span></label>

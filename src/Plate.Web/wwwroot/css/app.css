@@ -69,7 +69,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .topbar {
     position: fixed; z-index: 30; top: 0; left: 0; right: 0;
     height: calc(env(safe-area-inset-top) + 44px);
-    padding: env(safe-area-inset-top) var(--s-2) 0;
+    padding: env(safe-area-inset-top) max(var(--s-2), calc((100vw - 640px) / 2 + var(--s-2))) 0;
     /* The sides share what the title leaves, and may shrink below their content: a long back label or title is cut
        with an ellipsis instead of running into the other (they overlapped with long template names). */
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center; gap: var(--s-2);
@@ -84,7 +84,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 }
 .topbar-title {
     /* Room is kept for a back label on either side (about "‹ Templates"). */
-    max-width: min(60vw, calc(100vw - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: min(60vw, calc(min(100vw, 640px) - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-weight: var(--weight-semibold);
     opacity: 0; transform: translateY(4px);
     transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
@@ -99,9 +99,10 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .topbar-leading { justify-self: start; display: flex; min-width: 0; max-width: 100%; }
 .topbar-trailing { justify-self: end; display: flex; align-items: center; gap: var(--s-1); }
 .topbar-back {
-    display: flex; align-items: center; gap: 2px; min-height: var(--tap); padding-right: var(--s-2);
+    display: flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 var(--s-2) 0 var(--s-1);
     color: var(--accent-text); white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%;
 }
+.topbar-cancel { padding-left: var(--s-2); }
 .topbar-back > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .topbar-back .icon { width: 22px; height: 22px; stroke-width: 2.2; margin-left: -2px; }
 .topbar-action { min-height: var(--tap); padding: 0 var(--s-2); display: flex; align-items: center; color: var(--accent-text); font-weight: var(--weight-semibold); }
@@ -152,9 +153,14 @@ a.section-aside { color: var(--accent-text) !important; }
 .list > * + [data-swipe-row] > .swipe-content::before {
     content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator);
 }
+.list :is(.row, .field-row) + .row:has(> .row-icon)::before,
+.list > * + .row:has(> .row-icon)::before,
+.list > * + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--s-4) + 30px + var(--s-3)); }
+.reorder-list > .reorder-item + .reorder-item::before { left: calc(var(--s-4) + var(--tap)); }
 .list > li { position: relative; }
 .list > form { position: relative; }
 .row-main { flex: 1; min-width: 0; }
+a.row-main.tap { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); }
 .row-title { overflow-wrap: anywhere; }
 .row-sub { font-size: var(--text-footnote); color: var(--label-2); margin-top: 2px; line-height: 1.38; }
 .row-value { color: var(--label-2); text-align: right; flex: none; max-width: 55%; }
@@ -174,11 +180,11 @@ a.section-aside { color: var(--accent-text) !important; }
 }
 
 /* Rows that hold a form field: label on the left, the value editable on the right. */
-.field-row { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 6px var(--s-4); position: relative; }
+.field-row { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 10px var(--s-4); position: relative; }
 .field-row > label, .field-row > .field-label { flex: 1; min-width: 0; }
 .field-row input, .field-row select {
     /* 44 px to tap; the negative margin lets the box reach into the row's padding without making the row taller. */
-    flex: 0 1 50%; min-width: 0; min-height: 44px; margin: -6px 0; border: 0; background: none; outline: none; padding: 0;
+    flex: 0 1 50%; min-width: 0; min-height: 44px; margin: -10px 0; border: 0; background: none; outline: none; padding: 0;
     /* Typed values in the label colour; placeholders stay grey (--label-3), so an empty field reads as empty. */
     text-align: right; color: var(--label); font-size: var(--text-body);
 }
@@ -190,14 +196,15 @@ a.section-aside { color: var(--accent-text) !important; }
 .field-row.is-optional input:is([type="number"], [inputmode="decimal"]) { flex-basis: 11ch; }
 .field-row.is-wide > label { flex: 0 0 auto; }
 .field-row.is-wide input { flex: 1 1 auto; }
-.field-row .btn-plain, .row > .btn-plain:last-child { margin-right: calc(-1 * var(--s-2)); }
-.field-row .unit { color: var(--label-2); flex: none; margin-left: -6px; }
+.field-row .btn-plain { margin: -10px calc(-1 * var(--s-2)) -10px 0; }
+.row > .btn-plain:last-child { margin-right: calc(-1 * var(--s-2)); }
+.field-row .unit { color: var(--label-2); flex: none; margin-left: -8px; }
 /* A saved meal's item: its numbers under its name, following the grams. */
 .saved-meal-item > label [data-totals] { display: block; color: var(--label-2); }
 .field-row.stacked { flex-direction: column; align-items: stretch; gap: var(--s-1); padding-top: var(--s-3); padding-bottom: var(--s-3); }
-.field-row.stacked input { text-align: left; color: var(--label); flex: none; }
+.field-row.stacked input { text-align: left; color: var(--label); flex: none; margin: 0; }
 /* The scan button beside a barcode field: 44 px to tap, reaching into the row's padding so the row keeps its height. */
-.field-row .icon-btn { margin: -6px calc(-1 * var(--s-2)) -6px calc(-1 * var(--s-1)); }
+.field-row .icon-btn { margin: -10px calc(-1 * var(--s-2)) -10px calc(-1 * var(--s-1)); }
 .known-food { margin-top: var(--s-3); }
 .known-actions { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
 .known-actions .btn { flex: 1; min-height: 44px; }
@@ -354,7 +361,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .tabbar {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
     display: grid; grid-template-columns: repeat(5, 1fr);
-    padding: 0 max(var(--s-2), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--s-2), env(safe-area-inset-left));
+    padding: 0 max(var(--s-2), env(safe-area-inset-right), calc((100vw - 640px) / 2 + var(--s-2))) env(safe-area-inset-bottom) max(var(--s-2), env(safe-area-inset-left), calc((100vw - 640px) / 2 + var(--s-2)));
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     border-top: 0.5px solid var(--separator);
     view-transition-name: tabbar;
@@ -635,6 +642,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .choice-row:has(:checked) .choice-check { opacity: 1; }
 .choice-row:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .plate-choices { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.plate-choices-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
 .plate-choice span { display: inline-grid; place-items: center; min-width: 52px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); background: var(--fill); color: var(--label); font-weight: var(--weight-semibold); }
@@ -876,10 +885,10 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
-    position: fixed; z-index: 35; left: var(--s-2); right: var(--s-2); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
-    max-width: 600px; margin: 0 auto;
+    position: fixed; z-index: 35; left: var(--gutter); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
+    max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto;
     display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-1);
-    min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
+    min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
     view-transition-name: rest-timer;

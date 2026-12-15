@@ -75,7 +75,14 @@
             <div class="topbar-leading">
                 @if (backUrl is not null)
                 {
-                    <a class="topbar-back" href="@backUrl">@Ui.Icon("back")<span>@(backLabel ?? L["Go back"])</span></a>
+                    if (ViewData["BackPlain"] is true)
+                    {
+                        <a class="topbar-back topbar-cancel" href="@backUrl"><span>@(backLabel ?? L["Cancel"])</span></a>
+                    }
+                    else
+                    {
+                        <a class="topbar-back" href="@backUrl">@Ui.Icon("back")<span>@(backLabel ?? L["Go back"])</span></a>
+                    }
                 }
             </div>
             <span class="topbar-title" aria-hidden="true">@title</span>
