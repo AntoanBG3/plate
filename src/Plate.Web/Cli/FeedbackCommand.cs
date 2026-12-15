@@ -514,6 +514,10 @@ public static class FeedbackCommand
     {
         o.WriteLine($"Server version {Features.Diagnostics.AppVersion.Current}. Since {When(d.Since)}:");
         o.WriteLine($"  {d.Reports.Count} reports, {d.Errors.Count} errors seen{(d.ErrorsInPeriod is { } n ? $" ({n.Values.Sum()} times)" : "")}, {d.Parses} parses ({d.Confirmed} saved, {d.Corrected} corrected), ratings {d.RatedUp} up / {d.RatedDown} down");
+        if (d.ParseBreakdown is { TotalItems: > 0 } b)
+        {
+            o.WriteLine($"  Saved items: {b.TotalItems} ({b.Untouched} untouched, {b.GuessedAmountFixed} guessed-amount fixed, {b.StatedAmountFixed} stated-amount fixed, {b.FoodErrors} food/value errors, {b.StateChosen} cooked/raw choices)");
+        }
         if (d.ParseTimes is { } times)
         {
             o.WriteLine($"  Parse time, start to Check foods: median {times.MedianMs} ms, 95th percentile {times.P95Ms} ms, over {times.Runs} of {d.Parses} parses"

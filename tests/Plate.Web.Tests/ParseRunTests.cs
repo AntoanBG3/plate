@@ -161,6 +161,33 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
     }
 
     [Fact]
+    public async Task Answering_cooked_or_raw_records_state_changed_and_digest_breaks_down_item_corrections()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var since = DateTimeOffset.UtcNow;
+        var rice = await s.ParseRuns.ParseAsync("200 г басмати ориз", default);
+        var row = rice.Items.Single();
+        row.Choice.Should().NotBeNull();
+        var other = row.Choice!.Other;
+        await s.ParseRuns.ConfirmAsync(rice.RunId, [new SavedItem(true, other.Name, row.Grams, other.Per100, other.Id)], default);
+
+        var banana = await s.ParseRuns.ParseAsync("a banana", default);
+        var b = banana.Items.Single();
+        await s.ParseRuns.ConfirmAsync(banana.RunId, [new SavedItem(true, b.Description, b.Grams + 80, b.Per100, b.FoodItemId)], default);
+        await s.Db.SaveChangesAsync();
+
+        var riceRun = await s.Db.ParseRuns.SingleAsync(r => r.Id == rice.RunId);
+        riceRun.Corrections.Should().Be(ParseCorrection.StateChanged);
+
+        var admin = new FeedbackAdmin(s.Db, TimeProvider.System, new Plate.Web.Features.Admin.AdminAuditLog(s.Db, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System));
+        var digest = await admin.DigestAsync(since, default);
+        digest.Corrected.Should().Be(1, "the state-choice-only run is not a model correction");
+        digest.ParseBreakdown.Should().Be(new ParseCorrectionBreakdown(TotalItems: 2, Untouched: 0, GuessedAmountFixed: 1, StatedAmountFixed: 0, FoodErrors: 0, StateChosen: 1));
+        (await admin.ParsesAsync(since, flaggedOnly: true, 20, default))
+            .Select(r => r.Id).Should().Equal(banana.RunId!.Value);
+    }
+
+    [Fact]
     public async Task Another_users_run_or_none_is_ignored_without_failing()
     {
         await using var owner = new UserScope(fixture, await fixture.CreateUserAsync());

@@ -125,7 +125,7 @@ public record EvalLater(
 /// <param name="ErrorsInPeriod">How often each listed error group happened in the period, from the day counts (P10).</param>
 public record Digest(DateTimeOffset Since, IReadOnlyList<FeedbackRow> Reports, IReadOnlyList<ErrorEvent> Errors, int Parses, int Confirmed, int Corrected,
     int RatedUp, int RatedDown, IReadOnlyList<AccountActivity>? Accounts = null, DateTimeOffset? AiRecordedSince = null,
-    ParseTimes? ParseTimes = null, IReadOnlyDictionary<int, int>? ErrorsInPeriod = null);
+    ParseTimes? ParseTimes = null, IReadOnlyDictionary<int, int>? ErrorsInPeriod = null, ParseCorrectionBreakdown? ParseBreakdown = null);
 
 /// <summary>
 /// One account's period in the digest (SPEC 11): counts and money only, never what was logged or typed.
@@ -276,7 +276,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var rated = AllFeedback.Where(f => f.ParseRunId != null && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None)).Select(f => f.ParseRunId);
         var ids = await db.ParseRuns.IgnoreQueryFilters()
             .Where(r => r.CreatedAt >= since)
-            .Where(r => !flaggedOnly || r.Corrections != ParseCorrection.None || rated.Contains(r.Id))
+            .Where(r => !flaggedOnly || (r.Corrections != ParseCorrection.None && r.Corrections != ParseCorrection.StateChanged) || rated.Contains(r.Id))
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => r.Id)
             .Take(limit)
@@ -377,17 +377,59 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         // Most frequent in the period first; the lifetime count breaks ties.
         var errors = seen.OrderByDescending(e => inPeriod.GetValueOrDefault(e.Id)).ThenByDescending(e => e.Count).ToList();
         var runs = db.ParseRuns.IgnoreQueryFilters().Where(r => r.CreatedAt >= since);
+        var confirmedRuns = await runs.AsNoTracking()
+            .Where(r => r.ConfirmedAt != null)
+            .Select(r => new { r.Corrections, r.Parsed, r.Resolved, r.Saved })
+            .ToListAsync(ct);
+        var itemOutcomes = new List<SavedItemOutcome>();
+        var correctedRuns = 0;
+        foreach (var run in confirmedRuns)
+        {
+            var parsed = FeedbackJson.Read<List<ParsedFoodItem>>(run.Parsed) ?? [];
+            var resolved = FeedbackJson.Read<List<ResolvedRow>>(run.Resolved) ?? [];
+            var saved = FeedbackJson.Read<List<SavedRow>>(run.Saved) ?? [];
+            var runHasError = false;
+            if (saved.Count > 0)
+            {
+                for (var n = 0; n < saved.Count; n++)
+                {
+                    var choseOther = resolved.ElementAtOrDefault(n)?.Choice is { } choice && saved[n].FoodItemId == choice.Other.Id && resolved[n].FoodItemId != choice.Other.Id;
+                    var amountGiven = parsed.ElementAtOrDefault(n)?.AmountGiven ?? false;
+                    var outcome = new SavedItemOutcome(saved[n].Corrections, amountGiven, choseOther);
+                    itemOutcomes.Add(outcome);
+                    var legacyState = choseOther && !saved[n].Corrections.HasFlag(ParseCorrection.StateChanged) && saved[n].Corrections.HasFlag(ParseCorrection.MatchChanged);
+                    var effective = legacyState
+                        ? saved[n].Corrections & ~(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited)
+                        : saved[n].Corrections & ~ParseCorrection.StateChanged;
+                    if (effective != ParseCorrection.None)
+                    {
+                        runHasError = true;
+                    }
+                }
+            }
+            else if (ParseCorrections.HasError(run.Corrections))
+            {
+                runHasError = true;
+            }
+
+            if (runHasError)
+            {
+                correctedRuns++;
+            }
+        }
+
         var ratings = AllFeedback.Where(f => f.Source == FeedbackSource.ParseRating && f.CreatedAt >= since);
         return new Digest(since, reports, errors,
             await runs.CountAsync(ct),
-            await runs.CountAsync(r => r.ConfirmedAt != null, ct),
-            await runs.CountAsync(r => r.Corrections != ParseCorrection.None, ct),
+            confirmedRuns.Count,
+            correctedRuns,
             await ratings.CountAsync(f => f.Rating == FeedbackRating.Up, ct),
             await ratings.CountAsync(f => f.Rating == FeedbackRating.Down, ct),
             await ActivityAsync(since, ct),
             await db.AiCalls.IgnoreQueryFilters().MinAsync(c => (DateTimeOffset?)c.At, ct),
             ParseTimes.Of(await runs.Where(r => r.TotalMs != null).Select(r => r.TotalMs!.Value).ToListAsync(ct)),
-            inPeriod);
+            inPeriod,
+            ParseCorrectionBreakdown.Summarize(itemOutcomes));
     }
 
     /// <summary>Per account: active days, food entries by source, sets, weigh-ins and AI calls with their cost (SPEC 11).</summary>

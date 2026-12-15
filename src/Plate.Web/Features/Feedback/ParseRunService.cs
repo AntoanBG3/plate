@@ -435,7 +435,8 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         }
 
         var suggested = (FeedbackJson.Read<List<ResolvedRow>>(run.Resolved) ?? [])
-            .Select(r => new SuggestedItem(r.Description, r.Grams, r.Per100, r.FoodItemId))
+            .Select(r => new SuggestedItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
+                AlternateStateFoodItemId: r.Choice?.Other.Id, AlternateStatePer100: r.Choice?.Other.Per100))
             .ToList();
         var corrections = ParseCorrections.PerItem(suggested, saved);
         run.Saved = FeedbackJson.Write(saved.Take(suggested.Count)

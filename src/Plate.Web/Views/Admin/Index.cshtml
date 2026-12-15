@@ -21,7 +21,7 @@
             <a class="stat" href="/admin/parses?since=7d"><div class="stat-value">@d.Parses</div><div class="stat-label">parses</div></a>
         </div>
     </div>
-    <p class="section-footer">@d.Confirmed saved, @d.Corrected corrected before saving. Ratings: @d.RatedUp up, @d.RatedDown down.</p>
+    <p class="section-footer">@d.Confirmed saved, @d.Corrected corrected before saving. Ratings: @d.RatedUp up, @d.RatedDown down.@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> Items: @b.Untouched/@b.TotalItems untouched, @b.GuessedAmountFixed guessed-amount, @b.StatedAmountFixed stated-amount, @b.FoodErrors food/value, @b.StateChosen cooked/raw.</text> }</p>
 </section>
 
 @if (d.Reports.Count > 0)
