@@ -573,7 +573,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
     - Create and resume one `AudioContext` on the check-button tap, so it is unlocked by a user gesture before the timer ends.
     - Always compute the remaining time from the stored end timestamp, never by counting ticks, because iOS suspends timers in the background.
   - Finish button ends the session and shows a summary: duration, total working sets, new e1RM records, and a "First time" list for exercises done for the first time (a baseline, not a record). The confirmation says how many planned sets are not logged. The summary's back link goes to Train.
-- **History:** sessions list, newest first; tap to view or edit a past session.
+- **History:** sessions list, newest first; tap to view or edit a past session, or delete a finished workout from its menu (permanently removes the session, its exercises and all sets).
 - **Templates:** create, edit, duplicate (the copy goes to the end of the list as "Name (copy)"), reorder exercises, set rep ranges, sets, increment and rest per exercise. Every field saves on its own when it changes, with an inline error that keeps what was typed. Duplicate and Archive are in the page's menu.
 - **Exercise picker** (adding to a template or a session): pick several at once, added in the order tapped; exercises already there are marked. The search looks at the English and Bulgarian names: each word typed matches a word of the name in any order, as its start or as another form of it ("cable flies" finds Cable fly, "hip abductor" finds Hip abduction machine), and spaces and hyphens are ignored ("pull down", "pushup"). When nothing matches the search, it offers to create a custom exercise with that name.
 

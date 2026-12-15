@@ -29,15 +29,39 @@ else
             <div class="list">
                 @foreach (var (item, started) in month)
                 {
-                    <a class="row row-link" href="/train/sessions/@item.Id">
-                        <span class="row-main">
-                            <span class="row-title headline" style="display: block">@(item.Name == "Freestyle" ? L["Freestyle"] : item.Name)</span>
-                            <span class="row-sub" style="display: block">
-                                @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @(item.EndedAt is { } end ? L.Duration(end - item.StartedAt) : L["in progress"])
+                    var title = item.Name == "Freestyle" ? L["Freestyle"] : item.Name;
+                    @if (item.EndedAt is { } end)
+                    {
+                        <div class="row">
+                            <a class="row-main tap" href="/train/sessions/@item.Id" style="color: inherit">
+                                <span class="row-title headline" style="display: block">@title</span>
+                                <span class="row-sub" style="display: block">
+                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L.Duration(end - item.StartedAt)
+                                </span>
+                            </a>
+                            <div class="menu-wrap">
+                                <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", title]">@Ui.Icon("more")</button>
+                                <div class="menu" role="menu">
+                                    <a href="/train/sessions/@item.Id/summary" role="menuitem">@L["Summary"]@Ui.Icon("medal")</a>
+                                    <form method="post" asp-antiforgery="true" action="/train/sessions/@item.Id/delete" data-confirm="@L["Delete this workout and all its sets? This can't be undone."]" data-confirm-action="@L["Delete"]">
+                                        <button type="submit" role="menuitem" class="danger">@L["Delete workout"]@Ui.Icon("trash")</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="row row-link" href="/train/sessions/@item.Id">
+                            <span class="row-main">
+                                <span class="row-title headline" style="display: block">@title</span>
+                                <span class="row-sub" style="display: block">
+                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L["in progress"]
+                                </span>
                             </span>
-                        </span>
-                        @Ui.Icon("chevron", "row-chevron")
-                    </a>
+                            @Ui.Icon("chevron", "row-chevron")
+                        </a>
+                    }
                 }
             </div>
         </section>

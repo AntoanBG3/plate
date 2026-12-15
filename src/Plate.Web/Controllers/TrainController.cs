@@ -95,6 +95,7 @@ public class TrainController(
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await sessions.DeleteAsync(id, ct);
+        TempData.Notice("Workout deleted.");
         return Redirect("/train/history");
     }
 

@@ -217,4 +217,53 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
             .Should().ThrowAsync<NotFoundException>();
         (await s.Db.TemplateExercises.Where(x => x.TemplateId == template.Id).ToListAsync()).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Deleting_a_finished_workout_from_history_removes_all_its_rows_completely()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var s = new UserScope(fixture, userId);
+
+        var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        var row = await s.Db.Exercises.FirstAsync(e => e.Name == "Barbell row");
+        var template = await s.Templates.CreateAsync("Push A", default);
+        await s.Templates.AddExercisesAsync(template.Id, [bench.Id, row.Id], default);
+
+        var session = await s.Sessions.StartAsync(template.Id, default);
+        var ex1 = session.Exercises[0].Id;
+        var ex2 = session.Exercises[1].Id;
+        var set1 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex1, 80, 8, null, false, null), default);
+        var set2 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex1, 40, 10, null, true, null), default);
+        var set3 = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex2, 60, 10, null, false, null), default);
+        // Leave both a soft-deleted set and a soft-deleted exercise inside the finished session.
+        await s.Sessions.DeleteSetAsync(set2.Id, default);
+        await s.Sessions.RemoveExerciseAsync(ex2, default);
+        await s.Sessions.FinishAsync(session.Id, default);
+
+        var historyBefore = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/history"));
+        historyBefore.Should().Contain("Push A").And.Contain($"/train/sessions/{session.Id}/delete");
+
+        var token = await AppFactory.TokenAsync(client, "/train/history");
+        var response = await AppFactory.PostAsync(client, $"/train/sessions/{session.Id}/delete", token, new());
+        AppFactory.IsRedirectTo(response, "/train/history").Should().BeTrue();
+
+        // Confirm hard deletion across the session, exercises (including soft-deleted), and sets (including soft-deleted).
+        await using var check = fixture.CreateContext(null);
+        (await check.Sessions.IgnoreQueryFilters().Where(x => x.Id == session.Id).ToListAsync()).Should().BeEmpty();
+        (await check.SessionExercises.IgnoreQueryFilters().Where(x => x.SessionId == session.Id).ToListAsync()).Should().BeEmpty();
+        var setIds = new[] { set1.Id, set2.Id, set3.Id };
+        (await check.Sets.IgnoreQueryFilters().Where(x => setIds.Contains(x.Id)).ToListAsync()).Should().BeEmpty();
+
+        var historyAfter = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/history"));
+        historyAfter.Should().NotContain($"/train/sessions/{session.Id}").And.Contain("No workouts yet");
+
+        var progress = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
+        progress.Should().Contain("No strength data yet").And.Contain("No working sets in the last two weeks.");
+
+        var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
+        today.Should().NotContain("Done today");
+    }
 }
