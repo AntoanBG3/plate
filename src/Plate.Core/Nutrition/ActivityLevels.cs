@@ -12,10 +12,10 @@ public static class ActivityLevels
 {
     public static string Description(ActivityLevel level) => level switch
     {
-        ActivityLevel.Inactive => "Desk job and everyday errands, up to about 8,000 steps a day.",
-        ActivityLevel.LowActive => "Everyday life plus about an hour of brisk walking or similar every day, roughly 11,000 to 14,000 steps.",
-        ActivityLevel.Active => "Everyday life plus about two hours of activity a day, some of it hard (cycling, a sport), or a job on your feet with lifting and carrying.",
-        ActivityLevel.VeryActive => "More than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.",
+        ActivityLevel.Inactive => "Desk job, up to ~8,000 steps a day.",
+        ActivityLevel.LowActive => "Daily life plus ~1 hour of brisk walking (~11,000–14,000 steps).",
+        ActivityLevel.Active => "About 2 hours of daily activity or sport, or an active job on your feet.",
+        ActivityLevel.VeryActive => "Over 2 hours of hard activity or sport, or heavy manual work plus training.",
         _ => throw new ArgumentOutOfRangeException(nameof(level)),
     };
 
