@@ -36,6 +36,7 @@
     /* Semantic colours, only where they mean something. */
     --destructive: #ff685f;
     --success: #30d158;
+    --on-success: #000000;
     --warning: #ffd60a;
     --volume-band: rgb(48 209 88 / 0.14);
 
@@ -119,6 +120,7 @@
     --bubble-them: #e9e9eb;
     --destructive: #c60013;
     --success: #1e7433;
+    --on-success: #ffffff;
     --warning: #965500;
     --volume-band: rgb(30 116 51 / 0.12);
     --shadow-card: 0 1px 1px rgb(0 0 0 / 0.02), 0 2px 12px rgb(0 0 0 / 0.04);
@@ -149,6 +151,7 @@
         --bubble-them: #e9e9eb;
         --destructive: #c60013;
         --success: #1e7433;
+    --on-success: #ffffff;
         --warning: #965500;
         --volume-band: rgb(30 116 51 / 0.12);
         --shadow-card: 0 1px 1px rgb(0 0 0 / 0.02), 0 2px 12px rgb(0 0 0 / 0.04);

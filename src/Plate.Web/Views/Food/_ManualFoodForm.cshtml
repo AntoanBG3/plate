@@ -44,7 +44,7 @@
     }
     @if (label is not null)
     {
-        <div class="banner" role="status">@Ui.Icon("check")<span>@L["Read from the photo. Check each value against the label."]
+        <div class="banner is-success" role="status">@Ui.Icon("done")<span>@L["Read from the photo. Check each value against the label."]
             @foreach (var note in label.Notes.Concat(label.Warnings))
             {
                 <br />@L[note]

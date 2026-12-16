@@ -169,7 +169,7 @@
                         <span>@L["{0} g protein", Math.Round(mealTotals.ProteinG)]</span>
                         if (mealProtein is { } mp && mealTotals.ProteinG >= mp)
                         {
-                            <svg class="fd-check" role="img" aria-label="@L["At least {0} g protein in this meal", mp]" width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                            <svg class="fd-check" role="img" aria-label="@L["At least {0} g protein in this meal", mp]" width="14" height="14" viewBox="0 0 24 24"><use href="#i-done" /></svg>
                         }
                     }
                     else if (before.Count > 0)

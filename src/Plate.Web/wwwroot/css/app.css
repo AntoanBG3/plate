@@ -169,6 +169,8 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 .row-icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex: none; }
 .row-icon .icon { width: 18px; height: 18px; stroke-width: 2; }
 .row-icon.neutral { background: var(--fill-strong); color: var(--label); }
+.row-icon.is-done { background: var(--success); color: var(--on-success); }
+.row-icon.is-done .icon { stroke-width: 2.6; }
 .row-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -382,14 +384,14 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .metric-unit { font-size: var(--text-title-3); font-weight: var(--weight-semibold); color: var(--label-2); margin-left: 0.2em; }
 .metric-label { font-size: var(--text-subhead); color: var(--label-2); margin-top: 4px; }
 
-.gauges { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); padding: var(--s-5) var(--s-4) var(--s-2); }
+.gauges { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: var(--s-2); padding: var(--s-5) var(--s-4) var(--s-2); }
 .gauge { position: relative; text-align: center; color: inherit; }
-.gauge svg { width: 100%; max-width: 172px; aspect-ratio: 150 / 128; margin: 0 auto; }
-.gauge path { fill: none; stroke-width: 12; stroke-linecap: round; }
+.gauge > svg { width: 100%; max-width: 172px; aspect-ratio: 150 / 128; margin: 0 auto; }
+.gauge > svg path { fill: none; stroke-width: 12; stroke-linecap: round; }
 .gauge .track { stroke: var(--meter-track); }
-.gauge-sub { position: absolute; left: 0; right: 0; bottom: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: var(--text-caption); color: var(--label-2); line-height: 1.2; }
-.gauge-sub.reached { color: var(--success); }
-.gauge-sub .icon { width: 12px; height: 12px; }
+.gauge-sub { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; font-size: var(--text-caption); color: var(--label-2); line-height: 1.25; white-space: nowrap; }
+.gauge-sub.reached { padding: 2px 8px 2px 5px; border-radius: 999px; background: var(--volume-band); color: var(--success); font-weight: var(--weight-semibold); }
+.gauge-sub .icon { width: 14px; height: 14px; }
 .gauge .bar-kcal { stroke: var(--accent); }
 .gauge .bar-protein { stroke: var(--label); }
 .gauge.over .bar-kcal { stroke: var(--destructive); }
@@ -505,7 +507,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-to-today::before { content: ""; position: absolute; inset: -12px -6px; }
 .fd-steps { flex: none; display: flex; margin: -5px -10px 0 0; }
 .fd-step { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--label); }
-.fd-step svg, .fd-add svg, .fd-chevron svg, .fd-sheet svg, .fd-check { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fd-step svg, .fd-add svg, .fd-chevron svg, .fd-sheet svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fd-step.is-off { color: var(--fd-off, var(--fill-strong)); }
 
 /* Totals card. */
@@ -534,7 +536,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-meal-text { flex: 1; min-width: 0; }
 .fd-meal-name { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); letter-spacing: normal; }
 .fd-meal-head .fd-meta { min-height: 1.3846em; }
-.fd-check { flex: none; width: 14px; height: 14px; color: var(--accent); stroke-width: 3; }
+.fd-check { flex: none; width: 14px; height: 14px; color: var(--accent); --check-fg: var(--on-accent); }
 .fd-meal-kcal { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .fd-add { flex: none; width: var(--tap); height: var(--tap); text-align: right; display: flex; align-items: center; justify-content: flex-end; color: var(--accent); }
 .fd-add > span { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); }
@@ -852,24 +854,24 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
    and until it is sent when saving failed. The check button turns into a hollow "save" until then. */
 .set-content > [data-autosave-error] { grid-column: 2 / -1; padding: 0; }
 .set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; overflow: hidden; }
-.set-save > span { display: none; align-items: center; gap: 4px; }
+.set-save > span { display: none; align-items: center; gap: 5px; }
 .set-save .icon { width: 14px; height: 14px; }
 .set-row:is(.is-saving, .is-saved, .is-unsaved) .set-save { display: flex; }
 .set-row.is-saving [data-state="saving"], .set-row.is-saved [data-state="saved"], .set-row.is-unsaved [data-state="unsaved"] { display: inline-flex; }
 .set-row.is-saved .set-save { animation: saved-fade 2.4s var(--ease-out) forwards; }
-.set-row.is-saved [data-state="saved"] { color: var(--success); }
+.set-row.is-saved [data-state="saved"] { color: var(--success); font-weight: var(--weight-semibold); }
 .set-row.is-unsaved [data-state="unsaved"] { color: var(--destructive); }
 .set-row.done:is(.is-dirty, .is-unsaved) .disc { background: var(--accent-soft); }
 .set-row.done:is(.is-dirty, .is-unsaved) .done-btn svg { stroke: var(--accent); }
 @keyframes saved-fade { 0%, 72% { opacity: 1; max-height: 28px; } 100% { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; } }
 /* The same states for a whole form that saves on change (template exercise, Settings), and its inline error. */
 .autosave-status { display: none; align-items: center; gap: 4px; margin: 0; padding: 0 var(--s-4) var(--s-3); font-size: var(--text-caption); color: var(--label-2); overflow: hidden; }
-.autosave-status > span { display: none; align-items: center; gap: 4px; }
+.autosave-status > span { display: none; align-items: center; gap: 5px; }
 .autosave-status .icon { width: 14px; height: 14px; }
 form:is(.is-saving, .is-saved, .is-unsaved) .autosave-status { display: flex; }
 form.is-saving .autosave-status [data-state="saving"], form.is-saved .autosave-status [data-state="saved"], form.is-unsaved .autosave-status [data-state="unsaved"] { display: inline-flex; }
 form.is-saved .autosave-status { animation: saved-fade 2.4s var(--ease-out) forwards; }
-form.is-saved .autosave-status [data-state="saved"] { color: var(--success); }
+form.is-saved .autosave-status [data-state="saved"] { color: var(--success); font-weight: var(--weight-semibold); }
 form.is-unsaved .autosave-status [data-state="unsaved"] { color: var(--destructive); }
 .field-error { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-4) var(--s-3); font-size: var(--text-footnote); color: var(--destructive); }
 .field-error .icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
@@ -930,8 +932,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .pick-row { display: flex; align-items: center; gap: var(--s-3); cursor: pointer; }
 .pick-row .row-main { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .pick-row:has(input:checked) { background: var(--accent-soft); }
-.pick-added { display: inline-flex; align-items: center; gap: 2px; }
-.pick-added .icon { width: 12px; height: 12px; }
+.pick-added { display: inline-flex; align-items: center; gap: 4px; }
+.pick-added .icon { width: 14px; height: 14px; color: var(--success); }
 .pick-bar { position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3)); margin-top: var(--s-5); }
 /* Reorder mode: a handle to drag (no scrolling from it), and up and down buttons. */
 .reorder-list { padding: 0; }

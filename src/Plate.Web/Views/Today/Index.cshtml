@@ -91,7 +91,7 @@
                 {
                     <div class="gauge-sub num@(minReached ? " reached" : "")" data-protein-min>@if (minReached)
                         {
-                            @Ui.Icon("check", "icon-sm")
+                            @Ui.Icon("done", "icon-sm")
                         }@L["min {0} g", macros.ProteinMinG]</div>
                 }
             </div>
@@ -204,7 +204,7 @@ else if (Model.Weekly.CanWrite)
             @foreach (var d in done)
             {
                 <a class="row row-link" href="/train/sessions/@d.Id/summary" data-done-today>
-                    <span class="row-icon">@Ui.Icon("check")</span>
+                    <span class="row-icon is-done">@Ui.Icon("check")</span>
                     <span class="row-main">
                         <span class="row-title" style="display: block">@L["Done today: {0}", d.Name == "Freestyle" ? L["Freestyle"] : d.Name]</span>
                         <span class="row-sub num" style="display: block">@L.Duration((d.EndedAt ?? d.StartedAt) - d.StartedAt) · @L.Count(d.WorkingSets, "1 set", "{0} sets")</span>
