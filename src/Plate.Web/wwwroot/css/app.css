@@ -1360,15 +1360,19 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 
 .card-macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
 .card-macros > div { display: flex; flex-direction: column; min-width: 0; }
-/* Under 360 px the four columns are too narrow for "протеин": two rows of two. */
-@media (max-width: 359px) { .card-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); } }
 .macro-value { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); white-space: nowrap; }
 .macro-label { font-size: var(--text-footnote); line-height: 1.3846; color: var(--rv-text-2); }
 
-.card-actions { margin: var(--s-4) 0 0 36px; height: 52px; box-sizing: border-box; border-top: 1px solid var(--rv-hairline); display: flex; align-items: center; justify-content: space-between; }
-.card-action { height: var(--tap); display: flex; align-items: center; gap: var(--s-1); padding: 0; font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); color: var(--rv-accent-text); }
-.card-chevron { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-small) var(--ease-out); }
+.card-actions { margin: var(--s-4) 0 0 36px; min-height: 52px; box-sizing: border-box; border-top: 1px solid var(--rv-hairline); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-2); }
+.card-action { height: var(--tap); display: flex; align-items: center; gap: var(--s-1); padding: 0; font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); color: var(--rv-accent-text); white-space: nowrap; }
+.card-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-small) var(--ease-out); }
 .card-action[aria-expanded="true"] .card-chevron { transform: rotate(180deg); }
+/* Under 360 px the four macro columns are too narrow for "протеин" (two rows of two), and the actions take footnote
+   size so Bulgarian labels ("Смени храната" and "На 100 г") stay on one line even in wider Linux fonts. */
+@media (max-width: 359px) {
+    .card-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); }
+    .card-action { font-size: var(--text-footnote); }
+}
 .card-panel { margin-left: 36px; padding-bottom: var(--s-4); }
 .food-card .card-per100 { display: block; margin: 0; }
 .food-card .per100-row { height: 32px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-size: var(--text-subhead); line-height: 1.3333; color: var(--rv-text); }
