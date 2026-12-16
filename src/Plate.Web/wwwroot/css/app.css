@@ -589,9 +589,17 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .entry-tail { white-space: nowrap; }
 .entry-grams { font-weight: var(--weight-regular); color: var(--label-2); }
 .status-chip { margin-left: var(--s-2); vertical-align: 1px; }
-.result-amount { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); padding-left: 36px; }
+.result-amount { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); padding-left: 36px; }
 .result-amount .grams { display: flex; align-items: baseline; gap: 4px; padding: 6px var(--s-3); border-radius: var(--r-sm); background: var(--fill); }
+.result-amount .grams.is-guess { background: color-mix(in srgb, var(--warning) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 45%, transparent); }
 .result-amount .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
+.count-stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--fill); }
+.count-step { position: relative; min-width: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 6px; background: var(--surface); color: var(--label); font-size: var(--text-body); font-weight: var(--weight-semibold); line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.count-step::before { content: ""; position: absolute; inset: -7px; }
+.count-step:disabled { opacity: 0.35; cursor: default; }
+.count-value { min-width: 4ch; padding: 0 var(--s-2); text-align: center; font-size: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--label); white-space: nowrap; }
+.amount-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); padding-left: 36px; margin-top: 4px; }
+.amount-guess-label { color: var(--warning); font-weight: var(--weight-semibold); }
 .result-notes { padding-left: 36px; margin-top: var(--s-2); display: grid; gap: 2px; }
 .estimating-note { color: var(--accent-text); }
 /* A side question about the grams, so a small control as wide as its words, not a full-width bar. Each segment

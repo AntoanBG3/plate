@@ -63,7 +63,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -82,8 +82,10 @@ public class FoodController(
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
         var labelAvailable = tab is "manual" or "barcode" && await labels.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
-        var manualText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)] : null;
-        return View(new FoodAddViewModel(d, m, tab, manualText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
+        var initialText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)]
+            : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
+            : null;
+        return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
     }
 
     [HttpPost("parse")]

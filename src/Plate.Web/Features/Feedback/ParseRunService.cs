@@ -31,7 +31,8 @@ public record ResolvedRow(string Description, decimal Grams, Per100g Per100, int
     [property: JsonPropertyName("review")] ReviewDestination? Review = null,
     [property: JsonPropertyName("count")] CountedAmount? Count = null,
     [property: JsonPropertyName("stateChoice")] StateChoice? Choice = null,
-    [property: JsonPropertyName("estimateModel")] string? EstimateModel = null);
+    [property: JsonPropertyName("estimateModel")] string? EstimateModel = null,
+    [property: JsonPropertyName("amountGuessed")] bool AmountGuessed = false);
 
 /// <summary>One submitted row as stored in <see cref="ParseRun.Saved"/>.</summary>
 public record SavedRow(bool Included, string Description, decimal Grams, Per100g Per100, int? FoodItemId, ParseCorrection Corrections);
@@ -215,7 +216,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             Resolved = FeedbackJson.Write(items.Select((item, n) => new ResolvedRow(item.Description, item.Grams, item.Per100, item.FoodItemId,
                 item.MatchedName, item.Confidence, item.Notes.Select(n => n.ToString()).ToList(), item.MatchModel, trace.ElementAtOrDefault(n), proposed[n], item.Status, item.Usual,
                 item.Typed, item.State, item.Notes, n == 0 && review is not null ? review with { Warning = result.Error } : null, item.Count, item.Choice,
-                item.EstimateModel)).ToList()),
+                item.EstimateModel, item.AmountGuessed)).ToList()),
         };
 
         try
@@ -241,6 +242,17 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
 
     public Task<string?> SavedLocationAsync(Guid id, CancellationToken ct) =>
         db.FoodLogRequests.Where(r => r.RequestId == id).Select(r => r.Location).SingleOrDefaultAsync(ct);
+
+    /// <summary>The typed text of one of this account's parses, so returning to edit from Check foods keeps it (SPEC 7).</summary>
+    public async Task<string?> ReviewTextAsync(int? runId, Guid? draftId, CancellationToken ct)
+    {
+        if (runId is { } id)
+        {
+            return await db.ParseRuns.AsNoTracking().Where(r => r.Id == id).Select(r => r.Text).SingleOrDefaultAsync(ct);
+        }
+
+        return draftId is { } guid && cache.TryGetValue((currentUser.UserId, guid), out ConfirmViewModel? draft) ? draft?.Text : null;
+    }
 
     public async Task<ConfirmViewModel?> ReviewAsync(int? runId, Guid id, CancellationToken ct)
     {
@@ -315,7 +327,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     private static List<ConfirmItem> ToConfirmItems(IReadOnlyList<ResolvedRow> rows) =>
         rows.Select(r => new ConfirmItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
             r.MatchedName, r.Confidence, r.ReviewNotes ?? [], r.MatchModel, r.Typed ?? "", r.State,
-            Status: r.Status, Usual: r.Usual, Count: r.Count, Choice: r.Choice, EstimateModel: r.EstimateModel)).ToList();
+            Status: r.Status, Usual: r.Usual, Count: r.Count, Choice: r.Choice, EstimateModel: r.EstimateModel, AmountGuessed: r.AmountGuessed)).ToList();
 
     private static List<EstimatedRowUpdate> UnmatchedUpdates(IReadOnlyList<ConfirmItem> items) =>
         items.Select((item, n) => (item, n))
@@ -435,7 +447,8 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         }
 
         var suggested = (FeedbackJson.Read<List<ResolvedRow>>(run.Resolved) ?? [])
-            .Select(r => new SuggestedItem(r.Description, r.Grams, r.Per100, r.FoodItemId))
+            .Select(r => new SuggestedItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
+                AlternateStateFoodItemId: r.Choice?.Other.Id, AlternateStatePer100: r.Choice?.Other.Per100))
             .ToList();
         var corrections = ParseCorrections.PerItem(suggested, saved);
         run.Saved = FeedbackJson.Write(saved.Take(suggested.Count)

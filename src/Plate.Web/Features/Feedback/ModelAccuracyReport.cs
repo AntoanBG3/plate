@@ -41,11 +41,11 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
                 r.AiModel,
                 r.MatchModel,
                 Confirmed = r.ConfirmedAt != null,
-                Corrected = r.Corrections != ParseCorrection.None,
+                r.Corrections,
                 RatedDown = feedback.Any(f => f.ParseRunId == r.Id && f.Rating == FeedbackRating.Down),
             })
             .ToListAsync(ct);
         return ModelAccuracy.Summarize(runs.Select(r => new RunOutcome(
-            task == AiTask.Parser ? r.AiModel ?? "?" : r.MatchModel ?? AiTasks.Off, r.Confirmed, r.Corrected, r.RatedDown)));
+            task == AiTask.Parser ? r.AiModel ?? "?" : r.MatchModel ?? AiTasks.Off, r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
     }
 }

@@ -100,6 +100,9 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         s.MatchDecider.Answer = q => StubMatchDecider.First(q, rankPick, 0.6m);
 
         (await s.Matcher.ResolveAsync("chicken", [Parsed("chicken breast", 200, FoodState.Raw)], default)).Single().Confidence.Should().Be(Confidence.Medium);
+
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, rankPick, 0.78m);
+        (await s.Matcher.ResolveAsync("chicken", [Parsed("chicken breast", 200, FoodState.Raw)], default)).Single().Confidence.Should().Be(Confidence.High);
     }
 
     [Fact]

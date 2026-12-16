@@ -79,6 +79,36 @@ public class ParseCorrectionsTests
     public void Overall_combines_every_item() =>
         ParseCorrections.Overall([ParseCorrection.Removed, ParseCorrection.None, ParseCorrection.GramsChanged])
             .Should().Be(ParseCorrection.Removed | ParseCorrection.GramsChanged);
+
+    [Fact]
+    public void Answering_the_cooked_or_raw_question_is_state_changed_not_a_wrong_food_or_value_edit()
+    {
+        var cooked = new Per100g(165, 31, 0, 3.6m);
+        var offered = Suggested with { AlternateStateFoodItemId = 9, AlternateStatePer100 = cooked };
+
+        ParseCorrections.PerItem([offered], [new SavedItem(true, "Chicken breast, roasted", 200, cooked, 9)])
+            .Single().Should().Be(ParseCorrection.StateChanged);
+        ParseCorrections.HasError(ParseCorrection.StateChanged).Should().BeFalse();
+        ParseCorrections.HasError(ParseCorrection.StateChanged | ParseCorrection.GramsChanged).Should().BeTrue();
+        ParseCorrections.PerItem([offered], [new SavedItem(true, "Chicken breast, roasted", 200, cooked with { Kcal = 180 }, 9)])
+            .Single().Should().Be(ParseCorrection.StateChanged | ParseCorrection.ValuesEdited);
+    }
+
+    [Fact]
+    public void Breakdown_separates_guessed_amounts_stated_amounts_food_errors_and_state_choices()
+    {
+        var summary = ParseCorrectionBreakdown.Summarize([
+            new SavedItemOutcome(ParseCorrection.None, AmountGiven: true),
+            new SavedItemOutcome(ParseCorrection.GramsChanged, AmountGiven: false),
+            new SavedItemOutcome(ParseCorrection.GramsChanged, AmountGiven: true),
+            new SavedItemOutcome(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited, AmountGiven: true),
+            new SavedItemOutcome(ParseCorrection.StateChanged, AmountGiven: true),
+            // Legacy run saved before StateChanged existed: MatchChanged + ValuesEdited with ChoseOtherState.
+            new SavedItemOutcome(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited, AmountGiven: true, ChoseOtherState: true),
+        ]);
+
+        summary.Should().Be(new ParseCorrectionBreakdown(TotalItems: 6, Untouched: 1, GuessedAmountFixed: 1, StatedAmountFixed: 1, FoodErrors: 1, StateChosen: 2));
+    }
 }
 
 public class ErrorFingerprintTests

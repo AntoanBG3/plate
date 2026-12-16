@@ -126,7 +126,29 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         var row = (await s.Matcher.ResolveAsync($"a Kwizzle biscuit {tag}", [Live($"Kwizzle biscuits {tag}", $"Kwizzle biscuit {tag}", 12, false, false, 1, "piece")], default)).Single();
 
         row.Grams.Should().Be(45);
+        row.AmountGuessed.Should().BeFalse("the account's own usual amount replaces the guess");
         row.Notes.Select(n => n.Format).Should().Contain("Your usual amount, {0} g").And.NotContain(Portions.PieceNote);
+    }
+
+    [Fact]
+    public async Task Amount_guessed_marks_missing_and_unweighed_amounts_only()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        await ProductAsync(s, $"Kwizzle cake {tag}", serving: null, piece: 60, pack: null);
+        await ProductAsync(s, $"Kwizzle tart {tag}", serving: null, piece: null, pack: null);
+
+        var stated = (await s.Matcher.ResolveAsync($"150g Kwizzle cake {tag}", [Live($"Kwizzle cake {tag}", $"Kwizzle cake {tag}", 150, true, true, null, null)], default)).Single();
+        var knownCount = (await s.Matcher.ResolveAsync($"2 Kwizzle cake {tag}", [Live($"Kwizzle cake {tag}", $"Kwizzle cake {tag}", 100, true, false, 2, "piece")], default)).Single();
+        var unknownCount = (await s.Matcher.ResolveAsync($"2 Kwizzle tart {tag}", [Live($"Kwizzle tart {tag}", $"Kwizzle tart {tag}", 100, true, false, 2, "piece")], default)).Single();
+        var omitted = (await s.Matcher.ResolveAsync($"Kwizzle cake {tag}", [Live($"Kwizzle cake {tag}", $"Kwizzle cake {tag}", 60, false, false, 1, "piece")], default)).Single();
+        var estimate = (await s.Matcher.ResolveAsync("zzqx mystery cake", [Live("zzqx mystery cake", "zzqx mystery cake", 90, false, false, 1, "piece", "Estimated 90 g.")], default)).Single();
+
+        stated.AmountGuessed.Should().BeFalse();
+        knownCount.AmountGuessed.Should().BeFalse("two pieces times the known 60 g piece weight");
+        unknownCount.AmountGuessed.Should().BeTrue("no piece weight on file, so the parser guessed");
+        omitted.AmountGuessed.Should().BeTrue("the user wrote no amount");
+        estimate.AmountGuessed.Should().BeTrue("an estimate without stated grams uses the parser's guess");
     }
 
     [Fact]
