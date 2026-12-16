@@ -138,7 +138,7 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
         var date = await TodayAsync(phone);
         var id = await QuickEntryAsync(phone, date, $"Swipe test {Guid.NewGuid():N}");
         await phone.GoAsync("/food");
-        (await phone.Page.Locator(".macro-main .metric-value").TextContentAsync()).Should().Be("500");
+        (await phone.Page.Locator(".fd-kcal").TextContentAsync()).Should().Be("500");
 
         var row = phone.Page.Locator("[data-swipe-row]").First;
         var box = await Phone.BoxAsync(row.Locator(".swipe-content"));
@@ -154,7 +154,7 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => row.Locator(".set-delete").TapAsync());
 
         (await IsDeletedAsync(id)).Should().BeTrue();
-        (await phone.Page.Locator(".macro-main .metric-value").TextContentAsync()).Should().Be("0");
+        (await phone.Page.Locator(".fd-kcal").TextContentAsync()).Should().Be("0");
         await phone.Page.Locator("#toast:not([hidden]) .toast-action").WaitForAsync();
         phone.ShouldHaveNoErrors();
     }

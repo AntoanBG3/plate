@@ -57,7 +57,8 @@ public class ConfirmSheetTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
-        await phone.Page.Locator("[data-sheet-open='quick-sheet']").First.TapAsync();
+        await phone.Page.Locator("#meal-breakfast .fd-add").TapAsync();
+        await phone.Page.Locator("#add-sheet-breakfast [data-sheet-open='quick-sheet']").TapAsync();
         var save = phone.Page.Locator("#quick-sheet button[type=submit]");
         await save.WaitForAsync();
         // htmx focuses the form's autofocus field when the swap settles, 20 ms after the content appears. Moving focus
@@ -71,6 +72,6 @@ public class ConfirmSheetTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await save.EvaluateAsync<bool>("b => b === document.activeElement")).Should().BeTrue();
         await phone.Page.Keyboard.PressAsync("Tab");
         await phone.Page.Keyboard.PressAsync("Escape");
-        (await phone.Page.Locator("[data-sheet-open='quick-sheet']").First.EvaluateAsync<bool>("b => b === document.activeElement")).Should().BeTrue();
+        (await phone.Page.Locator("#meal-breakfast .fd-add").EvaluateAsync<bool>("b => b === document.activeElement")).Should().BeTrue();
     }
 }

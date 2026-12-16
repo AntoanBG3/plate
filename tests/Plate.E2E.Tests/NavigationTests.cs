@@ -24,7 +24,8 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
                 };
             }
             """);
-        await phone.Page.Locator("#meal-dinner [data-sheet-open='quick-sheet']").TapAsync();
+        await phone.Page.Locator("#meal-dinner .fd-add").TapAsync();
+        await phone.Page.Locator("#add-sheet-dinner [data-sheet-open='quick-sheet']").TapAsync();
         await phone.Page.Locator("#quick-body input[name=description]").FillAsync("Retry intent");
         await phone.Page.Locator("#quick-body input[name=kcal]").FillAsync("650");
         var submit = phone.Page.Locator("#quick-body button[type=submit]");
@@ -130,7 +131,8 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/food");
         var dinner = phone.Page.Locator("#meal-dinner");
         await dinner.ScrollIntoViewIfNeededAsync();
-        await dinner.Locator("[data-sheet-open='quick-sheet']").TapAsync();
+        await dinner.Locator(".fd-add").TapAsync();
+        await phone.Page.Locator("#add-sheet-dinner [data-sheet-open='quick-sheet']").TapAsync();
         await phone.Page.Locator("#quick-body input[name=kcal]").FillAsync("650");
         await phone.NavigateByAsync(() => phone.Page.Locator("#quick-body button[type=submit]").TapAsync());
 

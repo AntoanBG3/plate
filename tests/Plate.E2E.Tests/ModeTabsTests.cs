@@ -85,7 +85,8 @@ public class ModeTabsTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
-        await phone.NavigateByAsync(() => phone.TapAsync("#main a[href^='/food/add']"));
+        await phone.TapAsync("#meal-breakfast .fd-add");
+        await phone.NavigateByAsync(() => phone.TapAsync("#add-sheet-breakfast a[href*='tab=text']"));
         await phone.NavigateByAsync(() => phone.TapAsync(".mode-tabs a[href*='tab=search']"));
         await phone.NavigateByAsync(() => phone.TapAsync(".mode-tabs a[href*='tab=recent']"));
         phone.Page.Url.Should().Contain("tab=recent");

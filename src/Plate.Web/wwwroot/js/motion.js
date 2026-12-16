@@ -400,7 +400,12 @@
         if (opener) {
             event.preventDefault();
             closeMenus();
-            const trigger = opener.closest(".menu")?.parentElement.querySelector("[data-menu-trigger]") || opener;
+            // A choice in a sheet marked data-sheet-replace (the Food day's add sheet) takes that sheet's place instead of
+            // stacking on it, so closing the new one goes back to the page and focus to what opened the first.
+            const replaced = opener.closest(".sheet[data-sheet-replace]");
+            const trigger = replaced && replaced === openSheet ? lastFocus || opener
+                : opener.closest(".menu")?.parentElement.querySelector("[data-menu-trigger]") || opener;
+            if (replaced) hideSheet(replaced);
             showSheet(document.getElementById(opener.dataset.sheetOpen), trigger);
             return;
         }

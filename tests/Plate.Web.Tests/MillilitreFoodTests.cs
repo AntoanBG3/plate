@@ -98,7 +98,7 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
         scan.Saved.Should().Contain("\"unit\": \"Millilitres\"");
 
         var day = WebUtility.HtmlDecode(await client.GetStringAsync("/food?date=2026-10-05"));
-        day.Should().Contain("· 250 ml");
+        day.Should().Contain("250 ml ·");
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/food/entries/{entry.Id}"));
         page.Should().MatchRegex("id=\"grams\"[^>]*value=\"250\"[^>]*/><span class=\"unit\">ml</span>");
     }

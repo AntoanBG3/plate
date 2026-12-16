@@ -179,14 +179,14 @@ public record SavedMealViewModel(SavedMeal Meal, DateOnly Date, Meal LogTo);
 
 /// <param name="Targets">The targets in force on the day shown; null on a past day before the first estimate.</param>
 /// <param name="TargetsStart">When that is so, the day targets start (the first estimate).</param>
-/// <param name="PreviousDayMeals">The meals the day before has entries in, which can be copied.</param>
+/// <param name="PreviousDay">The day before, whose meals can be copied (their names and kcal show in the add sheet).</param>
 public record FoodDayViewModel(
     Plate.Web.Features.Food.DayLog Day,
     DateOnly Today,
     Plate.Web.Features.Food.DailyTargets? Targets,
     Plate.Web.Features.Food.WeekCard? Week,
     DateOnly? TargetsStart = null,
-    IReadOnlySet<Meal>? PreviousDayMeals = null);
+    Plate.Web.Features.Food.DayLog? PreviousDay = null);
 
 public record FoodAddViewModel(
     DateOnly Date,

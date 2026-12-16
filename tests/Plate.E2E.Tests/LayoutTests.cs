@@ -88,7 +88,7 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task Copy_yesterday_row_aligns_left_with_quiet_regular_type()
+    public async Task Meal_kcal_line_up_and_an_empty_meal_offers_the_day_before()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 390);
         await phone.WithTargetsAsync(app, bulgarian: true);
@@ -97,36 +97,29 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
             var userId = sys.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).Single();
             var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
             await using var db = app.Db.CreateContext(userId);
-            db.FoodLog.Add(new Plate.Core.Domain.FoodLogEntry
+            Plate.Core.Domain.FoodLogEntry Entry(DateOnly date, Plate.Core.Domain.Meal meal, string name, decimal kcal) => new()
             {
-                UserId = userId,
-                Date = today.AddDays(-1),
-                Meal = Plate.Core.Domain.Meal.Snack,
-                Description = "Apple",
-                Grams = 150,
-                Kcal = 78,
-                ProteinG = 0.4m,
-                CarbsG = 20.7m,
-                FatG = 0.3m,
-                Source = Plate.Core.Domain.EntrySource.Quick,
-                CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
-            });
+                UserId = userId, Date = date, Meal = meal, Description = name, Grams = 150, Kcal = kcal, ProteinG = 0.4m, CarbsG = 20.7m, FatG = 0.3m,
+                Source = Plate.Core.Domain.EntrySource.Manual, CreatedAt = DateTimeOffset.UtcNow,
+            };
+            db.FoodLog.AddRange(Entry(today.AddDays(-1), Plate.Core.Domain.Meal.Snack, "Apple", 78), Entry(today, Plate.Core.Domain.Meal.Lunch, "Rice", 1234));
             await db.SaveChangesAsync();
         }
 
         await phone.GoAsync("/food");
+        // The + is on every meal, so the meal's kcal and each food's kcal end at the same x.
+        var rights = await phone.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.fd-meal-kcal, .fd-entry-kcal')].map((e) => e.getBoundingClientRect().right)");
+        rights.Should().HaveCount(2);
+        Math.Abs(rights[0] - rights[1]).Should().BeLessThan(1);
+        var add = await Phone.BoxAsync(phone.Page.Locator("#meal-snack .fd-add"));
+        add.Height.Should().BeGreaterThanOrEqualTo(44, "full touch target height");
+
         var snack = phone.Page.Locator("#meal-snack");
-        var addIcon = await Phone.BoxAsync(snack.Locator(".meal-add-link .icon"));
-        var copyBtn = snack.Locator(".meal-copy-btn");
-        var copyBox = await Phone.BoxAsync(copyBtn);
-        var copyIcon = await Phone.BoxAsync(copyBtn.Locator(".icon"));
-
-        copyBox.Height.Should().BeGreaterThanOrEqualTo(44, "full touch target height");
-        Math.Abs(copyIcon.X - addIcon.X).Should().BeLessThanOrEqualTo(2, "copy icon aligns directly under the Add icon");
-
-        var style = await copyBtn.EvaluateAsync<string[]>("el => { const s = getComputedStyle(el); const q = getComputedStyle(el.closest('.list').querySelector('.meal-quick-btn')); return [s.fontWeight, s.fontSize, q.fontSize]; }");
-        style[0].Should().Be("400", "regular weight, not bold");
-        style[1].Should().Be(style[2], "matches Quick add subhead size");
+        (await snack.Locator(".fd-meta").InnerTextAsync()).Should().Be("Вчера 78\u00a0ккал");
+        await snack.Locator(".fd-add").TapAsync();
+        var copy = phone.Page.Locator("#add-sheet-snack .fd-copy");
+        (await copy.InnerTextAsync()).Should().Contain("Копирай вчерашните междинни хранения").And.Contain("Apple · 78\u00a0ккал");
+        (await phone.Page.Locator("#add-sheet-lunch .fd-copy").CountAsync()).Should().Be(0, "lunch has food today");
         phone.ShouldHaveNoErrors();
     }
 }

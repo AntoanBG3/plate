@@ -175,9 +175,9 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.PostAsync("/food/quick", new() { ["date"] = Today, ["meal"] = "Lunch", ["description"] = "Wrap", ["kcal"] = "600", ["protein"] = "40" });
         await phone.GoAsync("/food");
 
-        // Save lunch as a meal from the meal's menu.
-        await phone.Page.Locator("#meal-lunch [data-menu-trigger]").TapAsync();
-        await phone.Page.Locator("#meal-lunch [role=menuitem]", new() { HasText = "Save as a meal" }).TapAsync();
+        // Save lunch as a meal from the meal's add sheet.
+        await phone.Page.Locator("#meal-lunch .fd-add").TapAsync();
+        await phone.Page.Locator("#add-sheet-lunch .fd-sheet-row", new() { HasText = "Save as a meal" }).TapAsync();
         await phone.Page.FillAsync("#meal-name", "Usual lunch");
         await phone.NavigateByAsync(() => phone.Page.Locator("#food-sheet-body button[type=submit]").TapAsync());
         (await phone.Page.Locator(".toast, .banner").AllInnerTextsAsync()).Should().Contain(t => t.Contains("Saved as a meal."));

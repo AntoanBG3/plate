@@ -93,7 +93,8 @@ public class NavigationIntentTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
-        await phone.Page.Locator("#meal-dinner [data-sheet-open='quick-sheet']").TapAsync();
+        await phone.Page.Locator("#meal-dinner .fd-add").TapAsync();
+        await phone.Page.Locator("#add-sheet-dinner [data-sheet-open='quick-sheet']").TapAsync();
         await phone.Page.Locator("#quick-body input[name=kcal]").FillAsync("650");
         await phone.Page.EvaluateAsync("""
             () => {

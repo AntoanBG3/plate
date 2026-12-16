@@ -3,216 +3,282 @@
     ViewData["Title"] = L["Food"];
     var day = Model.Day;
     var isToday = day.Date == Model.Today;
+    var isYesterday = day.Date == Model.Today.AddDays(-1);
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", inv);
+    string Pct(decimal value, decimal scale) => (scale > 0 ? Math.Clamp(value / scale * 100, 0m, 100m) : 0m).ToString("0.##", inv);
     // The targets in force on the day shown (today's, or a past day's estimate); none before the first estimate.
     var targetKcal = Model.Targets?.Kcal;
     var targetProtein = Model.Targets?.ProteinG;
     var macros = Model.Targets?.Macros;
-    var isYesterday = day.Date == Model.Today.AddDays(-1);
-    string Share(decimal value, int? target) => (target is > 0 ? Math.Min(1m, value / target.Value) : 0m).ToString("0.###", inv);
-}
-<header class="page-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
-    <h1 class="large-title">@L["Food"]</h1>
-</header>
+    var title = isToday ? L["Today"] : isYesterday ? L["Yesterday"] : Ui.Weekday(day.Date);
+    var dateLine = isToday || isYesterday ? Ui.DayDate(day.Date) : Ui.DayMonthLong(day.Date, Model.Today.Year);
+    var kcal = Math.Round(day.Totals.Kcal);
+    var previous = Model.PreviousDay;
 
-<nav class="date-stepper card" aria-label="@L["Day"]">
-    <a class="icon-btn tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]">@Ui.Icon("back")</a>
-    <div class="date-stepper-label">
-        <span class="headline">@(isToday ? L["Today"] : isYesterday ? L["Yesterday"] : Ui.LongDate(day.Date))</span>
-        <span class="footnote">
-            @if (isToday || isYesterday)
-            {
-                @Ui.LongDate(day.Date)
-            }
-            @if (!isToday)
-            {
-                @(isYesterday ? " · " : "")<a href="/food" class="food-inline-action">@L["Back to today"]</a>
-            }
-        </span>
-    </div>
-    @if (isToday)
+    // One grammar for every number (SPEC 7): "value unit" then " · target", the target a range, "min", "max" or "aim".
+    // Every bar's scale ends at its upper target × 1.15, so the target notch sits at the same x on all five.
+    var q = day.Quality;
+    // No value at all reads "—"; some foods without one make the total a lower bound, "≥".
+    string Partial(decimal? total, bool complete) =>
+        total is null && day.Entries.Count > 0 ? "—" : L["{0} g", (complete ? "" : "≥") + Math.Round(total ?? 0)];
+    string Range(int lo, int hi) => lo < hi ? L["{0}–{1}", lo, hi] : L["aim {0}", hi];
+    var rows = new List<Nutrient>();
+    var protein = Math.Round(day.Totals.ProteinG);
+    if (macros is not null)
     {
-        @* Future days can't be logged (SPEC 7), so today has no next day. *@
-        <span class="icon-btn" aria-hidden="true"></span>
+        rows.Add(new(L["Protein"], L["{0} g", protein], Range(macros.ProteinMinG, macros.ProteinAimG), day.Totals.ProteinG, macros.ProteinAimG,
+            macros.ProteinMinG < macros.ProteinAimG ? [macros.ProteinMinG, macros.ProteinAimG] : [macros.ProteinAimG], false,
+            L["{0} of {1} g protein, minimum {2} g", protein, macros.ProteinAimG, macros.ProteinMinG]));
     }
     else
     {
-        <a class="icon-btn tap" href="/food?date=@Iso(day.Date.AddDays(1))" aria-label="@L["Next day"]">@Ui.Icon("forward")</a>
+        rows.Add(new(L["Protein"], L["{0} g", protein], targetProtein is { } tp ? L["aim {0}", tp] : null, day.Totals.ProteinG, targetProtein ?? 0,
+            targetProtein is { } t ? [t] : [], false, null));
     }
-</nav>
+    var carbs = Math.Round(day.Totals.CarbsG);
+    var fat = Math.Round(day.Totals.FatG);
+    var fiber = q.FiberG ?? 0;
+    var saturated = q.SaturatedFatG ?? 0;
+    var partial = !q.FiberComplete || !q.SaturatedFatComplete;
+    if (macros is not null)
+    {
+        rows.Add(new(L["Carbs"], L["{0} g", carbs], macros.CarbsMaxG > 0 ? Range(macros.CarbsMinG, macros.CarbsMaxG) : null, day.Totals.CarbsG,
+            macros.CarbsMaxG, [macros.CarbsMinG, macros.CarbsMaxG], carbs > macros.CarbsMaxG && macros.CarbsMaxG > 0,
+            L["{0} g carbs, range {1} to {2} g", carbs, macros.CarbsMinG, macros.CarbsMaxG]));
+        rows.Add(new(L["Fat"], L["{0} g", fat], Range(macros.FatMinG, macros.FatMaxG), day.Totals.FatG, macros.FatMaxG,
+            [macros.FatMinG, macros.FatMaxG], fat > macros.FatMaxG, L["{0} g fat, range {1} to {2} g", fat, macros.FatMinG, macros.FatMaxG]));
+        rows.Add(new(L["Fiber"], Partial(q.FiberG, q.FiberComplete), L["min {0}", macros.FiberMinG], fiber, macros.FiberMinG, [macros.FiberMinG], false,
+            L["{0} of {1} g fiber", Math.Round(fiber), macros.FiberMinG], Info: partial));
+        rows.Add(new(L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), L["max {0}", macros.SaturatedFatMaxG], saturated,
+            macros.SaturatedFatMaxG, [macros.SaturatedFatMaxG], q.SaturatedFatComplete && Math.Round(saturated) > macros.SaturatedFatMaxG,
+            L["{0} g saturated fat, up to {1} g", Math.Round(saturated), macros.SaturatedFatMaxG], Unknown: !q.SaturatedFatComplete));
+    }
+    else
+    {
+        rows.Add(new(L["Carbs"], L["{0} g", carbs], null, 0, 0, [], false, null));
+        rows.Add(new(L["Fat"], L["{0} g", fat], null, 0, 0, [], false, null));
+        rows.Add(new(L["Fiber"], Partial(q.FiberG, q.FiberComplete), null, 0, 0, [], false, null, Info: partial));
+        rows.Add(new(L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), null, 0, 0, [], false, null));
+    }
 
-<div class="card macro-card">
-    <div class="macro-main">
-        <div>
-            <span class="metric-value num" data-count="@Math.Round(day.Totals.Kcal)">@Math.Round(day.Totals.Kcal)</span>
-            <span class="metric-unit">@L["kcal"]</span>
-        </div>
-        @if (targetKcal is { } tk)
+    // "1 бр. · 120 г" for a clean count of pieces, otherwise the amount in the entry's unit: г, or мл for a food from a per-100 ml label.
+    string Amount(Plate.Core.Domain.FoodLogEntry e)
+    {
+        var amount = L.Amount(e.Grams, e.Unit);
+        return Plate.Core.Nutrition.EntryAmount.Pieces(e.Grams, e.FoodItem?.PieceGrams) is { } n
+            ? (n == 1 ? L["1 pc"] : L["{0} pcs", n.Kg()]) + " · " + amount
+            : amount;
+    }
+}
+<div class="food-day">
+<header class="fd-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
+    <div class="fd-head-text">
+        <h1 class="large-title fd-title">@title</h1>
+        <p class="fd-date">
+            <span>@dateLine</span>
+            @if (!isToday)
+            {
+                <span aria-hidden="true">·</span>
+                <a href="/food" class="fd-to-today">@L["Back to today"]</a>
+            }
+        </p>
+    </div>
+    <nav class="fd-steps" aria-label="@L["Day"]">
+        <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></a>
+        @if (isToday)
         {
-            <span class="subhead">@L["of {0}", tk]</span>
+            @* Future days can't be logged (SPEC 7), so today's next day is shown dimmed and does nothing. *@
+            <span class="fd-step is-off" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg></span>
+        }
+        else
+        {
+            <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(1))" aria-label="@L["Next day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg></a>
+        }
+    </nav>
+</header>
+
+<section class="fd-card fd-summary" aria-label="@L["Day"]">
+    <div class="fd-kcal-row">
+        <div><span class="fd-kcal" data-count="@kcal">@kcal</span><span class="fd-grey"> @L["kcal"]@if (targetKcal is { } tk)
+            {<text> · @L["aim {0}", tk]</text>}</span></div>
+        @if (targetKcal is { } target)
+        {
+            // The number is set apart inside the phrase: "остават 1725", "1725 left".
+            var left = target - kcal;
+            var phrase = left >= 0 ? L["{0} left"] : L["{0} over"];
+            var at = phrase.IndexOf("{0}", StringComparison.Ordinal);
+            <div class="fd-grey">@phrase[..at]<b class="fd-white">@Math.Abs(left)</b>@phrase[(at + 3)..]</div>
         }
     </div>
-    @if (targetKcal is not null)
+    @if (targetKcal is { } tkc)
     {
-        <div class="meter" role="img" aria-label="@L["{0} of {1} kcal", Math.Round(day.Totals.Kcal), targetKcal]"><i style="--p: @Share(day.Totals.Kcal, targetKcal)"></i></div>
+        <div class="fd-kcal-bar" role="img" aria-label="@L["{0} of {1} kcal", kcal, tkc]"><i style="width: @Pct(day.Totals.Kcal, tkc)%"></i></div>
     }
-    @* Every cell reads the same way: the amount, one word, the meter, then the target in one line (Phase 11). *@
-    <div class="macro-grid">
-        <div>
-            <div class="macro-value num">@Math.Round(day.Totals.ProteinG)<small> @L["g"]</small></div>
-            <div class="footnote">@L["protein"]</div>
-            @if (macros is not null)
-            {
-                <text>@Ui.Meter(day.Totals.ProteinG, macros.ProteinAimG, L["{0} of {1} g protein, minimum {2} g", Math.Round(day.Totals.ProteinG), macros.ProteinAimG, macros.ProteinMinG], notches: [macros.ProteinMinG])</text>
-                <div class="caption num">@(macros.ProteinMinG < macros.ProteinAimG ? L["{0} · min {1}", macros.ProteinAimG, macros.ProteinMinG] : L["aim {0}", macros.ProteinAimG])</div>
-            }
-            else if (targetProtein is { } tp)
-            {
-                <div class="meter small"><i style="--p: @Share(day.Totals.ProteinG, tp)"></i></div>
-                <div class="caption num">@L["aim {0}", tp]</div>
-            }
-        </div>
-        <div>
-            <div class="macro-value num">@Math.Round(day.Totals.CarbsG)<small> @L["g"]</small></div>
-            <div class="footnote">@L["carbs"]</div>
-            @if (macros is not null && macros.CarbsMaxG > 0)
-            {
-                <text>@Ui.Meter(day.Totals.CarbsG, macros.CarbsMaxG * 1.15m, L["{0} g carbs, range {1} to {2} g", Math.Round(day.Totals.CarbsG), macros.CarbsMinG, macros.CarbsMaxG], notches: [macros.CarbsMinG, macros.CarbsMaxG])</text>
-                <div class="caption num">@L["{0}–{1}", macros.CarbsMinG, macros.CarbsMaxG]</div>
-            }
-        </div>
-        <div>
-            <div class="macro-value num">@Math.Round(day.Totals.FatG)<small> @L["g"]</small></div>
-            <div class="footnote">@L["fat"]</div>
-            @if (macros is not null)
-            {
-                <text>@Ui.Meter(day.Totals.FatG, macros.FatMaxG * 1.15m, L["{0} g fat, range {1} to {2} g", Math.Round(day.Totals.FatG), macros.FatMinG, macros.FatMaxG], notches: [macros.FatMinG, macros.FatMaxG])</text>
-                <div class="caption num">@L["{0}–{1}", macros.FatMinG, macros.FatMaxG]</div>
-            }
-        </div>
-    </div>
-    @{
-        var q = day.Quality;
-        var fiber = q.FiberG ?? 0;
-        var saturated = q.SaturatedFatG ?? 0;
-        // No value at all reads "—"; some foods without one make the total a lower bound, "≥".
-        string Amount(decimal? total, bool complete) =>
-            total is null && day.Entries.Count > 0 ? "—" : (complete ? "" : "≥") + Math.Round(total ?? 0);
-    }
-    <div class="macro-grid quality-grid">
-        <div>
-            <div class="macro-value num">@Amount(q.FiberG, q.FiberComplete)@if (q.FiberG is not null || day.Entries.Count == 0)
+    <div class="fd-nutrients">
+        @foreach (var r in rows)
+        {
+            var scale = r.Top * 1.15m;
+            <div class="fd-nutrient">
+                <div class="fd-line">
+                    <span class="fd-label">@r.Label@if (r.Info)
+                        {
+                            <span class="info-wrap">
+                                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About partial values"]">@Ui.Icon("help", "icon-sm")</button>
+                                <div class="info-popover" role="region">
+                                    <p>@L["Some foods have no fiber or saturated fat value, so these are at least what is shown."]</p>
+                                </div>
+                            </span>
+                        }</span>
+                    <span class="fd-value"><b class="@(r.Over ? "fd-over" : null)">@r.Value</b>@if (r.Target is not null)
+                        {<span class="fd-grey"> · @r.Target</span>}</span>
+                </div>
+                @if (r.Target is not null && r.Top > 0)
                 {
-                    <small> @L["g"]</small>
-                }</div>
-            <div class="footnote info-row">
-                <span>@L["fiber"]</span>
-                @if (!q.FiberComplete || !q.SaturatedFatComplete)
-                {
-                    <span class="info-wrap">
-                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About partial values"]">@Ui.Icon("help", "icon-sm")</button>
-                        <div class="info-popover" role="region">
-                            <p>@L["Some foods have no fiber or saturated fat value, so these are at least what is shown."]</p>
-                        </div>
-                    </span>
+                    <div class="fd-bar@(r.Over ? " is-over" : "")@(r.Unknown ? " is-unknown" : "")" role="img" aria-label="@r.Aria"><i style="width: @Pct(r.Eaten, scale)%"></i>@foreach (var n in r.Notches.Where(n => n > 0))
+                        {<b style="left: @Pct(n, scale)%"></b>}</div>
                 }
             </div>
-            @if (macros is not null)
-            {
-                <text>@Ui.Meter(fiber, macros.FiberMinG, L["{0} of {1} g fiber", Math.Round(fiber), macros.FiberMinG])</text>
-                <div class="caption num">@L["min {0}", macros.FiberMinG]</div>
-            }
-        </div>
-        <div>
-            <div class="macro-value num">@Amount(q.SaturatedFatG, q.SaturatedFatComplete)@if (q.SaturatedFatG is not null || day.Entries.Count == 0)
-                {
-                    <small> @L["g"]</small>
-                }</div>
-            <div class="footnote">@L["saturated fat"]</div>
-            @if (macros is not null)
-            {
-                <div class="@(q.SaturatedFatComplete ? "" : "unknown")"><text>@Ui.Meter(saturated, macros.SaturatedFatMaxG * 1.15m, L["{0} g saturated fat, up to {1} g", Math.Round(saturated), macros.SaturatedFatMaxG], over: q.SaturatedFatComplete && saturated > macros.SaturatedFatMaxG, notches: [macros.SaturatedFatMaxG])</text></div>
-                <div class="caption num">@L["max {0}", macros.SaturatedFatMaxG]</div>
-            }
-        </div>
+        }
     </div>
     @if (Model.Targets is null && !isToday)
     {
-        <p class="footnote" style="margin-top: var(--s-3)">@(Model.TargetsStart is { } start ? L["Targets start on {0}", Ui.LongDate(start)] : L["No targets for this day yet."])</p>
+        <p class="fd-note">@(Model.TargetsStart is { } start ? L["Targets start on {0}", Ui.LongDate(start)] : L["No targets for this day yet."])</p>
     }
     @if (macros is { ProteinLowered: true })
     {
-        <p class="footnote" style="margin-top: var(--s-3)">@L["Protein and fat fill your whole calorie target."]</p>
+        <p class="fd-note">@L["Protein and fat fill your whole calorie target."]</p>
     }
-</div>
+</section>
 
+<div class="fd-meals">
 @foreach (var meal in Enum.GetValues<Meal>())
 {
     var entries = day.For(meal).ToList();
     var mealTotals = day.TotalsFor(meal);
+    var slug = meal.ToString().ToLowerInvariant();
     var mealProtein = macros is not null && meal != Meal.Snack && entries.Count > 0 ? macros.MealProteinG : (int?)null;
-    <section class="section meal-section" id="meal-@meal.ToString().ToLowerInvariant()">
-        <div class="meal-head">
-            <h2 class="section-title">@L.Enum(meal)<span class="section-aside num">@(entries.Count > 0 ? L["{0} kcal · {1} g protein", Math.Round(mealTotals.Kcal), Math.Round(mealTotals.ProteinG)] : "")@if (mealProtein is { } mp && mealTotals.ProteinG >= mp)
-                {
-                    <span class="meal-check" title="@L["At least {0} g protein in this meal", mp]">@Ui.Icon("check", "icon-sm")</span>
-                }</span></h2>
+    var before = previous?.For(meal).ToList() ?? [];
+    <section class="fd-card fd-meal meal-section" id="meal-@slug" aria-labelledby="meal-@slug-name">
+        <div class="fd-meal-head">
+            <div class="fd-meal-text">
+                <h2 class="fd-meal-name" id="meal-@slug-name">@L.Enum(meal)</h2>
+                <p class="fd-meta">
+                    @if (entries.Count > 0)
+                    {
+                        <span>@L["{0} g protein", Math.Round(mealTotals.ProteinG)]</span>
+                        if (mealProtein is { } mp && mealTotals.ProteinG >= mp)
+                        {
+                            <svg class="fd-check" role="img" aria-label="@L["At least {0} g protein in this meal", mp]" width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                        }
+                    }
+                    else if (before.Count > 0)
+                    {
+                        <span>@(isToday ? L["Yesterday {0} kcal", Math.Round(before.Sum(e => e.Kcal))] : L["Previous day {0} kcal", Math.Round(before.Sum(e => e.Kcal))])</span>
+                    }
+                    else
+                    {
+                        <span>@L["Nothing logged"]</span>
+                    }
+                </p>
+            </div>
             @if (entries.Count > 0)
             {
-                <div class="menu-wrap">
-                    <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", L.Enum(meal)]">@Ui.Icon("more")</button>
-                    <div class="menu" role="menu">
-                        <button type="button" role="menuitem" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">@L["Save as a meal"]@Ui.Icon("list")</button>
+                <span class="fd-meal-kcal">@Math.Round(mealTotals.Kcal)</span>
+            }
+            <button type="button" class="fd-add tap" data-sheet-open="add-sheet-@slug" aria-label="@L[AddTo[meal]]"><span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span></button>
+        </div>
+        @if (entries.Count > 0)
+        {
+            <div class="fd-entries">
+                @foreach (var e in entries)
+                {
+                    var status = L.Status(e);
+                    var quick = e.Source == EntrySource.Quick;
+                    <div class="swipe-row" data-swipe-row>
+                        <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete">@L["Delete"]</button></form>
+                        <a href="/food/entries/@e.Id" class="fd-entry row-link swipe-content" draggable="false">
+                            <span class="fd-entry-text">
+                                <span class="fd-entry-name entry-title">@L.Entry(e.Description)</span>
+                                <span class="fd-meta"><span>@(quick ? "" : Amount(e) + " · ")@L["{0} g protein", Math.Round(e.ProteinG)]</span>@if (status is not null)
+                                    {<span class="chip status-chip" data-status>@status</span>}</span>
+                            </span>
+                            <span class="fd-entry-kcal">@Math.Round(e.Kcal)</span>
+                            <span class="fd-chevron"><span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></span>
+                        </a>
                     </div>
-                </div>
-            }
-        </div>
-        <div class="list">
-            @foreach (var e in entries)
-            {
-                <div class="swipe-row" data-swipe-row>
-                <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete">@L["Delete"]</button></form>
-                <a href="/food/entries/@e.Id" class="row row-link swipe-content" draggable="false">
-                    <span class="row-main">
-                        @* Name, amount and status together: "Chicken breast · 200 g [raw]". *@
-                        @* The amount and the status wrap together, so the chip never sits on a line of its own. A quick entry has neither. *@
-                        @{ var status = L.Status(e); var grams = e.Source != EntrySource.Quick; }
-                        <span class="row-title entry-title">@L.Entry(e.Description)@if (grams || status is not null)
-                            {<text> </text><span class="entry-tail">@if (grams)
-                                {<span class="entry-grams num">· @L.Amount(e.Grams, e.Unit)</span>}@if (status is not null)
-                                {<text> </text><span class="chip status-chip" data-status>@status</span>}</span>}</span>
-                        <span class="row-sub num" style="display: block">@L["{0} kcal · {1} g protein", Math.Round(e.Kcal), e.ProteinG.Kg(1)]</span>
-                    </span>
-                    @Ui.Icon("chevron", "row-chevron")
-                </a>
-                </div>
-            }
-            <div class="row meal-actions">
-                <a class="row-main row-link meal-add-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" aria-label="@L[AddTo[meal]]">
-                    @Ui.Icon("plus", "icon-sm")<span>@L["Add"]</span>
-                </a>
-                <button type="button" class="btn btn-plain meal-quick-btn" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet">@L["Quick add"]</button>
+                }
             </div>
-            @if (entries.Count == 0 && Model.PreviousDayMeals?.Contains(meal) == true)
-            {
-                <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="row meal-copy-row">
-                    <input type="hidden" name="date" value="@Iso(day.Date)" />
-                    <input type="hidden" name="meal" value="@meal" />
-                    <button type="submit" class="meal-copy-btn row-link">@Ui.Icon("copy", "icon-sm")<span>@L[(isToday ? CopyFrom : CopyPrevious)[meal]]</span></button>
-                </form>
-            }
-        </div>
+        }
     </section>
 }
+</div>
 
 @if (Model.Week is { } week)
 {
     <partial name="_WeekCard" model="week" />
 }
+</div>
 
 @section Overlays {
     <partial name="_RemoteSheetStatus" />
+    @foreach (var meal in Enum.GetValues<Meal>())
+    {
+        var slug = meal.ToString().ToLowerInvariant();
+        var filled = day.For(meal).Any();
+        var before = previous?.For(meal).ToList() ?? [];
+        var add = $"/food/add?date={Iso(day.Date)}&meal={meal}";
+        <div class="sheet fd-sheet" id="add-sheet-@slug" data-sheet-replace hidden>
+            <div class="sheet-scrim"></div>
+            <div class="sheet-panel fd-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="add-sheet-@slug-title">
+                <div class="sheet-grabber" aria-hidden="true"></div>
+                <div class="fd-sheet-head sheet-drag">
+                    <h2 id="add-sheet-@slug-title">@L[AddTo[meal]]</h2>
+                    <button type="button" class="fd-sheet-close" data-sheet-close aria-label="@L["Close"]"><span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
+                </div>
+                @if (!filled && before.Count > 0)
+                {
+                    <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="fd-copy-form">
+                        <input type="hidden" name="date" value="@Iso(day.Date)" />
+                        <input type="hidden" name="meal" value="@meal" />
+                        <button type="submit" class="fd-copy tap">
+                            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8" /></svg>
+                            <span class="fd-copy-text">
+                                <span class="fd-copy-title">@L[(isToday ? CopyFrom : CopyPrevious)[meal]]</span>
+                                <span class="fd-copy-sub">@string.Join(", ", before.Select(e => L.Entry(e.Description))) · @L["{0} kcal", Math.Round(before.Sum(e => e.Kcal))]</span>
+                            </span>
+                        </button>
+                    </form>
+                }
+                <div class="fd-tiles">
+                    <a class="fd-tile tap" href="@add&amp;tab=text"><svg class="fd-fill" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" /></svg>@L["Describe in words"]</a>
+                    <a class="fd-tile tap" href="@add&amp;tab=search"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>@L["Search foods"]</a>
+                    <a class="fd-tile tap" href="@add&amp;tab=barcode"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8" /></svg>@L["Scan a barcode"]</a>
+                    @* The label photo button is on the Scan tab, under Scan a barcode; a file picker can't be opened from another page. *@
+                    <a class="fd-tile tap" href="@add&amp;tab=barcode"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 015.5 7h2.3l1.4-2h5.6l1.4 2h2.3A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z" /><circle cx="12" cy="13" r="3.25" /></svg>@L["Photograph a label"]</a>
+                </div>
+                <div class="fd-sheet-list">
+                    <button type="button" class="fd-sheet-row" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet">
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" /></svg>
+                        <span class="fd-sheet-row-label">@L["Quick add"]</span>
+                        <span class="fd-hint">@L["calories and protein only"]</span>
+                    </button>
+                    <a class="fd-sheet-row" href="@add&amp;tab=recent">
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z" /></svg>
+                        <span class="fd-sheet-row-label">@L["Saved meals"]</span>
+                        <svg class="fd-row-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                    </a>
+                    @if (filled)
+                    {
+                        <button type="button" class="fd-sheet-row" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">
+                            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11l3 3v11H5z" /><path d="M8 5v5h7V5M8 19v-5h8v5" /></svg>
+                            <span class="fd-sheet-row-label">@(meal == Meal.Snack ? L["Save as a snack"] : L["Save as a meal"])</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
     <div class="sheet" id="food-sheet" hidden>
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="food-sheet-title">
@@ -230,6 +296,11 @@
 }
 
 @functions {
+    /// <summary>One row of the totals card: its value, its target in the shared grammar and its bar.</summary>
+    /// <param name="Eaten">The amount the bar fills to.</param>
+    /// <param name="Top">The upper target; the bar's scale is this × 1.15.</param>
+    private record Nutrient(string Label, string Value, string? Target, decimal Eaten, decimal Top, int[] Notches, bool Over, string? Aria, bool Info = false, bool Unknown = false);
+
     // Whole phrases per meal: Bulgarian meal names change form inside a sentence.
     private static readonly Dictionary<Meal, string> AddTo = new()
     {

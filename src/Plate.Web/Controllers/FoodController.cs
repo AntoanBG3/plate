@@ -58,7 +58,7 @@ public class FoodController(
         }
 
         var week = shown == today && dayTargets is not null ? await log.WeekCardAsync(today, dayTargets, ct) : null;
-        var previous = (await log.DayAsync(shown.AddDays(-1), ct)).Entries.Select(e => e.Meal).ToHashSet();
+        var previous = await log.DayAsync(shown.AddDays(-1), ct);
         return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous));
     }
 
