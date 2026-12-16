@@ -12,9 +12,10 @@
     string TabClass(string tab) => tab == Model.Tab ? "mode-tab is-active" : "mode-tab";
     string? Current(string tab) => tab == Model.Tab ? "page" : null;
 }
-<header class="page-head">
-    <p class="eyebrow">@Ui.ShortDate(Model.Date)</p>
+<div class="food-add">
+<header class="fa-head">
     <h1 class="large-title">@title</h1>
+    <p class="fa-date">@Ui.ShortDate(Model.Date)</p>
 </header>
 
 @* data-replace: choosing another mode is not a step to go back through; Back leaves the page. *@
@@ -33,37 +34,37 @@
 @switch (Model.Tab)
 {
     case "text":
-        <form method="post" asp-antiforgery="true" action="/food/parse" data-busy>
+        <form method="post" asp-antiforgery="true" action="/food/parse" class="fa-type-form" data-busy>
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
-            <div class="composer">
-                <label for="text" class="sr-only">@L["What did you eat?"]</label>
-                <textarea id="text" name="text" rows="1" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required>@Model.Text</textarea>
-                <button type="submit" class="send-btn" aria-label="@L["Read it"]">@Ui.Icon("send")</button>
+            <div class="fa-type-card">
+                <label for="text" class="fa-type-label">@L["What did you eat?"]</label>
+                <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required>@Model.Text</textarea>
             </div>
+            <button type="submit" class="btn btn-primary btn-block fa-cta">@L["Read it"]</button>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
         </form>
         @if (Model.Error is not null)
         {
-            <a class="btn btn-secondary btn-block" style="margin-top: var(--s-5)" href="@(TabUrl("manual") + "&text=" + Uri.EscapeDataString(Model.Text ?? ""))" data-replace>@L["Enter it by hand instead"]</a>
+            <a class="btn btn-secondary btn-block fa-cta-secondary" href="@(TabUrl("manual") + "&text=" + Uri.EscapeDataString(Model.Text ?? ""))" data-replace>@L["Enter it by hand instead"]</a>
         }
         break;
 
     case "barcode":
         @* One label module holds the photo button and the slot the filled form opens in, with "Add more photos" (SPEC 6.6). *@
         <div data-module="label">
-        <div class="btn-stack">
-            <button type="button" class="btn btn-primary" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
+        <div class="btn-stack fa-scan-actions">
+            <button type="button" class="btn btn-primary fa-cta" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
             @if (Model.LabelAvailable)
             {
-                <label class="btn btn-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
+                <label class="btn btn-secondary fa-cta-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
                     <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
                 </label>
             }
         </div>
         @if (Model.LabelAvailable)
         {
-            <div class="section-footer info-row" style="margin-top: var(--s-2)">
+            <div class="section-footer info-row fa-scan-info">
                 <span>@L["About label photos"]</span>
                 <span class="info-wrap">
                     <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
@@ -77,14 +78,14 @@
             <div data-label-slot data-date="@date" data-meal="@Model.Meal" style="margin-top: var(--s-5)"></div>
         }
         </div>
-        <form method="get" action="/food/barcode" id="barcode-form" class="section" data-busy style="margin-top: var(--s-6)">
+        <form method="get" action="/food/barcode" id="barcode-form" class="section fa-section" data-busy>
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
             <h2 class="section-header">@L["Or type the digits"]</h2>
             <div class="list">
-                <div class="field-row">
+                <div class="field-row fa-barcode-row">
                     <label for="code" class="sr-only">@L["Barcode digits"]</label>
-                    <input id="code" class="num" type="text" name="code" value="@Model.Text" inputmode="numeric" pattern="[0-9 \-]{8,16}" placeholder="@L["8–13 digits"]" required style="text-align: left; flex: 1; color: var(--label)" />
+                    <input id="code" class="num" type="text" name="code" value="@Model.Text" inputmode="numeric" pattern="[0-9 \-]{8,16}" placeholder="@L["8–13 digits"]" required />
                     <button type="submit" class="btn btn-plain">@L["Look up"]</button>
                 </div>
                 @if (Model.Error is { } barcodeError)
@@ -268,7 +269,7 @@
                         <div class="portion-line">
                             <label class="grams"><input type="text" name="grams" value="@r.LastGrams.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(r.Unit)</span></label>
                             <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(r.Per100.Kcal * r.LastGrams / 100), (r.Per100.Protein * r.LastGrams / 100).ToString("0.0", inv)]</span>
-                            <button type="submit" class="btn btn-tinted btn-small" style="padding: 0 var(--s-3)" aria-label="@L["Add"]">@Ui.Icon("plus", "icon-sm")</button>
+                            <button type="submit" class="btn btn-tinted btn-small fa-quick-plus" aria-label="@L["Add"]">@Ui.Icon("plus", "icon-sm")</button>
                         </div>
                     </form>
                 }
@@ -286,6 +287,7 @@
         </div>
         break;
 }
+</div>
 
 @section Overlays {
     <partial name="_RemoteSheetStatus" />

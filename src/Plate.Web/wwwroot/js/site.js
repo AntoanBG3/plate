@@ -376,7 +376,7 @@
         } else if (button.dataset.move === "1" && item.nextElementSibling) {
             item.parentElement.insertBefore(item.nextElementSibling, item);
         }
-        button.focus();
+        if (event.detail === 0) button.focus();
     });
 
     // ---- Change food on the confirmation list: search, then the picked food goes on that row ----
@@ -390,7 +390,7 @@
             const search = sheet.querySelector("[data-change-search]");
             search.value = open.dataset.query || "";
             sheet.querySelector("#change-food-results").replaceChildren();
-            window.gymSheet.show(sheet, open);
+            window.gymSheet.show(sheet, open, { keyboard: event.detail === 0 });
             if (search.value && window.htmx) {
                 window.htmx.trigger(search, "search");
             }

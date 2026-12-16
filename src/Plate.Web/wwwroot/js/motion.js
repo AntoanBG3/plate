@@ -320,6 +320,7 @@
 
     let openSheet = null;
     let lastFocus = null;
+    let sheetFromKeyboard = false;
     const backgroundSheets = [];
 
     function controls(sheet) {
@@ -327,26 +328,27 @@
             .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0);
     }
 
-    function focusSheet(sheet, last = false, preferField = false) {
+    function focusSheet(sheet, last = false, preferField = false, containerOnly = false) {
         const list = controls(sheet);
         const panel = sheet.querySelector(".sheet-panel");
         panel.tabIndex = -1;
         const field = preferField ? list.find(el => el.hasAttribute("autofocus")) : null;
-        (field || list[last ? list.length - 1 : 0] || panel).focus({ preventScroll: true });
+        (field || (containerOnly ? panel : list[last ? list.length - 1 : 0]) || panel).focus({ preventScroll: true });
     }
 
-    function showSheet(sheet, opener = document.activeElement) {
+    function showSheet(sheet, opener = document.activeElement, { keyboard = false } = {}) {
         if (!sheet) {
             return;
         }
         if (openSheet === sheet) return;
         if (openSheet) {
-            backgroundSheets.push({ sheet: openSheet, opener: lastFocus });
+            backgroundSheets.push({ sheet: openSheet, opener: lastFocus, keyboard: sheetFromKeyboard });
             openSheet.inert = true;
         } else {
             document.body.style.setProperty("--sheet-origin-y", `${Math.round(window.scrollY)}px`);
         }
         lastFocus = opener;
+        sheetFromKeyboard = keyboard;
         sheet.inert = false;
         sheet.hidden = false;
         sheet.getBoundingClientRect();
@@ -354,11 +356,11 @@
         openSheet = sheet;
         const panel = sheet.querySelector(".sheet-panel");
         panel.style.transform = "";
-        focusSheet(sheet, false, true);
+        focusSheet(sheet, false, true, !keyboard);
         sheet.dispatchEvent(new CustomEvent("sheet:open"));
     }
 
-    function hideSheet(expected = openSheet) {
+    function hideSheet(expected = openSheet, { restoreFocus = sheetFromKeyboard } = {}) {
         const sheet = openSheet;
         if (!sheet || !expected) return;
         if (expected !== sheet) {
@@ -376,6 +378,7 @@
         const previous = backgroundSheets.pop();
         openSheet = previous?.sheet || null;
         lastFocus = previous?.opener || null;
+        sheetFromKeyboard = previous?.keyboard || false;
         sheet.inert = true;
         if (openSheet) openSheet.inert = false;
         document.body.classList.toggle("sheet-open", !!openSheet);
@@ -390,8 +393,14 @@
             }
         };
         reduce.matches ? done() : setTimeout(done, tokenMs("--dur-sheet-out", 260));
-        if (opener?.isConnected) opener.focus({ preventScroll: true });
-        if (openSheet && !openSheet.contains(document.activeElement)) focusSheet(openSheet);
+        if (restoreFocus && opener?.isConnected) {
+            opener.focus({ preventScroll: true });
+        } else if (!openSheet) {
+            document.getElementById("main")?.focus({ preventScroll: true });
+        }
+        if (openSheet && !openSheet.contains(document.activeElement)) {
+            focusSheet(openSheet, false, false, !restoreFocus);
+        }
     }
     window.gymSheet = { show: showSheet, hide: hideSheet };
 
@@ -405,12 +414,13 @@
             const replaced = opener.closest(".sheet[data-sheet-replace]");
             const trigger = replaced && replaced === openSheet ? lastFocus || opener
                 : opener.closest(".menu")?.parentElement.querySelector("[data-menu-trigger]") || opener;
-            if (replaced) hideSheet(replaced);
-            showSheet(document.getElementById(opener.dataset.sheetOpen), trigger);
+            const keyboard = event.detail === 0;
+            if (replaced) hideSheet(replaced, { restoreFocus: false });
+            showSheet(document.getElementById(opener.dataset.sheetOpen), trigger, { keyboard });
             return;
         }
         if (event.target.closest("[data-sheet-close]") || event.target.classList.contains("sheet-scrim")) {
-            hideSheet();
+            hideSheet(openSheet, { restoreFocus: event.detail === 0 });
         }
     });
     document.addEventListener("focusin", event => {
@@ -433,10 +443,12 @@
     }
     document.addEventListener("htmx:afterSwap", event => {
         if (openSheet && openSheet.contains(event.detail.target) &&
-            (!openSheet.contains(document.activeElement) || document.activeElement.matches(".sheet-panel"))) focusSheet(openSheet, false, true);
+            (!openSheet.contains(document.activeElement) || document.activeElement.matches(".sheet-panel"))) {
+            focusSheet(openSheet, false, true, !sheetFromKeyboard);
+        }
     });
     document.addEventListener("gym:beforeswap", () => {
-        while (openSheet) hideSheet();
+        while (openSheet) hideSheet(openSheet, { restoreFocus: false });
         closeInfo();
     });
     document.addEventListener("keydown", (event) => {
@@ -449,7 +461,7 @@
             }
         }
         if (event.key === "Escape") {
-            hideSheet();
+            hideSheet(openSheet, { restoreFocus: true });
             closeMenus();
             closeInfo();
         }
@@ -489,7 +501,7 @@
         document.body.style.removeProperty("--sheet-progress");
         if (dy > panel.offsetHeight * 0.25 || v > 0.6) {
             panel.style.transform = "translateY(100%)";
-            hideSheet();
+            hideSheet(openSheet, { restoreFocus: false });
         } else {
             panel.style.transform = "";
         }

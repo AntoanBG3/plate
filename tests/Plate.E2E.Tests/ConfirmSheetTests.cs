@@ -58,6 +58,8 @@ public class ConfirmSheetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
         await phone.Page.Locator("#meal-breakfast .fd-add").TapAsync();
+        (await phone.Page.EvaluateAsync<bool>("() => document.activeElement.matches('#add-sheet-breakfast .sheet-panel')"))
+            .Should().BeTrue("tapping a sheet open keeps focus on the dialog panel instead of highlighting the close button");
         await phone.Page.Locator("#add-sheet-breakfast [data-sheet-open='quick-sheet']").TapAsync();
         var save = phone.Page.Locator("#quick-sheet button[type=submit]");
         await save.WaitForAsync();

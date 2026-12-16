@@ -42,7 +42,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 [hidden] { display: none !important; }
 button, a, label, input, select, textarea, summary { touch-action: manipulation; }
 button, .tap, .tab, summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(:focus-visible) { border-radius: var(--r-sm); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
@@ -503,7 +504,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-to-today { position: relative; color: var(--accent-text); font-weight: var(--weight-semibold); }
 .fd-to-today::before { content: ""; position: absolute; inset: -12px -6px; }
 .fd-steps { flex: none; display: flex; margin: -5px -10px 0 0; }
-.fd-step { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--label); }
+.fd-step { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--label); }
 .fd-step svg, .fd-add svg, .fd-chevron svg, .fd-sheet svg, .fd-check { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fd-step.is-off { color: var(--fd-off, var(--fill-strong)); }
 
@@ -537,6 +538,8 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-meal-kcal { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .fd-add { flex: none; width: var(--tap); height: var(--tap); text-align: right; display: flex; align-items: center; justify-content: flex-end; color: var(--accent); }
 .fd-add > span { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); }
+.fd-add:focus-visible, .fd-sheet-close:focus-visible, .label-slot-remove:focus-visible { outline: none; }
+.fd-add:focus-visible > span, .fd-sheet-close:focus-visible > span, .label-slot-remove:focus-visible .icon { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fd-add svg { stroke-width: 2.5; }
 /* Food rows run to the card's edges so a swipe shows Delete there; the hairline stays inside the padding. */
 .fd-entries { margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-3)); }
@@ -566,7 +569,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-sheet-panel .sheet-grabber { height: 4px; border-radius: 2px; margin-bottom: var(--s-2); background: var(--fd-off, var(--fill-strong)); }
 .fd-sheet-head { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); touch-action: none; }
 .fd-sheet-head h2 { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); letter-spacing: normal; }
-.fd-sheet-close { flex: none; width: var(--tap); height: var(--tap); margin-right: -6px; text-align: right; display: flex; align-items: center; justify-content: flex-end; color: var(--label-2); }
+.fd-sheet-close { flex: none; width: var(--tap); height: var(--tap); margin-right: -6px; display: grid; place-items: center; color: var(--label-2); }
 .fd-sheet-close > span { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; background: var(--meter-track); }
 .fd-sheet-close svg { stroke-width: 2.5; }
 .fd-copy-form { margin-top: var(--s-2); }
@@ -581,6 +584,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-tile svg.fd-fill { fill: var(--accent); stroke: none; }
 .fd-sheet-list { margin-top: var(--s-2); padding: 0 var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
 .fd-sheet-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--s-3); color: var(--label); text-align: left; }
+.fd-sheet-row:focus-visible, .list :is(.row, .fd-entry):focus-visible { outline-offset: -2px; }
 .fd-sheet-row + .fd-sheet-row { border-top: 1px solid var(--separator); }
 .fd-sheet-row > svg:first-child { flex: none; color: var(--accent); }
 .fd-sheet-row-label { flex: 1; font-size: var(--text-subhead); line-height: 1.3333; }
@@ -1201,7 +1205,7 @@ html.is-navigating::before {
 }
 html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: opacity 160ms var(--ease-out) 60ms; }
 @keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
-#main:focus { outline: none; }
+#main:focus, .sheet-panel:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { html.is-navigating::before { animation: none; transform: scaleX(1); opacity: 0.6; } }
 
 /* ---------- feedback (SPEC 11) ---------- */
@@ -1331,7 +1335,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .card-body { margin-top: var(--s-4); padding-left: 36px; display: flex; flex-direction: column; gap: var(--s-4); }
 .card-qty { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .qty-stepper { flex: 1; min-width: 148px; height: var(--tap); display: flex; align-items: center; border-radius: var(--r-md); background: var(--rv-control); }
-.qty-btn { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--rv-text); }
+.qty-btn { flex: none; width: var(--tap); height: var(--tap); border-radius: var(--r-md); display: grid; place-items: center; color: var(--rv-text); }
 .qty-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .qty-btn:disabled { color: var(--rv-muted); opacity: 0.5; }
 .qty-value { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -1400,7 +1404,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .review-rate[hidden] { display: none; }
 .review-rate > [data-rating-question] { font-size: var(--text-subhead); line-height: 1.3333; color: var(--rv-text-2); }
 .review-rate-buttons { display: flex; }
-.review-rate-btn { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--rv-text-2); }
+.review-rate-btn { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--rv-text-2); }
 .review-rate-btn .icon { width: 22px; height: 22px; }
 .review-rate-btn[aria-pressed="true"] { color: var(--rv-accent-text); }
 
@@ -1420,3 +1424,78 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold);
 }
 .review-save:disabled { background: var(--rv-control); color: var(--rv-muted); }
+
+/* ---------- Add food (SPEC 7) ----------
+   Shares the Food day / Check foods dark palette, 20 px margins on 360+ px phones, 28 px bold title and 16 px cards;
+   light mode keeps the app's tokens. */
+:root:not([data-theme="light"], [data-theme="system"]) body:has(.food-add) {
+    --bg: #0a0a0b; --surface: #161618; --surface-2: #232327; --fill: #232327; --fill-strong: #323238;
+    --separator: #2a2a2e; --meter-track: #2a2a2e; --segment-thumb: #3a3a40;
+    --label: #f4f4f5; --label-2: #a0a0a8; --label-3: #8e8e96;
+    --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] body:has(.food-add) {
+        --bg: #0a0a0b; --surface: #161618; --surface-2: #232327; --fill: #232327; --fill-strong: #323238;
+        --separator: #2a2a2e; --meter-track: #2a2a2e; --segment-thumb: #3a3a40;
+        --label: #f4f4f5; --label-2: #a0a0a8; --label-3: #8e8e96;
+        --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
+    }
+}
+.page:has(> .food-add) { --gutter: var(--s-5); background: var(--bg); }
+@media (max-width: 359px) { .page:has(> .food-add) { --gutter: var(--s-4); } }
+
+.food-add { font-variant-numeric: tabular-nums; }
+.fa-head { margin: var(--s-2) 0 var(--s-4); }
+.fa-head .large-title { font-size: var(--text-title-1); line-height: 1.2143; font-weight: var(--weight-bold); letter-spacing: -0.4px; }
+.fa-date { margin-top: 2px; font-size: var(--text-subhead); line-height: 1.3333; color: var(--label-2); }
+.food-add .mode-tabs { margin-bottom: var(--s-5); }
+.food-add .mode-tabs::after { border-bottom-width: 1px; }
+
+/* Type tab: a multi-line card so long placeholders and descriptions never clip, with a full-width primary button. */
+.fa-type-card {
+    padding: var(--s-4); border-radius: var(--r-lg); background: var(--surface);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator);
+    transition: box-shadow var(--dur-small) var(--ease-out);
+}
+.fa-type-card:focus-within { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent); }
+.fa-type-label { display: block; margin-bottom: var(--s-2); font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); color: var(--label-2); }
+.fa-type-card textarea {
+    display: block; width: 100%; min-height: 108px; max-height: 40vh; margin: 0; padding: 0;
+    border: 0; border-radius: 0; background: none; outline: none; resize: none;
+    font-size: var(--text-body); line-height: 1.4; color: var(--label); field-sizing: content;
+}
+.fa-type-card textarea::placeholder { color: var(--label-3); }
+.food-add .fa-cta { min-height: 52px; border-radius: 14px; }
+.fa-type-form .fa-cta { margin-top: var(--s-3); }
+.food-add .fa-cta-secondary { min-height: 50px; border-radius: 14px; background: var(--fill); }
+.fa-type-form + .fa-cta-secondary { margin-top: var(--s-3); }
+
+/* Scan tab */
+.fa-scan-actions { gap: var(--s-2); }
+.fa-scan-info { margin: var(--s-2) 0 0; }
+.fa-section { margin-top: var(--s-6); }
+.fa-barcode-row input { text-align: left; flex: 1; color: var(--label); }
+.fa-barcode-row .btn-plain { white-space: nowrap; }
+
+/* Shared polish across Search, Recent and Manual tabs */
+.food-add .section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); color: var(--label-2); }
+.food-add .section-footer { margin: var(--s-2) 0 0; }
+.food-add .search-field .input { min-height: 48px; padding-left: 40px; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator); }
+.food-add .search-field .input:focus { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent); }
+.food-add .search-field .icon { left: 12px; color: var(--label-2); }
+.food-add .portion { padding: var(--s-4); }
+.food-add .portion + .portion::before { left: var(--s-4); right: var(--s-4); border-top-width: 1px; }
+.food-add .portion-line { margin-top: var(--s-3); gap: var(--s-2); }
+.food-add .portion-line .grams { min-height: var(--tap); align-items: center; padding: 0 var(--s-3); border-radius: 10px; background: var(--fill); }
+.food-add .portion-line .grams::before { inset: 0; }
+.food-add .portion-line .btn { white-space: nowrap; border-radius: 10px; }
+.food-add .fa-quick-plus { width: var(--tap); padding: 0; }
+.food-add .segmented { padding: 2px; border-radius: var(--r-md); background: var(--fill); }
+.food-add .segment { border-radius: 10px; }
+.food-add .segment:has(input:checked), .food-add .segment.is-active { background: var(--segment-thumb); color: var(--label); box-shadow: none; }
+.food-add .btn-primary { min-height: 52px; border-radius: 14px; }
+.food-add .btn-secondary { border-radius: 14px; background: var(--fill); }
+@media (max-width: 359px) {
+    .food-add .btn-with-info .btn, .food-add .fa-cta-secondary { font-size: var(--text-subhead); padding-inline: var(--s-2); gap: 6px; }
+}

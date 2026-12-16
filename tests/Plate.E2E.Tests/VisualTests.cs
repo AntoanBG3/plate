@@ -181,6 +181,7 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         {
             ("today", "/today"), ("train", "/train"), ("progress", "/progress"), ("settings", "/settings"),
             ("settings-goal", "/settings/goal"), ("settings-security", "/settings/security"), ("feedback-new", "/feedback/new"),
+            ("add-barcode", $"/food/add?date={Today}&meal=Lunch&tab=barcode"),
             ("add-search", $"/food/add?date={Today}&meal=Lunch&tab=search&q=banana"), ("add-manual", $"/food/add?date={Today}&meal=Lunch&tab=manual"),
             ("recipe-new", $"/food/recipes/new?date={Today}&meal=Lunch"),
         })
@@ -190,6 +191,7 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
 
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=text");
+        await Check(phone, "add-text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("150 g cooked rice, 1 banana");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.ClickAsync());
         await Check(phone, "check-foods");
