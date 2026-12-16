@@ -562,7 +562,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-footnote { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 
 /* The add sheet: copy the day before, four ways in, then quick add, saved meals and save as a meal. */
-.fd-sheet-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s-2) var(--s-5) max(34px, calc(env(safe-area-inset-bottom) + var(--s-3))); color: var(--label); }
+.sheet-panel.fd-sheet-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s-2) var(--s-5) max(34px, calc(env(safe-area-inset-bottom) + var(--s-3))); color: var(--label); }
 .fd-sheet-panel .sheet-grabber { height: 4px; border-radius: 2px; margin-bottom: var(--s-2); background: var(--fd-off, var(--fill-strong)); }
 .fd-sheet-head { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); touch-action: none; }
 .fd-sheet-head h2 { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); letter-spacing: normal; }
