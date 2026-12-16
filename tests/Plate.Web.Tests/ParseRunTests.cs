@@ -36,7 +36,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
     {
         const string json = """
             {"description":"Rice","per100":{"kcal":100},"confidence":"High","notes":[],
-             "typed":"my rice","state":"Cooked","reviewNotes":[{"format":"{0} g","args":["125"]}],
+             "typed":"my rice","state":"Cooked","reviewNotes":[{"format":"{0} g","args":["125"]}],"liquid":true,
              "review":{"id":"a6ef7889-93c2-4204-a691-a714c85e70b7","date":"2026-10-04","meal":"Lunch",
                        "warning":{"format":"Check {0}","args":["rice"]}}}
             """;
@@ -48,6 +48,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
         row.Review.Date.Should().Be(new DateOnly(2026, 10, 4));
         row.Review.Meal.Should().Be(Plate.Core.Domain.Meal.Lunch);
         row.Review.Warning!.ToString().Should().Be("Check rice");
+        row.Liquid.Should().BeTrue();
     }
 
     [Fact]

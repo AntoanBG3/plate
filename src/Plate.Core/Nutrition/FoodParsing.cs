@@ -31,6 +31,10 @@ public enum CountUnit
 /// The text gives this food's amount as a weight, volume, count or fraction ("200 g", "2 eggs", "half a pack"); false when
 /// it gives none ("извара", "a banana"). Only then may the account's last amount replace the grams (SPEC 6.1).
 /// </param>
+/// <param name="Liquid">
+/// A drink or other food measured by volume (coffee with milk, juice, soup): an estimate's amount is then in ml, taking
+/// 1 ml as 1 g for its values. A database food's own unit wins. False for runs stored before it existed.
+/// </param>
 public record ParsedFoodItem(
     string NameEn,
     string NameOriginal,
@@ -42,7 +46,8 @@ public record ParsedFoodItem(
     decimal? Units = null,
     bool AmountGiven = true,
     CountUnit? CountOf = null,
-    bool GramsStated = false);
+    bool GramsStated = false,
+    bool Liquid = false);
 
 /// <param name="Usage">What OpenRouter counted and charged for the call, when it says.</param>
 public record FoodParseResult(IReadOnlyList<ParsedFoodItem> Items, LocalText? Error, string? Model, ParseUsage? Usage = null)

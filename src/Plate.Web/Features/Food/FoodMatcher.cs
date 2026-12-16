@@ -26,6 +26,7 @@ public enum Confidence
 /// The count the text gave instead of a weight, kept so the row's grams can follow when another food is picked for it.
 /// </param>
 /// <param name="EstimateModel">The estimator model whose values the row has; null for a database food or the parser's own estimate.</param>
+/// <param name="Liquid">An estimate the parser read as a drink (<see cref="ParsedFoodItem.Liquid"/>): its amount is in ml. A database food's own unit wins.</param>
 public record ConfirmItem(
     string Description,
     decimal Grams,
@@ -44,7 +45,8 @@ public record ConfirmItem(
     StateChoice? Choice = null,
     bool Own = false,
     string? EstimateModel = null,
-    bool AmountGuessed = false);
+    bool AmountGuessed = false,
+    bool Liquid = false);
 
 /// <summary>
 /// The cooked-or-dry question for a weighed staple (SPEC 6.1 step 4): the row's food is in <paramref name="Current"/> state,
@@ -627,7 +629,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
                 : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
-        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null, AmountGuessed = false };
+        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null, AmountGuessed = false, Liquid = result[n].Liquid || (millilitres && result[n].FoodItemId is null) };
     }
 
     /// <summary>
@@ -811,7 +813,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
     private static readonly HashSet<string> FoodNoteFormats =
     [
-        "No database match, so these numbers are the AI's estimate.",
+        AiValuesNote,
         "The detailed estimate didn't come back, so these are rough numbers. Check them.",
         "The calories don't add up from the macros.",
         EstimatedNote,
@@ -883,6 +885,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private static CountedAmount? Counted(ParsedFoodItem item) =>
         !item.GramsStated && item.Units is { } units && units > 0 ? new CountedAmount(units, item.CountOf ?? CountUnit.Piece) : null;
 
+    /// <summary>An estimate row's note that its numbers are the AI's; Check foods says it in the card's source note instead.</summary>
+    public const string AiValuesNote = "No database match, so these numbers are the AI's estimate.";
+
     private const string MacrosNote = "The calories don't add up from the macros.";
 
     /// <summary>
@@ -891,7 +896,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// </summary>
     private static ConfirmItem Estimate(ParsedFoodItem item, List<LocalText> notes, string? matchModel)
     {
-        notes.Add(new LocalText("No database match, so these numbers are the AI's estimate."));
+        notes.Add(new LocalText(AiValuesNote));
         if (FoodMath.MacrosDisagree(item.Estimated))
         {
             notes.Add(new LocalText("The calories don't add up from the macros."));
@@ -899,7 +904,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         var typed = Description(item);
         return new ConfirmItem(FoodText.Capitalize(typed), item.Grams, item.Estimated, null, null, Confidence.Low, notes, matchModel, Typed: typed, State: item.State,
-            Status: FoodNaming.AcceptStatus(item.Preparation, item.State), Count: Counted(item), AmountGuessed: !item.GramsStated);
+            Status: FoodNaming.AcceptStatus(item.Preparation, item.State), Count: Counted(item), AmountGuessed: !item.GramsStated, Liquid: item.Liquid);
     }
 
     /// <summary>An estimate row with the estimator's values instead of the parser's; the macros note follows the new values.</summary>

@@ -157,12 +157,13 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         // ParseRun.Parsed and the exported cases keep parsed items as JSON: these names must not change.
         var item = new ParsedFoodItem("yogurt", "кисело мляко", 150, FoodState.NotApplicable, null, null, new Per100g(62, 3.3m, 4.2m, 3.6m), 0.5m, true, CountUnit.Pack);
         Plate.Web.Features.Feedback.FeedbackJson.Write(item).Should().Be(
-            """{"nameEn":"yogurt","nameOriginal":"кисело мляко","grams":150,"state":"NotApplicable","estimated":{"kcal":62,"protein":3.3,"carbs":4.2,"fat":3.6},"units":0.5,"amountGiven":true,"countOf":"Pack","gramsStated":false}""");
+            """{"nameEn":"yogurt","nameOriginal":"кисело мляко","grams":150,"state":"NotApplicable","estimated":{"kcal":62,"protein":3.3,"carbs":4.2,"fat":3.6},"units":0.5,"amountGiven":true,"countOf":"Pack","gramsStated":false,"liquid":false}""");
 
         var old = Plate.Web.Features.Feedback.FeedbackJson.Read<ParsedFoodItem>(
             """{"nameEn":"eggs","nameOriginal":"2 eggs","grams":200,"state":"NotApplicable","estimated":{"kcal":100,"protein":5,"carbs":15,"fat":3},"units":2,"amountGiven":true}""")!;
         old.CountOf.Should().BeNull();
         old.GramsStated.Should().BeFalse();
+        old.Liquid.Should().BeFalse("runs from before the flag were read as solid");
         Portions.For(old, new UnitWeights(Piece: 55, null, null)).Grams.Should().Be(110, "a count stored without its unit is pieces");
     }
 

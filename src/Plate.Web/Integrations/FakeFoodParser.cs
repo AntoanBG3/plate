@@ -52,7 +52,7 @@ public partial class FakeFoodParser : IFoodParser
 
             // The name is what was written without its amount; the amount is in grams.
             items.Add(new ParsedFoodItem(piece, piece, grams, state, null, assumption, new Per100g(100, 5, 15, 3), units, given,
-                units is null ? null : CountUnit.Piece, GramsStated: match.Success));
+                units is null ? null : CountUnit.Piece, GramsStated: match.Success, Liquid: Drink().IsMatch(piece)));
         }
 
         return Task.FromResult(items.Count == 0
@@ -75,6 +75,10 @@ public partial class FakeFoodParser : IFoodParser
 
     [GeneratedRegex(@"^(a|an|един|една|едно)$", RegexOptions.IgnoreCase)]
     private static partial Regex Article();
+
+    // A few drinks, so the ml amounts of an estimate can be tried without a key.
+    [GeneratedRegex(@"\b(coffee|tea|juice|milk|water|кафе|чай|сок|мляко|вода|айрян)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Drink();
 
     [GeneratedRegex(@",|\band\b|\n|\bи\b", RegexOptions.IgnoreCase)]
     private static partial Regex Separator();

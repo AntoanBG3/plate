@@ -58,6 +58,8 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         - preparation: how it was cooked, only if the text says so, in the language of the text
           (e.g. "на скара", "grilled", "пържено в олио"); otherwise null.
         - assumption: a short note on anything you assumed, or null.
+        - liquid: true for a drink or other food measured by volume ("кафе с мляко", "orange juice", "айрян", "soup"),
+          so grams is its volume in ml; false for solid food.
         - kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g: standard nutrition database values for that food and state.
         - fiberPer100g, saturatedFatPer100g: the same, or null when you don't know them.
         Never invent foods that are not in the text. If the text contains no food, return an empty list.
@@ -88,6 +90,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                   "state": { "type": "string", "enum": ["raw", "cooked", "na"] },
                   "preparation": { "type": ["string", "null"] },
                   "assumption": { "type": ["string", "null"] },
+                  "liquid": { "type": "boolean" },
                   "kcalPer100g": { "type": "number" },
                   "proteinPer100g": { "type": "number" },
                   "carbsPer100g": { "type": "number" },
@@ -95,7 +98,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                   "fiberPer100g": { "type": ["number", "null"] },
                   "saturatedFatPer100g": { "type": ["number", "null"] }
                 },
-                "required": ["nameEn", "nameOriginal", "grams", "amountGiven", "gramsStated", "count", "countUnit", "state", "preparation", "assumption", "kcalPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g", "fiberPer100g", "saturatedFatPer100g"],
+                "required": ["nameEn", "nameOriginal", "grams", "amountGiven", "gramsStated", "count", "countUnit", "state", "preparation", "assumption", "liquid", "kcalPer100g", "proteinPer100g", "carbsPer100g", "fatPer100g", "fiberPer100g", "saturatedFatPer100g"],
                 "additionalProperties": false
               }
             }
@@ -247,7 +250,8 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                 Units: count,
                 AmountGiven: stated || given,
                 CountOf: count is null ? null : unit,
-                GramsStated: stated);
+                GramsStated: stated,
+                Liquid: node["liquid"] is JsonValue l && l.TryGetValue<bool>(out var liquid) && liquid);
 
             if (item.NameEn.Length == 0 || FoodMath.Validate(item.Grams, item.Estimated) is not null)
             {

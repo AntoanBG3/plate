@@ -32,7 +32,8 @@ public record ResolvedRow(string Description, decimal Grams, Per100g Per100, int
     [property: JsonPropertyName("count")] CountedAmount? Count = null,
     [property: JsonPropertyName("stateChoice")] StateChoice? Choice = null,
     [property: JsonPropertyName("estimateModel")] string? EstimateModel = null,
-    [property: JsonPropertyName("amountGuessed")] bool AmountGuessed = false);
+    [property: JsonPropertyName("amountGuessed")] bool AmountGuessed = false,
+    [property: JsonPropertyName("liquid")] bool Liquid = false);
 
 /// <summary>One submitted row as stored in <see cref="ParseRun.Saved"/>.</summary>
 public record SavedRow(bool Included, string Description, decimal Grams, Per100g Per100, int? FoodItemId, ParseCorrection Corrections);
@@ -216,7 +217,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             Resolved = FeedbackJson.Write(items.Select((item, n) => new ResolvedRow(item.Description, item.Grams, item.Per100, item.FoodItemId,
                 item.MatchedName, item.Confidence, item.Notes.Select(n => n.ToString()).ToList(), item.MatchModel, trace.ElementAtOrDefault(n), proposed[n], item.Status, item.Usual,
                 item.Typed, item.State, item.Notes, n == 0 && review is not null ? review with { Warning = result.Error } : null, item.Count, item.Choice,
-                item.EstimateModel, item.AmountGuessed)).ToList()),
+                item.EstimateModel, item.AmountGuessed, item.Liquid)).ToList()),
         };
 
         try
@@ -327,7 +328,8 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     private static List<ConfirmItem> ToConfirmItems(IReadOnlyList<ResolvedRow> rows) =>
         rows.Select(r => new ConfirmItem(r.Description, r.Grams, r.Per100, r.FoodItemId,
             r.MatchedName, r.Confidence, r.ReviewNotes ?? [], r.MatchModel, r.Typed ?? "", r.State,
-            Status: r.Status, Usual: r.Usual, Count: r.Count, Choice: r.Choice, EstimateModel: r.EstimateModel, AmountGuessed: r.AmountGuessed)).ToList();
+            Status: r.Status, Usual: r.Usual, Count: r.Count, Choice: r.Choice, EstimateModel: r.EstimateModel, AmountGuessed: r.AmountGuessed,
+            Liquid: r.Liquid)).ToList();
 
     private static List<EstimatedRowUpdate> UnmatchedUpdates(IReadOnlyList<ConfirmItem> items) =>
         items.Select((item, n) => (item, n))
