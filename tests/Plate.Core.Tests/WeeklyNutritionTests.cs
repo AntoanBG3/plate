@@ -35,6 +35,28 @@ public class WeeklyNutritionTests
     }
 
     [Fact]
+    public void Counts_days_in_target_for_every_row()
+    {
+        var t = Targets;
+        DaySummary D(int ago, decimal kcal, decimal carbs, decimal fat, decimal? fiber, decimal? sat, decimal coverage = 1) =>
+            new(Today.AddDays(-ago), new Totals(kcal, t.ProteinMinG, carbs, fat, fiber, sat), new DayQuality(fiber, coverage, sat, coverage));
+
+        var week = WeeklyNutrition.Calculate([
+            D(1, 2060, t.CarbsMinG, t.FatMaxG, t.FiberMinG, t.SaturatedFatMaxG),              // all in target, on the bounds
+            D(2, 2266, t.CarbsMaxG + 1, t.FatMinG - 1, t.FiberMinG - 1, t.SaturatedFatMaxG + 1), // kcal exactly +10%, the rest out
+            D(3, 1800, t.CarbsMaxG, t.FatMinG, 50, 50, coverage: 0.5m),                         // kcal out; fiber and sat not known well enough
+        ], t, Today, targetKcal: 2060)!;
+
+        week.KcalDays.Should().Be(2);
+        week.CarbsDays.Should().Be(2);
+        week.FatDays.Should().Be(2);
+        (week.FiberMinDays, week.FiberDays).Should().Be((1, 2));
+        (week.SaturatedFatMaxDays, week.SaturatedFatDays).Should().Be((1, 2));
+        WeeklyNutrition.Calculate([D(1, 2060, 0, 0, null, null), D(2, 2060, 0, 0, null, null), D(3, 2060, 0, 0, null, null)], t, Today)!
+            .KcalDays.Should().Be(0, "without a calorie target nothing is counted");
+    }
+
+    [Fact]
     public void Fiber_averages_only_days_known_well_enough()
     {
         var week = WeeklyNutrition.Calculate([

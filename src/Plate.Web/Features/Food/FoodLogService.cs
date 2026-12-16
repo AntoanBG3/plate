@@ -55,7 +55,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
 
     /// <summary>The weekly averages against today's targets; null without targets or with too few logged days.</summary>
     public async Task<WeekCard?> WeekCardAsync(DateOnly today, DailyTargets targets, CancellationToken ct) =>
-        targets.Macros is { } macros && WeeklyNutrition.Calculate(await WeekBeforeAsync(today, ct), macros, today) is { } week
+        targets.Macros is { } macros && WeeklyNutrition.Calculate(await WeekBeforeAsync(today, ct), macros, today, targets.Kcal) is { } week
             ? new WeekCard(week, macros, targets.Kcal)
             : null;
 

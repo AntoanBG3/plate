@@ -161,4 +161,14 @@ public class UnitWeightTextTests
     [InlineData(5000.0, "g", null, null)]
     public void A_pack_weight_is_a_weight(double? quantity, string? unit, string? text, double? grams) =>
         UnitWeightText.PackGrams((decimal?)quantity, unit, text).Should().Be(grams is null ? null : (decimal)grams);
+
+    [Theory]
+    [InlineData(120.0, 120.0, 1.0)]     // one banana
+    [InlineData(31.0, 15.5, 2.0)]       // two biscuits, grams rounded to 0.1 on Check foods
+    [InlineData(60.0, 120.0, 0.5)]      // half a piece
+    [InlineData(200.0, 120.0, null)]    // weighed, not counted
+    [InlineData(200.0, null, null)]     // no piece weight
+    [InlineData(0.0, 120.0, null)]
+    public void The_food_day_shows_pieces_only_for_a_clean_count(double amount, double? piece, double? pieces) =>
+        EntryAmount.Pieces((decimal)amount, (decimal?)piece).Should().Be(pieces is null ? null : (decimal)pieces);
 }
