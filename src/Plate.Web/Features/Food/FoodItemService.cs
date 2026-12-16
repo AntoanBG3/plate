@@ -8,8 +8,9 @@ namespace Plate.Web.Features.Food;
 
 /// <summary>A food from a name search, with how closely it matched (0 to 1).</summary>
 /// <param name="ByOther">A shared manual food another account added (SPEC 7); says nothing about who.</param>
+/// <param name="Source">The food's <see cref="FoodSource"/> as the column stores it ("Usda"); Check foods names it after a food is changed.</param>
 public record FoodMatch(int Id, string Name, string? NameBg, string? Brand, decimal KcalPer100g, decimal ProteinPer100g, decimal CarbsPer100g, decimal FatPer100g, decimal? FiberPer100g, decimal? SaturatedFatPer100g, decimal? DefaultServingGrams, bool Own, bool ByOther, double Score,
-    decimal? PieceGrams = null, decimal? PackGrams = null, bool ValuesEstimated = false, bool PerMillilitre = false)
+    decimal? PieceGrams = null, decimal? PackGrams = null, bool ValuesEstimated = false, bool PerMillilitre = false, string? Source = null)
 {
     public Per100g Per100 => new(KcalPer100g, ProteinPer100g, CarbsPer100g, FatPer100g, FiberPer100g, SaturatedFatPer100g);
 
@@ -23,6 +24,10 @@ public record FoodMatch(int Id, string Name, string? NameBg, string? Brand, deci
 }
 
 public record BarcodeResult(LookupStatus Status, FoodItem? Item);
+
+/// <summary>A database food as Check foods describes it (<see cref="FoodItemService.ReviewFoodsAsync"/>).</summary>
+/// <param name="Own">The account's own food (a manual food or recipe it keeps for itself).</param>
+public record ReviewFood(FoodUnit Unit, FoodSource Source, bool Own, UnitWeights Weights);
 
 public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? OldName, string? OldNameBg, bool Updated);
 
@@ -93,7 +98,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                    f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                    (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                    score.value::float8 AS "Score",
-                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre"
+                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
             FROM "FoodItems" f
             CROSS JOIN LATERAL (SELECT GREATEST(
                 word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
@@ -126,6 +131,21 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var list = ids.Distinct().ToList();
         return list.Count == 0 ? new HashSet<int>()
             : (await db.FoodItems.Where(f => list.Contains(f.Id) && f.Unit == FoodUnit.Millilitres).Select(f => f.Id).ToListAsync(ct)).ToHashSet();
+    }
+
+    /// <summary>What Check foods shows about these foods: unit, source, whether they are the account's own, and their weights.</summary>
+    public async Task<IReadOnlyDictionary<int, ReviewFood>> ReviewFoodsAsync(IEnumerable<int> ids, CancellationToken ct)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0)
+        {
+            return new Dictionary<int, ReviewFood>();
+        }
+
+        var rows = await db.FoodItems.AsNoTracking().Where(f => list.Contains(f.Id))
+            .Select(f => new { f.Id, f.Unit, f.Source, Own = f.OwnerUserId != null, f.PieceGrams, f.PackGrams, f.DefaultServingGrams })
+            .ToListAsync(ct);
+        return rows.ToDictionary(f => f.Id, f => new ReviewFood(f.Unit, f.Source, f.Own, new UnitWeights(f.PieceGrams, f.PackGrams, f.DefaultServingGrams)));
     }
 
     /// <summary>Those of these foods that are the account's recipes (SPEC 5.12).</summary>
@@ -231,7 +251,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
-                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre",
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source",
                        GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) AS sim,
                        starts_with(lower(f."Name"), {lower}) OR starts_with(lower(COALESCE(f."NameBg", '')), {lower}) AS pre,
                        starts_with(lower(COALESCE(f."NameBg", '')), {lower}) AND NOT starts_with(lower(f."Name"), {lower}) AS pre_bg,
@@ -246,7 +266,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             )
             SELECT "Id", "Name", "NameBg", "Brand", "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g",
                    "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams", "Own", "ByOther", (sim + CASE WHEN pre THEN 1 ELSE 0 END)::float8 AS "Score",
-                   "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre"
+                   "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre", "Source"
             FROM m
             -- The plain food first: its name before the comma is the search ("Bananas, raw", "Банани, сурови" for
             -- "банан"), above products that only start with it ("Банан нектар") or names that only contain it. Then names

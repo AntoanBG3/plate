@@ -216,13 +216,53 @@ public record RecipeEditorModel(DateOnly Date, Meal Meal, Plate.Web.Features.Foo
 /// <param name="Estimating">The detailed AI estimate is loading in the background for this unmatched row.</param>
 public record ReviewRowModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, bool Rated, bool IndexField = false, bool Millilitres = false, bool Included = true, bool Estimating = false);
 
-/// <param name="MillilitreFoods">The rows' foods counted in ml (SPEC 4); their amounts show ml. Read when the page is shown.</param>
+/// <summary>One food on Check foods (_ReviewCard): the row with what the card needs to show its amount and source.</summary>
+/// <param name="Unit">Grams or ml (SPEC 4): a database food's own unit, or ml for an estimate read as a drink.</param>
+/// <param name="Source">Where the values come from: ai, usda, mine (the account's own food), off (Open Food Facts) or db.</param>
+/// <param name="UnitGrams">The weight of one piece, pack or serving (<paramref name="Of"/>), when known; the count is derived from it.</param>
+/// <param name="InUnits">The amount starts counted (the text gave a count) rather than in grams.</param>
+/// <param name="Estimating">The detailed AI estimate is loading in the background for this unmatched row.</param>
+public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, FoodUnit Unit, string Source,
+    decimal? UnitGrams, Plate.Core.Nutrition.CountUnit Of, bool InUnits, bool Estimating)
+{
+    public static ReviewCardModel For(ConfirmViewModel model, int index)
+    {
+        var item = model.Items[index];
+        var food = model.FoodOf(item);
+        var of = item.Count?.Of ?? Plate.Core.Nutrition.CountUnit.Piece;
+        var weights = food?.Weights;
+        var weight = of switch
+        {
+            Plate.Core.Nutrition.CountUnit.Pack => weights?.Pack,
+            Plate.Core.Nutrition.CountUnit.Serving => weights?.Serving,
+            _ => weights?.Piece,
+        };
+        // An estimate's piece is what the parser counted it as; a database food's is its own weight for that unit.
+        var unitGrams = weight is > 0 ? weight
+            : item.Count is { Units: > 0 } count && item.Grams > 0 ? Math.Round(item.Grams / count.Units, 1, MidpointRounding.AwayFromZero)
+            : null;
+        var estimating = model.PendingEstimate && item.FoodItemId is null && item.Confidence == Plate.Web.Features.Food.Confidence.Low;
+        return new ReviewCardModel(item, index.ToString(System.Globalization.CultureInfo.InvariantCulture), index, model.UnitOf(item),
+            item.FoodItemId is null ? "ai" : SourceKey(food?.Source, food?.Own == true), unitGrams, of, item.Count is not null && unitGrams is not null, estimating);
+    }
+
+    /// <summary>The card's source for a database food; the Change food sheet gives its candidates the same keys.</summary>
+    public static string SourceKey(FoodSource? source, bool own) =>
+        own ? "mine" : source switch { FoodSource.Usda => "usda", FoodSource.OpenFoodFacts => "off", _ => "db" };
+}
+
+/// <param name="Foods">The rows' database foods: their unit (SPEC 4), source and weights. Read when the page is shown.</param>
 /// <param name="PendingEstimate">At least one unmatched row is still waiting for the background estimator.</param>
 public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? AiModel, IReadOnlyList<Plate.Web.Features.Food.ConfirmItem> Items, Plate.Core.Text.LocalText? Warning, int? ParseRunId = null, Guid RequestId = default,
-    IReadOnlySet<int>? MillilitreFoods = null, bool PendingEstimate = false)
+    IReadOnlyDictionary<int, Plate.Web.Features.Food.ReviewFood>? Foods = null, bool PendingEstimate = false)
 {
+    /// <summary>A database food counts in its own unit; an estimate in ml when the parser read it as a drink.</summary>
     public FoodUnit UnitOf(Plate.Web.Features.Food.ConfirmItem item) =>
-        item.FoodItemId is { } id && MillilitreFoods?.Contains(id) == true ? FoodUnit.Millilitres : FoodUnit.Grams;
+        item.FoodItemId is { } id ? FoodOf(item)?.Unit ?? FoodUnit.Grams
+        : item.Liquid ? FoodUnit.Millilitres : FoodUnit.Grams;
+
+    public Plate.Web.Features.Food.ReviewFood? FoodOf(Plate.Web.Features.Food.ConfirmItem item) =>
+        item.FoodItemId is { } id && Foods?.TryGetValue(id, out var food) == true ? food : null;
 }
 
 /// <param name="AddedByAnother">The food is a shared manual one another account added (SPEC 7).</param>

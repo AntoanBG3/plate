@@ -33,7 +33,7 @@ public class FoodController(
 
     /// <summary>Which of the review's foods count in ml, read when the page is shown (SPEC 4).</summary>
     private async Task<ConfirmViewModel> WithUnitsAsync(ConfirmViewModel draft, CancellationToken ct) =>
-        draft with { MillilitreFoods = await foods.MillilitreFoodsAsync(draft.Items.Select(i => i.FoodItemId).OfType<int>(), ct) };
+        draft with { Foods = await foods.ReviewFoodsAsync(draft.Items.Select(i => i.FoodItemId).OfType<int>(), ct) };
 
     [HttpGet("")]
     public async Task<IActionResult> Index(DateOnly? date, CancellationToken ct)
@@ -171,7 +171,7 @@ public class FoodController(
             .Where(x => x.row.Include)
             .Select(x => new NewEntry(date, meal, x.row.Description ?? "", x.row.Grams, x.row.Per100, x.row.FoodItemId, EntrySource.Ai,
                 aiModel, string.IsNullOrWhiteSpace(x.row.MatchModel) ? null : x.row.MatchModel.Trim(), runId, x.row.Status,
-                ParseItemIndex: runId is null ? null : x.index))
+                Unit: x.row.Unit ?? FoodUnit.Grams, ParseItemIndex: runId is null ? null : x.index))
             .ToList();
         await log.AddAsync(entries, ct);
         await parseRuns.RememberAsync(runId, saved, ct);
@@ -502,6 +502,9 @@ public class FoodController(
         public int? FoodItemId { get; set; }
         public string? MatchModel { get; set; }
         public string? Status { get; set; }
+
+        /// <summary>An estimate's unit (ml for a drink); a database food's own unit wins when the entry is saved.</summary>
+        public FoodUnit? Unit { get; set; }
 
         public Per100g Per100 => new(Kcal ?? 0, Protein ?? 0, Carbs ?? 0, Fat ?? 0, Fiber, SaturatedFat);
     }

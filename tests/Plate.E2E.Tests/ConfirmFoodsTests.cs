@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Plate.Core.Domain;
 
 namespace Plate.E2E.Tests;
 
@@ -87,9 +88,12 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await PickAsync("кроасан с масло", "57");
         (await grams.InputValueAsync()).Should().Be("114", "two croissants of 57 g");
-        var notes = await row.Locator(".result-notes").TextContentAsync();
-        notes.Should().Contain("2 × a piece of 57 g").And.NotContain("estimated from the recipe", "the croissant's values are from its label");
+        (await row.Locator("[data-qty-count]").TextContentAsync()).Should().Be("2 pcs");
+        (await row.Locator("[data-piece-note]").TextContentAsync()).Should().Be("1 pc ≈ 57 g");
+        (await row.Locator(".result-notes").TextContentAsync()).Should().NotContain("estimated from the recipe", "the croissant's values are from its label");
 
+        // Counted in grams, the amount is the user's and stays when the food changes.
+        await row.Locator("[data-qty-mode='grams']").TapAsync();
         await grams.FillAsync("100");
         await PickAsync("закуска с гауда", "90");
         (await grams.InputValueAsync()).Should().Be("100", "grams the user typed are kept");
@@ -103,7 +107,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#text").FillAsync("150 g cooked rice");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
         (await phone.Page.Locator("form[action='/food/confirm']").CountAsync()).Should().Be(1);
-        var name = phone.Page.Locator(".name-input").First;
+        var name = phone.Page.Locator(".card-name").First;
         await name.FillAsync("My rice");
         (await phone.Page.ReloadAsync())!.Status.Should().Be(200);
         (await name.InputValueAsync()).Should().Be("My rice");
@@ -133,11 +137,11 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         var before = question.Locator("[data-state=raw]");
         var after = question.Locator("[data-state=cooked]");
         (await before.GetAttributeAsync("aria-pressed")).Should().Be("true", "the basmati the ranking found is dry rice");
-        var dryTotals = await row.Locator("[data-totals]").TextContentAsync();
+        var dryKcal = await row.Locator("[data-macro='kcal']").TextContentAsync();
 
         await after.TapAsync();
         (await after.GetAttributeAsync("aria-pressed")).Should().Be("true");
-        (await row.Locator("[data-totals]").TextContentAsync()).Should().NotBe(dryTotals, "cooked rice has about a third of the energy");
+        (await row.Locator("[data-macro='kcal']").TextContentAsync()).Should().NotBe(dryKcal, "cooked rice has about a third of the energy");
         (await row.Locator(".result-notes").TextContentAsync()).Should().Contain("Counted as weighed after cooking.");
         var cookedId = int.Parse((await after.GetAttributeAsync("data-choice-food"))!);
         (await row.Locator("input[name$='FoodItemId']").InputValueAsync()).Should().Be(cookedId.ToString());
@@ -167,7 +171,8 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         // Wait for the background estimator to finish and clear the indicator.
         await phone.Page.WaitForFunctionAsync("() => !document.querySelector('[data-estimating]')", null, new() { Timeout = 10_000 });
         (await grams.InputValueAsync()).Should().Be("200", "grams edited while the estimate was in flight are preserved");
-        (await unmatched.Locator("[data-totals]").TextContentAsync()).Should().Be("480 kcal · 28.0 g protein", "totals recompute against the user's 200 g");
+        (await unmatched.Locator("[data-macro='kcal']").TextContentAsync()).Should().Be("480", "totals recompute against the user's 200 g");
+        (await unmatched.Locator("[data-macro='protein']").TextContentAsync()).Should().Be("28 g");
         (await unmatched.Locator("input[name$='Kcal']").InputValueAsync()).Should().Be("240");
 
         // Reloading the review keeps the persisted estimate without restarting the background request.
@@ -178,7 +183,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task A_guessed_counted_row_highlights_its_amount_and_steps_by_piece()
+    public async Task A_counted_row_steps_by_half_a_piece_and_its_count_follows_the_grams()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 320);
         await phone.GoAsync("/food/add?meal=Snack&tab=text");
@@ -186,33 +191,63 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
 
         var row = phone.Page.Locator(".result").First;
-        var gramsWrap = row.Locator("[data-grams-wrap]");
         var grams = row.Locator("input[name$='Grams']");
-        var stepper = row.Locator("[data-count-stepper]");
+        var count = row.Locator("[data-qty-count]");
+        var sub = row.Locator("[data-qty-sub]");
+        decimal Grams(string value) => decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
 
-        (await gramsWrap.GetAttributeAsync("class")).Should().Contain("is-guess");
-        (await row.Locator("[data-amount-guess]").IsVisibleAsync()).Should().BeTrue();
-        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("1 pc");
-        (await stepper.Locator("[data-step='-1']").IsDisabledAsync()).Should().BeTrue();
-        var oneGrams = decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture);
-
+        (await count.TextContentAsync()).Should().Be("1 pc");
+        var piece = Grams(await grams.InputValueAsync());
+        (await sub.TextContentAsync()).Should().Be($"{piece.ToString(System.Globalization.CultureInfo.InvariantCulture)} g");
         var overflow = await phone.Page.EvaluateAsync<double>("() => document.documentElement.scrollWidth - window.innerWidth");
-        overflow.Should().BeLessThanOrEqualTo(0, "the stepper and grams fit at 320 px");
+        overflow.Should().BeLessThanOrEqualTo(0, "the stepper and the unit switch fit at 320 px");
 
-        await stepper.Locator("[data-step='1']").TapAsync();
-        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("2 pcs");
-        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams * 2);
-        (await gramsWrap.GetAttributeAsync("class")).Should().NotContain("is-guess");
-        (await row.Locator("[data-amount-guess]").IsHiddenAsync()).Should().BeTrue();
+        await row.Locator("[data-qty-step='1']").TapAsync();
+        (await count.TextContentAsync()).Should().Be("1.5 pcs");
+        Grams(await grams.InputValueAsync()).Should().Be(Math.Round(piece * 1.5m, 1));
 
         await phone.Page.ReloadAsync();
-        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("2 pcs");
-        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams * 2);
-        (await gramsWrap.GetAttributeAsync("class")).Should().NotContain("is-guess");
+        (await count.TextContentAsync()).Should().Be("1.5 pcs");
+        Grams(await grams.InputValueAsync()).Should().Be(Math.Round(piece * 1.5m, 1));
 
-        await stepper.Locator("[data-step='-1']").TapAsync();
-        (await stepper.Locator("[data-count-label]").TextContentAsync()).Should().Be("1 pc");
-        decimal.Parse(await grams.InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture).Should().Be(oneGrams);
+        // Typed grams are the amount: the count is read from them, never kept beside them (one banana showed 4 pcs).
+        await row.Locator("[data-qty-mode='grams']").TapAsync();
+        await grams.FillAsync((piece * 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        (await sub.TextContentAsync()).Should().Be("≈ 2 pcs");
+        await row.Locator("[data-qty-mode='units']").TapAsync();
+        (await count.TextContentAsync()).Should().Be("2 pcs");
+
+        await row.Locator("[data-qty-step='-1']").TapAsync();
+        (await count.TextContentAsync()).Should().Be("1.5 pcs");
+        await row.Locator("[data-qty-step='-1']").TapAsync();
+        await row.Locator("[data-qty-step='-1']").TapAsync();
+        (await count.TextContentAsync()).Should().Be("0.5 pcs");
+        (await row.Locator("[data-qty-step='-1']").IsDisabledAsync()).Should().BeTrue("half a piece is the least");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task A_drink_estimate_is_counted_and_saved_in_ml()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/food/add?meal=Breakfast&tab=text");
+        await phone.Page.Locator("#text").FillAsync("250 g zorblax coffee");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
+
+        var row = phone.Page.Locator(".result").First;
+        (await row.GetAttributeAsync("class")).Should().Contain("in-millilitres", "the parser read it as a drink");
+        (await row.Locator("[data-qty-grams]").InnerTextAsync()).Should().Contain("ml");
+
+        await row.Locator(".card-check-input").UncheckAsync();
+        (await phone.Page.Locator("[data-review-save]").IsDisabledAsync()).Should().BeTrue("nothing would be saved");
+        await row.Locator(".card-check-input").CheckAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").Last.TapAsync());
+
+        await using var db = app.Db.CreateContext(null);
+        var saved = await db.FoodLog.IgnoreQueryFilters().OrderByDescending(e => e.Id).FirstAsync();
+        saved.FoodItemId.Should().BeNull();
+        saved.Unit.Should().Be(FoodUnit.Millilitres);
+        saved.Grams.Should().Be(250);
         phone.ShouldHaveNoErrors();
     }
 

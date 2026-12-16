@@ -1,0 +1,138 @@
+@model ReviewCardModel
+@using Plate.Web.Features.Food
+@using Plate.Core.Nutrition
+@* One food on Check foods. The grams field is the amount; the count, macros and totals are read from it (site.js renders
+   them again as they change). The hooks site.js shares with the recipe editor's rows (data-row, data-status, data-using,
+   data-chip, data-change-food, data-state-choice, .result-notes) are kept, so Change food and the estimator work here too. *@
+@{
+    var item = Model.Item;
+    var key = Model.Key;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var ml = Model.Unit == Plate.Core.Domain.FoodUnit.Millilitres;
+    string Amount(decimal grams) => ml ? L["{0} ml", grams.Kg()] : L["{0} g", grams.Kg()];
+    string Count(decimal n) => Model.Of switch
+    {
+        CountUnit.Pack => n == 1 ? L["1 pack"] : L["{0} packs", n.Kg()],
+        CountUnit.Serving => n == 1 ? L["1 srv"] : L["{0} srvs", n.Kg()],
+        _ => n == 1 ? L["1 pc"] : L["{0} pcs", n.Kg()],
+    };
+    var unitWord = Model.Of switch { CountUnit.Pack => L["packs"], CountUnit.Serving => L["srvs"], _ => L["pcs"] };
+    var units = ReviewQuantity.Units(item.Grams, Model.UnitGrams);
+    var inUnits = Model.InUnits && units is not null;
+    var sub = inUnits ? Amount(item.Grams) : units is { } approx ? L["≈ {0}", Count(approx)] : "";
+    string Macro(decimal per100) => L["{0} g", ReviewQuantity.Macro(per100 * item.Grams / 100).Kg()];
+    var status = L.Status(item.Status, item.State, item.Description);
+    var qualifier = item.Usual ? L["Your usual"] : item.Confidence == Confidence.Medium ? L["Check match"] : null;
+    var pieceNote = Model.UnitGrams is { } w ? L[Model.Source == "mine" ? "{0} = {1}" : "{0} ≈ {1}", Count(1), Amount(w)] : null;
+    var (sourceLabel, sourceNote) = Model.Source switch
+    {
+        "ai" => (L["AI estimate"], L["There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can."]),
+        "usda" => (L["USDA"], L["Source: USDA FoodData Central."]),
+        "mine" => (L["Your food"], L["Source: your saved foods."]),
+        "off" => (L["Open Food Facts"], L["Source: Open Food Facts."]),
+        _ => (L["Database"], L["Source: the app's food database."]),
+    };
+    var fixedNutrition = item.FoodItemId is not null;
+    var gramsValue = Value("Grams", item.Grams.Kg());
+    string? Value(string field, string? fallback) => ViewData.ModelState[$"items[{key}].{field}"]?.AttemptedValue ?? fallback;
+}
+<section class="result food-card@(ml ? " in-millilitres" : "")" data-row="@key" data-card data-per100="@item.Per100.Kcal.Kg(),@item.Per100.Protein.Kg()"
+         data-source="@Model.Source" data-unit-grams="@Model.UnitGrams?.ToString("0.#", inv)" data-amount-of="@Model.Of.ToString().ToLowerInvariant()"
+         data-mode="@(inUnits ? "units" : "grams")" style="animation-delay: @(Model.Position * 70)ms">
+    <div class="card-head">
+        <label class="card-check">
+            <input type="checkbox" class="card-check-input" name="items[@key].Include" value="true" checked aria-label="@L["Include {0}", item.Description]" />
+            <span class="card-check-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+        </label>
+        <div class="card-title">
+            @* Grows to fit a long name (field-sizing); Enter doesn't add a line (site.js). *@
+            <textarea class="card-name" name="items[@key].Description" rows="1" maxlength="200" aria-label="@L["Description"]" data-one-line required>@Value("Description", item.Description)</textarea>
+            <p class="card-meta">
+                <span class="card-meta-on">
+                    <svg class="src-icon src-ai" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" /></svg>
+                    <svg class="src-icon src-db" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></svg>
+                    <svg class="src-icon src-mine" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z" /></svg>
+                    <span class="meta-text"><span data-source-label>@sourceLabel</span><span class="meta-part" data-chip @(qualifier is null ? "hidden" : null)>@qualifier</span><span class="meta-part" data-status @(status is null ? "hidden" : null)>@status</span><span class="meta-part" data-piece-note @(pieceNote is null ? "hidden" : null)>@pieceNote</span>@if (Model.Estimating)
+                        {<span class="meta-part" data-estimating>@L["Refining estimate..."]</span>}</span>
+                </span>
+                <span class="card-meta-off">@L["Won't be saved"]</span>
+            </p>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="card-qty">
+            <div class="qty-stepper" role="group" aria-label="@L["Amount"]">
+                <button type="button" class="qty-btn" data-qty-step="-1" aria-label="@L["Fewer"]"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+                <div class="qty-value">
+                    <span class="qty-main">
+                        <span data-qty-count @(inUnits ? null : "hidden")>@(inUnits ? Count(units!.Value) : "")</span>
+                        <label class="qty-grams" data-qty-grams @(inUnits ? "hidden" : null)><input type="text" class="qty-input" name="items[@key].Grams" value="@gramsValue" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" style="width: @(Math.Max(1, gramsValue?.Length ?? 1) + 0.5m)ch" required /> @Ui.UnitWords(L, "qty-unit")</label>
+                    </span>
+                    <span class="qty-sub" data-qty-sub>@sub</span>
+                </div>
+                <button type="button" class="qty-btn" data-qty-step="1" aria-label="@L["More"]"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+            </div>
+            <div class="qty-units" role="group" aria-label="@L["Unit"]" data-qty-units @(Model.UnitGrams is null ? "hidden" : null)>
+                <button type="button" class="qty-seg" data-qty-mode="units" aria-pressed="@(inUnits ? "true" : "false")" data-unit-word>@unitWord</button>
+                <button type="button" class="qty-seg" data-qty-mode="grams" aria-pressed="@(inUnits ? "false" : "true")">@Ui.UnitWords(L, "qty-seg-unit")</button>
+            </div>
+        </div>
+        @if (item.Choice is { } choice && item.FoodItemId is { } choiceId)
+        {
+            @* A weighed staple without a state: the same food cooked and dry, one tap apart (site.js). *@
+            var options = new[] { new ChoiceFood(choiceId, item.MatchedName ?? item.Description, item.Per100, choice.Current), choice.Other }
+                .OrderBy(o => o.State == FoodState.Cooked);
+            <div class="state-choice card-state" data-state-choice>
+                <span class="footnote" id="state-q-@key">@L["When did you weigh it?"]</span>
+                <div class="segmented qty-units" role="group" aria-labelledby="state-q-@key">
+                    @foreach (var o in options)
+                    {
+                        var on = o.State == choice.Current;
+                        <button type="button" class="segment qty-seg@(on ? " is-active" : "")" aria-pressed="@(on ? "true" : "false")" data-choice-food="@o.Id" data-state="@o.State.ToString().ToLowerInvariant()"
+                                data-name="@o.Name" data-status="@L.State(o.State, item.Description)" data-kcal="@o.Per100.Kcal.ToString(inv)" data-protein="@o.Per100.Protein.ToString(inv)"
+                                data-carbs="@o.Per100.Carbs.ToString(inv)" data-fat="@o.Per100.Fat.ToString(inv)" data-fiber="@o.Per100.Fiber?.ToString(inv)" data-satfat="@o.Per100.SaturatedFat?.ToString(inv)">@(o.State == FoodState.Raw ? L["Before cooking"] : L["After cooking"])</button>
+                    }
+                </div>
+            </div>
+        }
+        <div class="card-macros">
+            <div><span class="macro-value" data-macro="kcal">@Math.Round(item.Per100.Kcal * item.Grams / 100, MidpointRounding.AwayFromZero).Kg()</span><span class="macro-label">@L["kcal"]</span></div>
+            <div><span class="macro-value" data-macro="protein">@Macro(item.Per100.Protein)</span><span class="macro-label">@L["protein"]</span></div>
+            <div><span class="macro-value" data-macro="carbs">@Macro(item.Per100.Carbs)</span><span class="macro-label">@L["carb."]</span></div>
+            <div><span class="macro-value" data-macro="fat">@Macro(item.Per100.Fat)</span><span class="macro-label">@L["fat."]</span></div>
+        </div>
+    </div>
+    <div class="card-actions">
+        <button type="button" class="card-action" data-change-food="@key" data-query="@(item.Typed is { Length: > 0 } typed ? typed : item.Description)">@L["Change food"]</button>
+        <button type="button" class="card-action" data-per100-toggle aria-expanded="false" aria-controls="per100-@key">
+            <span class="in-g">@L["Per 100 g"]</span><span class="in-ml">@L["Per 100 ml"]</span>
+            <svg class="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+    </div>
+    <div class="card-panel" id="per100-@key" hidden>
+        @* The values are fields: an estimate's can be corrected from the label; a database food's are fixed. *@
+        <div class="per100 card-per100">
+            <label class="per100-row"><span>@L["Energy"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Kcal" value="@Value("Kcal", item.Per100.Kcal.Kg())" readonly="@fixedNutrition" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["kcal"]</span></label>
+            <label class="per100-row"><span>@L["Protein"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Protein" value="@Value("Protein", item.Per100.Protein.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Carbs"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Carbs" value="@Value("Carbs", item.Per100.Carbs.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fat" value="@Value("Fat", item.Per100.Fat.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+        </div>
+        <p class="card-source-note" data-source-note>@sourceNote</p>
+        <div class="result-notes card-notes">
+            @* The full database name under the short one, so it's clear which food the numbers are. *@
+            <span data-using @(item.MatchedName is null ? "hidden" : null)>@(item.MatchedName is null ? "" : L["Database: {0}", item.MatchedName])</span>
+            @* The source note above says when the numbers are the AI's. *@
+            @foreach (var note in item.Notes.Where(n => n.Format != FoodMatcher.AiValuesNote))
+            {
+                <span data-note @(FoodMatcher.IsAmountGuessNote(note) ? "data-amount-note" : null)>@L[note]</span>
+            }
+            <span data-notes-anchor hidden></span>
+        </div>
+    </div>
+    <input type="hidden" name="items[@key].Fiber" value="@Value("Fiber", item.Per100.Fiber?.Kg())" />
+    <input type="hidden" name="items[@key].SaturatedFat" value="@Value("SaturatedFat", item.Per100.SaturatedFat?.Kg())" />
+    <input type="hidden" name="items[@key].FoodItemId" value="@item.FoodItemId" />
+    <input type="hidden" name="items[@key].MatchModel" value="@item.MatchModel" />
+    <input type="hidden" name="items[@key].Status" value="@status" />
+    <input type="hidden" name="items[@key].Unit" value="@(ml ? "Millilitres" : "Grams")" data-unit-field />
+</section>

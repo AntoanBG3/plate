@@ -8,43 +8,55 @@
     ViewData["BackUrl"] = $"/food/add?date={date}&meal={Model.Meal}&tab=text{backQuery}";
     ViewData["BackLabel"] = L["Edit text"];
 }
-<header class="page-head">
-    <h1 class="large-title">@L["Check foods"]</h1>
-    <p class="subhead">@L["Untick anything wrong and fix the grams. Nothing is saved until you tap Save."]</p>
+@{
+    var included = Model.Items.Count;
+    var totalKcal = Model.Items.Sum(i => Math.Round(i.Per100.Kcal * i.Grams / 100, MidpointRounding.AwayFromZero));
+}
+<div class="food-review" data-module="food-review" data-estimate-url="@(Model.PendingEstimate && Model.ParseRunId is { } runId ? Url.Action("Estimate", "Food", new { id = Model.RequestId, run = runId }) : null)"
+     data-ai-note="@L[FoodMatcher.AiValuesNote]">
+<header class="page-head review-head">
+    <h1 class="large-title review-title">@L["Check foods"]</h1>
+    <p class="review-subtitle">@L["Untick the wrong ones and fix the amounts. Nothing is saved until you tap Save."]</p>
 </header>
-
-<p class="bubble">@Model.Text</p>
 
 @if (Model.Warning is not null)
 {
     <div class="banner is-error" role="alert" style="margin-top: var(--s-4)">@Ui.Icon("alert")<span>@L[Model.Warning]</span></div>
 }
 
-<div data-module="food-review" data-estimate-url="@(Model.PendingEstimate && Model.ParseRunId is { } runId ? Url.Action("Estimate", "Food", new { id = Model.RequestId, run = runId }) : null)">
-<form data-module="@(Model.ParseRunId is null ? null : "parse-rating")" data-run="@Model.ParseRunId" method="post" asp-antiforgery="true" action="/food/confirm" style="margin-top: var(--s-5)">
+<div class="review-typed">
+    <p class="review-label">@L["You wrote"]</p>
+    <p class="review-quote">@(Plate.Web.Features.Localization.Localizer.IsBulgarian ? "„" : "“")@Model.Text@(Plate.Web.Features.Localization.Localizer.IsBulgarian ? "“" : "”")</p>
+</div>
+
+<form data-module="@(Model.ParseRunId is null ? null : "parse-rating")" data-run="@Model.ParseRunId" method="post" asp-antiforgery="true" action="/food/confirm">
     <input type="hidden" name="requestId" value="@Model.RequestId" />
-    @if (Model.ParseRunId is not null)
-    {
-        @* Shown by feedback.js: a rating is sent on its own, without saving the form. *@
-        <div class="rate-row" data-rating hidden>
-            <span class="footnote" data-rating-question>@L["Did this read your food right?"]</span>
-            <button type="button" class="rate-btn" data-rate="Up" aria-pressed="false" aria-label="@L["Yes, it read it right"]">@Ui.Icon("thumb-up")</button>
-            <button type="button" class="rate-btn" data-rate="Down" aria-pressed="false" aria-label="@L["No, something is wrong"]">@Ui.Icon("thumb-down")</button>
-        </div>
-    }
     <input type="hidden" name="date" value="@date" />
     <input type="hidden" name="meal" value="@Model.Meal" />
     <input type="hidden" name="aiModel" value="@Model.AiModel" />
     <input type="hidden" name="parseRunId" value="@Model.ParseRunId" />
-    <div class="list">
+    <h2 class="review-section">@L.Count(Model.Items.Count, "We recognized 1 food", "We recognized {0} foods")</h2>
+    <div class="review-cards">
         @for (var i = 0; i < Model.Items.Count; i++)
         {
-            var estimating = Model.PendingEstimate && Model.Items[i].FoodItemId is null && Model.Items[i].Confidence == Confidence.Low;
-            <partial name="_ReviewRow" model="new ReviewRowModel(Model.Items[i], i.ToString(System.Globalization.CultureInfo.InvariantCulture), i, Model.ParseRunId is not null, Millilitres: Model.UnitOf(Model.Items[i]) == Plate.Core.Domain.FoodUnit.Millilitres, Estimating: estimating)" />
+            <partial name="_ReviewCard" model="ReviewCardModel.For(Model, i)" />
         }
     </div>
-    <p class="section-footer">@L["Database values come from USDA or foods you saved. AI estimates are the model's own numbers; check them against the label if you can."]</p>
-    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L[SaveTo[Model.Meal]]</button>
+    @if (Model.ParseRunId is not null)
+    {
+        @* Shown by feedback.js: a rating is sent on its own, without saving the form. *@
+        <div class="review-rate" data-rating hidden>
+            <span data-rating-question>@L["Did we recognize it right?"]</span>
+            <span class="review-rate-buttons">
+                <button type="button" class="review-rate-btn" data-rate="Up" aria-pressed="false" aria-label="@L["Yes, it read it right"]">@Ui.Icon("thumb-up")</button>
+                <button type="button" class="review-rate-btn" data-rate="Down" aria-pressed="false" aria-label="@L["No, something is wrong"]">@Ui.Icon("thumb-down")</button>
+            </span>
+        </div>
+    }
+    <div class="review-bar">
+        <p class="review-bar-line"><span data-review-count>@L.Count(included, "1 food", "{0} foods")</span><span class="review-bar-kcal" data-review-kcal>@L["{0} kcal", totalKcal.Kg()]</span></p>
+        <button type="submit" class="review-save" data-review-save>@L[SaveTo[Model.Meal]]</button>
+    </div>
 </form>
 </div>
 

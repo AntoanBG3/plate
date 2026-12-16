@@ -407,6 +407,7 @@
         if (!pick || !changeRow) {
             return;
         }
+        if (changeRow.matches("[data-card]")) cardFoodPicked(changeRow, pick.dataset);
         setRowFood(changeRow, pick.dataset.candidate, pick.dataset);
         // Another food entirely: the cooked-or-dry question was about the old one.
         changeRow.querySelector("[data-state-choice]")?.remove();
@@ -437,7 +438,7 @@
         if (pick.dataset.estimated === "true") {
             notes.push(t("These values are estimated from the recipe, not read from a label."));
         }
-        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, unit: pick.dataset.unit, amountGrams: changeRow.dataset.amountGrams });
+        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, unit: pick.dataset.unit, amountGrams: changeRow.dataset.amountGrams, source: pick.dataset.source });
         // The live totals beside the grams follow (the input handler above).
         changeRow.querySelector('input[name$="Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
         window.gymSheet.hide();
@@ -707,7 +708,7 @@
         const d = button.dataset;
         setRowFood(row, d.choiceFood, d);
         showChosenFood(row, {
-            name: d.name, status: d.status, kcal: d.kcal, protein: d.protein, amountGrams: row.dataset.amountGrams, state: d.state,
+            name: d.name, status: d.status, kcal: d.kcal, protein: d.protein, amountGrams: row.dataset.amountGrams, state: d.state, source: row.dataset.source,
             notes: [t(d.state === "cooked" ? "Counted as weighed after cooking." : "Counted as weighed before cooking.")],
         });
         row.querySelector('input[name$="Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
@@ -738,17 +739,158 @@
         using.hidden = false;
         row.querySelectorAll("[data-note], [data-estimating]").forEach((note) => note.remove());
         // Notes about the new food (its counted amount, estimated values), kept with it so a restored review shows them too.
-        const changeButton = row.querySelector("[data-change-food]");
+        const anchor = row.querySelector("[data-notes-anchor]") || row.querySelector("[data-change-food]");
         for (const text of match.notes || []) {
             const span = document.createElement("span");
             span.dataset.note = "";
             span.textContent = text;
-            changeButton.before(span);
+            anchor.before(span);
         }
         const chip = row.querySelector("[data-chip]");
+        if (row.matches("[data-card]")) {
+            // A card names where the food is from; "Your usual" or "Check match" were about the old food.
+            chip.hidden = true;
+            if (match.source) row.dataset.source = match.source;
+            if (match.unit) row.querySelector("[data-unit-field]").value = match.unit === "ml" ? "Millilitres" : "Grams";
+            renderCard(row);
+            return;
+        }
         chip.className = "chip good";
         chip.textContent = t("Database");
     }
+
+    // ---- Check foods cards (SPEC 7). The grams field is the amount; the count is read from it and the weight of one
+    // piece, pack or serving (ReviewQuantity in Plate.Core, which this mirrors), so the two never disagree. ----
+
+    const decimal = (value) => Number(String(value ?? "").trim().replace(",", "."));
+    const tenth = (x) => Math.round(x * 10) / 10;
+    const EPS = 1e-9;
+
+    function nextStep(value, step, dir) {
+        return dir > 0 ? (Math.floor(value / step + EPS) + 1) * step : (Math.ceil(value / step - EPS) - 1) * step;
+    }
+
+    // One tap of + or −: the next half piece, or the next 10 g, in that direction; never below one step, never past 3000 g.
+    function stepAmount(grams, unitGrams, inUnits, dir) {
+        if (inUnits && unitGrams > 0) {
+            const units = nextStep(grams / unitGrams, 0.5, dir);
+            if (units < 0.5 - EPS) return grams < 0.5 * unitGrams ? grams : tenth(0.5 * unitGrams);
+            const next = tenth(units * unitGrams);
+            return next > 3000 ? grams : next;
+        }
+        const g = nextStep(grams, 10, dir);
+        if (g < 10 - EPS) return grams < 10 ? grams : 10;
+        return Math.min(3000, tenth(g));
+    }
+
+    const macro = (x) => (x < 10 ? tenth(x) : Math.round(x));
+    const cardMillilitres = (row) => row.classList.contains("in-millilitres");
+    const cardAmount = (row, grams) => t(cardMillilitres(row) ? "{0} ml" : "{0} g", String(tenth(grams)));
+    const cardCount = (row, units) => formatCount(units, row.dataset.amountOf || "piece");
+    const cardGramsInput = (row) => row.querySelector('input[name$=".Grams"]');
+    const SOURCES = {
+        ai: ["AI estimate", "There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can."],
+        usda: ["USDA", "Source: USDA FoodData Central."],
+        mine: ["Your food", "Source: your saved foods."],
+        off: ["Open Food Facts", "Source: Open Food Facts."],
+        db: ["Database", "Source: the app's food database."],
+    };
+
+    function renderCard(row) {
+        const input = cardGramsInput(row);
+        const grams = decimal(input.value);
+        const valid = Number.isFinite(grams) && grams > 0;
+        const unitGrams = decimal(row.dataset.unitGrams) || 0;
+        if (!(unitGrams > 0)) row.dataset.mode = "grams";
+        const inUnits = row.dataset.mode === "units";
+        const units = unitGrams > 0 && valid ? tenth(grams / unitGrams) : null;
+
+        const count = row.querySelector("[data-qty-count]");
+        count.hidden = !inUnits;
+        count.textContent = inUnits && units !== null ? cardCount(row, units) : "";
+        row.querySelector("[data-qty-grams]").hidden = inUnits;
+        input.style.width = `${Math.max(1, input.value.length) + 0.5}ch`;
+        row.querySelector("[data-qty-sub]").textContent = !valid ? ""
+            : inUnits ? cardAmount(row, grams) : units !== null ? t("≈ {0}", cardCount(row, units)) : "";
+        row.querySelector("[data-qty-units]").hidden = !(unitGrams > 0);
+        row.querySelector("[data-unit-word]").textContent = t({ pack: "packs", serving: "srvs" }[row.dataset.amountOf] || "pcs");
+        row.querySelectorAll("[data-qty-mode]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.qtyMode === "units") === inUnits)));
+        row.querySelectorAll("[data-qty-step]").forEach((b) => {
+            b.disabled = !valid || stepAmount(grams, unitGrams, inUnits, Number(b.dataset.qtyStep)) === grams;
+        });
+
+        const per = ["Kcal", "Protein", "Carbs", "Fat"].map((name) => decimal(row.querySelector(`[name$=".${name}"]`).value) || 0);
+        const f = valid ? grams / 100 : 0;
+        const set = (name, text) => { row.querySelector(`[data-macro="${name}"]`).textContent = text; };
+        set("kcal", String(Math.round(per[0] * f)));
+        set("protein", t("{0} g", String(macro(per[1] * f))));
+        set("carbs", t("{0} g", String(macro(per[2] * f))));
+        set("fat", t("{0} g", String(macro(per[3] * f))));
+
+        const note = row.querySelector("[data-piece-note]");
+        note.hidden = !(unitGrams > 0);
+        note.textContent = unitGrams > 0 ? t(row.dataset.source === "mine" ? "{0} = {1}" : "{0} ≈ {1}", cardCount(row, 1), cardAmount(row, unitGrams)) : "";
+        const [label, sourceNote] = SOURCES[row.dataset.source] || SOURCES.db;
+        row.querySelector("[data-source-label]").textContent = t(label);
+        row.querySelector("[data-source-note]").textContent = t(sourceNote);
+    }
+
+    // The bar under the list: how many foods will be saved and their calories; Save waits for at least one.
+    function renderReviewTotals(form) {
+        let foods = 0;
+        let kcal = 0;
+        form.querySelectorAll("[data-card]").forEach((row) => {
+            if (!row.querySelector('input[name$=".Include"]').checked) return;
+            foods += 1;
+            const grams = decimal(cardGramsInput(row).value);
+            kcal += (decimal(row.querySelector('[name$=".Kcal"]').value) || 0) * (grams > 0 ? grams : 0) / 100;
+        });
+        form.querySelector("[data-review-count]").textContent = foods === 0 ? t("Nothing selected") : foods === 1 ? t("1 food") : t("{0} foods", String(foods));
+        form.querySelector("[data-review-kcal]").textContent = t("{0} kcal", String(Math.round(kcal)));
+        form.querySelector("[data-review-save]").disabled = foods === 0;
+    }
+
+    // Another food on a card: a counted amount keeps its count on the new food's weight; grams stay grams.
+    function cardFoodPicked(row, d) {
+        const input = cardGramsInput(row);
+        const oldWeight = decimal(row.dataset.unitGrams) || 0;
+        const weight = decimal(d[row.dataset.amountOf || "piece"]) || 0;
+        const grams = decimal(input.value);
+        if (row.dataset.mode === "units" && oldWeight > 0 && weight > 0 && grams > 0) {
+            input.value = String(Math.min(3000, tenth(tenth(grams / oldWeight) * weight)));
+        }
+        row.dataset.unitGrams = weight > 0 ? String(weight) : "";
+    }
+
+    document.addEventListener("click", (event) => {
+        const step = event.target.closest("[data-card] [data-qty-step]");
+        const mode = !step && event.target.closest("[data-card] [data-qty-mode]");
+        const toggle = !step && !mode && event.target.closest("[data-card] [data-per100-toggle]");
+        if (toggle) {
+            const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+            const open = toggle.getAttribute("aria-expanded") !== "true";
+            toggle.setAttribute("aria-expanded", String(open));
+            panel.hidden = !open;
+            return;
+        }
+        if (!step && !mode) return;
+        const row = (step || mode).closest("[data-card]");
+        const input = cardGramsInput(row);
+        if (input.readOnly) return;
+        if (mode) {
+            row.dataset.mode = mode.dataset.qtyMode;
+            renderCard(row);
+            input.form?.dispatchEvent(new Event("change")); // kept with the review's draft
+            return;
+        }
+        if (step.disabled) return;
+        const grams = decimal(input.value);
+        if (!(grams > 0)) return;
+        const next = stepAmount(grams, decimal(row.dataset.unitGrams) || 0, row.dataset.mode === "units", Number(step.dataset.qtyStep));
+        input.value = String(next);
+        clearAmountGuess(row);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
 
     // Keep edits to the last few reviews in this tab. Only the signed-in owner can load the
     // corresponding form, and each review has its own server-generated request id.
@@ -864,6 +1006,10 @@
                     syncCountStepper(row);
                 }
                 if (draft.match) showChosenFood(row, draft.match);
+                if (row.matches("[data-card]")) {
+                    if ("unitGrams" in draft) row.dataset.unitGrams = draft.unitGrams || "";
+                    if (draft.mode) row.dataset.mode = draft.mode;
+                }
                 syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
             });
@@ -879,10 +1025,17 @@
                 count: row.dataset.amountCount || null,
                 unitGrams: row.dataset.unitGrams || null,
                 amountGrams: row.dataset.amountGrams || null,
+                mode: row.dataset.mode || null,
             }));
             try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(drafts).slice(-8)))); } catch {}
         }
+        const render = () => {
+            rows.forEach(row => { if (row.matches("[data-card]")) renderCard(row); });
+            renderReviewTotals(form);
+        };
+        render();
         const onInput = (event) => {
+            render();
             if (event.target.closest?.(".per100")) {
                 const row = event.target.closest("[data-row]");
                 if (row) {
@@ -892,8 +1045,9 @@
             }
             save();
         };
+        const onChange = () => { render(); save(); };
         form.addEventListener("input", onInput);
-        form.addEventListener("change", save);
+        form.addEventListener("change", onChange);
 
         // Background food estimator (SPEC 6.1 step 6): refines unmatched rows without blocking Check foods or clobbering user edits.
         const estimateUrl = root.dataset.estimateUrl;
@@ -904,14 +1058,15 @@
             const replaceNotes = (row, notes) => {
                 const container = row.querySelector(".result-notes");
                 const amountNotes = new Set(Array.from(row.querySelectorAll("[data-amount-note]")).map(n => n.textContent));
-                container.querySelectorAll("[data-note]").forEach(n => n.remove());
-                const changeButton = container.querySelector("[data-change-food]");
+                container.querySelectorAll("[data-note]:not([data-amount-note])").forEach(n => n.remove());
+                const anchor = container.querySelector("[data-notes-anchor], [data-change-food]");
                 for (const text of notes || []) {
-                    if (amountNotes.has(text)) continue;
+                    // On a card the source note already says the numbers are the AI's.
+                    if (amountNotes.has(text) || (row.matches("[data-card]") && text === root.dataset.aiNote)) continue;
                     const span = document.createElement("span");
                     span.dataset.note = "";
                     span.textContent = text;
-                    changeButton.before(span);
+                    anchor.before(span);
                 }
             };
             const applyRoughFallback = () => {
@@ -959,7 +1114,7 @@
         return () => {
             controller?.abort();
             form.removeEventListener("input", onInput);
-            form.removeEventListener("change", save);
+            form.removeEventListener("change", onChange);
             form.removeEventListener("submit", onSubmit);
         };
     });
