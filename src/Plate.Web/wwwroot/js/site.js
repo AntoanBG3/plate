@@ -751,7 +751,12 @@
             // A card names where the food is from; "Your usual" or "Check match" were about the old food.
             chip.hidden = true;
             if (match.source) row.dataset.source = match.source;
-            if (match.unit) row.querySelector("[data-unit-field]").value = match.unit === "ml" ? "Millilitres" : "Grams";
+            // A drink stays in ml on any food, 1 ml taken as 1 g; otherwise the food's own unit.
+            if (match.unit) {
+                const ml = match.unit === "ml" || row.dataset.liquid === "true";
+                row.classList.toggle("in-millilitres", ml);
+                row.querySelector("[data-unit-field]").value = ml ? "Millilitres" : "Grams";
+            }
             renderCard(row);
             return;
         }

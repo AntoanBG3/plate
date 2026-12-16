@@ -163,6 +163,27 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
     }
 
     [Fact]
+    public async Task A_drink_counted_in_ml_stays_in_ml_on_a_food_stored_per_100_g()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var coffee = new FoodItem { OwnerUserId = s.UserId, Name = "Coffee with milk", KcalPer100g = 25, ProteinPer100g = 1.3m, CarbsPer100g = 1.9m, FatPer100g = 1.3m, Source = FoodSource.Manual };
+        var juice = new FoodItem { OwnerUserId = s.UserId, Name = "Orange juice", KcalPer100g = 45, ProteinPer100g = 0.7m, CarbsPer100g = 10, FatPer100g = 0.2m, Unit = FoodUnit.Millilitres, Source = FoodSource.Manual };
+        s.Db.FoodItems.AddRange(coffee, juice);
+        await s.Db.SaveChangesAsync();
+        var day = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // Check foods posts ml for a row the parser read as a drink; 1 ml counts as 1 g.
+        await s.FoodLog.AddAsync([
+            new(day, Meal.Breakfast, "Coffee with milk", 250, coffee.Per100(), coffee.Id, EntrySource.Ai, Unit: FoodUnit.Millilitres),
+            new(day, Meal.Breakfast, "Coffee with milk", 250, coffee.Per100(), coffee.Id, EntrySource.Ai),
+            new(day, Meal.Breakfast, "Orange juice", 200, juice.Per100(), juice.Id, EntrySource.Ai)], default);
+
+        var entries = await s.Db.FoodLog.OrderBy(e => e.Id).ToListAsync();
+        entries.Select(e => e.Unit).Should().Equal(FoodUnit.Millilitres, FoodUnit.Grams, FoodUnit.Millilitres);
+        entries[0].Kcal.Should().Be(entries[1].Kcal, "the values are the same either way");
+    }
+
+    [Fact]
     public async Task Rows_from_before_units_read_as_grams()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

@@ -26,7 +26,7 @@ public enum Confidence
 /// The count the text gave instead of a weight, kept so the row's grams can follow when another food is picked for it.
 /// </param>
 /// <param name="EstimateModel">The estimator model whose values the row has; null for a database food or the parser's own estimate.</param>
-/// <param name="Liquid">An estimate the parser read as a drink (<see cref="ParsedFoodItem.Liquid"/>): its amount is in ml. A database food's own unit wins.</param>
+/// <param name="Liquid">The parser read it as a drink (<see cref="ParsedFoodItem.Liquid"/>): its amount is in ml, 1 ml taken as 1 g on a food stored per 100 g.</param>
 public record ConfirmItem(
     string Description,
     decimal Grams,
@@ -629,7 +629,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 ? new LocalText("Your usual amount, {0} ml", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
                 : new LocalText("Your usual amount, {0} g", grams.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
-        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null, AmountGuessed = false, Liquid = result[n].Liquid || (millilitres && result[n].FoodItemId is null) };
+        result[n] = result[n] with { Grams = grams, Notes = notes, Count = null, AmountGuessed = false, Liquid = result[n].Liquid || millilitres };
     }
 
     /// <summary>
@@ -879,7 +879,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         return new ConfirmItem(name, portion.Grams, food.Per100, food.Id, food.DisplayName, confidence, notes, matchModel,
             Typed: Description(item), State: FoodStates.FromName(food.Name, food.NameBg),
-            MatchedNameEn: food.DisplayName == food.Name ? null : food.Name, Count: Counted(item), Own: food.Own, AmountGuessed: portion.Guessed);
+            MatchedNameEn: food.DisplayName == food.Name ? null : food.Name, Count: Counted(item), Own: food.Own, AmountGuessed: portion.Guessed,
+            Liquid: item.Liquid);
     }
 
     private static CountedAmount? Counted(ParsedFoodItem item) =>

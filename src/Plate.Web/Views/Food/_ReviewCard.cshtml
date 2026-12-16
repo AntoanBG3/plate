@@ -32,13 +32,12 @@
         "off" => (L["Open Food Facts"], L["Source: Open Food Facts."]),
         _ => (L["Database"], L["Source: the app's food database."]),
     };
-    var fixedNutrition = item.FoodItemId is not null;
     var gramsValue = Value("Grams", item.Grams.Kg());
     string? Value(string field, string? fallback) => ViewData.ModelState[$"items[{key}].{field}"]?.AttemptedValue ?? fallback;
 }
 <section class="result food-card@(ml ? " in-millilitres" : "")" data-row="@key" data-card data-per100="@item.Per100.Kcal.Kg(),@item.Per100.Protein.Kg()"
          data-source="@Model.Source" data-unit-grams="@Model.UnitGrams?.ToString("0.#", inv)" data-amount-of="@Model.Of.ToString().ToLowerInvariant()"
-         data-mode="@(inUnits ? "units" : "grams")" style="animation-delay: @(Model.Position * 70)ms">
+         data-mode="@(inUnits ? "units" : "grams")" data-liquid="@(item.Liquid ? "true" : "false")" style="animation-delay: @(Model.Position * 70)ms">
     <div class="card-head">
         <label class="card-check">
             <input type="checkbox" class="card-check-input" name="items[@key].Include" value="true" checked aria-label="@L["Include {0}", item.Description]" />
@@ -110,12 +109,12 @@
         </button>
     </div>
     <div class="card-panel" id="per100-@key" hidden>
-        @* The values are fields: an estimate's can be corrected from the label; a database food's are fixed. *@
+        @* The values are fields, as they were on the old rows: an estimate's can be corrected from the label. *@
         <div class="per100 card-per100">
-            <label class="per100-row"><span>@L["Energy"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Kcal" value="@Value("Kcal", item.Per100.Kcal.Kg())" readonly="@fixedNutrition" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["kcal"]</span></label>
-            <label class="per100-row"><span>@L["Protein"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Protein" value="@Value("Protein", item.Per100.Protein.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
-            <label class="per100-row"><span>@L["Carbs"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Carbs" value="@Value("Carbs", item.Per100.Carbs.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
-            <label class="per100-row"><span>@L["Fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fat" value="@Value("Fat", item.Per100.Fat.Kg())" readonly="@fixedNutrition" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Energy"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Kcal" value="@Value("Kcal", item.Per100.Kcal.Kg())" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["kcal"]</span></label>
+            <label class="per100-row"><span>@L["Protein"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Protein" value="@Value("Protein", item.Per100.Protein.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Carbs"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Carbs" value="@Value("Carbs", item.Per100.Carbs.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fat" value="@Value("Fat", item.Per100.Fat.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
         </div>
         <p class="card-source-note" data-source-note>@sourceNote</p>
         <div class="result-notes card-notes">

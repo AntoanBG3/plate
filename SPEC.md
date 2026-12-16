@@ -416,7 +416,7 @@ LLM nutrition estimates are unreliable on their own (published studies show ener
 - `GramsStated`: `Grams` is a weight or volume the text gives ("200 g", "165 g total"), which wins over any count
 - `Units` and `CountOf` (Piece, Pack, Serving): a count instead of a weight ("две закуски" 2 pieces, "a banana" 1 piece, "половин кофичка" 0.5 pack, "2 servings"); null when the text gives a weight or no count. A stored `Units` without `CountOf` (runs from before it) counts pieces. The parser still estimates `Grams` for a count.
 - `Assumption` (string such as "assumed one medium banana, 120 g")
-- `Liquid`: a drink or other food measured by volume ("кафе с мляко", "orange juice", "soup"); `Grams` is then its volume in ml. An estimate's amount is counted and saved in ml, taking 1 ml as 1 g for its values; a database food's own unit wins. False for runs stored before it existed (`liquid` in `Resolved`).
+- `Liquid`: a drink or other food measured by volume ("кафе с мляко", "orange juice", "soup"); `Grams` is then its volume in ml. Its row on Check foods is counted and saved in ml, also on a database food stored per 100 g (1 ml is taken as 1 g; no densities are kept), and stays in ml when another food is picked for it. False for runs stored before it existed (`liquid` in `Resolved`).
 - `EstimatedKcalPer100g`, `EstimatedProteinPer100g`, `EstimatedCarbsPer100g`, `EstimatedFatPer100g`, `EstimatedFiberPer100g`, `EstimatedSaturatedFatPer100g`: the model's own values, used only as a fallback
 
 Implementation `OpenRouterFoodParser`:

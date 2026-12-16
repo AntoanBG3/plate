@@ -43,7 +43,11 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         var pickedId = int.Parse((await first.GetAttributeAsync("data-candidate"))!);
         var pickedName = await first.GetAttributeAsync("data-name");
         var pickedStatus = await first.GetAttributeAsync("data-status");
+        var pickedSource = await first.GetAttributeAsync("data-source");
         await first.TapAsync();
+
+        (await row.GetAttributeAsync("data-source")).Should().Be(pickedSource, "the card says where the new food's values come from");
+        (await row.Locator("[data-source-label]").TextContentAsync()).Should().NotBe("AI estimate");
 
         (await row.Locator("[data-using]").TextContentAsync()).Should().Be($"Database: {pickedName}");
         (await name.InputValueAsync()).Should().Be(pickedName, "the row is renamed after the food picked");

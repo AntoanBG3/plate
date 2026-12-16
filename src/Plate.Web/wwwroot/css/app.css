@@ -1196,7 +1196,12 @@ body:has(.food-review) {
     }
 }
 body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
-.food-review { font-variant-numeric: tabular-nums; }
+/* A column as tall as the space between the bars, so on a short list the Save bar still sits on the tab bar. */
+.food-review {
+    font-variant-numeric: tabular-nums; display: flex; flex-direction: column;
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
+}
+.food-review > form { flex: 1; display: flex; flex-direction: column; }
 :where(.food-review) :where(p, h1, h2) { margin: 0; }
 .review-head { margin: var(--s-2) 0 0; }
 .review-title { font-size: var(--text-title-1); line-height: 1.2143; font-weight: var(--weight-bold); letter-spacing: -0.4px; }
@@ -1231,8 +1236,8 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .card-meta-off { display: none; }
 
 .card-body { margin-top: var(--s-4); padding-left: 36px; display: flex; flex-direction: column; gap: var(--s-4); }
-.card-qty { display: flex; gap: var(--s-2); }
-.qty-stepper { flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; border-radius: var(--r-md); background: var(--rv-control); }
+.card-qty { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.qty-stepper { flex: 1; min-width: 148px; height: var(--tap); display: flex; align-items: center; border-radius: var(--r-md); background: var(--rv-control); }
 .qty-btn { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--rv-text); }
 .qty-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .qty-btn:disabled { color: var(--rv-muted); opacity: 0.5; }
@@ -1262,6 +1267,8 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 
 .card-macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
 .card-macros > div { display: flex; flex-direction: column; min-width: 0; }
+/* Under 360 px the four columns are too narrow for "протеин": two rows of two. */
+@media (max-width: 359px) { .card-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); } }
 .macro-value { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); white-space: nowrap; }
 .macro-label { font-size: var(--text-footnote); line-height: 1.3846; color: var(--rv-text-2); }
 
@@ -1303,10 +1310,11 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 /* Sticky above the tab bar; sticky rather than fixed, since #main is transformed while a sheet is open. */
 .review-bar {
     position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px);
-    margin: var(--s-6) calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+    margin: auto calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
     padding: var(--s-3) max(20px, env(safe-area-inset-right)) var(--s-3) max(20px, env(safe-area-inset-left));
     border-top: 1px solid var(--rv-bar-line); background: var(--rv-bg);
 }
+.review-bar-gap { flex: none; height: var(--s-6); }
 .review-bar-line { height: 20px; display: flex; align-items: center; justify-content: space-between; font-size: var(--text-subhead); line-height: 1.3333; }
 .review-bar-line > span:first-child { color: var(--rv-text-2); }
 .review-bar-kcal { font-weight: var(--weight-semibold); }

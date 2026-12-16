@@ -249,6 +249,10 @@ public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string K
     /// <summary>The card's source for a database food; the Change food sheet gives its candidates the same keys.</summary>
     public static string SourceKey(FoodSource? source, bool own) =>
         own ? "mine" : source switch { FoodSource.Usda => "usda", FoodSource.OpenFoodFacts => "off", _ => "db" };
+
+    /// <summary>The same for a search result, whose source is the column's text ("Usda").</summary>
+    public static string SourceKey(string? source, bool own) =>
+        SourceKey(Enum.TryParse<FoodSource>(source, out var parsed) ? parsed : null, own);
 }
 
 /// <param name="Foods">The rows' database foods: their unit (SPEC 4), source and weights. Read when the page is shown.</param>
@@ -256,10 +260,9 @@ public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string K
 public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? AiModel, IReadOnlyList<Plate.Web.Features.Food.ConfirmItem> Items, Plate.Core.Text.LocalText? Warning, int? ParseRunId = null, Guid RequestId = default,
     IReadOnlyDictionary<int, Plate.Web.Features.Food.ReviewFood>? Foods = null, bool PendingEstimate = false)
 {
-    /// <summary>A database food counts in its own unit; an estimate in ml when the parser read it as a drink.</summary>
+    /// <summary>Ml for a food from a per-100 ml label, and for anything the parser read as a drink (1 ml taken as 1 g).</summary>
     public FoodUnit UnitOf(Plate.Web.Features.Food.ConfirmItem item) =>
-        item.FoodItemId is { } id ? FoodOf(item)?.Unit ?? FoodUnit.Grams
-        : item.Liquid ? FoodUnit.Millilitres : FoodUnit.Grams;
+        item.Liquid || FoodOf(item)?.Unit == FoodUnit.Millilitres ? FoodUnit.Millilitres : FoodUnit.Grams;
 
     public Plate.Web.Features.Food.ReviewFood? FoodOf(Plate.Web.Features.Food.ConfirmItem item) =>
         item.FoodItemId is { } id && Foods?.TryGetValue(id, out var food) == true ? food : null;

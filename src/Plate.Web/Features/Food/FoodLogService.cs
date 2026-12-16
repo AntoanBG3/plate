@@ -78,12 +78,14 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 throw new ValidationException(new LocalText("{0}: {1}", e.Description, error));
             }
 
-            // An entry is counted in its food's unit (SPEC 4): ml for a food from a per-100 ml label.
+            // An entry is counted in its food's unit (SPEC 4): ml for a food from a per-100 ml label. A drink counted in ml
+            // (SPEC 6.1, Liquid) stays in ml on a food stored per 100 g, taking 1 ml as 1 g.
             var unit = e.Unit;
             if (e.FoodItemId is { } id)
             {
-                unit = await db.FoodItems.Where(f => f.Id == id).Select(f => (FoodUnit?)f.Unit).SingleOrDefaultAsync(ct)
+                var foodUnit = await db.FoodItems.Where(f => f.Id == id).Select(f => (FoodUnit?)f.Unit).SingleOrDefaultAsync(ct)
                     ?? throw new NotFoundException("Food not found.");
+                unit = foodUnit == FoodUnit.Grams && e.Unit == FoodUnit.Millilitres ? FoodUnit.Millilitres : foodUnit;
             }
 
             var grams = Math.Round(e.Grams, 1, MidpointRounding.AwayFromZero);
