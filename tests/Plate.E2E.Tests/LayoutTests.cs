@@ -86,4 +86,47 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
             "a number input shows the device's decimal comma, unlike the rest of the app");
         phone.ShouldHaveNoErrors();
     }
+
+    [Fact]
+    public async Task Copy_yesterday_row_aligns_left_with_quiet_regular_type()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 390);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await using (var sys = app.Db.CreateContext(null))
+        {
+            var userId = sys.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).Single();
+            var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+            await using var db = app.Db.CreateContext(userId);
+            db.FoodLog.Add(new Plate.Core.Domain.FoodLogEntry
+            {
+                UserId = userId,
+                Date = today.AddDays(-1),
+                Meal = Plate.Core.Domain.Meal.Snack,
+                Description = "Apple",
+                Grams = 150,
+                Kcal = 78,
+                ProteinG = 0.4m,
+                CarbsG = 20.7m,
+                FatG = 0.3m,
+                Source = Plate.Core.Domain.EntrySource.Quick,
+                CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await phone.GoAsync("/food");
+        var snack = phone.Page.Locator("#meal-snack");
+        var addIcon = await Phone.BoxAsync(snack.Locator(".meal-add-link .icon"));
+        var copyBtn = snack.Locator(".meal-copy-btn");
+        var copyBox = await Phone.BoxAsync(copyBtn);
+        var copyIcon = await Phone.BoxAsync(copyBtn.Locator(".icon"));
+
+        copyBox.Height.Should().BeGreaterThanOrEqualTo(44, "full touch target height");
+        Math.Abs(copyIcon.X - addIcon.X).Should().BeLessThanOrEqualTo(2, "copy icon aligns directly under the Add icon");
+
+        var style = await copyBtn.EvaluateAsync<string[]>("el => { const s = getComputedStyle(el); const q = getComputedStyle(el.closest('.list').querySelector('.meal-quick-btn')); return [s.fontWeight, s.fontSize, q.fontSize]; }");
+        style[0].Should().Be("400", "regular weight, not bold");
+        style[1].Should().Be(style[2], "matches Quick add subhead size");
+        phone.ShouldHaveNoErrors();
+    }
 }

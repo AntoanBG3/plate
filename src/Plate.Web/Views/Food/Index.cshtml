@@ -188,18 +188,18 @@
                 </a>
                 </div>
             }
-            <div class="row" style="padding-top: 0; padding-bottom: 0; gap: var(--s-2)">
-                <a class="row-main row-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" aria-label="@L[AddTo[meal]]" style="display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); color: var(--accent-text)">
+            <div class="row meal-actions">
+                <a class="row-main row-link meal-add-link" href="/food/add?date=@Iso(day.Date)&amp;meal=@meal" aria-label="@L[AddTo[meal]]">
                     @Ui.Icon("plus", "icon-sm")<span>@L["Add"]</span>
                 </a>
-                <button type="button" class="btn btn-plain" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet" style="font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2)">@L["Quick add"]</button>
+                <button type="button" class="btn btn-plain meal-quick-btn" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet">@L["Quick add"]</button>
             </div>
             @if (entries.Count == 0 && Model.PreviousDayMeals?.Contains(meal) == true)
             {
-                <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="row" style="padding-top: 0; padding-bottom: 0">
+                <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy" class="row meal-copy-row">
                     <input type="hidden" name="date" value="@Iso(day.Date)" />
                     <input type="hidden" name="meal" value="@meal" />
-                    <button type="submit" class="btn btn-plain btn-block" style="padding: 0; color: var(--label-2); text-align: left">@Ui.Icon("copy", "icon-sm")@L[(isToday ? CopyFrom : CopyPrevious)[meal]]</button>
+                    <button type="submit" class="meal-copy-btn row-link">@Ui.Icon("copy", "icon-sm")<span>@L[(isToday ? CopyFrom : CopyPrevious)[meal]]</span></button>
                 </form>
             }
         </div>
