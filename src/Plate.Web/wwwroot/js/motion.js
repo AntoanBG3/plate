@@ -341,13 +341,15 @@
             return;
         }
         if (openSheet === sheet) return;
+        const trigger = opener?.closest?.(".menu")?.parentElement.querySelector("[data-menu-trigger]") || opener;
+        closeMenus();
         if (openSheet) {
             backgroundSheets.push({ sheet: openSheet, opener: lastFocus, keyboard: sheetFromKeyboard });
             openSheet.inert = true;
         } else {
             document.body.style.setProperty("--sheet-origin-y", `${Math.round(window.scrollY)}px`);
         }
-        lastFocus = opener;
+        lastFocus = trigger;
         sheetFromKeyboard = keyboard;
         sheet.inert = false;
         sheet.hidden = false;
