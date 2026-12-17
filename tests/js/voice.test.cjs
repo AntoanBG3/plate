@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
-function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false } = {}) {
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null } = {}) {
     const listeners = {};
     const element = (extra = {}) => {
         const classes = new Set();
@@ -47,6 +47,10 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         start() { this.state = "recording"; }
         stop() {
             this.state = "inactive";
+            if (!deferStop) this.flush();
+        }
+        // The browser's last "dataavailable", then "stop".
+        flush() {
             this.handlers.dataavailable({ data: new Blob([new Uint8Array([1, 2, 3])]) });
             this.handlers.stop();
         }
@@ -93,6 +97,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
                 this.rate = rate;
             }
             async decodeAudioData() {
+                if (decoding) await decoding;
                 const samples = new Float32Array(this.rate); // one second
                 samples.fill(0.5);
                 return { numberOfChannels: 1, sampleRate: this.rate, getChannelData: () => samples };
@@ -334,4 +339,52 @@ test("a recording that ran past the minute isn't sent", async () => {
 
     assert.equal(phone.requests.length, 0);
     assert.deepEqual(phone.toasts, ["Record up to a minute at a time."]);
+});
+
+test("a 413 says to keep to a minute", async () => {
+    const phone = load({ fetchAnswer: { status: 413, body: "" } });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.deepEqual(phone.toasts, ["Record up to a minute at a time."]);
+});
+
+test("leaving the page while the recording is decoded sends nothing", async () => {
+    let decoded;
+    const phone = load({ decoding: new Promise((resolve) => { decoded = resolve; }) });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    phone.cleanup();
+    decoded();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests.length, 0);
+    assert.deepEqual(phone.toasts, []);
+});
+
+test("the microphone stays on until the recorder has handed over its last data", async () => {
+    const phone = load({ deferStop: true });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    assert.equal(phone.tracks[0].stopped, 0, "stopping the track first can cut the end off on Safari");
+    assert.equal(phone.button.classList.contains("is-working"), true);
+
+    phone.recorders[0].flush();
+    await settle();
+    await settle();
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.equal(phone.requests.length, 1);
 });

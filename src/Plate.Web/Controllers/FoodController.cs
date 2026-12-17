@@ -346,7 +346,7 @@ public class FoodController(
     /// <summary>Reads one to three label photos and answers with the manual food form filled from them (SPEC 6.6).</summary>
     [HttpPost("label")]
     [EnableRateLimiting(RateLimits.AiLabel)]
-    // The one endpoint above the 1 MB request limit (SPEC 9): up to three photos the phone shrank to under 2 MB each.
+    // Above the 1 MB request limit (SPEC 9): up to three photos the phone shrank to under 2 MB each.
     [RequestSizeLimit(7 * 1024 * 1024)]
     [HandlesInvalidNumbers]
     public async Task<IActionResult> Label(DateOnly date, Meal meal, string? barcode, bool barcodeField, string? name, bool? share, string? declinedBarcode, decimal? grams, decimal? servingGrams,

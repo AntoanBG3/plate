@@ -1,5 +1,4 @@
 using Plate.Core.Speech;
-using Plate.Web.Integrations;
 
 namespace Plate.Web.Features.Food;
 
@@ -19,6 +18,6 @@ public class DictationService(ISpeechTranscriber transcriber)
         }
 
         var result = await transcriber.TranscribeAsync(clip, ct);
-        return result.Text ?? throw new ValidationException(result.Error ?? OpenRouterTranscriber.Unavailable);
+        return result.Text ?? throw new ValidationException(result.Error ?? Dictation.Unavailable);
     }
 }

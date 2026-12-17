@@ -40,13 +40,14 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
 
     /// <summary>
     /// Runs the task's own check with the current key and model, as after picking it: parses "1 banana", asks the
-    /// matcher about a banana, opens a setup chat, writes a made-up week, reads the bundled label or transcribes the
-    /// bundled recording. Null when it works or the task is off; otherwise why not.
+    /// matcher about a banana, opens a setup chat, writes a made-up week, reads the bundled label, estimates a sample
+    /// pastry or transcribes the bundled recording. Null when it works or the task is off; otherwise why not.
     /// </summary>
     public async Task<LocalText?> TestAsync(AiTask task, CancellationToken ct)
     {
         var model = await settings.GetModelAsync(task, ct);
-        if (model == AiTasks.Off)
+        // The parser has no Off in its picker; a configured "off" is a model id that fails its check.
+        if (task != AiTask.Parser && model == AiTasks.Off)
         {
             return null;
         }

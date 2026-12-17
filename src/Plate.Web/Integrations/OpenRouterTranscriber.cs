@@ -16,8 +16,6 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
     /// <summary>Per attempt; settable so tests don't wait. A minute of audio takes a second or two.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(25);
 
-    public static readonly LocalText Unavailable = new LocalText("Couldn't turn that into text. Try again or type it.");
-
     /// <summary>A word the bundled sample says ("Two hundred grams of chicken breast and one banana.").</summary>
     public const string SampleWord = "banana";
 
@@ -67,7 +65,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
                 {
                     var error = await response.Content.ReadAsStringAsync(timeout.Token);
                     log.LogWarning("OpenRouter returned {Status} for {Model} transcribing: {Body}", (int)response.StatusCode, model, error.Length > 500 ? error[..500] : error);
-                    return TranscriptionResult.Failed(Unavailable, model);
+                    return TranscriptionResult.Failed(Dictation.Unavailable, model);
                 }
 
                 return Read(await response.Content.ReadAsStringAsync(timeout.Token), model);
@@ -75,7 +73,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 log.LogWarning("{Model} took longer than {Seconds} s to transcribe", model, AttemptTimeout.TotalSeconds);
-                return TranscriptionResult.Failed(Unavailable, model);
+                return TranscriptionResult.Failed(Dictation.Unavailable, model);
             }
             catch (HttpRequestException ex)
             {
@@ -83,7 +81,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
             }
         }
 
-        return TranscriptionResult.Failed(Unavailable, model);
+        return TranscriptionResult.Failed(Dictation.Unavailable, model);
     }
 
     /// <summary>
@@ -107,7 +105,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
         }
 
         log.LogWarning("{Model} answered without a transcript: {Body}", model, answer.Length > 500 ? answer[..500] : answer);
-        return TranscriptionResult.Failed(Unavailable, model);
+        return TranscriptionResult.Failed(Dictation.Unavailable, model);
     }
 }
 
@@ -121,7 +119,7 @@ public class SwitchingTranscriber(OpenRouterSettings settings, IServiceProvider 
     {
         var model = await settings.GetModelAsync(AiTask.Transcriber, ct);
         return model == AiTasks.Off || await settings.GetKeyAsync(ct) is not { } key
-            ? TranscriptionResult.Failed(OpenRouterTranscriber.Unavailable, null)
+            ? TranscriptionResult.Failed(Dictation.Unavailable, null)
             : await services.GetRequiredService<OpenRouterTranscriber>().TranscribeAsync(clip.Wav, key, model, ct);
     }
 }

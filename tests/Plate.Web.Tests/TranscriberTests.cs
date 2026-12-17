@@ -110,7 +110,7 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
             await store.SetModelAsync(AiTask.Transcriber, AiTasks.Off, default);
             (await transcriber.IsAvailableAsync(default)).Should().BeFalse("voice input is off");
             (await transcriber.TranscribeAsync(new SpeechClip([], TimeSpan.FromSeconds(1)), default))
-                .Should().Be(TranscriptionResult.Failed(OpenRouterTranscriber.Unavailable, null));
+                .Should().Be(TranscriptionResult.Failed(Dictation.Unavailable, null));
         }
         finally
         {
@@ -177,7 +177,7 @@ public class OpenRouterTranscriberTests
         var stub = new StubOpenRouter(HttpStatusCode.OK, body);
 
         (await stub.Transcriber().TranscribeAsync([1], Key, Model, default))
-            .Should().Be(TranscriptionResult.Failed(OpenRouterTranscriber.Unavailable, Model));
+            .Should().Be(TranscriptionResult.Failed(Dictation.Unavailable, Model));
     }
 
     [Theory]
@@ -189,7 +189,7 @@ public class OpenRouterTranscriberTests
 
         var result = await stub.Transcriber().TranscribeAsync([1], Key, Model, default);
 
-        result.Should().Be(TranscriptionResult.Failed(OpenRouterTranscriber.Unavailable, Model));
+        result.Should().Be(TranscriptionResult.Failed(Dictation.Unavailable, Model));
         stub.Calls.Should().Be(calls);
     }
 
@@ -211,7 +211,7 @@ public class OpenRouterTranscriberTests
         var transcriber = stub.Transcriber();
         transcriber.AttemptTimeout = TimeSpan.FromMilliseconds(50);
 
-        (await transcriber.TranscribeAsync([1], Key, Model, default)).Error.Should().Be(OpenRouterTranscriber.Unavailable);
+        (await transcriber.TranscribeAsync([1], Key, Model, default)).Error.Should().Be(Dictation.Unavailable);
         stub.Calls.Should().Be(1);
     }
 

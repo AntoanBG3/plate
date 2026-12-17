@@ -155,7 +155,7 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task A_transcription_through_openrouter_is_recorded_with_its_model_and_cost_and_no_audio()
+    public async Task A_transcription_through_openrouter_is_recorded_with_its_model_and_cost()
     {
         var stub = new StubOpenRouter(completion: """{"text":"200 g chicken breast","usage":{"seconds":3.6,"input_tokens":0,"output_tokens":0,"cost":0.0001}}""");
         await using var app = new AppFactory(fixture,

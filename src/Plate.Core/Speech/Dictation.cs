@@ -49,6 +49,7 @@ public static partial class Dictation
     public static readonly LocalText Unreadable = new LocalText("That recording can't be read. Try again.");
     public static readonly LocalText TooShort = new LocalText("Didn't catch that. Try again.");
     public static readonly LocalText TooLong = new LocalText("Record up to a minute at a time.");
+    public static readonly LocalText Unavailable = new LocalText("Couldn't turn that into text. Try again or type it.");
 
     /// <summary>
     /// Accepts a RIFF WAVE file with 16-bit PCM, one channel at 16 kHz, between half a second and a minute long.
