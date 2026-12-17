@@ -57,12 +57,13 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
         s.Db.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
 
     [Fact]
-    public async Task Voice_input_defaults_to_mai_transcribe_and_its_picker_lists_every_model_after_off()
+    public async Task Voice_input_is_off_until_a_model_is_picked_and_its_picker_lists_every_model_after_off()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await ClearAsync(s);
 
-        (await Store(s).GetModelAsync(AiTask.Transcriber, default)).Should().Be("microsoft/mai-transcribe-2.5");
+        // Off by default, so voice input comes on only once a model was picked and its check heard the sample.
+        (await Store(s).GetModelAsync(AiTask.Transcriber, default)).Should().Be(AiTasks.Off);
         (await Store(s).PickerModelsAsync(AiTask.Transcriber, default))!.Select(m => m.Id).Should().Equal(
             AiTasks.Off, "elevenlabs/scribe-v2", "fish-audio/transcribe-2-pro:free", "microsoft/mai-transcribe-2.5", "openai/gpt-4o-mini-transcribe");
     }
@@ -105,6 +106,9 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
             (await transcriber.IsAvailableAsync(default)).Should().BeFalse("there is no key");
 
             await store.SetKeyAsync("sk-or-v1-test-key-0123456789abcdefWXYZ", default);
+            (await transcriber.IsAvailableAsync(default)).Should().BeFalse("no model is picked");
+
+            await store.SetModelAsync(AiTask.Transcriber, "microsoft/mai-transcribe-2.5", default);
             (await transcriber.IsAvailableAsync(default)).Should().BeTrue();
 
             await store.SetModelAsync(AiTask.Transcriber, AiTasks.Off, default);

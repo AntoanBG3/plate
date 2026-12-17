@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using FluentAssertions;
 using Plate.Core.Speech;
 using Plate.Core.Text;
+using Plate.Web.Data;
 using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -157,6 +158,7 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task A_transcription_through_openrouter_is_recorded_with_its_model_and_cost()
     {
+        const string model = "microsoft/mai-transcribe-2.5";
         var stub = new StubOpenRouter(completion: """{"text":"200 g chicken breast","usage":{"seconds":3.6,"input_tokens":0,"output_tokens":0,"cost":0.0001}}""");
         await using var app = new AppFactory(fixture,
             settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef" },
@@ -166,16 +168,26 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
                 s.AddHttpClient<OpenRouterTranscriber>().ConfigurePrimaryHttpMessageHandler(() => stub);
             });
         var (client, email) = await app.SignedInClientAsync();
-        var token = await AppFactory.TokenAsync(client, TypeTab);
-
-        var response = await SendAsync(client, token, Wav(1));
-
-        JsonNode.Parse(await response.Content.ReadAsStringAsync())!["text"]!.GetValue<string>().Should().Be("200 g chicken breast");
-        stub.SentBody!["model"]!.GetValue<string>().Should().Be(AiTasks.DefaultTranscriberModel);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-        var call = await db.AiCalls.IgnoreQueryFilters().SingleAsync(c => c.UserId == userId);
-        (call.Task, call.Model, call.Cost, call.Failed).Should().Be(("transcriber", AiTasks.DefaultTranscriberModel, 0.0001m, false));
+        // Voice input is off until a model is picked.
+        db.AppSettings.Add(new AppSetting { Name = AiTasks.SettingName(AiTask.Transcriber), Value = model, UpdatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        try
+        {
+            var token = await AppFactory.TokenAsync(client, TypeTab);
+
+            var response = await SendAsync(client, token, Wav(1));
+
+            JsonNode.Parse(await response.Content.ReadAsStringAsync())!["text"]!.GetValue<string>().Should().Be("200 g chicken breast");
+            stub.SentBody!["model"]!.GetValue<string>().Should().Be(model);
+            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+            var call = await db.AiCalls.IgnoreQueryFilters().SingleAsync(c => c.UserId == userId);
+            (call.Task, call.Model, call.Cost, call.Failed).Should().Be(("transcriber", model, 0.0001m, false));
+        }
+        finally
+        {
+            await db.AppSettings.Where(s => s.Name == AiTasks.SettingName(AiTask.Transcriber)).ExecuteDeleteAsync();
+        }
     }
 
     /// <summary>A silent recording of <paramref name="seconds"/> as the browser encodes it.</summary>

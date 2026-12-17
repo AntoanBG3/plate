@@ -64,12 +64,6 @@ public static class AiTasks
     /// <summary>The label model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6).</summary>
     public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";
 
-    /// <summary>
-    /// The voice input model until one is picked: fast, $0.10 an hour of audio, and Bulgarian is one of its languages
-    /// (SPEC 6.7).
-    /// </summary>
-    public const string DefaultTranscriberModel = "microsoft/mai-transcribe-2.5";
-
     /// <summary>English name of a task, for the admin area and the CLI.</summary>
     public static string Title(AiTask task) => task switch
     {

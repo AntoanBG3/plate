@@ -62,8 +62,8 @@ public class OpenRouterSettings(
 
     /// <summary>
     /// The model picked for a task in Settings, else its default: the parser's from configuration, the setup chat,
-    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label and
-    /// voice input models their own defaults, the matcher off.
+    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label model
+    /// its own default, the matcher and voice input off.
     /// </summary>
     public async Task<string> GetModelAsync(AiTask task, CancellationToken ct) =>
         await StoredAsync(AiTasks.SettingName(task), ct) ?? task switch
@@ -71,7 +71,6 @@ public class OpenRouterSettings(
             AiTask.Parser => string.IsNullOrWhiteSpace(options.Value.Model) ? OpenRouterOptions.DefaultModel : options.Value.Model.Trim(),
             AiTask.Onboarding or AiTask.Weekly or AiTask.Estimator => await GetModelAsync(AiTask.Parser, ct),
             AiTask.Label => AiTasks.DefaultLabelModel,
-            AiTask.Transcriber => AiTasks.DefaultTranscriberModel,
             _ => AiTasks.Off,
         };
 
