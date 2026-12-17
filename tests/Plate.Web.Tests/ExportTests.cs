@@ -212,6 +212,60 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["templates.csv"].Should().Contain("Mobility,false,,,,,,,\r\n");
     }
 
+    [Fact]
+    public async Task Every_user_owned_entity_is_exported_or_explicitly_excluded()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var exportedFiles = Unzip(await new DataExport(s.Db).ZipAsync(default)).Keys.ToHashSet();
+
+        var exportedByEntity = new Dictionary<Type, string>
+        {
+            [typeof(UserProfile)] = "profile.csv",
+            [typeof(BodyweightEntry)] = "bodyweight.csv",
+            [typeof(WorkoutSession)] = "workouts.csv",
+            [typeof(WorkoutTemplate)] = "templates.csv",
+            [typeof(Exercise)] = "custom_exercises.csv",
+            [typeof(FoodLogEntry)] = "food_log.csv",
+            [typeof(FoodLogRequest)] = "food_requests.csv",
+            [typeof(MaintenanceEstimate)] = "maintenance_estimates.csv",
+            [typeof(NutritionTargetDay)] = "nutrition_targets.csv",
+            [typeof(WeeklySummary)] = "weekly_summaries.csv",
+            [typeof(Feedback)] = "feedback.csv",
+            [typeof(LabelScan)] = "label_scans.csv",
+            [typeof(FoodItem)] = "private_foods.csv",
+            [typeof(SavedMeal)] = "saved_meals.csv",
+            [typeof(UserExerciseSettings)] = "exercise_settings.csv",
+            [typeof(UsualFood)] = "usual_foods.csv",
+            [typeof(AiCall)] = "ai_calls.csv",
+            [typeof(ParseRun)] = "parse_runs.csv",
+            [typeof(OnboardingChat)] = "onboarding_chats.csv",
+        };
+        var excluded = new HashSet<Type>
+        {
+            typeof(AdminAudit),      // admin action log, not user-owned data (SPEC section 12)
+            typeof(ErrorEvent),      // diagnostics, not user-filtered (SPEC section 11)
+            typeof(PasswordReset),   // one-time reset token hashes (SPEC section 12)
+        };
+
+        var userOwnedTypes = s.Db.Model.GetEntityTypes()
+            .Where(e => e.GetTableName() is not null
+                        && e.ClrType.Namespace?.StartsWith("Plate.", StringComparison.Ordinal) == true
+                        && e.GetProperties().Any(p => p.Name is "UserId" or "OwnerUserId"))
+            .Select(e => e.ClrType)
+            .ToHashSet();
+
+        foreach (var type in userOwnedTypes)
+        {
+            if (excluded.Contains(type))
+            {
+                continue;
+            }
+
+            exportedByEntity.Should().ContainKey(type, "every user-owned entity must be exported in DataExport or explicitly excluded");
+            exportedFiles.Should().Contain(exportedByEntity[type]);
+        }
+    }
+
     /// <summary>File name to text, after checking each file starts with the UTF-8 byte order mark.</summary>
     internal static Dictionary<string, string> Unzip(byte[] zipBytes)
     {
