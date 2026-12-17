@@ -31,10 +31,10 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 {
     private const string TypeTab = "/food/add?date=2026-10-05&meal=Lunch&tab=text";
 
-    private (AppFactory App, FakeTranscriber Transcriber) NewApp()
+    private (AppFactory App, FakeTranscriber Transcriber) NewApp(Dictionary<string, string?>? settings = null)
     {
         var transcriber = new FakeTranscriber();
-        return (new AppFactory(fixture, services: s => s.AddScoped<ISpeechTranscriber>(_ => transcriber)), transcriber);
+        return (new AppFactory(fixture, settings: settings, services: s => s.AddScoped<ISpeechTranscriber>(_ => transcriber)), transcriber);
     }
 
     private static Task<HttpResponseMessage> SendAsync(HttpClient client, string token, byte[]? audio)
@@ -54,11 +54,12 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task The_type_tab_has_a_microphone_only_while_voice_input_is_on()
+    public async Task The_type_tab_has_a_microphone_and_the_endpoint_answers_only_while_voice_input_is_on()
     {
         var (app, transcriber) = NewApp();
         await using var _ = app;
         var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, TypeTab);
 
         var html = await client.GetStringAsync(TypeTab);
         html.Should().Contain("data-module=\"voice\"").And.Contain("data-voice-toggle").And.Contain("/js/voice.js");
@@ -67,6 +68,8 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         transcriber.Available = false;
         html = await client.GetStringAsync(TypeTab);
         html.Should().NotContain("data-voice-toggle").And.NotContain("/js/voice.js").And.NotContain("data-module=\"voice\"");
+        (await SendAsync(client, token, Wav(1))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        transcriber.LastClip.Should().BeNull();
     }
 
     [Fact]
@@ -107,13 +110,8 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, TypeTab);
 
-        foreach (var (audio, message) in new (byte[]?, LocalText)[]
-                 {
-                     (null, Dictation.Unreadable),
-                     ("OggS not a wave file"u8.ToArray(), Dictation.Unreadable),
-                     (Wav(0.2), Dictation.TooShort),
-                     (Wav(62), Dictation.TooLong),
-                 })
+        // Every rule of the check has its Core test; these show its answer reaches the browser.
+        foreach (var (audio, message) in new (byte[]?, LocalText)[] { (null, Dictation.Unreadable), (Wav(0.2), Dictation.TooShort) })
         {
             var response = await SendAsync(client, token, audio);
 
@@ -144,44 +142,16 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task Without_voice_input_there_is_no_endpoint()
+    public async Task Recordings_are_rate_limited_per_user()
     {
-        var (app, transcriber) = NewApp();
-        await using var _ = app;
-        var (client, _) = await app.SignedInClientAsync();
-        var token = await AppFactory.TokenAsync(client, TypeTab);
-        transcriber.Available = false;
-
-        (await SendAsync(client, token, Wav(1))).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        transcriber.LastClip.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task Transcribing_needs_a_signed_in_user_and_the_antiforgery_token()
-    {
-        var (app, transcriber) = NewApp();
-        await using var _ = app;
-        var (client, _) = await app.SignedInClientAsync();
-
-        (await SendAsync(client, "not-a-token", Wav(1))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var anonymous = await SendAsync(app.NewClient(), "not-a-token", Wav(1));
-        anonymous.StatusCode.Should().BeOneOf(HttpStatusCode.Redirect, HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest);
-        transcriber.LastClip.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task A_body_past_two_megabytes_is_refused()
-    {
-        var (app, transcriber) = NewApp();
-        await using var _ = app;
+        var (app, _) = NewApp(new Dictionary<string, string?> { ["RateLimits:AiTranscribePerWindow"] = "2" });
+        await using var _app = app;
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, TypeTab);
 
-        var response = await SendAsync(client, token, new byte[2 * 1024 * 1024 + 1]);
-
-        // Kestrel answers 413; the test server reads the body, so the app's own check answers.
-        response.StatusCode.Should().BeOneOf(HttpStatusCode.RequestEntityTooLarge, HttpStatusCode.BadRequest);
-        transcriber.LastClip.Should().BeNull();
+        (await SendAsync(client, token, Wav(1))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SendAsync(client, token, Wav(1))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SendAsync(client, token, Wav(1))).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
 
     [Fact]

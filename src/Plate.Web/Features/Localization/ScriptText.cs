@@ -142,6 +142,8 @@ public static class ScriptText
         "Turning speech into text…",
         "Too many recordings for now. Try again in a few minutes.",
         "Couldn't turn that into text. Try again or type it.",
+        "Record up to a minute at a time.",
+        "The recording stopped. Try again.",
     ];
 
     public static Dictionary<string, string> For(Localizer localizer) =>

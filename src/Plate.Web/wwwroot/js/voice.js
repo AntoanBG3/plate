@@ -55,10 +55,10 @@
         view.setUint16(34, 16, true);
         text(36, "data");
         view.setUint32(40, samples.length * 2, true);
-        samples.forEach((s, i) => {
-            const clamped = Math.max(-1, Math.min(1, s));
-            view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
-        });
+        for (let i = 0; i < samples.length; i++) {
+            const s = Math.max(-1, Math.min(1, samples[i]));
+            view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        }
         return new Blob([view.buffer], { type: "audio/wav" });
     }
 
@@ -71,13 +71,12 @@
     // Decoding through an OfflineAudioContext at 16 kHz resamples as it decodes; a browser that refuses that rate
     // decodes at 48 kHz and the samples are resampled here.
     async function toWav(blob) {
-        const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         const data = await blob.arrayBuffer();
         let decoded;
         try {
-            decoded = await new Offline(1, 1, RATE).decodeAudioData(data.slice(0));
+            decoded = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(data.slice(0));
         } catch {
-            decoded = await new Offline(1, 1, 48000).decodeAudioData(data);
+            decoded = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(data);
         }
         const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
         return encodeWav(resample(mixdown(channels), decoded.sampleRate, RATE), RATE);
@@ -90,8 +89,8 @@
         const status = card.querySelector("[data-voice-status]");
         const time = card.querySelector("[data-voice-time]");
         const field = card.querySelector("textarea");
-        const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder
-            && (window.OfflineAudioContext || window.webkitOfflineAudioContext));
+        // Safari has had all three since 14.5; older ones only have a prefixed, callback-style OfflineAudioContext.
+        const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.OfflineAudioContext);
         if (!button || !canRecord) {
             return undefined; // the microphone stays hidden
         }
@@ -124,9 +123,15 @@
             }
         }
 
-        function toast(text) {
-            if (window.gymToast) {
-                window.gymToast(text);
+        function fail(message) {
+            show("idle");
+            window.gymToast?.(message);
+        }
+
+        function stopTracks(own) {
+            own.getTracks().forEach((track) => track.stop());
+            if (stream === own) {
+                stream = null;
             }
         }
 
@@ -134,9 +139,8 @@
             clearInterval(ticker);
             clearTimeout(limit);
             if (stream) {
-                stream.getTracks().forEach((track) => track.stop());
+                stopTracks(stream);
             }
-            stream = null;
         }
 
         function tick(startedAt) {
@@ -147,41 +151,60 @@
         async function start() {
             const mine = ++session;
             show("starting");
+            let own;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+                own = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
             } catch (error) {
                 if (mine === session) {
-                    show("idle");
-                    toast(error && error.name === "NotAllowedError"
-                        ? t("Allow the microphone for this site to dictate.")
-                        : t("Couldn't start the microphone."));
+                    fail(error && error.name === "NotAllowedError" ? t("Allow the microphone for this site to dictate.") : t("Couldn't start the microphone."));
                 }
                 return;
             }
             if (mine !== session) {
-                release(); // the page was left while the browser asked
+                stopTracks(own); // the page was left while the browser asked; a newer recording keeps its own stream
                 return;
             }
+            stream = own;
             const chunks = [];
             const startedAt = Date.now();
-            const own = new MediaRecorder(stream);
-            own.addEventListener("dataavailable", (event) => event.data.size && chunks.push(event.data));
-            // "stop" comes after the last "dataavailable".
-            own.addEventListener("stop", () => finish(mine, chunks, own.mimeType, (Date.now() - startedAt) / 1000));
-            own.start();
-            recorder = own;
+            try {
+                const rec = new MediaRecorder(own);
+                rec.addEventListener("dataavailable", (event) => event.data.size && chunks.push(event.data));
+                // "stop" comes after the last "dataavailable". The microphone is released only then: Safari can cut off
+                // the end of a recording whose track stopped first.
+                rec.addEventListener("stop", () => {
+                    stopTracks(own);
+                    finish(mine, chunks, rec.mimeType, (Date.now() - startedAt) / 1000);
+                });
+                // A call or a lost Bluetooth headset can end the recording with an error and no "stop".
+                rec.addEventListener("error", () => {
+                    if (mine === session) {
+                        cancel();
+                        window.gymToast?.(t("The recording stopped. Try again."));
+                    }
+                });
+                rec.start();
+                recorder = rec;
+            } catch {
+                release();
+                fail(t("Couldn't start the microphone."));
+                return;
+            }
             show("recording", t("Listening. Tap the microphone to stop."), t("Your voice goes to an AI model through OpenRouter and isn't kept."));
             tick(startedAt);
             ticker = setInterval(() => tick(startedAt), 250);
             limit = setTimeout(stop, MAX_SECONDS * 1000);
         }
 
+        // The recorder's "stop" event then releases the microphone and sends what was heard.
         function stop() {
+            clearInterval(ticker);
+            clearTimeout(limit);
             if (recorder && recorder.state !== "inactive") {
+                show("working", t("Turning speech into text…"));
                 recorder.stop();
             }
             recorder = null;
-            release();
         }
 
         async function finish(mine, chunks, type, seconds) {
@@ -189,16 +212,24 @@
                 return;
             }
             if (seconds < MIN_SECONDS || chunks.length === 0) {
-                show("idle");
-                toast(t("Didn't catch that. Try again."));
+                fail(t("Didn't catch that. Try again."));
+                return;
+            }
+            // A phone that slept through the minute's timer records on; the server would refuse it anyway.
+            if (seconds > MAX_SECONDS + 1) {
+                fail(t("Record up to a minute at a time."));
                 return;
             }
             show("working", t("Turning speech into text…"));
             const controller = new AbortController();
             request = controller;
             try {
+                const wav = await toWav(new Blob(chunks, { type }));
+                if (mine !== session) {
+                    return;
+                }
                 const data = new FormData();
-                data.append("audio", await toWav(new Blob(chunks, { type })), "dictation.wav");
+                data.append("audio", wav, "dictation.wav");
                 const response = await fetch("/food/transcribe", {
                     method: "POST",
                     body: data,
@@ -210,7 +241,8 @@
                     return;
                 }
                 if (!response.ok) {
-                    toast(response.status === 429 ? t("Too many recordings for now. Try again in a few minutes.")
+                    window.gymToast?.(response.status === 429 ? t("Too many recordings for now. Try again in a few minutes.")
+                        : response.status === 413 ? t("Record up to a minute at a time.")
                         : response.status === 400 && body ? body
                         : t("Couldn't turn that into text. Try again or type it."));
                     return;
@@ -220,7 +252,7 @@
                 field.dispatchEvent(new Event("input", { bubbles: true }));
             } catch (error) {
                 if (error.name !== "AbortError" && mine === session) {
-                    toast(t("Couldn't turn that into text. Try again or type it."));
+                    window.gymToast?.(t("Couldn't turn that into text. Try again or type it."));
                 }
             } finally {
                 if (request === controller) {
@@ -232,13 +264,12 @@
             }
         }
 
-        // Leaving the page drops a recording or a request on its way; nothing is sent after that.
+        // Leaving the page drops a recording or a request on its way and releases the microphone at once.
         function cancel() {
             session++;
-            if (request) {
-                request.abort();
-            }
+            request?.abort();
             stop();
+            release();
             show("idle");
         }
 

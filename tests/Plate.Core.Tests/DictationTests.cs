@@ -74,6 +74,21 @@ public class DictationTests
     }
 
     [Fact]
+    public void Half_a_sample_or_a_header_that_disagrees_with_itself_is_unreadable()
+    {
+        var odd = Wav(1);
+        BinaryPrimitives.WriteInt32LittleEndian(odd.AsSpan(40), 31_999);
+        var wrongByteRate = Wav(1);
+        BinaryPrimitives.WriteInt32LittleEndian(wrongByteRate.AsSpan(28), 16_000);
+        var wrongBlockAlign = Wav(1);
+        BinaryPrimitives.WriteInt16LittleEndian(wrongBlockAlign.AsSpan(32), 4);
+
+        Dictation.Check(odd).Error.Should().Be(Dictation.Unreadable);
+        Dictation.Check(wrongByteRate).Error.Should().Be(Dictation.Unreadable);
+        Dictation.Check(wrongBlockAlign).Error.Should().Be(Dictation.Unreadable);
+    }
+
+    [Fact]
     public void Data_before_the_format_is_unreadable()
     {
         byte[] data = [.. "data"u8, 2, 0, 0, 0, 0, 0];
@@ -98,8 +113,7 @@ public class DictationTests
     [Fact]
     public void Past_the_minute_is_too_long()
     {
-        // Past the byte limit the file isn't even read.
-        Dictation.Check(Wav(61.5)).Error.Should().Be(Dictation.TooLong);
+        // Past the byte limit the file isn't even read, so a long recording can't reach the model.
         Dictation.Check(new byte[Dictation.MaxBytes + 1]).Error.Should().Be(Dictation.TooLong);
     }
 

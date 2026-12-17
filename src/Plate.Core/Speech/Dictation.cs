@@ -52,7 +52,8 @@ public static partial class Dictation
 
     /// <summary>
     /// Accepts a RIFF WAVE file with 16-bit PCM, one channel at 16 kHz, between half a second and a minute long.
-    /// Chunks other than fmt and data are skipped; a data chunk longer than the file is refused.
+    /// Chunks other than fmt and data are skipped; a data chunk longer than the file, or holding half a sample, is
+    /// refused. The byte limit alone keeps the data within <see cref="MaxDuration"/>.
     /// </summary>
     public static ClipCheck Check(byte[] bytes)
     {
@@ -79,23 +80,24 @@ public static partial class Dictation
 
             if (Tag(span, at, "fmt "u8))
             {
+                // PCM, mono, 16 kHz, 32,000 bytes a second, 2 bytes a frame, 16 bits.
                 formatOk = size >= 16
-                    && BinaryPrimitives.ReadUInt16LittleEndian(span[body..]) == 1 // PCM
-                    && BinaryPrimitives.ReadUInt16LittleEndian(span[(body + 2)..]) == 1 // mono
+                    && BinaryPrimitives.ReadUInt16LittleEndian(span[body..]) == 1
+                    && BinaryPrimitives.ReadUInt16LittleEndian(span[(body + 2)..]) == 1
                     && BinaryPrimitives.ReadUInt32LittleEndian(span[(body + 4)..]) == SampleRate
+                    && BinaryPrimitives.ReadUInt32LittleEndian(span[(body + 8)..]) == SampleRate * 2
+                    && BinaryPrimitives.ReadUInt16LittleEndian(span[(body + 12)..]) == 2
                     && BinaryPrimitives.ReadUInt16LittleEndian(span[(body + 14)..]) == 16;
             }
             else if (Tag(span, at, "data"u8))
             {
-                if (!formatOk)
+                if (!formatOk || size % 2 == 1)
                 {
                     return new ClipCheck(null, Unreadable);
                 }
 
                 var duration = TimeSpan.FromSeconds(size / 2 / (double)SampleRate);
-                return duration < MinDuration ? new ClipCheck(null, TooShort)
-                    : duration > MaxDuration ? new ClipCheck(null, TooLong)
-                    : new ClipCheck(new SpeechClip(bytes, duration), null);
+                return duration < MinDuration ? new ClipCheck(null, TooShort) : new ClipCheck(new SpeechClip(bytes, duration), null);
             }
 
             // Chunks are padded to an even length.

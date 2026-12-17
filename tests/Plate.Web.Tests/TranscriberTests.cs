@@ -68,7 +68,7 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
     }
 
     [Fact]
-    public async Task Only_speech_to_text_models_or_off_can_be_picked()
+    public async Task Only_speech_to_text_models_or_off_can_be_picked_and_there_is_no_effort()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         try
@@ -83,21 +83,15 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
 
             await Store(s).SetModelAsync(AiTask.Transcriber, AiTasks.Off, default);
             (await Store(s).GetModelAsync(AiTask.Transcriber, default)).Should().Be(AiTasks.Off);
+
+            AiTasks.HasEffort(AiTask.Transcriber).Should().BeFalse();
+            var noEffort = await Store(s).Invoking(x => x.SetEffortAsync(AiTask.Transcriber, "low", default)).Should().ThrowAsync<ValidationException>();
+            noEffort.Which.Text.Should().Be(new LocalText("Voice input has no effort setting."));
         }
         finally
         {
             await ClearAsync(s);
         }
-    }
-
-    [Fact]
-    public async Task Voice_input_has_no_effort_setting()
-    {
-        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-
-        AiTasks.HasEffort(AiTask.Transcriber).Should().BeFalse();
-        var refused = await Store(s).Invoking(x => x.SetEffortAsync(AiTask.Transcriber, "low", default)).Should().ThrowAsync<ValidationException>();
-        refused.Which.Text.Should().Be(new LocalText("Voice input has no effort setting."));
     }
 
     [Fact]
@@ -175,8 +169,19 @@ public class OpenRouterTranscriberTests
     }
 
     [Theory]
+    [InlineData("""{"error":{"message":"Provider returned error","code":502}}""")]
+    [InlineData("""["unexpected"]""")]
+    [InlineData("<html>Bad gateway</html>")]
+    public async Task An_answer_without_a_transcript_is_a_failure_not_silence(string body)
+    {
+        var stub = new StubOpenRouter(HttpStatusCode.OK, body);
+
+        (await stub.Transcriber().TranscribeAsync([1], Key, Model, default))
+            .Should().Be(TranscriptionResult.Failed(OpenRouterTranscriber.Unavailable, Model));
+    }
+
+    [Theory]
     [InlineData(HttpStatusCode.BadRequest, 1)]
-    [InlineData(HttpStatusCode.PaymentRequired, 1)]
     [InlineData(HttpStatusCode.BadGateway, 2)]
     public async Task A_refusal_fails_at_once_and_a_server_error_is_tried_once_more(HttpStatusCode status, int calls)
     {

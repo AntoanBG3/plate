@@ -195,7 +195,8 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
             }
 
             var prompt = UnitPrice(m?["pricing"]?["prompt"]);
-            var completion = UnitPrice(m?["pricing"]?["completion"]);
+            // A model billed only for its audio may leave the output price out.
+            var completion = m?["pricing"]?["completion"] is null ? 0 : UnitPrice(m["pricing"]!["completion"]);
             if (prompt < 0 || completion < 0)
             {
                 continue;

@@ -34,13 +34,4 @@ public class VoiceInputTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.Responses.Should().Contain(r => r.StartsWith("200 /food/transcribe", StringComparison.Ordinal));
         phone.ShouldHaveNoErrors();
     }
-
-    [Fact]
-    public async Task Without_voice_input_there_is_no_microphone()
-    {
-        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
-        await phone.GoAsync("/food/add?meal=Lunch");
-
-        (await phone.Page.Locator("[data-voice-toggle]").CountAsync()).Should().Be(0);
-    }
 }

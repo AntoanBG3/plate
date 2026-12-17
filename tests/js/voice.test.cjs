@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
-function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000 } = {}) {
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false } = {}) {
     const listeners = {};
     const element = (extra = {}) => {
         const classes = new Set();
@@ -39,7 +39,10 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     const tracks = [];
     const recorders = [];
     class FakeRecorder {
-        constructor() { this.state = "inactive"; this.mimeType = "audio/webm;codecs=opus"; this.handlers = {}; recorders.push(this); }
+        constructor() {
+            if (recorderThrows) throw new Error("NotSupportedError");
+            this.state = "inactive"; this.mimeType = "audio/webm;codecs=opus"; this.handlers = {}; recorders.push(this);
+        }
         addEventListener(name, callback) { this.handlers[name] = callback; }
         start() { this.state = "recording"; }
         stop() {
@@ -102,6 +105,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         removeEventListener(name) { delete windowEvents[name]; },
     };
     context.MediaRecorder = context.window.MediaRecorder;
+    context.OfflineAudioContext = context.window.OfflineAudioContext;
     vm.runInNewContext(source, context);
     const cleanup = factory(card);
     return {
@@ -260,4 +264,74 @@ test("recording stops by itself after a minute", async () => {
 
     assert.equal(phone.recorders[0].state, "inactive");
     assert.equal(phone.requests.length, 1);
+});
+
+test("a microphone granted after the page was left is released, and a newer recording keeps going", async () => {
+    const pending = [];
+    const tracks = [];
+    const phone = load({
+        getUserMedia: () => new Promise((resolve) => pending.push(() => {
+            const track = { stopped: 0, stop() { this.stopped++; } };
+            tracks.push(track);
+            resolve({ getTracks: () => [track] });
+        })),
+    });
+
+    phone.click(); // the first request waits for the browser's prompt
+    await settle();
+    phone.windowEvents.pagehide(); // left, then came back from the back-forward cache
+    phone.click();
+    await settle();
+    pending[1]();
+    await settle();
+    pending[0]();
+    await settle();
+
+    assert.equal(tracks[1].stopped, 1, "the late stream of the left page is released");
+    assert.equal(tracks[0].stopped, 0, "the newer recording's microphone stays on");
+    assert.equal(phone.button.classList.contains("is-recording"), true);
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+    assert.equal(tracks[0].stopped, 1);
+    assert.equal(phone.requests.length, 1);
+});
+
+test("a recorder that can't start releases the microphone and says so", async () => {
+    const phone = load({ recorderThrows: true });
+
+    phone.click();
+    await settle();
+
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.deepEqual(phone.toasts, ["Couldn't start the microphone."]);
+    assert.equal(phone.button.disabled, false);
+});
+
+test("a recording that ends with an error releases the microphone and sends nothing", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.recorders[0].handlers.error();
+    await settle();
+
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.deepEqual(phone.toasts, ["The recording stopped. Try again."]);
+    assert.equal(phone.requests.length, 0);
+    assert.equal(phone.button.classList.contains("is-recording"), false);
+});
+
+test("a recording that ran past the minute isn't sent", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(64000); // the phone slept through the timer
+    phone.click();
+    await settle();
+
+    assert.equal(phone.requests.length, 0);
+    assert.deepEqual(phone.toasts, ["Record up to a minute at a time."]);
 });

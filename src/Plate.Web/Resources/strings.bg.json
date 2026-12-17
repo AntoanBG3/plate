@@ -1114,5 +1114,6 @@
   "Record up to a minute at a time.": "Записвай до една минута наведнъж.",
   "That model can't turn speech into text.": "Този модел не може да превръща говор в текст.",
   "Voice input has no effort setting.": "Гласовото въвеждане няма настройка за усилие.",
-  "The model misheard the sample recording (heard \"{0}\").": "Моделът разбра грешно примерния запис (чу „{0}“)."
+  "The model misheard the sample recording (heard \"{0}\").": "Моделът разбра грешно примерния запис (чу „{0}“).",
+  "The recording stopped. Try again.": "Записът спря. Опитай пак."
 }

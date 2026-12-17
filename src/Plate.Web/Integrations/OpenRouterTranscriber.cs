@@ -70,32 +70,45 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
                     return TranscriptionResult.Failed(Unavailable, model);
                 }
 
-                return Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                return Read(await response.Content.ReadAsStringAsync(timeout.Token), model);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 log.LogWarning("{Model} took longer than {Seconds} s to transcribe", model, AttemptTimeout.TotalSeconds);
                 return TranscriptionResult.Failed(Unavailable, model);
             }
-            catch (HttpRequestException ex) when (attempt == 1)
+            catch (HttpRequestException ex)
             {
-                log.LogWarning(ex, "OpenRouter request failed transcribing; retrying");
-            }
-            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
-            {
-                log.LogWarning(ex, "OpenRouter request failed transcribing");
-                return TranscriptionResult.Failed(Unavailable, model);
+                log.LogWarning(ex, "OpenRouter request failed transcribing (attempt {Attempt})", attempt);
             }
         }
 
         return TranscriptionResult.Failed(Unavailable, model);
     }
 
-    /// <summary>The answer's text, tidied for the text box; silence or sound tags alone mean nothing was heard.</summary>
-    internal static TranscriptionResult Read(JsonNode? answer, string model) =>
-        Dictation.Clean(answer?["text"] is JsonValue v && v.TryGetValue<string>(out var text) ? text : null) is { } clean
-            ? new TranscriptionResult(clean, null, model)
-            : TranscriptionResult.Failed(Dictation.TooShort, model);
+    /// <summary>
+    /// The answer's text, tidied for the text box: silence or sound tags alone mean nothing was heard. An answer with
+    /// no text at all (an error object, a page from a proxy) is a failure, not silence.
+    /// </summary>
+    internal TranscriptionResult Read(string answer, string model)
+    {
+        try
+        {
+            if (JsonNode.Parse(answer) is JsonObject o && o["text"] is JsonValue v && v.TryGetValue<string>(out var text))
+            {
+                return Dictation.Clean(text) is { } clean
+                    ? new TranscriptionResult(clean, null, model)
+                    : TranscriptionResult.Failed(Dictation.TooShort, model);
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Not JSON: logged below like any other answer without text.
+        }
+
+        log.LogWarning("{Model} answered without a transcript: {Body}", model, answer.Length > 500 ? answer[..500] : answer);
+        return TranscriptionResult.Failed(Unavailable, model);
+    }
 }
 
 /// <summary>The voice input model when a key is set and it isn't off; otherwise the microphone is hidden (SPEC 6.7).</summary>

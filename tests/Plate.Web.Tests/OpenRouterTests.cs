@@ -63,8 +63,8 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
         """;
 
     /// <summary>
-    /// Speech-to-text models priced per second, per hour and per token, a batch variant, a free one, and a chat model
-    /// the filter must drop.
+    /// Speech-to-text models priced per second, per hour and per token, a batch variant, a free one without an output
+    /// price, and a chat model the filter must drop.
     /// </summary>
     public static readonly string TranscriptionModels = $$$"""
         {"data":[
@@ -77,7 +77,7 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
           {"id":"mistralai/voxtral-mini-transcribe-3-0:batch","name":"Mistral: Voxtral Mini Transcribe 3 (batch)","created":{{{DaysAgo(58)}}},
            "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0.0000291667","completion":"0"}},
           {"id":"fish-audio/transcribe-2-pro:free","name":"Fish Audio: Transcribe 2 Pro (free)","created":{{{DaysAgo(16)}}},
-           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0","completion":"0"}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0"}},
           {"id":"openai/gpt-x","name":"OpenAI: GPT X","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000001","completion":"0.000004"}}
         ]}
         """;

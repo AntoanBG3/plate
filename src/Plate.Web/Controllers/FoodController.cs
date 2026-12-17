@@ -2,6 +2,7 @@ using Plate.Core.Text;
 using Plate.Web.Features.Localization;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Core.Speech;
 using Plate.Web.Features;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Food;
@@ -328,7 +329,12 @@ public class FoodController(
             return NotFound();
         }
 
-        using var buffer = new MemoryStream();
+        if (audio?.Length > Dictation.MaxBytes)
+        {
+            throw new ValidationException(Dictation.TooLong);
+        }
+
+        using var buffer = new MemoryStream((int)(audio?.Length ?? 0));
         if (audio is not null)
         {
             await audio.CopyToAsync(buffer, ct);

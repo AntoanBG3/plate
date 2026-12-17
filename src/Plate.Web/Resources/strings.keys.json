@@ -2190,7 +2190,8 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Record up to a minute at a time.": [
-    "src/Plate.Core/Speech/Dictation.cs"
+    "src/Plate.Core/Speech/Dictation.cs",
+    "wwwroot/js"
   ],
   "Reference {0}": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -2936,6 +2937,9 @@
   "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "The recording stopped. Try again.": [
+    "wwwroot/js"
   ],
   "The trend line appears after a few more weigh-ins.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
