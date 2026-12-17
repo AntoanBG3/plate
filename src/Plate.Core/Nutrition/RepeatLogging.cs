@@ -111,7 +111,7 @@ public static partial class UsualFoods
     }
 
     /// <summary>Punctuation at a word's edges goes; inside a word ("7-up", "1/2") and a percent sign ("2%") stay.</summary>
-    private static string TrimEdges(string token)
+    internal static string TrimEdges(string token)
     {
         int start = 0, end = token.Length;
         while (start < end && IsEdge(token[start]))
@@ -131,11 +131,141 @@ public static partial class UsualFoods
 
     private static bool IsNumber(string token) => Number().IsMatch(token);
 
-    private static bool IsAmount(string token) => IsNumber(token) || NumberWithUnit().IsMatch(token);
+    internal static bool IsAmount(string token) => IsNumber(token) || NumberWithUnit().IsMatch(token);
 
     [GeneratedRegex(@"^(\d+([.,]\d+)?|\d+/\d+|[½¼¾⅓⅔])$")]
     private static partial Regex Number();
 
     [GeneratedRegex(@"^(\d+([.,]\d+)?|\d+/\d+)(g|гр|г|kg|кг|ml|мл|l|л|бр)$")]
     private static partial Regex NumberWithUnit();
+}
+
+/// <summary>
+/// Foods from the account's own log that match a single food being typed on the Type tab (SPEC 5.10), so it can be
+/// logged again without a model call.
+/// </summary>
+public static partial class TypedSuggestions
+{
+    public const int Days = 90;
+    public const int Count = 5;
+    public const int MinLength = 2;
+
+    /// <summary>
+    /// The 5.10 key of the text when it names one food, else null: more than one line, a list ("ориз, пиле", "eggs; toast",
+    /// "toast + jam"), an amount that isn't a weight or volume ("3 яйца", "2 бр. банани", "свинско филе 193": a count, or a
+    /// number whose unit isn't said, which a suggested row would silently replace), or under two characters once its amount
+    /// is left out.
+    /// </summary>
+    public static string? Key(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Trim().IndexOfAny(['\n', '\r', ',', ';', '+']) >= 0)
+        {
+            return null;
+        }
+
+        var tokens = Tokens(text);
+        if (tokens.Count > 0 && (UsualFoods.IsAmount(tokens[0]) || UsualFoods.IsAmount(tokens[^1])) && Amount(text) is null)
+        {
+            return null;
+        }
+
+        var key = UsualFoods.Key(text);
+        return key is { Length: >= MinLength } ? key : null;
+    }
+
+    private static List<string> Tokens(string text) =>
+        text.ToLowerInvariant()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(UsualFoods.TrimEdges)
+            .Where(t => t.Length > 0)
+            .ToList();
+
+    /// <summary>Every typed word starts a word of the candidate, in any order: "свинско ф" matches "свинско филе".</summary>
+    public static bool Matches(string typedKey, string candidateKey)
+    {
+        var words = candidateKey.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return typedKey.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .All(t => words.Any(w => w.StartsWith(t, StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// A weight or volume typed before or after the food ("200 г кисело мляко", "свинско филе 193g", "ориз 0,3 кг"), in g
+    /// or ml; null for none, a count ("2 бр", "3 яйца"), a bare number, or an amount outside 0 to 3000.
+    /// </summary>
+    public static decimal? Amount(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var tokens = Tokens(text);
+        if (tokens.Count < 2)
+        {
+            return null;
+        }
+
+        var amount = Read(tokens[0], tokens[1]) ?? Read(tokens[0], null)
+            ?? (tokens.Count > 2 ? Read(tokens[^2], tokens[^1]) : null) ?? Read(tokens[^1], null);
+        return amount is > 0 and <= ReviewQuantity.MaxGrams ? amount : null;
+    }
+
+    /// <summary>A number joined to its unit ("200g"), or a number followed by one ("200", "g").</summary>
+    private static decimal? Read(string token, string? unit)
+    {
+        var m = unit is null ? Joined().Match(token) : Number().Match(token);
+        if (!m.Success)
+        {
+            return null;
+        }
+
+        var u = unit ?? m.Groups["unit"].Value;
+        var factor = u switch
+        {
+            "g" or "гр" or "г" or "ml" or "мл" => 1m,
+            "kg" or "кг" or "l" or "л" => 1000m,
+            _ => 0m,
+        };
+        var value = decimal.Parse(m.Groups["n"].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+        return factor == 0 ? null : value * factor;
+    }
+
+    /// <summary>
+    /// Up to five foods (one per food, estimates by name, as on Recent) logged in the last 90 days whose name, or any
+    /// words the account typed for the food (its usual-food phrases), match the typed key. A name equal to the key comes
+    /// first, then the Recent order: times at the meal, times in all, the latest entry, the name.
+    /// </summary>
+    public static IReadOnlyList<RecentGroup> For(IEnumerable<RecentUse> uses, IReadOnlyDictionary<int, IReadOnlyCollection<string>> phrases,
+        string typedKey, Meal meal, DateOnly today)
+    {
+        var since = today.AddDays(-Days);
+        return uses
+            .Where(u => u.Date >= since && u.Grams > 0)
+            .GroupBy(u => (u.FoodItemId, Key: u.FoodItemId is null ? u.Description.ToLowerInvariant() : ""))
+            .Select(g =>
+            {
+                var keys = g.Select(u => UsualFoods.Key(u.Description)).OfType<string>()
+                    .Concat(g.Key.FoodItemId is { } id && phrases.TryGetValue(id, out var p) ? p : [])
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+                var last = g.OrderByDescending(u => u.Date).ThenByDescending(u => u.CreatedAt).First();
+                return (Last: last, Keys: keys, AtMeal: g.Count(u => u.Meal == meal), Times: g.Count());
+            })
+            .Where(x => x.Keys.Any(k => Matches(typedKey, k)))
+            .OrderByDescending(x => x.Keys.Contains(typedKey))
+            .ThenByDescending(x => x.AtMeal)
+            .ThenByDescending(x => x.Times)
+            .ThenByDescending(x => x.Last.Date)
+            .ThenByDescending(x => x.Last.CreatedAt)
+            .ThenBy(x => x.Last.Description, StringComparer.Ordinal)
+            .Take(Count)
+            .Select(x => new RecentGroup(x.Last.EntryId, x.Times))
+            .ToList();
+    }
+
+    [GeneratedRegex(@"^(?<n>\d+([.,]\d+)?)$")]
+    private static partial Regex Number();
+
+    [GeneratedRegex(@"^(?<n>\d+([.,]\d+)?)(?<unit>g|гр|г|kg|кг|ml|мл|l|л)$")]
+    private static partial Regex Joined();
 }
