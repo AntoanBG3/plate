@@ -146,29 +146,36 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task The_rest_timer_names_the_exercise_just_logged_when_it_has_sets_left()
+    public async Task The_rest_timer_names_the_next_set_and_a_finished_exercise_hands_over_to_the_next()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press", "Barbell row");
         await phone.StartSessionAsync(template);
+        var cards = phone.Page.Locator(".exercise");
+        (await cards.Nth(1).GetAttributeAsync("class")).Should().Contain("is-folded", "one card is open at a time, the first with sets left");
 
-        // Bench press still has three sets to do, but the row was the one just done.
+        // Barbell row is opened out of order; while it has sets left, the bar names its next set and what it carries.
+        await cards.Nth(1).Locator("[data-ex-toggle]").TapAsync();
+        (await cards.Nth(0).GetAttributeAsync("class")).Should().Contain("is-folded");
         await phone.LogSetAsync(Rows(phone.Page, 1).First, "50", "10");
         await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
-        (await phone.Page.Locator("[data-rest-next-short]").TextContentAsync()).Should().Be("Next: Barbell row");
+        (await phone.Page.Locator("[data-rest-next-short]").TextContentAsync()).Should().Be("Set 2 · 50 × 10");
+        (await phone.Page.Locator("[data-sets-progress]").TextContentAsync()).Should().Be("1 of 6 sets");
 
-        // When that exercise is done, Next moves on to the first exercise after it with sets left, then wraps round.
+        // Its last set: the bar names the exercise that comes next, wrapping round, and that card opens.
         await phone.Page.Locator("#rest-skip").TapAsync();
         foreach (var i in new[] { 1, 2 })
         {
             await phone.LogSetAsync(Rows(phone.Page, 1).Nth(i), "50", "10");
             await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
-            await phone.Page.Locator("#rest-skip").TapAsync();
         }
 
+        (await phone.Page.Locator("[data-rest-next-short]").TextContentAsync()).Should().Be("Bench press");
+        await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.exercise')[1].classList.contains('is-folded') && !document.querySelectorAll('.exercise')[0].classList.contains('is-folded')");
+        (await cards.Nth(1).Locator("[data-ex-summary]").TextContentAsync()).Should().Be("3 sets · 50 kg × 10, 10, 10");
         await phone.LogSetAsync(Rows(phone.Page, 0).First, "60", "10");
-        await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
-        (await phone.Page.Locator("[data-rest-next-short]").TextContentAsync()).Should().Be("Next: Bench press");
+        await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.rows.working .set-row.done').length === 4");
+        (await phone.Page.Locator("[data-sets-progress]").TextContentAsync()).Should().Be("4 of 6 sets");
         phone.ShouldHaveNoErrors();
     }
 
@@ -233,6 +240,50 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
         var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).ToListAsync();
         sets.Should().ContainSingle().Which.WeightKg.Should().Be(60);
+    }
+
+    /// <summary>
+    /// SPEC 7: an exercise swapped after sets are logged keeps them, the new one gets the sets left, and a set still
+    /// waiting on the phone is sent before the picker opens, so it is never saved under the new exercise.
+    /// </summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Swapping_mid_exercise_keeps_the_sets_already_logged_including_one_still_waiting(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press", "Barbell row");
+        var session = await phone.StartSessionAsync(template);
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "10");
+        await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.rows.working .set-row.done').length === 1");
+
+        await phone.Page.Context.SetOfflineAsync(true);
+        await phone.LogSetAsync(Rows(phone.Page).Nth(1), "60", "8");
+        await phone.Page.Locator("#queue-status").WaitForAsync();
+        var bench = phone.Page.Locator(".exercise").First;
+        await bench.Locator("[data-menu-trigger]").TapAsync();
+        await bench.Locator("a[data-swap-exercise]").TapAsync();
+        await phone.Page.Locator(".toast", new() { HasText = "Try swapping again when you have signal" }).WaitForAsync();
+        phone.Page.Url.Should().EndWith($"/train/sessions/{session}", "the picker waits for the set");
+
+        await phone.Page.Context.SetOfflineAsync(false);
+        await phone.Page.Keyboard.PressAsync("Escape");
+        await phone.GoAsync($"/train/sessions/{session}");
+        await bench.Locator("[data-menu-trigger]").TapAsync();
+        await phone.NavigateByAsync(() => bench.Locator("a[data-swap-exercise]").TapAsync());
+        phone.Page.Url.Should().Contain("/swap");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form.row button[type=submit]", new() { HasText = "Incline dumbbell press" }).TapAsync());
+
+        (await phone.Page.Locator(".exercise .ex-name").AllTextContentsAsync()).Select(n => n.Trim())
+            .Should().Equal("Bench press", "Incline dumbbell press", "Barbell row");
+        var cards = phone.Page.Locator(".exercise");
+        (await cards.Nth(1).GetAttributeAsync("class")).Should().NotContain("is-folded", "the new exercise opens");
+        (await Rows(phone.Page, 1).CountAsync()).Should().Be(1, "three planned, two done on the bench");
+        (await cards.Nth(0).Locator("[data-ex-summary]").TextContentAsync()).Should().Be("2 sets · 60 kg × 10, 8");
+
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).Select(x => new { x.SessionExercise.Exercise.Name, x.Reps }).ToListAsync();
+        sets.Select(x => (x.Name, x.Reps)).Should().BeEquivalentTo([("Bench press", 10), ("Bench press", 8)]);
     }
 
     [Fact]
