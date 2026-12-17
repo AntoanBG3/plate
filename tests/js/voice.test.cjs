@@ -87,7 +87,8 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         t: (text) => text,
         fetch: async (url, options) => {
             requests.push({ url, options });
-            return { ok: fetchAnswer.status === 200, status: fetchAnswer.status, text: async () => fetchAnswer.body };
+            const headers = { "content-type": fetchAnswer.type || (fetchAnswer.status === 200 ? "application/json; charset=utf-8" : "") };
+            return { ok: fetchAnswer.status === 200, status: fetchAnswer.status, headers: { get: (name) => headers[name.toLowerCase()] || null }, text: async () => fetchAnswer.body };
         },
     };
     context.window = {
@@ -107,6 +108,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         gymModule(_name, setup) { factory = setup; },
         gymToken: () => "token",
         gymToast: (text) => toasts.push(text),
+        location: { pathname: "/food/add", search: "?date=2026-12-17&meal=Lunch", href: "" },
         addEventListener(name, callback) { windowEvents[name] = callback; },
         removeEventListener(name) { delete windowEvents[name]; },
     };
@@ -232,7 +234,7 @@ test("a refused microphone says how to allow it", async () => {
 });
 
 test("the server's message is shown and the text box is left alone", async () => {
-    const phone = load({ fetchAnswer: { status: 400, body: "Record up to a minute at a time." } });
+    const phone = load({ fetchAnswer: { status: 400, type: "text/plain; charset=utf-8", body: "Record up to a minute at a time." } });
     phone.field.value = "rice";
 
     phone.click();
@@ -412,4 +414,33 @@ test("a recording the browser ends itself stops the clock and the minute's timer
     await settle();
     assert.equal(phone.button.classList.contains("is-recording"), true);
     assert.equal(phone.liveTimeouts().length, 1);
+});
+
+test("a 400 that is a whole error page isn't shown as the message", async () => {
+    const phone = load({ fetchAnswer: { status: 400, type: "text/html; charset=utf-8", body: "<!DOCTYPE html><html><body>Bad request</body></html>" } });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.deepEqual(phone.toasts, ["Couldn't turn that into text. Try again or type it."]);
+});
+
+test("a session that ran out goes to sign in and comes back to the page", async () => {
+    const phone = load({ fetchAnswer: { status: 401, body: "" } });
+    phone.field.value = "rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.context.window.location.href, "/account/login?returnUrl=%2Ffood%2Fadd%3Fdate%3D2026-12-17%26meal%3DLunch");
+    assert.deepEqual(phone.toasts, []);
+    assert.equal(phone.field.value, "rice");
 });

@@ -248,11 +248,18 @@
                 if (mine !== session) {
                     return;
                 }
+                // A session that ran out: sign in again and come back, as for htmx requests (site.js).
+                if (response.status === 401) {
+                    window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname + window.location.search);
+                    return;
+                }
                 if (!response.ok) {
+                    // Only a validation message is plain text. Any other 400 (a stale antiforgery token) comes back as
+                    // the HTML error page, which isn't for a toast.
+                    const message = response.status === 400 && (response.headers.get("content-type") || "").startsWith("text/plain") && body;
                     window.gymToast?.(response.status === 429 ? t("Too many recordings for now. Try again in a few minutes.")
                         : response.status === 413 ? t("Record up to a minute at a time.")
-                        : response.status === 400 && body ? body
-                        : t("Couldn't turn that into text. Try again or type it."));
+                        : message || t("Couldn't turn that into text. Try again or type it."));
                     return;
                 }
                 field.value = appendText(field.value, JSON.parse(body).text, field.maxLength > 0 ? field.maxLength : 1000);
