@@ -98,8 +98,7 @@ jobs:
           shellcheck --version
           git ls-files -z '*.sh' | xargs -0 shellcheck
 
-  # The deploy builds this image on wizard; a Dockerfile that no longer builds (a project it doesn't copy, a base image
-  # digest that's gone) would otherwise surface only there, after the database dump.
+  # Catch a broken Dockerfile or startup crash before pushing to GHCR or touching production.
   docker:
     name: Docker image
     if: ${{ inputs.image_tag == '' }}
@@ -124,8 +123,10 @@ jobs:
     name: Build & Push Image
     needs: [test, shellcheck, docker]
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
+      github.ref == 'refs/heads/main' && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
