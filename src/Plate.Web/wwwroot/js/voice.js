@@ -228,6 +228,7 @@
             listen(stream) {
                 measure();
                 bars = [];
+                peak = 0;
                 still = true;
                 if (audio) {
                     try {

@@ -858,3 +858,21 @@ test("where an AudioContext can't be made the level is a still row of dots and t
     await settle();
     assert.equal(phone.requests.length, 1);
 });
+
+test("a loud moment at the end of one recording doesn't stand up at the start of the next", async () => {
+    const phone = load({ audio: true });
+
+    phone.click();
+    await settle();
+    phone.meter.level = 0.5;
+    phone.advance(30);
+    phone.frame(); // heard, but not yet a bar
+    phone.cancel();
+
+    phone.click();
+    await settle();
+    phone.meter.level = 0.001;
+    phone.advance(90);
+    phone.frame();
+    assert.deepEqual(phone.meter.drawn, [4]);
+});
