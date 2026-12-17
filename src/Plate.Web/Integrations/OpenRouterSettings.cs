@@ -112,16 +112,18 @@ public class OpenRouterSettings(
     }
 
     /// <summary>The models a task can use; null when OpenRouter's list can't be loaded.</summary>
-    public async Task<IReadOnlyList<OpenRouterModel>?> ListModelsAsync(AiTask task, CancellationToken ct) => task switch
+    public async Task<IReadOnlyList<OpenRouterModel>?> ListModelsAsync(AiTask task, CancellationToken ct)
     {
-        AiTask.Parser => await catalog.ListAsync(ct),
-        AiTask.Onboarding => await catalog.ListAsync(ct) is { } models ? [AiTasks.OnboardingOff, .. models] : null,
-        AiTask.Weekly => await catalog.ListAsync(ct) is { } weekly ? [AiTasks.WeeklyOff, .. weekly] : null,
-        AiTask.Label => await catalog.ListAsync(ct) is { } vision ? [AiTasks.LabelOff, .. vision.Where(m => m.AcceptsImages)] : null,
-        AiTask.Estimator => await catalog.ListAsync(ct) is { } estimators ? [AiTasks.EstimatorOff, .. estimators] : null,
-        AiTask.Transcriber => await catalog.ListTranscribersAsync(ct) is { } transcribers ? [AiTasks.TranscriberOff, .. transcribers] : null,
-        _ => await catalog.ListDecisionsAsync(ct) is { } decisions ? [AiTasks.MatcherOff, .. decisions] : null,
-    };
+        var models = task switch
+        {
+            AiTask.Matcher => await catalog.ListDecisionsAsync(ct),
+            AiTask.Transcriber => await catalog.ListTranscribersAsync(ct),
+            AiTask.Label => (await catalog.ListAsync(ct))?.Where(m => m.AcceptsImages).ToList(),
+            _ => await catalog.ListAsync(ct),
+        };
+        // The parser can't be turned off: food logging needs it.
+        return models is null ? null : task == AiTask.Parser ? models : [AiTasks.OffModel(task), .. models];
+    }
 
     /// <summary>
     /// What a task's picker shows: every current decision or speech-to-text model for the matcher and voice input, and

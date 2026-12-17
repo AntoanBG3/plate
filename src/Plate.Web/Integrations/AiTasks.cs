@@ -39,8 +39,8 @@ public static class AiTasks
     /// <summary>The matcher's "model" for no model: the database ranking alone.</summary>
     public const string Off = "off";
 
-    /// <summary>The matcher can be turned off, which leaves the database ranking alone.</summary>
-    public static readonly OpenRouterModel MatcherOff = new(Off, "Plate", "Off: database ranking only", 0, 0, false, null);
+    /// <summary>A task's "model" for no model, listed first in its picker; <see cref="OffLabel"/> says what it means.</summary>
+    public static OpenRouterModel OffModel(AiTask task) => new(Off, "Plate", OffLabel(task), 0, 0, false, null);
 
     /// <summary>How many of the most used chat models a picker shows.</summary>
     public const int PickerSize = 40;
@@ -60,21 +60,6 @@ public static class AiTasks
         var kept = (limit is { } n ? recent.OrderBy(m => m.Rank ?? int.MaxValue).Take(n) : recent).Select(m => m.Id).ToHashSet();
         return models.Where(m => m.Id == Off || m.Id == current || kept.Contains(m.Id)).ToList();
     }
-
-    /// <summary>The setup chat can be turned off, which leaves the form.</summary>
-    public static readonly OpenRouterModel OnboardingOff = new(Off, "Plate", "Off: setup form only", 0, 0, false, null);
-
-    /// <summary>The weekly summary can be turned off for every account.</summary>
-    public static readonly OpenRouterModel WeeklyOff = new(Off, "Plate", "Off: no weekly summary", 0, 0, false, null);
-
-    /// <summary>Label photos can be turned off for every account.</summary>
-    public static readonly OpenRouterModel LabelOff = new(Off, "Plate", "Off: no label photos", 0, 0, false, null);
-
-    /// <summary>The estimator can be turned off, which leaves the parser's own guesses on unmatched foods.</summary>
-    public static readonly OpenRouterModel EstimatorOff = new(Off, "Plate", "Off: the parser's own estimates", 0, 0, false, null);
-
-    /// <summary>Voice input can be turned off for every account, which hides the microphone.</summary>
-    public static readonly OpenRouterModel TranscriberOff = new(Off, "Plate", "Off: no voice input", 0, 0, false, null);
 
     /// <summary>The label model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6).</summary>
     public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";

@@ -286,7 +286,7 @@ public class ModelPickerTests
 
     private static readonly IReadOnlyList<OpenRouterModel> Catalog =
     [
-        AiTasks.MatcherOff,
+        AiTasks.OffModel(AiTask.Matcher),
         Model("a/rare", rank: 90),
         Model("a/popular", rank: 0),
         Model("b/old", rank: 1, ageDays: 400),
