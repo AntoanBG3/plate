@@ -90,3 +90,13 @@ public sealed class StubLabelReader(Microsoft.AspNetCore.Http.IHttpContextAccess
             more ? 250 : null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null), "{}", null, "test/label");
     }
 }
+
+/// <summary>Hears every recording the server accepts as the same words, with how long it was, for the voice input test.</summary>
+public sealed class StubTranscriber : Plate.Core.Speech.ISpeechTranscriber
+{
+    public Task<bool> IsAvailableAsync(CancellationToken ct) => Task.FromResult(true);
+
+    public Task<Plate.Core.Speech.TranscriptionResult> TranscribeAsync(Plate.Core.Speech.SpeechClip clip, CancellationToken ct) =>
+        Task.FromResult(new Plate.Core.Speech.TranscriptionResult(
+            $"200 g chicken breast ({clip.Duration.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} s)", null, "test/transcriber"));
+}

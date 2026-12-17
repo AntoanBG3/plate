@@ -62,7 +62,8 @@ public class OpenRouterSettings(
 
     /// <summary>
     /// The model picked for a task in Settings, else its default: the parser's from configuration, the setup chat,
-    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the matcher off.
+    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label model
+    /// its own default, the matcher and voice input off.
     /// </summary>
     public async Task<string> GetModelAsync(AiTask task, CancellationToken ct) =>
         await StoredAsync(AiTasks.SettingName(task), ct) ?? task switch
@@ -89,7 +90,7 @@ public class OpenRouterSettings(
         effort = effort.Trim().ToLowerInvariant();
         if (!AiTasks.HasEffort(task))
         {
-            throw new Features.ValidationException("The food matcher has no effort setting.");
+            throw new Features.ValidationException(task == AiTask.Matcher ? "The food matcher has no effort setting." : "Voice input has no effort setting.");
         }
 
         if (effort is "" or AiTasks.LowestEffort)
@@ -110,23 +111,27 @@ public class OpenRouterSettings(
     }
 
     /// <summary>The models a task can use; null when OpenRouter's list can't be loaded.</summary>
-    public async Task<IReadOnlyList<OpenRouterModel>?> ListModelsAsync(AiTask task, CancellationToken ct) => task switch
+    public async Task<IReadOnlyList<OpenRouterModel>?> ListModelsAsync(AiTask task, CancellationToken ct)
     {
-        AiTask.Parser => await catalog.ListAsync(ct),
-        AiTask.Onboarding => await catalog.ListAsync(ct) is { } models ? [AiTasks.OnboardingOff, .. models] : null,
-        AiTask.Weekly => await catalog.ListAsync(ct) is { } weekly ? [AiTasks.WeeklyOff, .. weekly] : null,
-        AiTask.Label => await catalog.ListAsync(ct) is { } vision ? [AiTasks.LabelOff, .. vision.Where(m => m.AcceptsImages)] : null,
-        AiTask.Estimator => await catalog.ListAsync(ct) is { } estimators ? [AiTasks.EstimatorOff, .. estimators] : null,
-        _ => await catalog.ListDecisionsAsync(ct) is { } decisions ? [AiTasks.MatcherOff, .. decisions] : null,
-    };
+        var models = task switch
+        {
+            AiTask.Matcher => await catalog.ListDecisionsAsync(ct),
+            AiTask.Transcriber => await catalog.ListTranscribersAsync(ct),
+            AiTask.Label => (await catalog.ListAsync(ct))?.Where(m => m.AcceptsImages).ToList(),
+            _ => await catalog.ListAsync(ct),
+        };
+        // The parser can't be turned off: food logging needs it.
+        return models is null ? null : task == AiTask.Parser ? models : [AiTasks.OffModel(task), .. models];
+    }
 
     /// <summary>
-    /// What a task's picker shows: every current decision model for the matcher, and for the chat tasks the
-    /// most used recent models (<see cref="AiTasks.ForPicker"/>). Any listed model can still be set from the CLI.
+    /// What a task's picker shows: every current decision or speech-to-text model for the matcher and voice input, and
+    /// for the chat tasks the most used recent models (<see cref="AiTasks.ForPicker"/>). Any listed model can still be
+    /// set from the CLI.
     /// </summary>
     public async Task<IReadOnlyList<OpenRouterModel>?> PickerModelsAsync(AiTask task, CancellationToken ct) =>
         await ListModelsAsync(task, ct) is { } models
-            ? AiTasks.ForPicker(models, await GetModelAsync(task, ct), time.GetUtcNow(), task == AiTask.Matcher ? null : AiTasks.PickerSize)
+            ? AiTasks.ForPicker(models, await GetModelAsync(task, ct), time.GetUtcNow(), task is AiTask.Matcher or AiTask.Transcriber ? null : AiTasks.PickerSize)
             : null;
 
     public async Task<OpenRouterModel?> FindModelAsync(AiTask task, string id, CancellationToken ct) =>
@@ -134,7 +139,7 @@ public class OpenRouterSettings(
 
     /// <summary>
     /// Only listed models are accepted: for the parser, catalog models that can return structured JSON; for the
-    /// matcher, OpenRouter's decision models.
+    /// matcher, OpenRouter's decision models; for voice input, its speech-to-text models.
     /// </summary>
     public async Task SetModelAsync(AiTask task, string id, CancellationToken ct)
     {
@@ -149,6 +154,7 @@ public class OpenRouterSettings(
                 AiTask.Weekly => "That model can't write the weekly summary.",
                 AiTask.Label => "That model can't read labels.",
                 AiTask.Estimator => "That model can't estimate food.",
+                AiTask.Transcriber => "That model can't turn speech into text.",
                 _ => "That model can't run the setup chat.",
             });
         }

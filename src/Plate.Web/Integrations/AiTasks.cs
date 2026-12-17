@@ -20,6 +20,9 @@ public enum AiTask
 
     /// <summary>Estimates values per 100 g for foods with no database match (OpenRouter chat models, SPEC 6.1 step 6).</summary>
     Estimator,
+
+    /// <summary>Turns dictated food into text on the Type tab (OpenRouter speech-to-text models, SPEC 6.7).</summary>
+    Transcriber,
 }
 
 public static class AiTasks
@@ -27,8 +30,8 @@ public static class AiTasks
     /// <summary>The effort setting's value for "the model's lowest", the default; stored as no setting.</summary>
     public const string LowestEffort = "lowest";
 
-    /// <summary>The tasks with an effort setting: the chat models. The matcher's decision models have none.</summary>
-    public static bool HasEffort(AiTask task) => task != AiTask.Matcher;
+    /// <summary>The tasks with an effort setting: the chat models. Decision and speech-to-text models have none.</summary>
+    public static bool HasEffort(AiTask task) => task is not (AiTask.Matcher or AiTask.Transcriber);
 
     /// <summary>Where a task's reasoning effort is stored in AppSettings.</summary>
     public static string EffortSettingName(AiTask task) => $"OpenRouter:Effort:{Slug(task)}";
@@ -36,8 +39,8 @@ public static class AiTasks
     /// <summary>The matcher's "model" for no model: the database ranking alone.</summary>
     public const string Off = "off";
 
-    /// <summary>The matcher can be turned off, which leaves the database ranking alone.</summary>
-    public static readonly OpenRouterModel MatcherOff = new(Off, "Plate", "Off: database ranking only", 0, 0, false, null);
+    /// <summary>A task's "model" for no model, listed first in its picker; <see cref="OffLabel"/> says what it means.</summary>
+    public static OpenRouterModel OffModel(AiTask task) => new(Off, "Plate", OffLabel(task), 0, 0, false, null);
 
     /// <summary>How many of the most used chat models a picker shows.</summary>
     public const int PickerSize = 40;
@@ -58,18 +61,6 @@ public static class AiTasks
         return models.Where(m => m.Id == Off || m.Id == current || kept.Contains(m.Id)).ToList();
     }
 
-    /// <summary>The setup chat can be turned off, which leaves the form.</summary>
-    public static readonly OpenRouterModel OnboardingOff = new(Off, "Plate", "Off: setup form only", 0, 0, false, null);
-
-    /// <summary>The weekly summary can be turned off for every account.</summary>
-    public static readonly OpenRouterModel WeeklyOff = new(Off, "Plate", "Off: no weekly summary", 0, 0, false, null);
-
-    /// <summary>Label photos can be turned off for every account.</summary>
-    public static readonly OpenRouterModel LabelOff = new(Off, "Plate", "Off: no label photos", 0, 0, false, null);
-
-    /// <summary>The estimator can be turned off, which leaves the parser's own guesses on unmatched foods.</summary>
-    public static readonly OpenRouterModel EstimatorOff = new(Off, "Plate", "Off: the parser's own estimates", 0, 0, false, null);
-
     /// <summary>The label model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6).</summary>
     public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";
 
@@ -81,6 +72,7 @@ public static class AiTasks
         AiTask.Onboarding => "Setup chat",
         AiTask.Label => "Label reader",
         AiTask.Estimator => "Food estimator",
+        AiTask.Transcriber => "Voice input",
         _ => "Weekly summary",
     };
 
@@ -91,6 +83,7 @@ public static class AiTasks
         AiTask.Weekly => "Off: no weekly summary",
         AiTask.Label => "Off: no label photos",
         AiTask.Estimator => "Off: the parser's own estimates",
+        AiTask.Transcriber => "Off: no voice input",
         _ => "Off: database ranking only",
     };
 
@@ -103,6 +96,7 @@ public static class AiTasks
         AiTask.Weekly => "OpenRouter:Model:Weekly",
         AiTask.Label => "OpenRouter:Model:Label",
         AiTask.Estimator => "OpenRouter:Model:Estimator",
+        AiTask.Transcriber => "OpenRouter:Model:Transcriber",
         _ => throw new ArgumentOutOfRangeException(nameof(task)),
     };
 

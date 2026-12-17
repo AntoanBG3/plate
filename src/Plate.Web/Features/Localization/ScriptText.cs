@@ -131,6 +131,21 @@ public static class ScriptText
         "Couldn't read that picture. Try another photo.",
         "Too many photos for now. Try again in a few minutes.",
         "Couldn't read the label. Enter the values by hand.",
+        // voice.js
+        "Dictate",
+        "Stop dictation",
+        "Allow the microphone for this site to dictate.",
+        "Couldn't start the microphone.",
+        "Listening. Tap the microphone to stop.",
+        "Your voice goes to an AI model through OpenRouter and isn't kept.",
+        "Didn't catch that. Try again.",
+        "Turning speech into text…",
+        "Too many recordings for now. Try again in a few minutes.",
+        "Couldn't turn that into text. Try again or type it.",
+        "Record up to a minute at a time.",
+        "The recording stopped. Try again.",
+        "Not all of what you said fit in the text box.",
+        "Only the first minute was turned into text.",
     ];
 
     public static Dictionary<string, string> For(Localizer localizer) =>

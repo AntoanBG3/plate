@@ -2,6 +2,9 @@
   "${0} in, ${1} out per million tokens": [
     "src/Plate.Web/Integrations/OpenRouterModels.cs"
   ],
+  "${0} per minute of audio": [
+    "src/Plate.Web/Integrations/OpenRouterModels.cs"
+  ],
   "% of weight": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -344,6 +347,9 @@
   ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Allow the microphone for this site to dictate.": [
+    "wwwroot/js"
   ],
   "Already in the app": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
@@ -724,6 +730,13 @@
   "Couldn't remove the passkey. Try again.": [
     "src/Plate.Web/Controllers/PasskeyController.cs"
   ],
+  "Couldn't start the microphone.": [
+    "wwwroot/js"
+  ],
+  "Couldn't turn that into text. Try again or type it.": [
+    "src/Plate.Core/Speech/Dictation.cs",
+    "wwwroot/js"
+  ],
   "Count": [
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
@@ -859,8 +872,16 @@
   "Diamond push-up": [
     "exercise"
   ],
+  "Dictate": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "wwwroot/js"
+  ],
   "Did we recognize it right?": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
+  ],
+  "Didn't catch that. Try again.": [
+    "src/Plate.Core/Speech/Dictation.cs",
+    "wwwroot/js"
   ],
   "Didn't understand my wording": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -1444,6 +1465,9 @@
   "Light": [
     "extra"
   ],
+  "Listening. Tap the microphone to stop.": [
+    "wwwroot/js"
+  ],
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
   ],
@@ -1756,6 +1780,9 @@
   "No, something is wrong": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
+  "Not all of what you said fit in the text box.": [
+    "wwwroot/js"
+  ],
   "Not enough known yet": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
@@ -1837,6 +1864,9 @@
   ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "Only the first minute was turned into text.": [
+    "wwwroot/js"
   ],
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -2164,6 +2194,10 @@
   ],
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Record up to a minute at a time.": [
+    "src/Plate.Core/Speech/Dictation.cs",
+    "wwwroot/js"
   ],
   "Reference {0}": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -2598,6 +2632,9 @@
   "Stiff-leg deadlift": [
     "exercise"
   ],
+  "Stop dictation": [
+    "wwwroot/js"
+  ],
   "Straight-arm pulldown": [
     "exercise"
   ],
@@ -2716,6 +2753,9 @@
   "That model can't run the setup chat.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
+  "That model can't turn speech into text.": [
+    "src/Plate.Web/Integrations/OpenRouterSettings.cs"
+  ],
   "That model can't write the weekly summary.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
@@ -2741,6 +2781,9 @@
   ],
   "That rating wasn't valid.": [
     "src/Plate.Web/Controllers/FeedbackController.cs"
+  ],
+  "That recording can't be read. Try again.": [
+    "src/Plate.Core/Speech/Dictation.cs"
   ],
   "That report can't be saved. Send it again from the form.": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
@@ -2871,6 +2914,9 @@
   "The model gave no usable estimate for a sample food.": [
     "src/Plate.Web/Integrations/OpenRouterFoodEstimator.cs"
   ],
+  "The model misheard the sample recording (heard \"{0}\").": [
+    "src/Plate.Web/Integrations/OpenRouterTranscriber.cs"
+  ],
   "The model misread the sample label (read {0} kcal, expected {1}).": [
     "src/Plate.Web/Integrations/OpenRouterLabelReader.cs"
   ],
@@ -2897,6 +2943,9 @@
   "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "The recording stopped. Try again.": [
+    "wwwroot/js"
   ],
   "The trend line appears after a few more weigh-ins.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -3009,6 +3058,9 @@
   "Too many photos for now. Try again in a few minutes.": [
     "wwwroot/js"
   ],
+  "Too many recordings for now. Try again in a few minutes.": [
+    "wwwroot/js"
+  ],
   "Too many requests. Try again shortly.": [
     "wwwroot/js"
   ],
@@ -3057,6 +3109,9 @@
   ],
   "Try again. If it keeps happening, the server may be restarting.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
+  ],
+  "Turning speech into text…": [
+    "wwwroot/js"
   ],
   "Two alternating full-body workouts across three days a week.": [
     "src/Plate.Core/Training/StarterPlans.cs",
@@ -3135,6 +3190,9 @@
   ],
   "Very active": [
     "enum"
+  ],
+  "Voice input has no effort setting.": [
+    "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
   "Wait a few minutes and try again.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -3385,6 +3443,9 @@
   ],
   "Your usual amount, {0} ml": [
     "src/Plate.Web/Features/Food/FoodMatcher.cs"
+  ],
+  "Your voice goes to an AI model through OpenRouter and isn't kept.": [
+    "wwwroot/js"
   ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",

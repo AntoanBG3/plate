@@ -13,7 +13,7 @@ public class AiCall
     public string UserId { get; set; } = "";
     public DateTimeOffset At { get; set; }
 
-    /// <summary>"parser", "matcher", "namer", "onboarding", "weekly" or "label".</summary>
+    /// <summary>"parser", "matcher", "namer", "estimator", "onboarding", "weekly", "label" or "transcriber".</summary>
     public string Task { get; set; } = "";
 
     /// <summary>The model OpenRouter answered with, else the one asked for; null when neither is known.</summary>

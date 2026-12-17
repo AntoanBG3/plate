@@ -17,11 +17,11 @@ public static class AiCommand
     private const string Usage = """
         Usage: ai <command>
           show
-          set-model parser|matcher|onboarding|weekly|label|estimator <model id>
+          set-model parser|matcher|onboarding|weekly|label|estimator|transcriber <model id>
           set-effort parser|onboarding|weekly|label|estimator <effort>|lowest
           set-key                         reads the key from standard input
           clear-key
-          test [label]
+          test [label|transcriber]
         """;
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args, TextWriter? output = null, TextReader? input = null)
@@ -95,10 +95,11 @@ public static class AiCommand
                         : "Key removed.");
                     return 0;
 
-                case ["test", "label"]:
-                    var labelError = await ai.TestLabelAsync(ct);
-                    o.WriteLine(labelError is null ? "Label: works or off." : $"Label: {localizer[labelError]}");
-                    return labelError is null ? 0 : 1;
+                case ["test", var only] when AiTasks.FromSlug(only) is AiTask.Label or AiTask.Transcriber:
+                    var one = AiTasks.FromSlug(only)!.Value;
+                    var oneError = await ai.TestAsync(one, ct);
+                    o.WriteLine(oneError is null ? $"{one}: works or off." : $"{one}: {localizer[oneError]}");
+                    return oneError is null ? 0 : 1;
 
                 case ["test", ..]:
                     return await TestAsync(ai, localizer, o, ct);
@@ -117,18 +118,14 @@ public static class AiCommand
 
     private static async Task<int> TestAsync(AiAdmin ai, Localizer localizer, TextWriter o, CancellationToken ct)
     {
-        var parser = await ai.TestParserAsync(ct);
-        o.WriteLine(parser is null ? "Parser: works." : $"Parser: {localizer[parser]}");
-        var matcher = await ai.TestMatcherAsync(ct);
-        o.WriteLine(matcher is null ? "Matcher: works or off." : $"Matcher: {localizer[matcher]}");
-        var onboarding = await ai.TestOnboardingAsync(ct);
-        o.WriteLine(onboarding is null ? "Onboarding: works or off." : $"Onboarding: {localizer[onboarding]}");
-        var weekly = await ai.TestWeeklyAsync(ct);
-        o.WriteLine(weekly is null ? "Weekly: works or off." : $"Weekly: {localizer[weekly]}");
-        var label = await ai.TestLabelAsync(ct);
-        o.WriteLine(label is null ? "Label: works or off." : $"Label: {localizer[label]}");
-        var estimator = await ai.TestEstimatorAsync(ct);
-        o.WriteLine(estimator is null ? "Estimator: works or off." : $"Estimator: {localizer[estimator]}");
-        return parser is null && matcher is null && onboarding is null && weekly is null && label is null && estimator is null ? 0 : 1;
+        var works = true;
+        foreach (var task in Enum.GetValues<AiTask>())
+        {
+            var error = await ai.TestAsync(task, ct);
+            o.WriteLine(error is not null ? $"{task}: {localizer[error]}" : task == AiTask.Parser ? "Parser: works." : $"{task}: works or off.");
+            works &= error is null;
+        }
+
+        return works ? 0 : 1;
     }
 }

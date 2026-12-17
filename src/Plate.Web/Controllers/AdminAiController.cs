@@ -36,7 +36,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     public async Task<IActionResult> SetKey(string? apiKey, CancellationToken ct)
     {
         await ai.SetKeyAsync(apiKey ?? "", ct);
-        Report(await ai.TestParserAsync(ct), "Key saved: food parsing works.", "Key saved, but it doesn't work yet: {0}");
+        Report(await ai.TestAsync(AiTask.Parser, ct), "Key saved: food parsing works.", "Key saved, but it doesn't work yet: {0}");
         return Redirect("/admin/ai");
     }
 
@@ -44,7 +44,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     [EnableRateLimiting(RateLimits.Sensitive)]
     public async Task<IActionResult> TestKey(CancellationToken ct)
     {
-        Report(await ai.TestParserAsync(ct), "Key tested: food parsing works.", "Key tested, but it doesn't work yet: {0}");
+        Report(await ai.TestAsync(AiTask.Parser, ct), "Key tested: food parsing works.", "Key tested, but it doesn't work yet: {0}");
         return Redirect("/admin/ai");
     }
 
@@ -101,29 +101,18 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         {
             TempData.Notice("Model saved.");
         }
-        else if (t == AiTask.Parser)
-        {
-            Report(await ai.TestParserAsync(ct), "Model saved: food parsing works.", "Model saved, but it doesn't work yet: {0}");
-        }
-        else if (t == AiTask.Matcher)
-        {
-            Report(await ai.TestMatcherAsync(ct), "Model saved: food matching works.", "Model saved, but it doesn't work yet: {0}");
-        }
-        else if (t == AiTask.Onboarding)
-        {
-            Report(await ai.TestOnboardingAsync(ct), "Model saved: the setup chat works.", "Model saved, but it doesn't work yet: {0}");
-        }
-        else if (t == AiTask.Weekly)
-        {
-            Report(await ai.TestWeeklyAsync(ct), "Model saved: the weekly summary works.", "Model saved, but it doesn't work yet: {0}");
-        }
-        else if (t == AiTask.Estimator)
-        {
-            Report(await ai.TestEstimatorAsync(ct), "Model saved: food estimates work.", "Model saved, but it doesn't work yet: {0}");
-        }
         else
         {
-            Report(await ai.TestLabelAsync(ct), "Model saved: label reading works.", "Model saved, but it doesn't work yet: {0}");
+            Report(await ai.TestAsync(t, ct), t switch
+            {
+                AiTask.Parser => "Model saved: food parsing works.",
+                AiTask.Matcher => "Model saved: food matching works.",
+                AiTask.Onboarding => "Model saved: the setup chat works.",
+                AiTask.Weekly => "Model saved: the weekly summary works.",
+                AiTask.Estimator => "Model saved: food estimates work.",
+                AiTask.Transcriber => "Model saved: voice input works.",
+                _ => "Model saved: label reading works.",
+            }, "Model saved, but it doesn't work yet: {0}");
         }
 
         return Redirect("/admin/ai");

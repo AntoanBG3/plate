@@ -8,7 +8,7 @@ namespace Plate.Web.Features.Admin;
 /// Changes to the shared OpenRouter key and AI models, for the admin area and the CLI (SPEC 12). Every change is
 /// audited, and a key change also sends a Telegram alert. The key is never returned, logged or audited.
 /// </summary>
-public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, AdminAuditLog audit, IFeedbackNotifier notifier)
+public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, OpenRouterTranscriber transcriber, AdminAuditLog audit, IFeedbackNotifier notifier)
 {
     public async Task SetKeyAsync(string key, CancellationToken ct)
     {
@@ -38,35 +38,16 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
         await audit.WriteAsync(AuditActions.EffortSet, AiTasks.Slug(task), $"{before} -> {await settings.GetEffortAsync(task, ct) ?? AiTasks.LowestEffort}", ct);
     }
 
-    /// <summary>Runs the task's own check (the same as after picking its model): null when it works or the task is off.</summary>
-    public Task<LocalText?> TestAsync(AiTask task, CancellationToken ct) => task switch
+    /// <summary>
+    /// Runs the task's own check with the current key and model, as after picking it: parses "1 banana", asks the
+    /// matcher about a banana, opens a setup chat, writes a made-up week, reads the bundled label, estimates a sample
+    /// pastry or transcribes the bundled recording. Null when it works or the task is off; otherwise why not.
+    /// </summary>
+    public async Task<LocalText?> TestAsync(AiTask task, CancellationToken ct)
     {
-        AiTask.Parser => TestParserAsync(ct),
-        AiTask.Matcher => TestMatcherAsync(ct),
-        AiTask.Onboarding => TestOnboardingAsync(ct),
-        AiTask.Weekly => TestWeeklyAsync(ct),
-        AiTask.Estimator => TestEstimatorAsync(ct),
-        _ => TestLabelAsync(ct),
-    };
-
-    /// <summary>Parses "1 banana" with the current key and parser model: null when it works, otherwise why not.</summary>
-    public async Task<LocalText?> TestParserAsync(CancellationToken ct)
-    {
-        if (await settings.GetKeyAsync(ct) is not { } key)
-        {
-            return new LocalText("No OpenRouter key is set.");
-        }
-
-        var error = await parser.TestAsync(key, await settings.GetModelAsync(AiTask.Parser, ct), ct, await settings.GetEffortAsync(AiTask.Parser, ct));
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Parser), error is null ? "works" : "fails", ct);
-        return error;
-    }
-
-    /// <summary>Asks the matcher model about "a banana": null when it works or the matcher is off.</summary>
-    public async Task<LocalText?> TestMatcherAsync(CancellationToken ct)
-    {
-        var model = await settings.GetModelAsync(AiTask.Matcher, ct);
-        if (model == AiTasks.Off)
+        var model = await settings.GetModelAsync(task, ct);
+        // The parser has no Off in its picker; a configured "off" is a model id that fails its check.
+        if (task != AiTask.Parser && model == AiTasks.Off)
         {
             return null;
         }
@@ -76,84 +57,18 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
             return new LocalText("No OpenRouter key is set.");
         }
 
-        var error = await matcher.TestAsync(key, model, ct);
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Matcher), error is null ? "works" : "fails", ct);
-        return error;
-    }
-
-    /// <summary>Opens a setup chat with the onboarding model: null when it answers or the chat is off.</summary>
-    public async Task<LocalText?> TestOnboardingAsync(CancellationToken ct)
-    {
-        var model = await settings.GetModelAsync(AiTask.Onboarding, ct);
-        if (model == AiTasks.Off)
+        var effort = await settings.GetEffortAsync(task, ct);
+        var error = task switch
         {
-            return null;
-        }
-
-        if (await settings.GetKeyAsync(ct) is not { } key)
-        {
-            return new LocalText("No OpenRouter key is set.");
-        }
-
-        var error = await onboarding.TestAsync(key, model, ct, await settings.GetEffortAsync(AiTask.Onboarding, ct));
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Onboarding), error is null ? "works" : "fails", ct);
-        return error;
-    }
-
-    /// <summary>Writes a summary of a made-up week with the weekly model: null when it answers or the summary is off.</summary>
-    public async Task<LocalText?> TestWeeklyAsync(CancellationToken ct)
-    {
-        var model = await settings.GetModelAsync(AiTask.Weekly, ct);
-        if (model == AiTasks.Off)
-        {
-            return null;
-        }
-
-        if (await settings.GetKeyAsync(ct) is not { } key)
-        {
-            return new LocalText("No OpenRouter key is set.");
-        }
-
-        var error = await weekly.TestAsync(key, model, ct, await settings.GetEffortAsync(AiTask.Weekly, ct));
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Weekly), error is null ? "works" : "fails", ct);
-        return error;
-    }
-
-    /// <summary>Reads the bundled sample label with the label model: null when it reads it right or labels are off.</summary>
-    public async Task<LocalText?> TestLabelAsync(CancellationToken ct)
-    {
-        var model = await settings.GetModelAsync(AiTask.Label, ct);
-        if (model == AiTasks.Off)
-        {
-            return null;
-        }
-
-        if (await settings.GetKeyAsync(ct) is not { } key)
-        {
-            return new LocalText("No OpenRouter key is set.");
-        }
-
-        var error = await label.TestAsync(key, model, ct, await settings.GetEffortAsync(AiTask.Label, ct));
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Label), error is null ? "works" : "fails", ct);
-        return error;
-    }
-
-    /// <summary>Estimates a sample pastry with the estimator model: null when it gives possible values or the estimator is off.</summary>
-    public async Task<LocalText?> TestEstimatorAsync(CancellationToken ct)
-    {
-        var model = await settings.GetModelAsync(AiTask.Estimator, ct);
-        if (model == AiTasks.Off)
-        {
-            return null;
-        }
-
-        if (await settings.GetKeyAsync(ct) is not { } key)
-        {
-            return new LocalText("No OpenRouter key is set.");
-        }
-
-        var error = await estimator.TestAsync(key, model, ct, await settings.GetEffortAsync(AiTask.Estimator, ct));
-        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(AiTask.Estimator), error is null ? "works" : "fails", ct);
+            AiTask.Parser => await parser.TestAsync(key, model, ct, effort),
+            AiTask.Matcher => await matcher.TestAsync(key, model, ct),
+            AiTask.Onboarding => await onboarding.TestAsync(key, model, ct, effort),
+            AiTask.Weekly => await weekly.TestAsync(key, model, ct, effort),
+            AiTask.Estimator => await estimator.TestAsync(key, model, ct, effort),
+            AiTask.Transcriber => await transcriber.TestAsync(key, model, ct),
+            _ => await label.TestAsync(key, model, ct, effort),
+        };
+        await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(task), error is null ? "works" : "fails", ct);
         return error;
     }
 }
