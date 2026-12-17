@@ -64,7 +64,7 @@ function hint(keys, key) {
 
 const BRIEF = `
 You localize the interface of a personal gym and nutrition tracker into Bulgarian. It is used as an iPhone app
-by two Bulgarian men (a son in his twenties and his father), at the gym between sets and in the kitchen.
+by a small group of Bulgarian friends and family, at the gym between sets and in the kitchen.
 This is localization, not translation: write what a native Bulgarian product writer would put in a carefully
 localized iOS app, not a word-for-word rendering of the English.
 
@@ -173,6 +173,6 @@ async function main() {
     }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
     await main();
 }
