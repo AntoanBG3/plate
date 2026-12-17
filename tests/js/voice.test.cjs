@@ -62,6 +62,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     let now = 0;
     const timers = new Map();
     const timeouts = [];
+    const cleared = new Set();
     let lastTimer = 0;
     const context = {
         Blob, FormData, Float32Array, DataView, ArrayBuffer, Uint8Array, Event: class { constructor(type) { this.type = type; } },
@@ -82,7 +83,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         setInterval: (callback) => { timers.set(++lastTimer, callback); return lastTimer; },
         clearInterval: (id) => timers.delete(id),
         setTimeout: (callback) => { timeouts.push(callback); return timeouts.length; },
-        clearTimeout: () => {},
+        clearTimeout: (id) => cleared.add(id),
         t: (text) => text,
         fetch: async (url, options) => {
             requests.push({ url, options });
@@ -115,6 +116,9 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     const cleanup = factory(card);
     return {
         context, button, status, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        // The intervals still running, and the minute's timeouts nothing cleared.
+        intervals: () => timers.size,
+        liveTimeouts: () => timeouts.filter((_, i) => !cleared.has(i + 1)),
         click: () => listeners.click(),
         advance(ms) { now += ms; },
         voice: context.window.gymVoice,
@@ -387,4 +391,25 @@ test("the microphone stays on until the recorder has handed over its last data",
     await settle();
     assert.equal(phone.tracks[0].stopped, 1);
     assert.equal(phone.requests.length, 1);
+});
+
+test("a recording the browser ends itself stops the clock and the minute's timer", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.recorders[0].state = "inactive"; // a call took the microphone: "stop" without a tap or an "error"
+    phone.recorders[0].flush();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests.length, 1, "what was recorded is sent");
+    assert.equal(phone.intervals(), 0, "the clock stops");
+    assert.equal(phone.time.textContent, "");
+    assert.equal(phone.liveTimeouts().length, 0, "the minute's timer can't stop a later recording");
+    phone.click();
+    await settle();
+    assert.equal(phone.button.classList.contains("is-recording"), true);
+    assert.equal(phone.liveTimeouts().length, 1);
 });

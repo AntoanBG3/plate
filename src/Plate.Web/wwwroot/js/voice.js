@@ -174,9 +174,17 @@
                 // the end of a recording whose track stopped first.
                 rec.addEventListener("stop", () => {
                     stopTracks(own);
+                    // The browser can end a recording itself, with "stop" and no "error" (a call takes the microphone, a
+                    // headset is unplugged). No tap stopped the clock then, and the minute's timer would cut the next
+                    // recording short.
+                    if (mine === session) {
+                        clearInterval(ticker);
+                        clearTimeout(limit);
+                        recorder = null;
+                    }
                     finish(mine, chunks, rec.mimeType, (Date.now() - startedAt) / 1000);
                 });
-                // A call or a lost Bluetooth headset can end the recording with an error and no "stop".
+                // A recorder that fails (an encoding error) fires "error" before its "stop": nothing of it is sent.
                 rec.addEventListener("error", () => {
                     if (mine === session) {
                         cancel();
