@@ -1,5 +1,6 @@
 # Production stack on wizard. The repository is checked out at ~/docker/plate and this file is
-# run from there: docker compose -f docker/docker-compose.yml up -d --build
+# run from there: docker compose -f docker/docker-compose.yml up -d (pulls the GHCR image). To build the
+# image from source, add -f docker/docker-compose.build.yml and --build, with APP_VERSION=<sha> set.
 # State lives next to the checkout (../db, ../keys, ../data) so the nightly ~/docker snapshot covers it.
 name: plate
 

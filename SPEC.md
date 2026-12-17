@@ -39,7 +39,7 @@ Build in the phases at the end of this document. Each phase must be usable on it
 | Food database | Users' own and shared `FoodItem`s, a locally imported subset of USDA FoodData Central for generic foods, and Open Food Facts API v3 for barcodes |
 | Barcode scanning | `barcode-detector` ponyfill (ZXing-C++ compiled to WASM), self-hosted. Safari on iOS ships the native `BarcodeDetector` API disabled, and `@zxing/browser` sits on a library in maintenance mode |
 | Tests | xUnit, FluentAssertions; Testcontainers (`postgres:18`) for PostgreSQL integration tests |
-| Deployment | docker-compose on wizard; HTTPS via the existing Cloudflare Tunnel (`plate.peychev.uk`) |
+| Deployment | docker-compose on wizard, running the image GitHub Actions publishes to GHCR on every push to `main` (section 10); HTTPS via the existing Cloudflare Tunnel (`plate.peychev.uk`) |
 | Runtime image | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra` (includes ICU and time zone data for `Europe/Sofia` and Bulgarian text). No Native AOT (unsupported for MVC and cookie auth) |
 
 Server-rendered MVC with htmx is chosen over Blazor Server deliberately: gym signal drops would kill Blazor Server circuits mid-workout, while plain HTTP requests can simply be retried.
@@ -63,10 +63,11 @@ tests/
   Plate.Core.Tests/      Unit tests for all calculation logic.
   Plate.Web.Tests/       Integration tests against real PostgreSQL via Testcontainers, including user-isolation tests.
   Plate.E2E.Tests/       Playwright browser tests in Chromium and WebKit.
-  js/                    Node tests for the offline queue, service worker, deploy and backup scripts.
+  js/                    Node tests for client scripts, service worker, scanner, deploy tooling and seed data.
 docker/
   Dockerfile
-  docker-compose.yml
+  docker-compose.yml         Production stack; the app runs the GHCR image.
+  docker-compose.build.yml   Overlay that builds the app image from source (manual deploy fallback).
   docker-compose.dev.yml     Postgres only, for local development.
   docker-compose.local.yml   Override that runs the production stack on the Mac.
 tools/                   Deploy, checks, restore drill, food data pipeline, benchmarks and performance probes.
@@ -699,8 +700,12 @@ The stack lives at `~/docker/plate` on wizard, like the other stacks. wizard's b
 
 **docker-compose.yml** with:
 - `db`: `postgres:18`, container name `plate-db`, bind mount `./db:/var/lib/postgresql` (the 18 image moved its data directory to `/var/lib/postgresql/18/docker`; mounting the old `/var/lib/postgresql/data` path can silently put the data in an anonymous volume). Small-footprint settings: `shared_buffers=32MB`, `max_connections=15`, `jit=off`. `mem_limit` (start at 256m, adjust from Beszel readings). Healthcheck with `pg_isready`. Default network only.
-- `app`: built from `docker/Dockerfile` (multi-stage build on the .NET 10 SDK image, runtime on `aspnet:10.0-noble-chiseled-extra`), container name `plate-app`, depends on a healthy `db`, no published ports, joined to the default network and the external `tunnel` network, bind mount `./keys` for Data Protection keys, environment from `.env`, `mem_limit: 256m` (adjust from Beszel readings), `cpus: "1.0"`, `restart: unless-stopped`. Workstation (non-concurrent) GC and a ReadyToRun publish for `linux-x64`; connection pool capped at 8. The container runs read-only (tmpfs `/tmp`), with all capabilities dropped, `no-new-privileges` and a PID limit. The .NET base images are pinned by digest and refreshed monthly (Postgres uses the floating `postgres:18` tag and is updated nightly on wizard); the build fails on high or critical NuGet advisories.
+- `app`: image `ghcr.io/antoanbg3/plate:main`, published by CI from `docker/Dockerfile` (multi-stage build on the .NET 10 SDK image, runtime on `aspnet:10.0-noble-chiseled-extra`), container name `plate-app`, depends on a healthy `db`, no published ports, joined to the default network and the external `tunnel` network, bind mount `./keys` for Data Protection keys, environment from `.env`, `mem_limit: 256m` (adjust from Beszel readings), `cpus: "1.0"`, `restart: unless-stopped`. Workstation (non-concurrent) GC and a ReadyToRun publish for `linux-x64`; connection pool capped at 8. The container runs read-only (tmpfs `/tmp`), with all capabilities dropped, `no-new-privileges` and a PID limit. The .NET base images are pinned by digest and refreshed monthly (Postgres uses the floating `postgres:18` tag and is updated nightly on wizard); the build fails on high or critical NuGet advisories.
 - No backup container (see below).
+
+**docker-compose.build.yml** is an overlay that gives `app` a `build:` section from `docker/Dockerfile`, with the commit as `APP_VERSION`; it is used only by the manual fallback below.
+
+**Deploying.** A push to `main` runs the CI workflow (`.github/workflows/ci.yml`: JavaScript, Core, Web and browser tests, ShellCheck, an image build and smoke test). When those pass, CI publishes the image to GHCR (`ghcr.io/antoanbg3/plate:main` and `:sha-<commit>`) and its `deploy` job on wizard's self-hosted runner dumps the database and checks the dump lists, pulls the image, runs `docker compose -f docker/docker-compose.yml up -d --no-build`, waits until the live site serves the new version and rolls back to the previous image if it doesn't. Running the workflow by hand with an existing `image_tag` redeploys or rolls back to that tag. `tools/deploy.sh` is the manual fallback for when GitHub Actions or GHCR is down: from a clean `main` it dumps the database, copies the checkout to wizard and builds there with `-f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build`; it refuses a commit whose CI run failed unless given `--skip-ci`, and `--dry-run` shows what the copy would change. It is not run after a normal push.
 
 **docker-compose.dev.yml** for local development on a Mac: only `db` (`postgres:18`), published on `127.0.0.1:5432`, no `tunnel` network (it exists only on wizard).
 
@@ -710,11 +715,11 @@ The app applies EF migrations automatically on startup (including `CREATE EXTENS
 - Add a dump step, e.g. `docker exec plate-db pg_dump -Fc -U gym gym > "$DEST/plate-db.dump"`.
 - Exclude `plate/db` from the `~/docker` rsync, the same way `nextcloud/db_data` is excluded (a file copy of a running database is not a consistent backup).
 
-Building the image on wizard pulls the .NET SDK image onto the failing SSD; prune the build cache after builds (`docker builder prune`), or build elsewhere for `linux/amd64`.
+Normal deploys pull a prebuilt image, so the SDK image stays off wizard's failing SSD. The manual fallback builds on wizard and prunes the build cache afterwards (`docker builder prune`).
 
 HTTPS (required for the camera and PWA install): add the public hostname `plate.peychev.uk` → `http://plate-app:8080` to the "wizard" tunnel in the Cloudflare Zero Trust dashboard. No Access application on it (section 9).
 
-**README** must cover: prerequisites, `.env` setup, `docker compose up -d`, creating users and invites, resetting a password, deleting an account, the Cloudflare public hostname, the two backup-script changes, restoring from a dump (`pg_restore` into a fresh database), and installing the PWA on iPhone (Safari, Share, Add to Home Screen).
+**README** must cover: prerequisites, `.env` setup, `docker compose up -d` (and the build overlay), creating users and invites, resetting a password, deleting an account, the Cloudflare public hostname, the two backup-script changes, restoring from a dump (`pg_restore` into a fresh database), and installing the PWA on iPhone (Safari, Share, Add to Home Screen).
 
 ---
 

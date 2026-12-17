@@ -52,7 +52,7 @@ tests/
   Plate.Core.Tests/      Unit tests for all domain math and rules
   Plate.Web.Tests/       PostgreSQL integration tests via Testcontainers, including user isolation and translation checks
   Plate.E2E.Tests/       Playwright browser tests (Chromium and WebKit at 390 px and 320 px)
-  js/                    Node.js tests for offline queue, service worker cache, scanner, deploy gate, restore drill, and seed data
+  js/                    Node.js tests for client scripts, service worker, scanner, deploy tooling, and seed data
 docker/                  Dockerfile, production compose, build override, dev Postgres compose, local override, and .env.example
 tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
 docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
