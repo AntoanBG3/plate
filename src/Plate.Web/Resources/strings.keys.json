@@ -1780,6 +1780,9 @@
   "No, something is wrong": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
+  "Not all of what you said fit in the text box.": [
+    "wwwroot/js"
+  ],
   "Not enough known yet": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
@@ -1861,6 +1864,9 @@
   ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "Only the first minute was turned into text.": [
+    "wwwroot/js"
   ],
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"

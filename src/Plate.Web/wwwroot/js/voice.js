@@ -69,7 +69,8 @@
     }
 
     // Decoding through an OfflineAudioContext at 16 kHz resamples as it decodes; a browser that refuses that rate
-    // decodes at 48 kHz and the samples are resampled here.
+    // decodes at 48 kHz and the samples are resampled here. A recording past the minute (a phone that slept through the
+    // timer) keeps its first minute, which the server takes.
     async function toWav(blob) {
         const data = await blob.arrayBuffer();
         let decoded;
@@ -79,7 +80,9 @@
             decoded = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(data);
         }
         const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
-        return encodeWav(resample(mixdown(channels), decoded.sampleRate, RATE), RATE);
+        const samples = resample(mixdown(channels), decoded.sampleRate, RATE);
+        const cut = samples.length > MAX_SECONDS * RATE;
+        return { wav: encodeWav(cut ? samples.subarray(0, MAX_SECONDS * RATE) : samples, RATE), cut };
     }
 
     window.gymVoice = { mixdown, resample, encodeWav, appendText };
@@ -223,16 +226,11 @@
                 fail(t("Didn't catch that. Try again."));
                 return;
             }
-            // A phone that slept through the minute's timer records on; the server would refuse it anyway.
-            if (seconds > MAX_SECONDS + 1) {
-                fail(t("Record up to a minute at a time."));
-                return;
-            }
             show("working", t("Turning speech into text…"));
             const controller = new AbortController();
             request = controller;
             try {
-                const wav = await toWav(new Blob(chunks, { type }));
+                const { wav, cut } = await toWav(new Blob(chunks, { type }));
                 if (mine !== session) {
                     return;
                 }
@@ -262,7 +260,13 @@
                         : message || t("Couldn't turn that into text. Try again or type it."));
                     return;
                 }
-                field.value = appendText(field.value, JSON.parse(body).text, field.maxLength > 0 ? field.maxLength : 1000);
+                const heard = JSON.parse(body).text;
+                field.value = appendText(field.value, heard, field.maxLength > 0 ? field.maxLength : 1000);
+                if (!field.value.endsWith(heard)) {
+                    window.gymToast?.(t("Not all of what you said fit in the text box."));
+                } else if (cut) {
+                    window.gymToast?.(t("Only the first minute was turned into text."));
+                }
                 // The typed suggestions and the card's height follow the text as if it was typed.
                 field.dispatchEvent(new Event("input", { bubbles: true }));
             } catch (error) {

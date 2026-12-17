@@ -1115,5 +1115,7 @@
   "That model can't turn speech into text.": "Този модел не може да превръща говор в текст.",
   "Voice input has no effort setting.": "Гласовото въвеждане няма настройка за усилие.",
   "The model misheard the sample recording (heard \"{0}\").": "Моделът разбра грешно примерния запис (чу „{0}“).",
-  "The recording stopped. Try again.": "Записът спря. Опитай пак."
+  "The recording stopped. Try again.": "Записът спря. Опитай пак.",
+  "Not all of what you said fit in the text box.": "Не всичко, което каза, се побра в полето.",
+  "Only the first minute was turned into text.": "В текст е превърната само първата минута."
 }

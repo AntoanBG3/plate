@@ -144,6 +144,8 @@ public static class ScriptText
         "Couldn't turn that into text. Try again or type it.",
         "Record up to a minute at a time.",
         "The recording stopped. Try again.",
+        "Not all of what you said fit in the text box.",
+        "Only the first minute was turned into text.",
     ];
 
     public static Dictionary<string, string> For(Localizer localizer) =>

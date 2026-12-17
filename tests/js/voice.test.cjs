@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
-function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null } = {}) {
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null, decodedSeconds = 1 } = {}) {
     const listeners = {};
     const element = (extra = {}) => {
         const classes = new Set();
@@ -100,7 +100,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
             }
             async decodeAudioData() {
                 if (decoding) await decoding;
-                const samples = new Float32Array(this.rate); // one second
+                const samples = new Float32Array(Math.round(this.rate * decodedSeconds));
                 samples.fill(0.5);
                 return { numberOfChannels: 1, sampleRate: this.rate, getChannelData: () => samples };
             }
@@ -334,17 +334,50 @@ test("a recording that ends with an error releases the microphone and sends noth
     assert.equal(phone.button.classList.contains("is-recording"), false);
 });
 
-test("a recording that ran past the minute isn't sent", async () => {
-    const phone = load();
+test("a recording that ran past the minute sends its first minute and says so", async () => {
+    const phone = load({ decodedSeconds: 64 });
 
     phone.click();
     await settle();
     phone.advance(64000); // the phone slept through the timer
     phone.click();
     await settle();
+    await settle();
 
-    assert.equal(phone.requests.length, 0);
-    assert.deepEqual(phone.toasts, ["Record up to a minute at a time."]);
+    assert.equal(phone.requests.length, 1);
+    assert.equal(phone.requests[0].options.body.get("audio").size, 44 + 60 * 16000 * 2, "what the server takes");
+    assert.equal(phone.field.value, "200 g chicken breast");
+    assert.deepEqual(phone.toasts, ["Only the first minute was turned into text."]);
+});
+
+test("words that don't fit in the text box are left out, and it says so", async () => {
+    const phone = load();
+    phone.field.maxLength = 20;
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.field.value, "150 g rice\n200 g chi");
+    assert.deepEqual(phone.toasts, ["Not all of what you said fit in the text box."]);
+});
+
+test("words that fit in the text box are added without a message", async () => {
+    const phone = load();
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.deepEqual(phone.toasts, []);
 });
 
 test("a 413 says to keep to a minute", async () => {
