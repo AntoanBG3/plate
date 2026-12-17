@@ -1,6 +1,6 @@
 # Build context is the repository root: docker build -f docker/Dockerfile .
 # Base images are pinned by digest; refresh them monthly for security patches (see README, "Updating base images").
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:1c547a334138af68cb39bc40ac7cb312d805818994691ac7bd4548340947a0fa AS build
 WORKDIR /src
 COPY src/Plate.Core/Plate.Core.csproj src/Plate.Core/
 COPY src/Plate.Web/Plate.Web.csproj src/Plate.Web/
@@ -12,7 +12,7 @@ RUN dotnet publish src/Plate.Web/Plate.Web.csproj -c Release -o /app --no-restor
     -p:InformationalVersion=$APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
 
 # chiseled-extra includes ICU and time zone data (Europe/Sofia, Bulgarian text). No shell, no package manager.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080
