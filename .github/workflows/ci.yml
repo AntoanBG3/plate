@@ -2,8 +2,7 @@ name: Checks
 
 on:
   push:
-    # Dependabot's branches run as pull requests; a push run as well would only double the minutes.
-    branches-ignore: ['dependabot/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -165,8 +164,8 @@ jobs:
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.version }}
           tags: |
-            ghcr.io/antoanbg3/plate:main
-            ghcr.io/antoanbg3/plate:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/peychev-uk/plate:main
+            ghcr.io/peychev-uk/plate:${{ steps.meta.outputs.image_tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -211,8 +210,8 @@ jobs:
             exit 1
           fi
 
-          IMAGE_REF="ghcr.io/antoanbg3/plate:${IMAGE_TAG}"
-          LIVE_REF="ghcr.io/antoanbg3/plate:main"
+          IMAGE_REF="ghcr.io/peychev-uk/plate:${IMAGE_TAG}"
+          LIVE_REF="ghcr.io/peychev-uk/plate:main"
           STACK_DIR="$HOME/docker/plate"
           mkdir -p "$STACK_DIR/docker" "$STACK_DIR/tools" "$STACK_DIR/db" "$STACK_DIR/keys" "$STACK_DIR/data"
 
