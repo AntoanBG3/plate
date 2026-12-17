@@ -8,7 +8,8 @@
     ViewData["BackUrl"] = session.IsActive ? "/train" : "/train/history";
     ViewData["BackLabel"] = session.IsActive ? L["Train"] : L["History"];
     var started = await Time.LocalAsync(session.StartedAt);
-    var openId = session.IsActive ? Model.OpenExerciseId(Notices.ReadFocus(TempData)) : null;
+    var blocks = Model.Blocks();
+    var openBlock = session.IsActive ? Model.OpenBlockIndex(blocks, Notices.ReadFocus(TempData)) : -1;
     var (done, planned) = Model.SetProgress();
 }
 @section TopbarTrailing {
@@ -46,9 +47,23 @@
     <partial name="_SetRow" model="SetRowViewModel.Blank(0, false)" />
 </template>
 
-@for (var i = 0; i < session.Exercises.Count; i++)
+@{
+    var exerciseIndex = 0;
+}
+@for (var b = 0; b < blocks.Count; b++)
 {
-    <partial name="_ExerciseCard" model="Model.CardFor(session.Exercises[i], i, openId)" />
+    var block = blocks[b];
+    var folded = session.IsActive && b != openBlock;
+    if (block.IsSuperset)
+    {
+        <partial name="_SupersetCard" model="Model.SupersetCardFor(block, exerciseIndex, folded)" />
+    }
+    else
+    {
+        var canLinkNext = exerciseIndex < session.Exercises.Count - 1;
+        <partial name="_ExerciseCard" model="Model.CardFor(block.Items[0], exerciseIndex, canLinkNext: canLinkNext, folded: folded)" />
+    }
+    exerciseIndex += block.Items.Count;
 }
 @if (session.Exercises.Count == 0)
 {

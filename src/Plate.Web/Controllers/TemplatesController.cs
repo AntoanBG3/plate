@@ -134,6 +134,22 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
         return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
     }
 
+    [HttpPost("exercises/{id:int}/link-next")]
+    public async Task<IActionResult> LinkWithNext(int id, CancellationToken ct)
+    {
+        await templates.LinkWithNextAsync(id, ct);
+        TempData.Focus($"te-{id}");
+        return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
+    }
+
+    [HttpPost("exercises/{id:int}/unlink")]
+    public async Task<IActionResult> Unlink(int id, CancellationToken ct)
+    {
+        await templates.UnlinkAsync(id, ct);
+        TempData.Focus($"te-{id}");
+        return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
+    }
+
     [HttpPost("exercises/{id:int}/remove")]
     public async Task<IActionResult> RemoveExercise(int id, CancellationToken ct)
     {

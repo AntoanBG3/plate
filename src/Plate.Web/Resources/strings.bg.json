@@ -1094,5 +1094,9 @@
   "In target {0} of {1} days": "В целта {0} от {1} дни",
   "In target {0} of {1} days with data": "В целта {0} от {1} дни с данни",
   "In target {0} of 1 day with data": "В целта {0} от 1 ден с данни",
-  "Not enough known yet": "Още няма достатъчно данни"
+  "Not enough known yet": "Още няма достатъчно данни",
+  "Superset": "Суперсерия",
+  "Superset with next": "Суперсерия със следващото",
+  "Remove from superset": "Премахни от суперсерията",
+  "Alternate sets · rest after each round": "Редувай сериите · почивка след всеки кръг"
 }

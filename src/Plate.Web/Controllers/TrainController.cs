@@ -168,6 +168,22 @@ public class TrainController(
         return Redirect($"/train/sessions/{sessionId}");
     }
 
+    [HttpPost("session-exercises/{id:int}/link-next")]
+    public async Task<IActionResult> LinkWithNext(int id, CancellationToken ct)
+    {
+        var sessionId = await sessions.LinkWithNextAsync(id, ct);
+        TempData.Focus($"ex-{id}");
+        return Redirect($"/train/sessions/{sessionId}");
+    }
+
+    [HttpPost("session-exercises/{id:int}/unlink")]
+    public async Task<IActionResult> Unlink(int id, CancellationToken ct)
+    {
+        var sessionId = await sessions.UnlinkAsync(id, ct);
+        TempData.Focus($"ex-{id}");
+        return Redirect($"/train/sessions/{sessionId}");
+    }
+
     [HttpPost("session-exercises/{id:int}/remove")]
     public async Task<IActionResult> RemoveExercise(int id, CancellationToken ct)
     {

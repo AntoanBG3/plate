@@ -82,9 +82,12 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
 
             var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
             var increments = await IncrementsAsync(template.Exercises.Select(e => e.ExerciseId), ct);
+            var ordered = template.Exercises.OrderBy(e => e.SortOrder).ToList();
+            var normalizedGroups = SupersetRules.Normalize(
+                ordered.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList(),
+                (ordered.Max(e => e.SupersetGroup) ?? 0) + 1);
             session.TemplateId = template.Id;
-            session.Exercises = template.Exercises
-                .OrderBy(e => e.SortOrder)
+            session.Exercises = ordered
                 .Select((e, i) => new SessionExercise
                 {
                     ExerciseId = e.ExerciseId,
@@ -94,6 +97,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     WorkingSets = e.WorkingSets ?? defaultSets,
                     WeightIncrementKg = increments.GetValueOrDefault(e.ExerciseId) ?? defaultIncrement,
                     RestSeconds = e.RestSeconds ?? defaultRest,
+                    SupersetGroup = normalizedGroups[i].SupersetGroup,
                 })
                 .ToList();
         }
@@ -328,6 +332,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         }
 
         var working = item.Sets.Count(s => !s.IsWarmup);
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
         var replacement = new SessionExercise
         {
             SessionId = item.SessionId,
@@ -342,8 +347,16 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         item.WorkingSets = working;
         item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
 
-        var later = await db.SessionExercises.Where(e => e.SessionId == item.SessionId && e.SortOrder > item.SortOrder).ToListAsync(ct);
-        later.ForEach(e => e.SortOrder++);
+        const int replacementSentinel = -1;
+        var layout = SupersetRules.AfterSwapWithLoggedSets(ToOrdered(siblings), item.Id, replacementSentinel);
+        var byId = siblings.ToDictionary(e => e.Id);
+        byId[replacementSentinel] = replacement;
+        for (var i = 0; i < layout.Count; i++)
+        {
+            var target = byId[layout[i].Id];
+            target.SortOrder = i;
+            target.SupersetGroup = layout[i].SupersetGroup;
+        }
         db.SessionExercises.Add(replacement);
         await db.SaveChangesAsync(ct);
         return (item.SessionId, replacement.Id);
@@ -355,6 +368,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         _ = await db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId, ct) ?? throw new NotFoundException();
         var items = await db.SessionExercises.Where(e => e.SessionId == sessionId).ToListAsync(ct);
         TemplateService.ApplyOrder(items, orderedIds, e => e.Id, (e, i) => e.SortOrder = i);
+        var nextGroup = await NextSupersetGroupAsync(sessionId, ct);
+        var ordered = items.OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToList();
+        ApplySupersetLayout(ordered, SupersetRules.Normalize(ToOrdered(ordered), nextGroup));
         await db.SaveChangesAsync(ct);
     }
 
@@ -362,12 +378,55 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     {
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
         var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
-        if (TemplateService.Reorder(siblings, e => e.Id == sessionExerciseId, direction, (e, i) => e.SortOrder = i))
+        var (movedLayout, moved) = SupersetRules.Move(ToOrdered(siblings), sessionExerciseId, direction);
+        if (moved)
         {
+            ApplySupersetLayout(siblings, movedLayout);
             await db.SaveChangesAsync(ct);
         }
 
         return item.SessionId;
+    }
+
+    /// <summary>Links this session exercise with the one right below it into one superset (SPEC section 7).</summary>
+    public async Task<int> LinkWithNextAsync(int sessionExerciseId, CancellationToken ct)
+    {
+        var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.LinkWithNext(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+        return item.SessionId;
+    }
+
+    /// <summary>Removes this session exercise from its superset, dissolving a 2-exercise pair cleanly.</summary>
+    public async Task<int> UnlinkAsync(int sessionExerciseId, CancellationToken ct)
+    {
+        var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.Unlink(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+        return item.SessionId;
+    }
+
+    private async Task<int> NextSupersetGroupAsync(int sessionId, CancellationToken ct) =>
+        (await db.SessionExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+            .Where(e => e.SessionId == sessionId)
+            .MaxAsync(e => e.SupersetGroup, ct) ?? 0) + 1;
+
+    private static List<OrderedExercise> ToOrdered(List<SessionExercise> items) =>
+        items.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList();
+
+    private static void ApplySupersetLayout(List<SessionExercise> items, IReadOnlyList<OrderedExercise> layout)
+    {
+        var byId = items.ToDictionary(e => e.Id);
+        for (var i = 0; i < layout.Count; i++)
+        {
+            var target = byId[layout[i].Id];
+            target.SortOrder = i;
+            target.SupersetGroup = layout[i].SupersetGroup;
+        }
     }
 
     /// <summary>Removes an exercise from the session and hides its sets; undo can restore both.</summary>

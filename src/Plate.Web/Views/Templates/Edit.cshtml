@@ -1,10 +1,12 @@
 @model TemplateEditViewModel
+@using Plate.Core.Training
 @{
     var template = Model.Template;
     ViewData["Title"] = template.Name;
     ViewData["BackUrl"] = "/train/templates";
     ViewData["BackLabel"] = L["Templates"];
     var items = template.Exercises.OrderBy(e => e.SortOrder).ToList();
+    var blocks = SupersetRules.Group(items, e => e.SupersetGroup);
 }
 @section TopbarTrailing {
     @* Duplicate and Archive live here, away from Add exercise (Phase 11). *@
@@ -26,36 +28,92 @@
 
 <partial name="_TemplateNameForm" model="new TemplateNameFormViewModel(template.Id, template.Name)" />
 
-@for (var i = 0; i < items.Count; i++)
+@{
+    var flatIndex = 0;
+}
+@foreach (var block in blocks)
 {
-    var item = items[i];
-    <section class="exercise" id="te-@item.Id">
-        <div class="ex-head">
-            <div>
-                <h2 class="ex-name">@L.Exercise(item.Exercise)</h2>
-                @if (Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
-                {
-                    <p class="ex-note">@note</p>
-                }
+    if (block.IsSuperset)
+    {
+        <div class="superset-group" data-superset-group="@block.Group">
+            <div class="ss-banner">
+                <span class="ss-pill">@L["Superset"]</span>
+                <span class="ss-hint">@L["Alternate sets · rest after each round"]</span>
             </div>
-            <div class="menu-wrap">
-                <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", L.Exercise(item.Exercise)]">@Ui.Icon("more")</button>
-                <div class="menu" role="menu">
-                    @if (i > 0)
+            @for (var k = 0; k < block.Items.Count; k++)
+            {
+                var item = block.Items[k];
+                var i = flatIndex + k;
+                var canLinkNext = k == block.Items.Count - 1 && i < items.Count - 1;
+                <section class="exercise superset-template-item" id="te-@item.Id">
+                    <div class="ex-head">
+                        <div>
+                            <h2 class="ex-name"><span class="ss-letter" aria-hidden="true">@SupersetRules.MemberLabel(k)</span>@L.Exercise(item.Exercise)</h2>
+                            @if (Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
+                            {
+                                <p class="ex-note">@note</p>
+                            }
+                        </div>
+                        <div class="menu-wrap">
+                            <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", L.Exercise(item.Exercise)]">@Ui.Icon("more")</button>
+                            <div class="menu" role="menu">
+                                @if (i > 0)
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="-1" /><button type="submit" role="menuitem">@L["Move up"]@Ui.Icon("up")</button></form>
+                                }
+                                @if (i < items.Count - 1)
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="1" /><button type="submit" role="menuitem">@L["Move down"]@Ui.Icon("down")</button></form>
+                                }
+                                @if (canLinkNext)
+                                {
+                                    <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/link-next"><button type="submit" role="menuitem">@L["Superset with next"]@Ui.Icon("link")</button></form>
+                                }
+                                <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/unlink"><button type="submit" role="menuitem">@L["Remove from superset"]@Ui.Icon("unlink")</button></form>
+                                <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                                <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
+                            </div>
+                        </div>
+                    </div>
+                    <partial name="_TemplateExerciseForm" model="new TemplateExerciseFormViewModel(item, Model.DefaultWorkingSets, Model.DefaultRestSeconds)" />
+                </section>
+            }
+        </div>
+    }
+    else
+    {
+        var item = block.Items[0];
+        var i = flatIndex;
+        <section class="exercise" id="te-@item.Id">
+            <div class="ex-head">
+                <div>
+                    <h2 class="ex-name">@L.Exercise(item.Exercise)</h2>
+                    @if (Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
                     {
-                        <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="-1" /><button type="submit" role="menuitem">@L["Move up"]@Ui.Icon("up")</button></form>
+                        <p class="ex-note">@note</p>
                     }
-                    @if (i < items.Count - 1)
-                    {
-                        <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="1" /><button type="submit" role="menuitem">@L["Move down"]@Ui.Icon("down")</button></form>
-                    }
-                    <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
-                    <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
+                </div>
+                <div class="menu-wrap">
+                    <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", L.Exercise(item.Exercise)]">@Ui.Icon("more")</button>
+                    <div class="menu" role="menu">
+                        @if (i > 0)
+                        {
+                            <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="-1" /><button type="submit" role="menuitem">@L["Move up"]@Ui.Icon("up")</button></form>
+                        }
+                        @if (i < items.Count - 1)
+                        {
+                            <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="1" /><button type="submit" role="menuitem">@L["Move down"]@Ui.Icon("down")</button></form>
+                            <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/link-next"><button type="submit" role="menuitem">@L["Superset with next"]@Ui.Icon("link")</button></form>
+                        }
+                        <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                        <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
+                    </div>
                 </div>
             </div>
-        </div>
-        <partial name="_TemplateExerciseForm" model="new TemplateExerciseFormViewModel(item, Model.DefaultWorkingSets, Model.DefaultRestSeconds)" />
-    </section>
+            <partial name="_TemplateExerciseForm" model="new TemplateExerciseFormViewModel(item, Model.DefaultWorkingSets, Model.DefaultRestSeconds)" />
+        </section>
+    }
+    flatIndex += block.Items.Count;
 }
 
 <div class="btn-stack" style="margin-top: var(--s-6)">

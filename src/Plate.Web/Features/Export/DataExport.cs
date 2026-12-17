@@ -103,7 +103,7 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> SetsAsync(CancellationToken ct)
     {
-        var csv = new Csv("workout_id", "exercise", "exercise_order", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
+        var csv = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
         var sets = await db.Sets.AsNoTracking()
             .OrderBy(s => s.SessionExercise.Session.StartedAt)
             .ThenBy(s => s.SessionExercise.SortOrder)
@@ -113,6 +113,7 @@ public class DataExport(AppDbContext db)
                 s.SessionExercise.SessionId,
                 Exercise = s.SessionExercise.Exercise.Name,
                 s.SessionExercise.SortOrder,
+                s.SessionExercise.SupersetGroup,
                 s.SetNumber,
                 s.IsWarmup,
                 s.WeightKg,
@@ -123,7 +124,7 @@ public class DataExport(AppDbContext db)
             .ToListAsync(ct);
         foreach (var s in sets)
         {
-            csv.Row(s.SessionId, s.Exercise, s.SortOrder, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt);
+            csv.Row(s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt);
         }
 
         return csv;
@@ -131,7 +132,7 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> TemplatesAsync(CancellationToken ct)
     {
-        var csv = new Csv("template", "archived", "exercise", "exercise_order", "working_sets", "rep_min", "rep_max", "rest_seconds");
+        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds");
         var templates = await db.Templates.AsNoTracking()
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             .OrderBy(t => t.SortOrder).ToListAsync(ct);
@@ -139,11 +140,11 @@ public class DataExport(AppDbContext db)
         {
             if (template.Exercises.Count == 0)
             {
-                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null);
+                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null);
             }
             foreach (var item in template.Exercises)
             {
-                csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.WorkingSets,
+                csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.SupersetGroup, item.WorkingSets,
                     item.RepMin, item.RepMax, item.RestSeconds);
             }
         }

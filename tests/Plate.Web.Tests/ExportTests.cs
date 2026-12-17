@@ -210,8 +210,8 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
-        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,working_sets,rep_min,rep_max,rest_seconds\r\n")
-            .And.Contain("Mobility,false,,,,,,\r\n");
+        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds\r\n")
+            .And.Contain("Mobility,false,,,,,,,\r\n");
     }
 
     [Fact]

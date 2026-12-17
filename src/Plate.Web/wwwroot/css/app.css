@@ -754,13 +754,23 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
 .exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
 .ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.exercise.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
+.session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
 .ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
-.exercise.is-folded .ex-fold { display: flex; }
-.exercise.is-folded .ex-open { display: none; }
+.session-card.is-folded .ex-fold { display: flex; }
+.session-card.is-folded .ex-open { display: none; }
 .ex-badge { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-caption); font-weight: var(--weight-semibold); color: var(--label-2); box-shadow: inset 0 0 0 2px var(--fd-off, var(--fill-strong)); }
-.exercise.is-started .ex-badge { color: var(--label); box-shadow: inset 0 0 0 2px var(--accent); }
-.exercise.is-complete .ex-badge { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.session-card.is-started .ex-badge { color: var(--label); box-shadow: inset 0 0 0 2px var(--accent); }
+.session-card.is-complete .ex-badge { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.superset-card { border-left: 3px solid var(--accent); }
+.superset-member { margin-top: 0; border-top: 1px solid var(--sep); }
+.ss-banner { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); font-size: var(--text-caption); color: var(--label-2); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.ss-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--weight-semibold); font-size: var(--text-caption); letter-spacing: 0.02em; }
+.ss-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-letter { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; margin-right: var(--s-2); border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-size: var(--text-caption); font-weight: var(--weight-bold); vertical-align: 1px; }
+.superset-group { margin-top: var(--s-6); padding: 0 0 0 var(--s-3); border-left: 3px solid var(--accent); }
+.superset-group .ss-banner { border-radius: var(--r-md); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); }
+.superset-template-item { margin-top: var(--s-4); }
+.superset-template-item:first-of-type { margin-top: 0; }
 .ex-badge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .ex-fold-main { flex: 1; min-width: 0; }
 .ex-fold-name { display: block; font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

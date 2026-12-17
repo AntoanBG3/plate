@@ -12,14 +12,17 @@
     // The folded card's plan before any set; session.js writes it once sets are logged (SPEC 7).
     var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), L["{0}–{1} reps", Ex.RepMin, Ex.RepMax], target is null ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
     var last = Model.LastTime?.Select(s => new[] { s.WeightKg.ToString("0.##", inv), s.Reps.ToString(inv) }).ToList();
+    var cardClasses = Model.InSuperset
+        ? "exercise superset-member"
+        : $"exercise ex-card session-card{(Model.Folded ? " is-folded" : "")}{(Model.IsActive ? " is-foldable" : "")}";
 }
-@* An active session shows one card open at a time; the others fold to one line (session.js opens and folds them). The
-   rows stay in the page while folded: the offline queue and the drafts find them by their containers' ids. *@
-<section class="exercise ex-card@(Model.Folded ? " is-folded" : "")@(Model.IsActive ? " is-foldable" : "")" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name"
+@* An active session shows one card (or superset) open at a time; the others fold to one line (session.js opens and folds
+   them). The rows stay in the page while folded: the offline queue and the drafts find them by their containers' ids. *@
+<section class="@cardClasses" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name"
          data-last="@(last is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(last) : null)" data-planned-text="@plan">
-    @if (Model.IsActive)
+    @if (Model.IsActive && !Model.InSuperset)
     {
-        <button type="button" class="ex-fold" data-ex-toggle aria-expanded="false" aria-controls="exb-@Ex.Id">
+        <button type="button" class="ex-fold" data-ex-toggle aria-expanded="@(!Model.Folded ? "true" : "false")" aria-controls="exb-@Ex.Id">
             <span class="ex-badge num" data-ex-badge aria-hidden="true">@working.Count/@planned</span>
             <span class="ex-fold-main">
                 <span class="ex-fold-name">@name</span>
@@ -31,7 +34,7 @@
     <div class="ex-open" id="exb-@Ex.Id">
     <div class="ex-head">
         <div>
-            <h2 class="ex-name">@name</h2>
+            <h2 class="ex-name">@if (Model.SupersetLetter is { } letter) { <span class="ss-letter" aria-hidden="true">@letter</span> }@name</h2>
             @if (Model.Note is { } note)
             {
                 <p class="ex-note">@note</p>
@@ -61,6 +64,14 @@
                 @if (!(Model.IsFirst && Model.IsLast))
                 {
                     <a href="/train/sessions/@Ex.SessionId/reorder" role="menuitem">@L["Reorder exercises"]@Ui.Icon("reorder")</a>
+                }
+                @if (Model.CanLinkNext)
+                {
+                    <form method="post" asp-antiforgery="true" action="/train/session-exercises/@Ex.Id/link-next"><button type="submit" role="menuitem">@L["Superset with next"]@Ui.Icon("link")</button></form>
+                }
+                @if (Model.InSuperset)
+                {
+                    <form method="post" asp-antiforgery="true" action="/train/session-exercises/@Ex.Id/unlink"><button type="submit" role="menuitem">@L["Remove from superset"]@Ui.Icon("unlink")</button></form>
                 }
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
                 @* In a finished workout a swap with sets would add an empty exercise to it, so there it is only a rename. *@

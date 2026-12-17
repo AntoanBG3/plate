@@ -45,6 +45,9 @@ public class TemplateExercise
     /// <summary>Null falls back to the profile's default rest.</summary>
     public int? RestSeconds { get; set; }
 
+    /// <summary>Contiguous exercises in a template sharing a non-null group id form one superset (SPEC section 7).</summary>
+    public int? SupersetGroup { get; set; }
+
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
 }
@@ -88,6 +91,10 @@ public class SessionExercise
 
     public decimal WeightIncrementKg { get; set; }
     public int RestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
+
+    /// <summary>Contiguous exercises in a session sharing a non-null group id form one superset (SPEC section 7).</summary>
+    public int? SupersetGroup { get; set; }
+
     public List<SetEntry> Sets { get; set; } = [];
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>

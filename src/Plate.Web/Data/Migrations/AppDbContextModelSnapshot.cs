@@ -1374,6 +1374,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SupersetGroup")
+                        .HasColumnType("integer");
+
                     b.Property<int>("WarmupSlots")
                         .HasColumnType("integer");
 
@@ -1464,6 +1467,9 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SupersetGroup")
                         .HasColumnType("integer");
 
                     b.Property<int>("TemplateId")

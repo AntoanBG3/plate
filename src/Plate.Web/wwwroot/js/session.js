@@ -16,6 +16,39 @@
     // Set while a session page is shown (the "session" page module below); the queue itself runs on every page.
     let sessionId = null;
     let sessionActive = false;
+    let lastExerciseId = null;
+
+    // Pure superset stepping rules, mirrored from Plate.Core.Training.SupersetRules (SPEC section 7).
+    // Each slot is { logged, planned, rest }.
+    function nextWorkingIndex(slots) {
+        let best = -1;
+        for (let i = 0; i < slots.length; i++) {
+            if (slots[i].logged >= slots[i].planned) continue;
+            if (best < 0 || slots[i].logged < slots[best].logged) best = i;
+        }
+        return best;
+    }
+
+    function restAfterWorkingSet(slots, loggedIndex) {
+        if (loggedIndex < 0 || loggedIndex >= slots.length) return 0;
+        const logged = slots[loggedIndex];
+        if (slots.length < 2) return Math.max(0, logged.rest || 0);
+        const round = logged.logged;
+        for (let i = 0; i < slots.length; i++) {
+            if (i !== loggedIndex && slots[i].logged < round && slots[i].logged < slots[i].planned) {
+                return 0;
+            }
+        }
+        let maxRest = 0;
+        for (let i = 0; i < slots.length; i++) {
+            if (i === loggedIndex || slots[i].logged >= round) {
+                maxRest = Math.max(maxRest, slots[i].rest || 0);
+            }
+        }
+        return maxRest;
+    }
+
+    window.gymSuperset = { nextWorkingIndex, restAfterWorkingSet };
 
     // ---- storage (private browsing or a full disk must not break logging) ----
 
@@ -253,7 +286,7 @@
             // Will never succeed: invalid values, or the exercise was removed. Drop it and say so.
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
-            if (row) openCard(row.closest(".exercise"));
+            if (row) openCard(groupCardOf(row));
             if (row?.hasAttribute("data-pending-overflow")) {
                 row.remove();
             } else if (row) {
@@ -316,9 +349,17 @@
 
         if (!item.isWarmup) {
             carryOver(form, item);
-            const card = form.closest(".exercise");
-            startRest(card ? Number(card.dataset.rest) : 120, card);
-            if (card) advanceFrom(card);
+            const exercise = form.closest(".exercise");
+            const groupCard = groupCardOf(form);
+            if (exercise) lastExerciseId = exercise.id;
+            const restSeconds = restSecondsFor(exercise, groupCard);
+            if (restSeconds > 0) {
+                startRest(restSeconds, exercise);
+            } else if (groupCard?.classList.contains("superset-card")) {
+                // Mid-round in a superset: clear any leftover timer so the next exercise is right up.
+                clearRest();
+            }
+            if (groupCard) advanceFrom(groupCard);
         }
 
         refreshSession();
@@ -565,6 +606,15 @@
         ensureTicking();
     }
 
+    function clearRest() {
+        write(REST_KEY, null);
+        stopTicking();
+        tick();
+        if (window.gymSheet) {
+            window.gymSheet.hide(document.getElementById("rest-sheet"));
+        }
+    }
+
     // Two loops run only while a rest timer is set on the session page: animation frames for a smooth ring while
     // the page is visible, and a 250 ms interval that keeps the logic (the beep) going while it is not.
     let tickTimer = null;
@@ -653,15 +703,50 @@
         return true;
     }
 
-    // The next working set not logged yet: in the exercise just logged, else the first exercise after it with one left,
-    // wrapping round to the top.
+    const groupCardOf = (el) => el?.closest(".session-card") || el?.closest(".exercise");
+    const exercisesIn = (groupCard) => !groupCard ? []
+        : groupCard.classList.contains("superset-card")
+            ? Array.from(groupCard.querySelectorAll(":scope > .ex-open > .exercise"))
+            : [groupCard];
+
+    function slotStats(exercise) {
+        const rows = workingRows(exercise);
+        const done = rows.filter(logged).length;
+        return { logged: done, planned: rows.length, rest: Number(exercise.dataset.rest) || 0 };
+    }
+
+    function restSecondsFor(exercise, groupCard) {
+        if (!exercise) return 120;
+        const members = exercisesIn(groupCard);
+        if (members.length < 2) return Number(exercise.dataset.rest) || 0;
+        const idx = members.indexOf(exercise);
+        return restAfterWorkingSet(members.map(slotStats), idx);
+    }
+
+    function nextRowInGroup(groupCard) {
+        const members = exercisesIn(groupCard);
+        if (members.length < 2) {
+            return groupCard.querySelector(".rows.working form[data-log-set]:not(.pending)");
+        }
+        const slots = members.map((ex) => {
+            const rows = workingRows(ex);
+            const next = ex.querySelector(".rows.working form[data-log-set]:not(.pending)");
+            return { logged: rows.filter(logged).length, planned: next ? rows.length : rows.filter(logged).length, row: next };
+        });
+        const idx = nextWorkingIndex(slots);
+        return idx >= 0 ? slots[idx].row : null;
+    }
+
+    // The next working set not logged yet: in the exercise (or superset, alternating round-robin) just logged,
+    // else the first card after it with one left, wrapping round to the top.
     function nextRow() {
         const state = read(REST_KEY, null);
-        const cards = Array.from(document.querySelectorAll(".exercise"));
-        const from = state && state.exercise ? cards.findIndex((c) => c.id === state.exercise) : -1;
+        const anchor = lastExerciseId || (state && state.exercise) || null;
+        const cards = Array.from(document.querySelectorAll(".session-card"));
+        const from = anchor ? cards.findIndex((c) => exercisesIn(c).some((ex) => ex.id === anchor)) : -1;
         const order = from < 0 ? cards : cards.slice(from).concat(cards.slice(0, from));
         for (const card of order) {
-            const row = card.querySelector(".rows.working form[data-log-set]:not(.pending)");
+            const row = nextRowInGroup(card);
             if (row) {
                 return row;
             }
@@ -711,12 +796,7 @@
             unlockAudio();
             adjustRest(30000);
         } else if (event.target.closest("#rest-skip, [data-rest-skip]")) {
-            write(REST_KEY, null);
-            stopTicking();
-            tick();
-            if (window.gymSheet) {
-                window.gymSheet.hide(document.getElementById("rest-sheet"));
-            }
+            clearRest();
         }
     });
 
@@ -730,26 +810,31 @@
 
     function openCard(card) {
         if (!card || !card.classList.contains("is-foldable")) return;
-        document.querySelectorAll(".exercise.is-foldable:not(.is-folded)").forEach((other) => {
-            if (other !== card && !holdsOpen(other)) other.classList.add("is-folded");
+        document.querySelectorAll(".session-card.is-foldable:not(.is-folded)").forEach((other) => {
+            if (other !== card && !holdsOpen(other)) {
+                other.classList.add("is-folded");
+                other.querySelector(":scope > .ex-fold")?.setAttribute("aria-expanded", "false");
+            }
         });
         card.classList.remove("is-folded");
+        card.querySelector(":scope > .ex-fold")?.setAttribute("aria-expanded", "true");
     }
 
     // A card with a change that isn't saved, or a set the server refused, stays open so it can be dealt with.
     const holdsOpen = (card) => !!card.querySelector(".set-row:is(.is-dirty, .is-unsaved, .is-saving)")
         || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps])")).some((input) => input.value !== "");
 
-    // Once the last planned set of a card is logged, it folds and the next card with a set left opens.
+    // Once the last planned set of a card (or every exercise in a superset) is logged, it folds and the next card opens.
     function advanceFrom(card) {
         if (!card.classList.contains("is-foldable") || workingRows(card).some((row) => !logged(row))) return;
         setTimeout(() => {
             if (!card.isConnected || holdsOpen(card)) return;
-            const cards = Array.from(document.querySelectorAll(".exercise.is-foldable"));
+            const cards = Array.from(document.querySelectorAll(".session-card.is-foldable"));
             const from = cards.indexOf(card);
             const next = cards.slice(from + 1).concat(cards.slice(0, from))
                 .find((c) => workingRows(c).some((row) => !logged(row)));
             card.classList.add("is-folded");
+            card.querySelector(":scope > .ex-fold")?.setAttribute("aria-expanded", "false");
             if (next) {
                 openCard(next);
                 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -760,16 +845,17 @@
 
     document.addEventListener("click", (event) => {
         const toggle = event.target.closest("[data-ex-toggle]");
-        if (toggle) openCard(toggle.closest(".exercise"));
+        if (toggle) openCard(groupCardOf(toggle));
     });
 
-    // The folded line and badge of each card, the header's sets logged of planned, and the set marked next.
+    // The folded line and badge of each card (or superset), the header's sets logged of planned, and the set marked next.
     function refreshSession() {
         if (!sessionActive) return;
         let done = 0;
         let planned = 0;
-        document.querySelectorAll(".exercise.is-foldable").forEach((card) => {
+        document.querySelectorAll(".session-card.is-foldable").forEach((card) => {
             const working = workingRows(card);
+            const isSuperset = card.classList.contains("superset-card");
             // A card left with warm-ups only (its exercise swapped after a warm-up) shows those.
             const warmupOnly = working.length === 0;
             const rows = warmupOnly ? Array.from(card.querySelectorAll(".rows.warmups > .set-row")) : working;
@@ -782,16 +868,23 @@
             const complete = rows.length > 0 && sets.length === rows.length;
             card.classList.toggle("is-started", sets.length > 0 && !complete);
             card.classList.toggle("is-complete", complete);
-            const badge = card.querySelector("[data-ex-badge]");
+            const badge = card.querySelector(":scope > .ex-fold [data-ex-badge]");
             if (badge) badge.innerHTML = complete ? CHECK : `${sets.length}/${rows.length}`;
-            const summary = card.querySelector("[data-ex-summary]");
+            const summary = card.querySelector(":scope > .ex-fold [data-ex-summary]");
             if (summary) {
-                const same = sets.every((s) => s[0] === sets[0]?.[0]);
-                const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
-                    : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
-                const count = warmupOnly ? t("Warm-up")
-                    : complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
-                summary.textContent = sets.length === 0 ? card.dataset.plannedText : count + " · " + values;
+                if (sets.length === 0) {
+                    summary.textContent = card.dataset.plannedText;
+                } else if (isSuperset) {
+                    const count = complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
+                    summary.textContent = t("{0} · {1}", t("Superset"), count);
+                } else {
+                    const same = sets.every((s) => s[0] === sets[0]?.[0]);
+                    const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
+                        : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
+                    const count = warmupOnly ? t("Warm-up")
+                        : complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
+                    summary.textContent = count + " · " + values;
+                }
             }
         });
         const progress = document.querySelector("[data-sets-progress]");
@@ -863,6 +956,7 @@
             }
             sessionId = null;
             sessionActive = false;
+            lastExerciseId = null;
             stopTicking();
             if (wakeLock) {
                 wakeLock.release().catch(() => {});

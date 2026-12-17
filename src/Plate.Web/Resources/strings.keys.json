@@ -46,6 +46,7 @@
   "1 set": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "wwwroot/js"
@@ -349,6 +350,10 @@
   ],
   "Also works": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Alternate sets · rest after each round": [
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Amount": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -2179,6 +2184,10 @@
   "Remove exercise": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
+  "Remove from superset": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
+  ],
   "Remove photo": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
@@ -2602,6 +2611,15 @@
   ],
   "Sumo deadlift": [
     "exercise"
+  ],
+  "Superset": [
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml",
+    "wwwroot/js"
+  ],
+  "Superset with next": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Swap exercise": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
@@ -3667,6 +3685,7 @@
   "{0} sets": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "wwwroot/js"

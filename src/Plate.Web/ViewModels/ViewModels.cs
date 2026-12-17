@@ -75,6 +75,10 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
     string? LastWorkoutNote = null)
 {
+    /// <summary>Contiguous superset blocks and standalone exercises in session order (SPEC section 7).</summary>
+    public IReadOnlyList<SupersetBlock<SessionExercise>> Blocks() =>
+        SupersetRules.Group(Session.Exercises.OrderBy(e => e.SortOrder).ToList(), e => e.SupersetGroup);
+
     /// <summary>
     /// The card shown open in an active session (SPEC 7): the one a move, swap or add just focused, else the first with a
     /// planned set or warm-up not logged yet. Null when every planned set is logged: all cards fold.
@@ -84,12 +88,38 @@ public record SessionViewModel(
             ? id
             : Session.Exercises.FirstOrDefault(e => e.Sets.Count(s => !s.IsWarmup) < e.WorkingSets || e.Sets.Count(s => s.IsWarmup) < e.WarmupSlots)?.Id;
 
+    /// <summary>Index in <see cref="Blocks"/> of the block shown open in an active session, or -1 when all are done.</summary>
+    public int OpenBlockIndex(IReadOnlyList<SupersetBlock<SessionExercise>> blocks, string? focus)
+    {
+        int? focusedId = focus is { } f && f.StartsWith("ex-", StringComparison.Ordinal) && int.TryParse(f[3..], out var id) ? id : null;
+        var slotBlocks = blocks
+            .Select(b => new SupersetBlock<SessionSlot>(
+                b.Group,
+                b.Items.Select(e => new SessionSlot(
+                    e.Id,
+                    b.Group,
+                    e.WorkingSets,
+                    e.Sets.Count(s => !s.IsWarmup),
+                    e.WarmupSlots,
+                    e.Sets.Count(s => s.IsWarmup),
+                    e.RestSeconds)).ToList()))
+            .ToList();
+        return SupersetRules.OpenBlockIndex(slotBlocks, focusedId);
+    }
+
     /// <summary>Working sets logged and planned across the session, for the header (session.js keeps them current).</summary>
     public (int Done, int Planned) SetProgress() =>
         (Session.Exercises.Sum(e => e.Sets.Count(s => !s.IsWarmup)), Session.Exercises.Sum(e => Math.Max(e.WorkingSets, e.Sets.Count(s => !s.IsWarmup))));
 
-    /// <param name="index">The card's place in the session, which decides the Move up and Move down items.</param>
-    public ExerciseCardViewModel CardFor(SessionExercise exercise, int index, int? openId = null)
+    /// <param name="index">The card's place in the session, which decides Move up, Move down and Superset with next.</param>
+    public ExerciseCardViewModel CardFor(
+        SessionExercise exercise,
+        int index,
+        int? openId = null,
+        bool inSuperset = false,
+        bool canLinkNext = false,
+        string? supersetLetter = null,
+        bool? folded = null)
     {
         var settings = Settings.GetValueOrDefault(exercise.ExerciseId);
         return new ExerciseCardViewModel(
@@ -101,9 +131,34 @@ public record SessionViewModel(
             IsLast: index == Session.Exercises.Count - 1,
             LastTime: LastTime.GetValueOrDefault(exercise.Id),
             IsActive: Session.IsActive,
-            Folded: Session.IsActive && exercise.Id != openId);
+            Folded: folded ?? (Session.IsActive && exercise.Id != openId),
+            InSuperset: inSuperset,
+            CanLinkNext: canLinkNext,
+            SupersetLetter: supersetLetter);
+    }
+
+    public SupersetCardViewModel SupersetCardFor(SupersetBlock<SessionExercise> block, int startIndex, bool folded)
+    {
+        var cards = new List<ExerciseCardViewModel>(block.Items.Count);
+        for (var k = 0; k < block.Items.Count; k++)
+        {
+            var index = startIndex + k;
+            var isLastInBlock = k == block.Items.Count - 1;
+            var canLinkNext = isLastInBlock && index < Session.Exercises.Count - 1;
+            cards.Add(CardFor(
+                block.Items[k],
+                index,
+                inSuperset: true,
+                canLinkNext: canLinkNext,
+                supersetLetter: SupersetRules.MemberLabel(k),
+                folded: false));
+        }
+
+        return new SupersetCardViewModel(block.Group!.Value, cards, Session.IsActive, folded);
     }
 }
+
+public record SupersetCardViewModel(int Group, IReadOnlyList<ExerciseCardViewModel> Cards, bool IsActive, bool Folded);
 
 public record ExerciseCardViewModel(
     SessionExercise Exercise,
@@ -114,7 +169,10 @@ public record ExerciseCardViewModel(
     bool IsLast = true,
     IReadOnlyList<LoggedSet>? LastTime = null,
     bool IsActive = true,
-    bool Folded = false)
+    bool Folded = false,
+    bool InSuperset = false,
+    bool CanLinkNext = false,
+    string? SupersetLetter = null)
 {
     /// <summary>The n-th working set (0-based) of the last session, as the Last column shows it.</summary>
     public string? LastFor(int index) =>
