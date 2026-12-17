@@ -20,6 +20,9 @@ public enum AiTask
 
     /// <summary>Estimates values per 100 g for foods with no database match (OpenRouter chat models, SPEC 6.1 step 6).</summary>
     Estimator,
+
+    /// <summary>Turns dictated food into text on the Type tab (OpenRouter speech-to-text models, SPEC 6.7).</summary>
+    Transcriber,
 }
 
 public static class AiTasks
@@ -27,8 +30,8 @@ public static class AiTasks
     /// <summary>The effort setting's value for "the model's lowest", the default; stored as no setting.</summary>
     public const string LowestEffort = "lowest";
 
-    /// <summary>The tasks with an effort setting: the chat models. The matcher's decision models have none.</summary>
-    public static bool HasEffort(AiTask task) => task != AiTask.Matcher;
+    /// <summary>The tasks with an effort setting: the chat models. Decision and speech-to-text models have none.</summary>
+    public static bool HasEffort(AiTask task) => task is not (AiTask.Matcher or AiTask.Transcriber);
 
     /// <summary>Where a task's reasoning effort is stored in AppSettings.</summary>
     public static string EffortSettingName(AiTask task) => $"OpenRouter:Effort:{Slug(task)}";
@@ -70,8 +73,17 @@ public static class AiTasks
     /// <summary>The estimator can be turned off, which leaves the parser's own guesses on unmatched foods.</summary>
     public static readonly OpenRouterModel EstimatorOff = new(Off, "Plate", "Off: the parser's own estimates", 0, 0, false, null);
 
+    /// <summary>Voice input can be turned off for every account, which hides the microphone.</summary>
+    public static readonly OpenRouterModel TranscriberOff = new(Off, "Plate", "Off: no voice input", 0, 0, false, null);
+
     /// <summary>The label model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6).</summary>
     public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";
+
+    /// <summary>
+    /// The voice input model until one is picked: fast, $0.10 an hour of audio, and Bulgarian is one of its languages
+    /// (SPEC 6.7).
+    /// </summary>
+    public const string DefaultTranscriberModel = "microsoft/mai-transcribe-2.5";
 
     /// <summary>English name of a task, for the admin area and the CLI.</summary>
     public static string Title(AiTask task) => task switch
@@ -81,6 +93,7 @@ public static class AiTasks
         AiTask.Onboarding => "Setup chat",
         AiTask.Label => "Label reader",
         AiTask.Estimator => "Food estimator",
+        AiTask.Transcriber => "Voice input",
         _ => "Weekly summary",
     };
 
@@ -91,6 +104,7 @@ public static class AiTasks
         AiTask.Weekly => "Off: no weekly summary",
         AiTask.Label => "Off: no label photos",
         AiTask.Estimator => "Off: the parser's own estimates",
+        AiTask.Transcriber => "Off: no voice input",
         _ => "Off: database ranking only",
     };
 
@@ -103,6 +117,7 @@ public static class AiTasks
         AiTask.Weekly => "OpenRouter:Model:Weekly",
         AiTask.Label => "OpenRouter:Model:Label",
         AiTask.Estimator => "OpenRouter:Model:Estimator",
+        AiTask.Transcriber => "OpenRouter:Model:Transcriber",
         _ => throw new ArgumentOutOfRangeException(nameof(task)),
     };
 

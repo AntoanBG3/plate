@@ -62,11 +62,32 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
         ]}
         """;
 
+    /// <summary>
+    /// Speech-to-text models priced per second, per hour and per token, a batch variant, a free one, and a chat model
+    /// the filter must drop.
+    /// </summary>
+    public static readonly string TranscriptionModels = $$$"""
+        {"data":[
+          {"id":"microsoft/mai-transcribe-2.5","name":"Microsoft AI: MAI-Transcribe 2.5","created":{{{DaysAgo(14)}}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0.1","completion":"0"}},
+          {"id":"elevenlabs/scribe-v2","name":"ElevenLabs: Scribe v2","created":{{{DaysAgo(70)}}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0.0000611111111111","completion":"0"}},
+          {"id":"openai/gpt-4o-mini-transcribe","name":"OpenAI: GPT-4o Mini Transcribe","created":{{{DaysAgo(200)}}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0.00000125","completion":"0.000005"}},
+          {"id":"mistralai/voxtral-mini-transcribe-3-0:batch","name":"Mistral: Voxtral Mini Transcribe 3 (batch)","created":{{{DaysAgo(58)}}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0.0000291667","completion":"0"}},
+          {"id":"fish-audio/transcribe-2-pro:free","name":"Fish Audio: Transcribe 2 Pro (free)","created":{{{DaysAgo(16)}}},
+           "architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]},"pricing":{"prompt":"0","completion":"0"}},
+          {"id":"openai/gpt-x","name":"OpenAI: GPT X","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000001","completion":"0.000004"}}
+        ]}
+        """;
+
     private static long DaysAgo(int days) => DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds();
 
     public bool ModelsDown { get; set; }
     public string CatalogJson { get; set; } = Models;
     public string DecisionsJson { get; set; } = DecisionModels;
+    public string TranscriptionsJson { get; set; } = TranscriptionModels;
 
     /// <summary>The query of each model-list request, in order.</summary>
     public List<string> CatalogQueries { get; } = [];
@@ -74,6 +95,7 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     public int CatalogCalls { get; private set; }
     public bool CatalogCancelled { get; private set; }
     public string? SentKey { get; private set; }
+    public string? SentPath { get; private set; }
     public JsonNode? SentBody { get; private set; }
 
     /// <summary>Statuses for the next completions, in order; after them every call gets the constructor's status.</summary>
@@ -102,11 +124,15 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
                 CatalogCancelled = true;
                 throw;
             }
+            var query = request.RequestUri.Query;
             return ModelsDown ? throw new HttpRequestException("down")
-                : Json(HttpStatusCode.OK, request.RequestUri.Query.Contains("output_modalities=decisions") ? DecisionsJson : CatalogJson);
+                : Json(HttpStatusCode.OK, query.Contains("output_modalities=decisions") ? DecisionsJson
+                    : query.Contains("output_modalities=transcription") ? TranscriptionsJson
+                    : CatalogJson);
         }
 
         Interlocked.Increment(ref calls);
+        SentPath = request.RequestUri.AbsolutePath;
         SentKey = request.Headers.Authorization?.Parameter;
         SentBody = JsonNode.Parse(await request.Content!.ReadAsStringAsync(ct));
         if (Delay > TimeSpan.Zero)
@@ -132,6 +158,8 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     public OpenRouterFoodEstimator Estimator() => new(Client(), Catalog(), NullLogger<OpenRouterFoodEstimator>.Instance);
 
     public OpenRouterLabelReader Label() => new(Client(), Catalog(), NullLogger<OpenRouterLabelReader>.Instance);
+
+    public OpenRouterTranscriber Transcriber() => new(Client(), NullLogger<OpenRouterTranscriber>.Instance);
 
     /// <summary>A chat completion whose content is <paramref name="json"/>.</summary>
     public static string Completion(string json) =>

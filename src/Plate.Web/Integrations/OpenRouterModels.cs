@@ -6,7 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Plate.Web.Integrations;
 
-/// <summary>A model from OpenRouter's catalog: a chat model that can return structured JSON, or a decision model.</summary>
+/// <summary>A model from OpenRouter's catalog: a chat model that can return structured JSON, a decision model, or a speech-to-text model.</summary>
 /// <param name="Provider">The part of the catalog name before the colon, e.g. "Google".</param>
 /// <param name="LowestEffort">The lowest reasoning effort the model accepts, or null when it has no effort setting.</param>
 /// <param name="AcceptsImages">The model takes images as input, so it can read a label photo (SPEC 6.6).</param>
@@ -14,6 +14,7 @@ namespace Plate.Web.Integrations;
 /// <param name="Created">When OpenRouter added the model; null when unknown.</param>
 /// <param name="Expires">The day OpenRouter retires the model, when one is announced.</param>
 /// <param name="Efforts">The reasoning efforts the model accepts, highest first ("none" left out when reasoning is mandatory); empty without an effort setting.</param>
+/// <param name="AudioPerMinute">For a speech-to-text model billed by the length of the audio, its price per minute; null when it is billed per token.</param>
 public record OpenRouterModel(
     string Id,
     string Provider,
@@ -26,7 +27,8 @@ public record OpenRouterModel(
     int? Rank = null,
     DateTimeOffset? Created = null,
     DateOnly? Expires = null,
-    IReadOnlyList<string>? Efforts = null)
+    IReadOnlyList<string>? Efforts = null,
+    decimal? AudioPerMinute = null)
 {
     /// <summary>
     /// The effort to send: the one picked for the task when this model accepts it, else the model's lowest (SPEC 6.1).
@@ -35,16 +37,21 @@ public record OpenRouterModel(
     public string? EffortFor(string? picked) =>
         picked is not null && (Efforts ?? []).Contains(picked) ? picked : LowestEffort;
 
-    public LocalText Price => PromptPerMillion == 0 && CompletionPerMillion == 0
+    public LocalText Price => AudioPerMinute is { } perMinute
+        ? perMinute == 0 ? new LocalText("Free") : new LocalText("${0} per minute of audio", Money(perMinute))
+        : PromptPerMillion == 0 && CompletionPerMillion == 0
         ? new LocalText("Free")
         : new LocalText("${0} in, ${1} out per million tokens", Money(PromptPerMillion), Money(CompletionPerMillion));
 
-    private static string Money(decimal d) => d.ToString(d < 0.1m && d != 0 ? "0.000" : "0.00", CultureInfo.InvariantCulture);
+    /// <summary>Two significant decimals below a dollar or so: $2.50, $0.075, $0.0017.</summary>
+    private static string Money(decimal d) =>
+        d.ToString(d == 0 || d >= 0.1m ? "0.00" : d >= 0.01m ? "0.000" : "0.0000", CultureInfo.InvariantCulture);
 }
 
 /// <summary>
 /// OpenRouter's public model lists, each cached for an hour: chat models (GET models, most used last week first),
-/// narrowed to text models with structured outputs, and decision models (GET models?output_modalities=decisions).
+/// narrowed to text models with structured outputs, decision models (GET models?output_modalities=decisions) and
+/// speech-to-text models (GET models?output_modalities=transcription).
 /// A failed refresh reuses the last good list for three minutes. With no saved list, the result is null.
 /// </summary>
 public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenRouterModels> log)
@@ -89,6 +96,10 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         }
         return lastGood;
     }
+
+    /// <summary>Speech-to-text models for voice input (SPEC 6.7); batch variants are left out.</summary>
+    public Task<IReadOnlyList<OpenRouterModel>?> ListTranscribersAsync(CancellationToken ct) =>
+        LoadAsync("models?output_modalities=transcription", "openrouter-transcription-models", ParseTranscribers, ct);
 
     public async Task<OpenRouterModel?> FindAsync(string id, CancellationToken ct) =>
         (await ListAsync(ct))?.FirstOrDefault(m => m.Id == id);
@@ -165,6 +176,42 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         return models.OrderBy(m => m.Provider, StringComparer.OrdinalIgnoreCase).ThenByDescending(m => m.Created).ThenBy(m => m.Name).ToList();
     }
 
+    /// <summary>
+    /// Speech-to-text models, by provider then name. OpenRouter gives their price in each provider's own unit with no
+    /// field saying which: per token when there is an output price, otherwise per second of audio, or per hour when
+    /// the price is a cent or more (no provider charges that much per second: $36 an hour).
+    /// </summary>
+    internal static List<OpenRouterModel> ParseTranscribers(JsonNode? response)
+    {
+        var models = new List<OpenRouterModel>();
+        foreach (var m in response?["data"]?.AsArray() ?? [])
+        {
+            var id = Str(m?["id"]);
+            // Batch variants answer later, not while the user waits with the microphone.
+            if (id is null || id.EndsWith(":batch", StringComparison.Ordinal) || id.StartsWith('~')
+                || !Strings(m?["architecture"]?["output_modalities"]).Contains("transcription"))
+            {
+                continue;
+            }
+
+            var prompt = UnitPrice(m?["pricing"]?["prompt"]);
+            var completion = UnitPrice(m?["pricing"]?["completion"]);
+            if (prompt < 0 || completion < 0)
+            {
+                continue;
+            }
+
+            var perToken = completion > 0;
+            var (provider, name) = Names(m, id);
+            models.Add(new OpenRouterModel(id, provider, name,
+                perToken ? Math.Round(prompt * 1_000_000m, 4) : 0, perToken ? Math.Round(completion * 1_000_000m, 4) : 0,
+                false, null, Created: Created(m), Expires: Expires(m),
+                AudioPerMinute: perToken ? null : prompt >= 0.01m ? prompt / 60 : prompt * 60));
+        }
+
+        return models.OrderBy(m => m.Provider, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Name).ToList();
+    }
+
     /// <summary>"Google: Gemini 3.5 Flash" is provider "Google", name "Gemini 3.5 Flash".</summary>
     private static (string Provider, string Name) Names(JsonNode? m, string id)
     {
@@ -194,8 +241,11 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         return efforts;
     }
 
-    private static decimal Price(JsonNode? perToken) =>
-        decimal.TryParse(Str(perToken), NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? Math.Round(p * 1_000_000m, 4) : -1;
+    private static decimal Price(JsonNode? perToken) => UnitPrice(perToken) is var p and >= 0 ? Math.Round(p * 1_000_000m, 4) : -1;
+
+    /// <summary>The price as listed, per whatever unit the provider bills; -1 when missing or unreadable.</summary>
+    private static decimal UnitPrice(JsonNode? price) =>
+        decimal.TryParse(Str(price), NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : -1;
 
     private static string? Str(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s : null;

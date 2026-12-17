@@ -17,11 +17,11 @@ public static class AiCommand
     private const string Usage = """
         Usage: ai <command>
           show
-          set-model parser|matcher|onboarding|weekly|label|estimator <model id>
+          set-model parser|matcher|onboarding|weekly|label|estimator|transcriber <model id>
           set-effort parser|onboarding|weekly|label|estimator <effort>|lowest
           set-key                         reads the key from standard input
           clear-key
-          test [label]
+          test [label|transcriber]
         """;
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args, TextWriter? output = null, TextReader? input = null)
@@ -100,6 +100,11 @@ public static class AiCommand
                     o.WriteLine(labelError is null ? "Label: works or off." : $"Label: {localizer[labelError]}");
                     return labelError is null ? 0 : 1;
 
+                case ["test", "transcriber"]:
+                    var transcriberError = await ai.TestTranscriberAsync(ct);
+                    o.WriteLine(transcriberError is null ? "Transcriber: works or off." : $"Transcriber: {localizer[transcriberError]}");
+                    return transcriberError is null ? 0 : 1;
+
                 case ["test", ..]:
                     return await TestAsync(ai, localizer, o, ct);
 
@@ -129,6 +134,8 @@ public static class AiCommand
         o.WriteLine(label is null ? "Label: works or off." : $"Label: {localizer[label]}");
         var estimator = await ai.TestEstimatorAsync(ct);
         o.WriteLine(estimator is null ? "Estimator: works or off." : $"Estimator: {localizer[estimator]}");
-        return parser is null && matcher is null && onboarding is null && weekly is null && label is null && estimator is null ? 0 : 1;
+        var transcriber = await ai.TestTranscriberAsync(ct);
+        o.WriteLine(transcriber is null ? "Transcriber: works or off." : $"Transcriber: {localizer[transcriber]}");
+        return parser is null && matcher is null && onboarding is null && weekly is null && label is null && estimator is null && transcriber is null ? 0 : 1;
     }
 }

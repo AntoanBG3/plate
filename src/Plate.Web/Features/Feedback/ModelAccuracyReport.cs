@@ -17,9 +17,9 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
     public async Task<Dictionary<string, ModelStats>> ForAsync(AiTask task, CancellationToken ct)
     {
         var since = time.GetUtcNow() - Window;
-        if (task == AiTask.Estimator)
+        if (task is AiTask.Estimator or AiTask.Transcriber)
         {
-            // Parse runs record the estimator per row, not per run; no rates yet.
+            // Parse runs record the estimator per row, not per run, and keep nothing about dictation; no rates yet.
             return [];
         }
 

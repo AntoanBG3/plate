@@ -14,6 +14,12 @@ namespace Plate.Web.Integrations;
 public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServiceScopeFactory scopes, TimeProvider time, ILogger<AiUsageRecorder> log)
     : DelegatingHandler
 {
+    /// <summary>
+    /// The model a request asks for, set by a client whose answer doesn't name it, so a large body (a recording) isn't
+    /// read back to find it.
+    /// </summary>
+    public static readonly HttpRequestOptionsKey<string> ModelOption = new("plate.ai-model");
+
     public static AiUsageRecorder For(IServiceProvider services, string task) =>
         ActivatorUtilities.CreateInstance<AiUsageRecorder>(services, task);
 
@@ -58,7 +64,8 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
             }
 
             var usage = answer?["usage"] as JsonObject;
-            var model = Text(answer?["model"]) ?? await RequestedModelAsync(request);
+            var model = Text(answer?["model"])
+                ?? (request.Options.TryGetValue(ModelOption, out var asked) ? asked : await RequestedModelAsync(request));
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.AiCalls.Add(new AiCall

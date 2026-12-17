@@ -32,6 +32,8 @@
   <ItemGroup>
     <!-- The synthetic label `ai test label` sends (tools/labels/make-sample.sh). -->
     <EmbeddedResource Include="Integrations/Assets/sample-label.jpg" LogicalName="Plate.Web.Integrations.Assets.sample-label.jpg" />
+    <!-- The English food description `ai test transcriber` sends: 16 kHz mono WAV from the Windows speech synthesizer. -->
+    <EmbeddedResource Include="Integrations/Assets/sample-speech.wav" LogicalName="Plate.Web.Integrations.Assets.sample-speech.wav" />
   </ItemGroup>
 
   <PropertyGroup>
