@@ -220,6 +220,8 @@
                 }
                 try {
                     audio = new Context();
+                    // Safari starts a context only inside the tap; listen() resumes it again once the stream is there.
+                    audio.resume?.().catch(() => {});
                 } catch {
                     audio = null;
                 }
@@ -275,6 +277,7 @@
         const time = card.querySelector("[data-voice-time]");
         const field = card.querySelector("textarea");
         const form = card.closest("form");
+        const submit = form?.querySelector("button[type=submit]");
         // Safari has had all three since 14.5; older ones only have a prefixed, callback-style OfflineAudioContext.
         const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.OfflineAudioContext);
         if (!button || !bar || !canRecord) {
@@ -303,11 +306,20 @@
         function show(next, message, note, refocus = true) {
             const wasOpen = !bar.hidden;
             const open = next === "recording" || next === "working";
+            // Stop or send, tapped from the keyboard, is about to be disabled: focus waits on cancel instead of the page.
+            if (next === "working" && (document.activeElement === stopButton || document.activeElement === sendButton)) {
+                cancelButton.focus?.();
+            }
             state = next;
             bar.hidden = !open;
             field.hidden = open;
             button.hidden = open;
             card.classList.toggle("is-dictating", open);
+            // "Read it" waits while the bar is open: the hidden text box can't take a required check, and a send mid
+            // recording would leave the microphone on during the read.
+            if (submit) {
+                submit.disabled = open;
+            }
             bar.classList.toggle("is-working", next === "working");
             stopButton.disabled = next !== "recording";
             sendButton.disabled = next !== "recording";
@@ -425,7 +437,16 @@
             meter.freeze();
             if (recorder && recorder.state !== "inactive") {
                 show("working", t("Turning speech into text…"));
-                recorder.stop();
+                try {
+                    recorder.stop();
+                } catch {
+                    // A recorder that can no longer stop (WebKit after an interruption) sends nothing.
+                    recorder = null;
+                    session++;
+                    release();
+                    fail(t("The recording stopped. Try again."));
+                    return;
+                }
             }
             recorder = null;
         }
@@ -498,7 +519,7 @@
                     show("idle", "", "", !read);
                     // As a tap on "Read it": the form's own busy state and validation, and its page comes next.
                     if (read) {
-                        form.requestSubmit(form.querySelector("button[type=submit]"));
+                        form.requestSubmit(submit);
                     }
                 }
             }
@@ -513,7 +534,11 @@
             const rec = recorder;
             recorder = null;
             if (rec && rec.state !== "inactive") {
-                rec.stop();
+                try {
+                    rec.stop();
+                } catch {
+                    // released below all the same
+                }
             }
             release();
             show("idle", "", "", refocus);

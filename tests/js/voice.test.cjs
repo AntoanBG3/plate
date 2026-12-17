@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
-function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null, decodedSeconds = 1, answering = null, audio = false, reducedMotion = false } = {}) {
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null, decodedSeconds = 1, answering = null, audio = false, reducedMotion = false, stopThrows = false } = {}) {
     const element = (extra = {}) => {
         const classes = new Set();
         const attributes = {};
@@ -79,6 +79,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         addEventListener(name, callback) { this.handlers[name] = callback; }
         start() { this.state = "recording"; }
         stop() {
+            if (stopThrows) throw Object.assign(new Error("stop"), { name: "InvalidStateError" });
             this.state = "inactive";
             if (!deferStop) this.flush();
         }
@@ -101,7 +102,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         Blob, FormData, Float32Array, DataView, ArrayBuffer, Uint8Array, Event: class { constructor(type) { this.type = type; } },
         AbortController,
         console,
-        document: { createElement: () => element() },
+        document: { createElement: () => element(), get activeElement() { return focus.at(-1); } },
         navigator: {
             onLine: true,
             mediaDevices: canRecord ? {
@@ -153,7 +154,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
             }
             createMediaStreamSource() { return { connect: (node) => { this.analyser = node; } }; }
             createAnalyser() { return { fftSize: 0, getFloatTimeDomainData: (samples) => samples.fill(meter.level) }; }
-            async resume() {}
+            async resume() { this.resumed = (this.resumed || 0) + 1; }
             async close() { this.closed++; }
         } : undefined,
         requestAnimationFrame: audio ? () => {} : undefined,
@@ -875,4 +876,78 @@ test("a loud moment at the end of one recording doesn't stand up at the start of
     phone.advance(90);
     phone.frame();
     assert.deepEqual(phone.meter.drawn, [3]);
+});
+
+test("Read it waits while the bar is open and is back before send uses it", async () => {
+    let answer;
+    const phone = load({ answering: new Promise((resolve) => { answer = resolve; }) });
+
+    phone.click();
+    await settle();
+    assert.equal(phone.submitButton.disabled, true, "recording");
+    phone.advance(2000);
+    const submits = phone.submits;
+    phone.send();
+    await settle();
+    assert.equal(phone.submitButton.disabled, true, "working");
+    answer();
+    await settle();
+    await settle();
+
+    assert.equal(submits.length, 1);
+    assert.equal(phone.submitButton.disabled, false);
+});
+
+test("Read it comes back after cancel", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.cancel();
+
+    assert.equal(phone.submitButton.disabled, false);
+});
+
+test("stop tapped from the keyboard leaves focus on cancel while the words are on their way", async () => {
+    const phone = load({ answering: new Promise(() => {}) });
+
+    phone.click();
+    await settle();
+    assert.equal(phone.focus.at(-1), phone.stopButton);
+    phone.advance(2000);
+    phone.stop();
+    await settle();
+
+    assert.equal(phone.working(), true);
+    assert.equal(phone.focus.at(-1), phone.cancelButton);
+});
+
+test("a recorder that throws on stop still closes the bar and releases the microphone", async () => {
+    const cancelled = load({ stopThrows: true });
+    cancelled.click();
+    await settle();
+    cancelled.cancel();
+    assert.equal(cancelled.bar.hidden, true);
+    assert.equal(cancelled.tracks[0].stopped, 1);
+    assert.equal(cancelled.intervals(), 0);
+
+    const stopped = load({ stopThrows: true });
+    stopped.click();
+    await settle();
+    stopped.advance(2000);
+    stopped.stop();
+    await settle();
+    assert.equal(stopped.bar.hidden, true);
+    assert.equal(stopped.tracks[0].stopped, 1);
+    assert.equal(stopped.requests.length, 0);
+    assert.deepEqual(stopped.toasts, ["The recording stopped. Try again."]);
+});
+
+test("the AudioContext is resumed in the tap, before the microphone is granted", async () => {
+    const phone = load({ audio: true, getUserMedia: () => new Promise(() => {}) });
+
+    phone.click();
+
+    assert.equal(phone.meter.contexts.length, 1);
+    assert.equal(phone.meter.contexts[0].resumed, 1, "Safari starts a context only inside the gesture");
 });

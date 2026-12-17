@@ -20,6 +20,7 @@ public class VoiceInputTests(E2EFixture app) : IClassFixture<E2EFixture>
         await StartRecordingAsync(phone);
         (await phone.Page.Locator("#text").IsHiddenAsync()).Should().BeTrue("the bar takes the text box's place");
         (await phone.Page.Locator("[data-voice-toggle]").IsHiddenAsync()).Should().BeTrue();
+        (await phone.Page.Locator(".fa-cta").IsDisabledAsync()).Should().BeTrue("Read it waits while the bar is open");
         (await phone.Page.Locator("[data-voice-status]").InnerTextAsync()).Should().Be("Your voice goes to an AI model through OpenRouter and isn't kept.");
         // The time in the bar reaches 0:02, so the recording is long enough to keep.
         await phone.Page.Locator("[data-voice-time]", new() { HasText = "0:02" }).WaitForAsync();
@@ -37,6 +38,7 @@ public class VoiceInputTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.InputValueAsync("#text")).Should().MatchRegex(@"^150 g rice\n200 g chicken breast \([23] s\)$");
         (await phone.Page.Locator("[data-voice-bar]").IsHiddenAsync()).Should().BeTrue();
         (await phone.Page.EvaluateAsync<string>("() => document.activeElement.id")).Should().Be("text");
+        (await phone.Page.Locator(".fa-cta").IsEnabledAsync()).Should().BeTrue();
         phone.Page.Url.Should().Contain("/food/add", "stop leaves the words to check before Read it");
         phone.Responses.Should().Contain(r => r.StartsWith("200 /food/transcribe", StringComparison.Ordinal));
         phone.ShouldHaveNoErrors();
