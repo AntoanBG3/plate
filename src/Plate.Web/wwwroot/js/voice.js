@@ -69,8 +69,8 @@
     }
 
     // Decoding through an OfflineAudioContext at 16 kHz resamples as it decodes; a browser that refuses that rate
-    // decodes at 48 kHz and the samples are resampled here. A recording past the minute (a phone that slept through the
-    // timer) keeps its first minute, which the server takes.
+    // decodes at 48 kHz and the samples are resampled here. A recording more than a second past the minute (a phone that
+    // slept through the timer) keeps its first minute; up to a second over is a late stop, which the server takes whole.
     async function toWav(blob) {
         const data = await blob.arrayBuffer();
         let decoded;
@@ -81,7 +81,7 @@
         }
         const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
         const samples = resample(mixdown(channels), decoded.sampleRate, RATE);
-        const cut = samples.length > MAX_SECONDS * RATE;
+        const cut = samples.length > (MAX_SECONDS + 1) * RATE;
         return { wav: encodeWav(cut ? samples.subarray(0, MAX_SECONDS * RATE) : samples, RATE), cut };
     }
 
@@ -254,15 +254,16 @@
                 if (!response.ok) {
                     // Only a validation message is plain text. Any other 400 (a stale antiforgery token) comes back as
                     // the HTML error page, which isn't for a toast.
-                    const message = response.status === 400 && (response.headers.get("content-type") || "").startsWith("text/plain") && body;
+                    const message = response.status === 400 && (response.headers.get("content-type") || "").toLowerCase().startsWith("text/plain") && body;
                     window.gymToast?.(response.status === 429 ? t("Too many recordings for now. Try again in a few minutes.")
                         : response.status === 413 ? t("Record up to a minute at a time.")
                         : message || t("Couldn't turn that into text. Try again or type it."));
                     return;
                 }
-                const heard = JSON.parse(body).text;
-                field.value = appendText(field.value, heard, field.maxLength > 0 ? field.maxLength : 1000);
-                if (!field.value.endsWith(heard)) {
+                const max = field.maxLength > 0 ? field.maxLength : 1000;
+                const whole = appendText(field.value, JSON.parse(body).text, Infinity);
+                field.value = whole.slice(0, max);
+                if (whole.length > max) {
                     window.gymToast?.(t("Not all of what you said fit in the text box."));
                 } else if (cut) {
                     window.gymToast?.(t("Only the first minute was turned into text."));
@@ -283,11 +284,16 @@
             }
         }
 
-        // Leaving the page drops a recording or a request on its way and releases the microphone at once.
+        // Leaving the page drops a recording or a request on its way and releases the microphone at once. The recorder is
+        // stopped here rather than through stop(), which would announce "Turning speech into text…" for nothing.
         function cancel() {
             session++;
             request?.abort();
-            stop();
+            const rec = recorder;
+            recorder = null;
+            if (rec && rec.state !== "inactive") {
+                rec.stop();
+            }
             release();
             show("idle");
         }

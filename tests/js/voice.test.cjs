@@ -29,6 +29,10 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     };
     const button = element();
     const status = element();
+    // Every message the status line showed, so a test can see one that was replaced at once.
+    const said = [];
+    let statusText = "";
+    Object.defineProperty(status, "textContent", { get: () => statusText, set(value) { statusText = value; if (value) said.push(value); } });
     const time = element();
     const inputs = [];
     const field = element({ value: "", maxLength: 1000, dispatchEvent(event) { inputs.push(event.type); } });
@@ -117,7 +121,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     vm.runInNewContext(source, context);
     const cleanup = factory(card);
     return {
-        context, button, status, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        context, button, status, said, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
         // The intervals still running, and the minute's timeouts nothing cleared.
         intervals: () => timers.size,
         liveTimeouts: () => timeouts.filter((_, i) => !cleared.has(i + 1)),
@@ -476,4 +480,90 @@ test("a session that ran out goes to sign in and comes back to the page", async 
     assert.equal(phone.context.window.location.href, "/account/login?returnUrl=%2Ffood%2Fadd%3Fdate%3D2026-12-17%26meal%3DLunch");
     assert.deepEqual(phone.toasts, []);
     assert.equal(phone.field.value, "rice");
+});
+
+test("a late \"stop\" from a recording left behind doesn't touch the next one", async () => {
+    const phone = load({ deferStop: true });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.windowEvents.pagehide(); // left while recording; its "stop" is still to come
+    phone.click(); // a new recording, after coming back
+    await settle();
+    phone.recorders[0].flush();
+    await settle();
+    await settle();
+
+    assert.equal(phone.intervals(), 1, "the new recording's clock runs on");
+    assert.equal(phone.liveTimeouts().length, 1, "so does its minute's timer");
+    assert.equal(phone.requests.length, 0, "nothing of the left recording is sent");
+    assert.equal(phone.button.classList.contains("is-recording"), true);
+});
+
+test("a recorder error followed by its \"stop\" sends nothing, and the next recording works", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.recorders[0].state = "inactive";
+    phone.recorders[0].handlers.error();
+    phone.recorders[0].flush();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests.length, 0);
+    assert.deepEqual(phone.toasts, ["The recording stopped. Try again."]);
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+    assert.equal(phone.requests.length, 1);
+});
+
+test("a stop a little past the minute is sent whole, without a message", async () => {
+    const phone = load({ decodedSeconds: 60.5 });
+
+    phone.click();
+    await settle();
+    phone.advance(60500);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests[0].options.body.get("audio").size, 44 + 60.5 * 16000 * 2);
+    assert.deepEqual(phone.toasts, []);
+});
+
+test("a full text box that already ends with the same words still says they didn't fit", async () => {
+    const phone = load();
+    phone.field.maxLength = 30;
+    phone.field.value = "rice, and 200 g chicken breast"; // full: 30 characters, ending with what is heard
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.field.value, "rice, and 200 g chicken breast");
+    assert.deepEqual(phone.toasts, ["Not all of what you said fit in the text box."]);
+});
+
+test("leaving the page while recording doesn't announce that the words are being read", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.windowEvents.pagehide();
+    await settle();
+
+    assert.equal(phone.said.includes("Turning speech into text…"), false);
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.equal(phone.button.disabled, false);
 });
