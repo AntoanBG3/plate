@@ -70,6 +70,7 @@ public static class ScriptText
         "{0} sets are saved on this phone and will send when the connection is back.",
         "That set was not valid.",
         "Some sets are still waiting to send. Try finishing again when you have signal.",
+        "Some sets are still waiting to send. Try swapping again when you have signal.",
         "That set's exercise no longer exists.",
         "Rest over",
         "Waiting for signal",

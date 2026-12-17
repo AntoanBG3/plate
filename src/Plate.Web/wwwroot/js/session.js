@@ -60,7 +60,6 @@
 
     function markPending(form, item) {
         form.classList.add("pending");
-        form.closest(".exercise")?.querySelector("[data-swap-exercise]")?.setAttribute("hidden", "");
         // Looks logged straight away; "Waiting for signal" only appears if the server hasn't answered soon.
         setTimeout(() => {
             if (form.isConnected && form.classList.contains("pending")) {
@@ -144,6 +143,29 @@
         if (hasSessionSets(id)) await flush(id);
         return !hasSessionSets(id);
     };
+
+    // A swap keeps the sets already logged with the exercise they were done on, which the server can only do for sets
+    // it has. So sets of that exercise still waiting on the phone are sent first, as before finishing (SPEC 7).
+    document.addEventListener("click", async (event) => {
+        const link = event.target.closest("a[data-swap-exercise]");
+        if (!link || link.dataset.sent === "true") {
+            if (link) delete link.dataset.sent;
+            return;
+        }
+        const slot = Number(link.closest(".exercise")?.id.replace("ex-", ""));
+        const waiting = () => loadQueue().some((q) => q.sessionExerciseId === slot);
+        if (!waiting()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        await sending;
+        if (waiting()) await flush(sessionId);
+        if (waiting()) {
+            toast(t("Some sets are still waiting to send. Try swapping again when you have signal."));
+            return;
+        }
+        link.dataset.sent = "true";
+        link.click();
+    }, true);
 
     function removeFromQueue(clientId) {
         saveQueue(loadQueue().filter((q) => q.clientId !== clientId));
@@ -231,7 +253,6 @@
             // Will never succeed: invalid values, or the exercise was removed. Drop it and say so.
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
-            const card = row?.closest(".exercise");
             if (row?.hasAttribute("data-pending-overflow")) {
                 row.remove();
             } else if (row) {
@@ -239,9 +260,6 @@
                 row.querySelectorAll("input, button").forEach((el) => { el.disabled = false; });
             }
             row?.classList.remove("is-waiting");
-            if (card && !card.querySelector(".set-row:is(.pending, .done)")) {
-                card.querySelector("[data-swap-exercise]")?.removeAttribute("hidden");
-            }
             toast(response.status === 400 ? html || t("That set was not valid.") : t("That set's exercise no longer exists."));
             return "next";
         }

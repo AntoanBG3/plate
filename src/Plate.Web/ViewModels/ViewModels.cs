@@ -72,7 +72,6 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, UserExerciseSettings> Settings,
     decimal ProfileBarKg,
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
-    IReadOnlySet<int> ExercisesWithSets,
     string? LastWorkoutNote = null)
 {
     /// <param name="index">The card's place in the session, which decides the Move up and Move down items.</param>
@@ -87,7 +86,6 @@ public record SessionViewModel(
             IsFirst: index == 0,
             IsLast: index == Session.Exercises.Count - 1,
             LastTime: LastTime.GetValueOrDefault(exercise.Id),
-            CanSwap: !ExercisesWithSets.Contains(exercise.Id),
             IsActive: Session.IsActive);
     }
 }
@@ -100,7 +98,6 @@ public record ExerciseCardViewModel(
     bool IsFirst = true,
     bool IsLast = true,
     IReadOnlyList<LoggedSet>? LastTime = null,
-    bool CanSwap = true,
     bool IsActive = true)
 {
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>

@@ -42,10 +42,7 @@
                 }
                 @{ var hasBar = Ex.Exercise.Equipment is Equipment.Barbell or Equipment.Machine or Equipment.Other || Model.BarKg is not null; }
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@(hasBar ? L["Notes & bar"] : L["Note"])@Ui.Icon("pencil")</button>
-                @if (Model.CanSwap)
-                {
-                    <a data-swap-exercise href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
-                }
+                <a data-swap-exercise href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
                 @if (Model.Suggestion is not null)
                 {
                     <a href="/feedback/new?about=Progression&id=@Ex.Id" role="menuitem">@L["Report this suggestion"]@Ui.Icon("flag")</a>
