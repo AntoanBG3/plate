@@ -19,6 +19,7 @@ public class FoodController(
     FoodItemService foods,
     RepeatLoggingService repeat,
     LabelScanService labels,
+    DictationService dictation,
     ManualFoodService manualFoods,
     ParseRunService parseRuns,
     RecipeService recipes,
@@ -81,11 +82,13 @@ public class FoodController(
         var saved = tab == "recent" ? await savedMeals.ListAsync(ct) : [];
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
         var labelAvailable = tab is "manual" or "barcode" && await labels.IsAvailableAsync(ct);
+        var voiceAvailable = tab == "text" && await dictation.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
         var initialText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)]
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
-        return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
+        return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
+            VoiceAvailable: voiceAvailable));
     }
 
     /// <summary>
@@ -109,13 +112,15 @@ public class FoodController(
         text = text?.Trim() ?? "";
         if (text.Length is 0 or > 1000)
         {
-            return View("Add", new FoodAddViewModel(date, meal, "text", text, "Write what you ate, up to 1000 characters.", null, [], null, [], []));
+            return View("Add", new FoodAddViewModel(date, meal, "text", text, "Write what you ate, up to 1000 characters.", null, [], null, [], [],
+                VoiceAvailable: await dictation.IsAvailableAsync(ct)));
         }
 
         var draft = await parseRuns.CreateReviewAsync(date, meal, text, ct);
         if (draft.Items.Count == 0)
         {
-            return View("Add", new FoodAddViewModel(date, meal, "text", text, draft.Warning ?? new LocalText("Couldn't read that."), null, [], null, [], []));
+            return View("Add", new FoodAddViewModel(date, meal, "text", text, draft.Warning ?? new LocalText("Couldn't read that."), null, [], null, [], [],
+                VoiceAvailable: await dictation.IsAvailableAsync(ct)));
         }
 
         var url = Url.Action(nameof(Review), new { id = draft.RequestId, run = draft.ParseRunId })!;
@@ -306,6 +311,30 @@ public class FoodController(
         }
         FocusMeal(meal);
         return Redirect($"/food?date={date:yyyy-MM-dd}");
+    }
+
+    /// <summary>
+    /// Turns a recording dictated on the Type tab into text (SPEC 6.7): JSON with the text, or a 400 with what to tell
+    /// the user. The recording isn't kept.
+    /// </summary>
+    [HttpPost("transcribe")]
+    [EnableRateLimiting(RateLimits.AiTranscribe)]
+    // Above the 1 MB request limit (SPEC 9): a minute of 16 kHz mono WAV is 1.9 MB.
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> Transcribe(IFormFile? audio, CancellationToken ct)
+    {
+        if (!await dictation.IsAvailableAsync(ct))
+        {
+            return NotFound();
+        }
+
+        using var buffer = new MemoryStream();
+        if (audio is not null)
+        {
+            await audio.CopyToAsync(buffer, ct);
+        }
+
+        return Json(new { text = await dictation.TranscribeAsync(buffer.ToArray(), ct) });
     }
 
     /// <summary>Reads one to three label photos and answers with the manual food form filled from them (SPEC 6.6).</summary>

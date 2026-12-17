@@ -283,7 +283,8 @@ public record FoodAddViewModel(
     bool LabelAvailable = false,
     IReadOnlyDictionary<int, decimal>? LastGrams = null,
     ManualFoodFormModel? Manual = null,
-    IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null);
+    IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null,
+    bool VoiceAvailable = false);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
 public record RecipeEditorModel(DateOnly Date, Meal Meal, Plate.Web.Features.Food.RecipeDraft Draft,

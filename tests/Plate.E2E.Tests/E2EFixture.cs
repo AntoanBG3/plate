@@ -75,6 +75,7 @@ public sealed class E2EFixture : IAsyncLifetime
                 s.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, StubWeeklySummaryWriter>();
                 s.AddHttpContextAccessor();
                 s.AddScoped<Plate.Core.Nutrition.ILabelReader, StubLabelReader>();
+                s.AddScoped<Plate.Core.Speech.ISpeechTranscriber, StubTranscriber>();
                 // Barcode misses for label photos; never the real Open Food Facts from a test.
                 s.AddSingleton<Plate.Core.Nutrition.IFoodDatabase, Plate.Web.Tests.FakeFoodDatabase>();
             });
@@ -145,7 +146,12 @@ public sealed class E2EFixture : IAsyncLifetime
     {
         var playwright = await Playwright.Value;
         var type = name == WebKit ? playwright.Webkit : playwright.Chromium;
-        return await type.LaunchAsync(new() { Headless = true });
+        // Chromium's fake microphone plays a tone, so voice input can record without a device or a permission prompt.
+        return await type.LaunchAsync(new()
+        {
+            Headless = true,
+            Args = name == Chromium ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] : [],
+        });
     }
 
     /// <summary>A phone-sized page (390 px unless given), in English unless <paramref name="locale"/> says otherwise.

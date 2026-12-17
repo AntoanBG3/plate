@@ -16,7 +16,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
     /// <summary>Per attempt; settable so tests don't wait. A minute of audio takes a second or two.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(25);
 
-    public static readonly LocalText Unavailable = "Couldn't turn that into text. Try again or type it.";
+    public static readonly LocalText Unavailable = new LocalText("Couldn't turn that into text. Try again or type it.");
 
     /// <summary>A word the bundled sample says ("Two hundred grams of chicken breast and one banana.").</summary>
     public const string SampleWord = "banana";

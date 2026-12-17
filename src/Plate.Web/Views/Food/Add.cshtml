@@ -39,11 +39,22 @@
         <form method="post" asp-antiforgery="true" action="/food/parse" class="fa-type-form" data-busy>
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
-            <div class="fa-type-card">
-                <label for="text" class="fa-type-label">@L["What did you eat?"]</label>
+            @* With voice input (SPEC 6.7), voice.js shows the microphone once it knows the browser can record. *@
+            <div class="fa-type-card" data-module="@(Model.VoiceAvailable ? "voice" : null)">
+                <div class="fa-type-head">
+                    <label for="text" class="fa-type-label">@L["What did you eat?"]</label>
+                    @if (Model.VoiceAvailable)
+                    {
+                        <button type="button" class="fa-mic" data-voice-toggle hidden aria-pressed="false" aria-label="@L["Dictate"]">@Ui.Icon("mic", "fa-mic-start")@Ui.Icon("stop", "fa-mic-stop")<span class="fa-mic-time" data-voice-time></span></button>
+                    }
+                </div>
                 <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required
                           hx-get="/food/add/suggest?date=@date&amp;meal=@Model.Meal" hx-trigger="input changed delay:250ms@(string.IsNullOrWhiteSpace(Model.Text) ? "" : ", load")"
                           hx-target="#type-suggestions" hx-swap="innerHTML" hx-sync="this:replace">@Model.Text</textarea>
+                @if (Model.VoiceAvailable)
+                {
+                    <p class="fa-voice-status" data-voice-status role="status" hidden></p>
+                }
             </div>
             <button type="submit" class="btn btn-primary btn-block fa-cta">@L["Read it"]</button>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
@@ -296,6 +307,10 @@
     @if (Model.LabelAvailable)
     {
         <script src="~/js/label.js" asp-append-version="true"></script>
+    }
+    @if (Model.VoiceAvailable)
+    {
+        <script src="~/js/voice.js" asp-append-version="true"></script>
     }
 }
 

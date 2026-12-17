@@ -1098,5 +1098,21 @@
   "Superset": "Суперсерия",
   "Superset with next": "Суперсерия със следващото",
   "Remove from superset": "Премахни от суперсерията",
-  "Alternate sets · rest after each round": "Редувай сериите · почивка след всеки кръг"
+  "Alternate sets · rest after each round": "Редувай сериите · почивка след всеки кръг",
+  "${0} per minute of audio": "${0} на минута аудио",
+  "Dictate": "Диктувай",
+  "Stop dictation": "Спри диктовката",
+  "Allow the microphone for this site to dictate.": "Разреши микрофона за този сайт, за да диктуваш.",
+  "Couldn't start the microphone.": "Микрофонът не можа да се включи.",
+  "Listening. Tap the microphone to stop.": "Записва се. Докосни микрофона, за да спреш.",
+  "Your voice goes to an AI model through OpenRouter and isn't kept.": "Гласът ти се изпраща до AI модел през OpenRouter и не се пази.",
+  "Didn't catch that. Try again.": "Нищо не се чу. Опитай пак.",
+  "Turning speech into text…": "Превръщане на говора в текст…",
+  "Too many recordings for now. Try again in a few minutes.": "Твърде много записи засега. Опитай пак след няколко минути.",
+  "Couldn't turn that into text. Try again or type it.": "Записът не можа да се превърне в текст. Опитай пак или го напиши.",
+  "That recording can't be read. Try again.": "Записът не може да се прочете. Опитай пак.",
+  "Record up to a minute at a time.": "Записвай до една минута наведнъж.",
+  "That model can't turn speech into text.": "Този модел не може да превръща говор в текст.",
+  "Voice input has no effort setting.": "Гласовото въвеждане няма настройка за усилие.",
+  "The model misheard the sample recording (heard \"{0}\").": "Моделът разбра грешно примерния запис (чу „{0}“)."
 }

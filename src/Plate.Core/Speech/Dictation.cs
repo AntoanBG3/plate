@@ -46,9 +46,9 @@ public static partial class Dictation
     /// <summary>The longest transcript kept, the same as the text box (SPEC 7 Food).</summary>
     public const int MaxTextLength = 1000;
 
-    public static readonly LocalText Unreadable = "That recording can't be read. Try again.";
-    public static readonly LocalText TooShort = "Didn't catch that. Try again.";
-    public static readonly LocalText TooLong = "Record up to a minute at a time.";
+    public static readonly LocalText Unreadable = new LocalText("That recording can't be read. Try again.");
+    public static readonly LocalText TooShort = new LocalText("Didn't catch that. Try again.");
+    public static readonly LocalText TooLong = new LocalText("Record up to a minute at a time.");
 
     /// <summary>
     /// Accepts a RIFF WAVE file with 16-bit PCM, one channel at 16 kHz, between half a second and a minute long.

@@ -1,0 +1,263 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot/js/voice.js"), "utf8");
+const settle = () => new Promise(setImmediate);
+
+// Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000 } = {}) {
+    const listeners = {};
+    const element = (extra = {}) => {
+        const classes = new Set();
+        const attributes = {};
+        return {
+            hidden: true,
+            disabled: false,
+            textContent: "",
+            children: [],
+            classList: { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }, contains: (name) => classes.has(name) },
+            setAttribute(name, value) { attributes[name] = value; },
+            getAttribute: (name) => attributes[name],
+            append(child) { this.children.push(child); },
+            addEventListener(name, callback) { listeners[name] = callback; },
+            removeEventListener(name) { delete listeners[name]; },
+            ...extra,
+        };
+    };
+    const button = element();
+    const status = element();
+    const time = element();
+    const inputs = [];
+    const field = element({ value: "", maxLength: 1000, dispatchEvent(event) { inputs.push(event.type); } });
+    const card = {
+        querySelector: (selector) => ({ "[data-voice-toggle]": button, "[data-voice-status]": status, "[data-voice-time]": time, textarea: field })[selector],
+    };
+
+    const tracks = [];
+    const recorders = [];
+    class FakeRecorder {
+        constructor() { this.state = "inactive"; this.mimeType = "audio/webm;codecs=opus"; this.handlers = {}; recorders.push(this); }
+        addEventListener(name, callback) { this.handlers[name] = callback; }
+        start() { this.state = "recording"; }
+        stop() {
+            this.state = "inactive";
+            this.handlers.dataavailable({ data: new Blob([new Uint8Array([1, 2, 3])]) });
+            this.handlers.stop();
+        }
+    }
+    const requests = [];
+    const toasts = [];
+    const windowEvents = {};
+    let factory;
+    let now = 0;
+    const timers = new Map();
+    const timeouts = [];
+    let lastTimer = 0;
+    const context = {
+        Blob, FormData, Float32Array, DataView, ArrayBuffer, Uint8Array, Event: class { constructor(type) { this.type = type; } },
+        AbortController,
+        console,
+        document: { createElement: () => element() },
+        navigator: {
+            onLine: true,
+            mediaDevices: canRecord ? {
+                getUserMedia: getUserMedia || (async () => {
+                    const track = { stopped: 0, stop() { this.stopped++; } };
+                    tracks.push(track);
+                    return { getTracks: () => [track] };
+                }),
+            } : undefined,
+        },
+        Date: { now: () => now },
+        setInterval: (callback) => { timers.set(++lastTimer, callback); return lastTimer; },
+        clearInterval: (id) => timers.delete(id),
+        setTimeout: (callback) => { timeouts.push(callback); return timeouts.length; },
+        clearTimeout: () => {},
+        t: (text) => text,
+        fetch: async (url, options) => {
+            requests.push({ url, options });
+            return { ok: fetchAnswer.status === 200, status: fetchAnswer.status, text: async () => fetchAnswer.body };
+        },
+    };
+    context.window = {
+        MediaRecorder: canRecord ? FakeRecorder : undefined,
+        OfflineAudioContext: class {
+            constructor(channels, length, rate) {
+                if (rate !== decodeRate) throw new Error("rate");
+                this.rate = rate;
+            }
+            async decodeAudioData() {
+                const samples = new Float32Array(this.rate); // one second
+                samples.fill(0.5);
+                return { numberOfChannels: 1, sampleRate: this.rate, getChannelData: () => samples };
+            }
+        },
+        gymModule(_name, setup) { factory = setup; },
+        gymToken: () => "token",
+        gymToast: (text) => toasts.push(text),
+        addEventListener(name, callback) { windowEvents[name] = callback; },
+        removeEventListener(name) { delete windowEvents[name]; },
+    };
+    context.MediaRecorder = context.window.MediaRecorder;
+    vm.runInNewContext(source, context);
+    const cleanup = factory(card);
+    return {
+        context, button, status, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        click: () => listeners.click(),
+        advance(ms) { now += ms; },
+        voice: context.window.gymVoice,
+    };
+}
+
+test("encodes 16-bit mono PCM WAV with the samples clamped", async () => {
+    const { voice } = load();
+    const wav = await voice.encodeWav(new Float32Array([0, 1, -1, 2, -0.5]), 16000).arrayBuffer();
+    const view = new DataView(wav);
+    const text = (at) => String.fromCharCode(...new Uint8Array(wav, at, 4));
+
+    assert.equal(wav.byteLength, 44 + 10);
+    assert.deepEqual([text(0), text(8), text(12), text(36)], ["RIFF", "WAVE", "fmt ", "data"]);
+    assert.equal(view.getUint32(4, true), 36 + 10);
+    assert.deepEqual([view.getUint16(20, true), view.getUint16(22, true), view.getUint32(24, true), view.getUint16(34, true)], [1, 1, 16000, 16]);
+    assert.equal(view.getUint32(40, true), 10);
+    assert.deepEqual([0, 1, 2, 3, 4].map((i) => view.getInt16(44 + i * 2, true)), [0, 32767, -32768, 32767, -16384]);
+});
+
+test("mixes channels down and resamples linearly", () => {
+    const { voice } = load();
+
+    assert.deepEqual(Array.from(voice.mixdown([new Float32Array([1, 0]), new Float32Array([0, 0])])), [0.5, 0]);
+    const down = voice.resample(new Float32Array([0, 1, 2, 3, 4, 5]), 48000, 16000);
+    assert.deepEqual(Array.from(down), [0, 3]);
+    const same = new Float32Array([1, 2]);
+    assert.equal(voice.resample(same, 16000, 16000), same);
+    assert.deepEqual(Array.from(voice.resample(new Float32Array([0, 1]), 8000, 16000)), [0, 0.5, 1, 1]);
+});
+
+test("puts what was heard on a line of its own, within the text box's length", () => {
+    const { voice } = load();
+
+    assert.equal(voice.appendText("", "a banana", 1000), "a banana");
+    assert.equal(voice.appendText("rice  \n", "a banana", 1000), "rice\na banana");
+    assert.equal(voice.appendText("rice", "a banana", 8), "rice\na b");
+});
+
+test("the microphone stays hidden where the browser can't record", () => {
+    const { button } = load({ canRecord: false });
+    assert.equal(button.hidden, true);
+});
+
+test("records, sends a WAV and puts the words in the text box", async () => {
+    const phone = load();
+    assert.equal(phone.button.hidden, false);
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    assert.equal(phone.button.classList.contains("is-recording"), true);
+    assert.equal(phone.button.getAttribute("aria-pressed"), "true");
+    assert.equal(phone.status.hidden, false);
+    assert.equal(phone.time.textContent, "0:00");
+
+    phone.advance(2400);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests.length, 1);
+    const { url, options } = phone.requests[0];
+    assert.equal(url, "/food/transcribe");
+    assert.equal(options.headers.RequestVerificationToken, "token");
+    const audio = options.body.get("audio");
+    assert.equal(audio.type, "audio/wav");
+    assert.equal(audio.size, 44 + 16000 * 2, "a second decoded at 16 kHz");
+    assert.equal(phone.field.value, "150 g rice\n200 g chicken breast");
+    assert.deepEqual(phone.inputs, ["input"]);
+    assert.equal(phone.tracks[0].stopped, 1, "the microphone is released");
+    assert.equal(phone.button.classList.contains("is-recording"), false);
+    assert.equal(phone.button.disabled, false);
+    assert.equal(phone.status.hidden, true);
+});
+
+test("a browser that can't decode at 16 kHz decodes at 48 kHz and the samples are resampled", async () => {
+    const phone = load({ decodeRate: 48000 });
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests[0].options.body.get("audio").size, 44 + 16000 * 2);
+});
+
+test("a tap without speech sends nothing", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(300);
+    phone.click();
+    await settle();
+
+    assert.equal(phone.requests.length, 0);
+    assert.deepEqual(phone.toasts, ["Didn't catch that. Try again."]);
+});
+
+test("a refused microphone says how to allow it", async () => {
+    const phone = load({ getUserMedia: async () => { throw Object.assign(new Error("no"), { name: "NotAllowedError" }); } });
+
+    phone.click();
+    await settle();
+
+    assert.deepEqual(phone.toasts, ["Allow the microphone for this site to dictate."]);
+    assert.equal(phone.button.classList.contains("is-recording"), false);
+});
+
+test("the server's message is shown and the text box is left alone", async () => {
+    const phone = load({ fetchAnswer: { status: 400, body: "Record up to a minute at a time." } });
+    phone.field.value = "rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.click();
+    await settle();
+    await settle();
+
+    assert.deepEqual(phone.toasts, ["Record up to a minute at a time."]);
+    assert.equal(phone.field.value, "rice");
+});
+
+test("leaving the page drops the recording and releases the microphone", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(5000);
+    phone.cleanup();
+    await settle();
+
+    assert.equal(phone.requests.length, 0);
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.deepEqual(phone.toasts, []);
+    assert.equal(phone.windowEvents.pagehide, undefined);
+});
+
+test("recording stops by itself after a minute", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.advance(60000);
+    phone.timeouts.at(-1)();
+    await settle();
+    await settle();
+
+    assert.equal(phone.recorders[0].state, "inactive");
+    assert.equal(phone.requests.length, 1);
+});

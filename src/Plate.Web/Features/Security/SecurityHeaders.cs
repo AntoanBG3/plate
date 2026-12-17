@@ -23,7 +23,8 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvi
             h.XContentTypeOptions = "nosniff";
             h.XFrameOptions = "DENY";
             h.TryAdd("Referrer-Policy", "same-origin");
-            h["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
+            // The camera reads barcodes and labels; the microphone is voice input (SPEC 6.7).
+            h["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()";
             h["Cross-Origin-Opener-Policy"] = "same-origin";
             if (!env.IsDevelopment())
             {

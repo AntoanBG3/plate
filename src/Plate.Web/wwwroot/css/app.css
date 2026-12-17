@@ -1500,6 +1500,30 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     font-size: var(--text-body); line-height: 1.4; color: var(--label); field-sizing: content;
 }
 .fa-type-card textarea::placeholder { color: var(--label-3); }
+/* Voice input (SPEC 6.7): a small microphone in the card's top right corner. The visible button is 32 px; ::before
+   widens what takes the tap to 44 px. Recording turns it into a red pill with a stop square and the time. */
+.fa-type-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
+.fa-type-head .fa-type-label { margin-bottom: 0; }
+.fa-mic {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex: none;
+    min-width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0 7px; border: 0; border-radius: 16px;
+    background: var(--fill); color: var(--label-2); font-size: var(--text-footnote); font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums; cursor: pointer;
+    transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
+}
+.fa-mic::before { content: ""; position: absolute; inset: -6px; }
+.fa-mic .icon { width: 18px; height: 18px; }
+.fa-mic .fa-mic-stop, .fa-mic .fa-mic-time:empty { display: none; }
+.fa-mic:disabled { opacity: 0.4; cursor: default; }
+.fa-mic.is-recording { padding-right: 10px; background: var(--destructive); color: #fff; animation: mic-pulse 1.6s var(--ease-out) infinite; }
+.fa-mic.is-recording .fa-mic-start { display: none; }
+.fa-mic.is-recording .fa-mic-stop { display: block; width: 14px; height: 14px; }
+.fa-mic.is-working { color: var(--accent-text); }
+.fa-mic.is-working .fillable { fill: currentColor; animation: weekly-pulse 0.8s ease-in-out infinite alternate; }
+@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.fa-voice-status { margin: var(--s-2) 0 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
+.fa-voice-status small { display: block; margin-top: 2px; font-size: var(--text-caption); color: var(--label-3); }
+@media (prefers-reduced-motion: reduce) { .fa-mic.is-recording, .fa-mic.is-working .fillable { animation: none; } }
 .food-add .fa-cta { min-height: 52px; border-radius: 14px; }
 .fa-type-form .fa-cta { margin-top: var(--s-3); }
 /* Type tab: the form is shown as its parts so the typed suggestions (a form per row) sit between the text and Read it. */

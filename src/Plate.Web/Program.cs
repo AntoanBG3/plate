@@ -198,6 +198,7 @@ builder.Services.AddScoped<ILabelReader, SwitchingLabelReader>();
 // The voice input model when a key is set and it isn't off; otherwise the Type tab has no microphone (SPEC 6.7).
 builder.Services.AddScoped<Plate.Core.Speech.ISpeechTranscriber, SwitchingTranscriber>();
 builder.Services.AddScoped<Plate.Web.Features.Food.LabelScanService>();
+builder.Services.AddScoped<Plate.Web.Features.Food.DictationService>();
 builder.Services.AddScoped<Plate.Web.Features.Food.ManualFoodService>();
 
 builder.Services.AddHttpClient<IFoodDatabase, OpenFoodFactsClient>(c =>
