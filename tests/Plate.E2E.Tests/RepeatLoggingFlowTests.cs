@@ -79,6 +79,53 @@ public class RepeatLoggingFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    /// <summary>SPEC 5.10 typed suggestions: a food logged before is one tap from the Type tab, with no parse.</summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_food_logged_before_is_suggested_as_it_is_typed(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=text");
+        await phone.Page.Locator("#text").FillAsync("200 g cottage cheese");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
+        var matched = await phone.Page.Locator(".result").First.Locator("textarea[name$='Description']").InputValueAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").Last.TapAsync());
+
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=text");
+        var text = phone.Page.Locator("#text");
+        await text.PressSequentiallyAsync("cottage");
+        var row = phone.Page.Locator("#type-suggestions form.portion");
+        await row.WaitForAsync();
+        (await row.CountAsync()).Should().Be(1);
+        (await row.Locator(".row-title").TextContentAsync())!.Trim().Should().Be(matched);
+        (await row.Locator("input[name=grams]").InputValueAsync()).Should().Be("200", "the last amount");
+
+        // Between the text and Read it, on screen at 390 px, with a 44 px Add.
+        var card = await Phone.BoxAsync(phone.Page.Locator(".fa-type-card"));
+        var rowBox = await Phone.BoxAsync(row);
+        var read = await Phone.BoxAsync(phone.Page.Locator("form[action='/food/parse'] button[type=submit]"));
+        rowBox.Y.Should().BeGreaterThan(card.Y + card.Height - 1).And.BeLessThan(read.Y);
+        (rowBox.X + rowBox.Width).Should().BeLessThanOrEqualTo(390);
+        (await Phone.BoxAsync(row.Locator("button[type=submit]"))).Height.Should().BeGreaterThanOrEqualTo(44);
+
+        await text.PressSequentiallyAsync(" cheese 150 g");
+        await phone.Page.WaitForFunctionAsync("() => document.querySelector('#type-suggestions input[name=grams]')?.value === '150'");
+        await phone.NavigateByAsync(() => row.Locator("button[type=submit]").TapAsync());
+
+        phone.Page.Url.Should().Contain("/food?date=");
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain(matched).And.Contain("150 g");
+        await using var db = app.Db.CreateContext(null);
+        var entry = await db.FoodLog.IgnoreQueryFilters().Where(e => e.Meal == Meal.Dinner && e.Description == matched).OrderByDescending(e => e.Id).FirstAsync();
+        (entry.Grams, entry.Source).Should().Be((150m, EntrySource.Recent));
+
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=text");
+        await phone.Page.Locator("#text").PressSequentiallyAsync("cottage cheese, a banana");
+        await phone.Page.WaitForTimeoutAsync(600);
+        (await phone.Page.Locator("#type-suggestions form").CountAsync()).Should().Be(0, "a list goes to the parser");
+        phone.ShouldHaveNoErrors();
+    }
+
     [Fact]
     public async Task Typed_words_propose_the_food_confirmed_for_them_last_time()
     {

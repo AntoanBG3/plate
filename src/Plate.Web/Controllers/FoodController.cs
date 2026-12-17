@@ -88,6 +88,20 @@ public class FoodController(
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList));
     }
 
+    /// <summary>
+    /// Foods from the account's own log that match the one food being typed on the Type tab (SPEC 5.10), drawn as Recent
+    /// rows under the text. Empty for anything else. Reads only.
+    /// </summary>
+    [HttpGet("add/suggest")]
+    public async Task<IActionResult> Suggest(DateOnly date, Meal meal, string? text, CancellationToken ct)
+    {
+        var today = await profiles.TodayAsync(ct);
+        var foods = FoodDays.IsOpenable(date, today) && Enum.IsDefined(meal) && text is { Length: <= 1000 }
+            ? await log.TypedSuggestionsAsync(text, today, meal, ct)
+            : [];
+        return PartialView("_TypeSuggestions", new TypeSuggestionsModel(foods, date, meal));
+    }
+
     [HttpPost("parse")]
     [EnableRateLimiting(RateLimits.AiParse)]
     public async Task<IActionResult> Parse(DateOnly date, Meal meal, string? text, CancellationToken ct)

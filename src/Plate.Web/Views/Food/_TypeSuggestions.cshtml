@@ -1,0 +1,14 @@
+@model TypeSuggestionsModel
+@* Under the Type tab's text: the food being typed, from the account's own log, to log again without reading it (SPEC 5.10). *@
+@if (Model.Foods.Count > 0)
+{
+    <section class="section fa-suggest">
+        <h2 class="section-header">@L["From your history"]</h2>
+        <div class="list">
+            @foreach (var f in Model.Foods)
+            {
+                <partial name="_RecentRow" model="new RecentRowModel(f, Model.Date, Model.Meal)" />
+            }
+        </div>
+    </section>
+}

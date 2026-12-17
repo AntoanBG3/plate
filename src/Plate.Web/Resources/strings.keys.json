@@ -208,6 +208,7 @@
   "Add": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
+    "src/Plate.Web/Views/Food/_RecentRow.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
     "wwwroot/js"
   ],
@@ -345,6 +346,7 @@
   "Amount": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
+    "src/Plate.Web/Views/Food/_RecentRow.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
@@ -1144,6 +1146,9 @@
   ],
   "From the label": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "From your history": [
+    "src/Plate.Web/Views/Food/_TypeSuggestions.cshtml"
   ],
   "Front raise": [
     "exercise"
@@ -3573,6 +3578,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml",
+    "src/Plate.Web/Views/Food/_RecentRow.cshtml",
     "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "wwwroot/js"

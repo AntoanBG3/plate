@@ -68,6 +68,33 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
     }
 
     [Fact]
+    public async Task Typed_suggestions_come_from_this_accounts_log_and_the_words_it_typed()
+    {
+        await using var a = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var b = new UserScope(fixture, await fixture.CreateUserAsync());
+        var banana = await SharedFoodAsync(a, "banana");
+        await b.FoodLog.AddAsync([Entry(banana, 300, name: "Bananas, raw")], default);
+        b.Db.UsualFoods.Add(new UsualFood { UserId = b.UserId, Phrase = "банан", FoodItemId = banana, LastUsedAt = DateTimeOffset.UtcNow });
+        await b.Db.SaveChangesAsync();
+
+        (await a.FoodLog.TypedSuggestionsAsync("банан", Today, Meal.Lunch, default)).Should().BeEmpty("another account's log and words are not this one's");
+        (await a.FoodLog.TypedSuggestionsAsync("bananas", Today, Meal.Lunch, default)).Should().BeEmpty();
+
+        await a.FoodLog.AddAsync([Entry(banana, 120, name: "Bananas, raw")], default);
+        await a.FoodLog.AddAsync([new NewEntry(Today, Meal.Snack, "Christmas cookie", 60, new Per100g(470, 5, 60, 23), null, EntrySource.Ai)], default);
+        a.Db.UsualFoods.Add(new UsualFood { UserId = a.UserId, Phrase = "банан", FoodItemId = banana, LastUsedAt = DateTimeOffset.UtcNow });
+        await a.Db.SaveChangesAsync();
+
+        var byWords = await a.FoodLog.TypedSuggestionsAsync("Банан", Today, Meal.Lunch, default);
+        byWords.Should().ContainSingle().Which.Should().Match<RecentFood>(f => f.FoodItemId == banana && f.LastGrams == 120 && f.Description == "Bananas, raw");
+        (await a.FoodLog.TypedSuggestionsAsync("bananas 150 g", Today, Meal.Lunch, default)).Single().LastGrams.Should().Be(150, "the weight typed wins");
+        var estimate = (await a.FoodLog.TypedSuggestionsAsync("christmas", Today, Meal.Snack, default)).Single();
+        (estimate.FoodItemId, estimate.LastGrams, estimate.Per100.Kcal).Should().Be(((int?)null, 60m, 470m));
+        (await a.FoodLog.TypedSuggestionsAsync("банан, christmas cookie", Today, Meal.Lunch, default)).Should().BeEmpty("a list goes to the parser");
+        (await a.FoodLog.TypedSuggestionsAsync("2 банана", Today, Meal.Lunch, default)).Should().BeEmpty("a count isn't a weight");
+    }
+
+    [Fact]
     public async Task Recent_lists_what_this_account_eats_at_the_meal_first()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

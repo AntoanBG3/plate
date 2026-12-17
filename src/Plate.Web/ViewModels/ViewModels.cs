@@ -188,6 +188,12 @@ public record FoodDayViewModel(
     DateOnly? TargetsStart = null,
     Plate.Web.Features.Food.DayLog? PreviousDay = null);
 
+/// <summary>One food to log again (the Recent tab, typed suggestions).</summary>
+public record RecentRowModel(Plate.Web.Features.Food.RecentFood Food, DateOnly Date, Meal Meal);
+
+/// <summary>The Type tab's matches from the account's own log for what is being typed (SPEC 5.10).</summary>
+public record TypeSuggestionsModel(IReadOnlyList<Plate.Web.Features.Food.RecentFood> Foods, DateOnly Date, Meal Meal);
+
 public record FoodAddViewModel(
     DateOnly Date,
     Meal Meal,

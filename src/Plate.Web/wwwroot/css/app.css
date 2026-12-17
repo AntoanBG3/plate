@@ -1470,8 +1470,18 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-type-card textarea::placeholder { color: var(--label-3); }
 .food-add .fa-cta { min-height: 52px; border-radius: 14px; }
 .fa-type-form .fa-cta { margin-top: var(--s-3); }
+/* Type tab: the form is shown as its parts so the typed suggestions (a form per row) sit between the text and Read it. */
+.fa-type { display: flex; flex-direction: column; }
+.fa-type-form { display: contents; }
+.fa-type-card { order: 1; }
+.fa-suggestions { order: 2; }
+.fa-type-form .fa-cta { order: 3; }
+.fa-type-form .thinking { order: 4; }
+.fa-type .fa-cta-secondary { order: 5; }
+.fa-suggest { margin-top: var(--s-4); }
+.fa-type-form.is-busy ~ .fa-suggestions { display: none; }
 .food-add .fa-cta-secondary { min-height: 50px; border-radius: 14px; background: var(--fill); }
-.fa-type-form + .fa-cta-secondary { margin-top: var(--s-3); }
+.fa-type .fa-cta-secondary { margin-top: var(--s-3); }
 
 /* Scan tab */
 .fa-scan-actions { gap: var(--s-2); }
