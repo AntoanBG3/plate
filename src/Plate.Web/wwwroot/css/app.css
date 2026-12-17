@@ -1518,7 +1518,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-mic.is-recording { padding-right: 10px; background: var(--destructive); color: #fff; animation: mic-pulse 1.6s var(--ease-out) infinite; }
 .fa-mic.is-recording .fa-mic-start { display: none; }
 .fa-mic.is-recording .fa-mic-stop { display: block; width: 14px; height: 14px; }
-.fa-mic.is-working { color: var(--accent-text); }
+.fa-mic.is-working { color: var(--accent-text); opacity: 1; }
 .fa-mic.is-working .fillable { fill: currentColor; animation: weekly-pulse 0.8s ease-in-out infinite alternate; }
 @keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 .fa-voice-status { margin: var(--s-2) 0 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
