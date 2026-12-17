@@ -52,7 +52,7 @@ tests/
   Plate.Core.Tests/      Unit tests for all domain math and rules
   Plate.Web.Tests/       PostgreSQL integration tests via Testcontainers, including user isolation and translation checks
   Plate.E2E.Tests/       Playwright browser tests (Chromium and WebKit at 390 px and 320 px)
-  js/                    Node.js tests for client scripts, service worker, scanner, deploy tooling, and seed data
+  js/                    Node.js tests for client scripts, service worker, scanner, deploy and translation tooling, and seed data
 docker/                  Dockerfile, production compose, build override, dev Postgres compose, local override, and .env.example
 tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
 docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
@@ -178,7 +178,7 @@ openssl rand -base64 32 | tr -d '/+='        # generate POSTGRES_PASSWORD
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-To build the image directly on wizard instead of pulling from GHCR, add `-f docker/docker-compose.build.yml --build` and run `docker builder prune -f` afterwards to keep SDK cache off the boot SSD.
+To build the image directly on wizard instead of pulling from GHCR, set `APP_VERSION=<sha>`, add `-f docker/docker-compose.build.yml --build` and run `docker builder prune -f` afterwards to keep SDK cache off the boot SSD.
 
 Lock down the Data Protection keys directory (the keys can sign authentication cookies and decrypt the stored OpenRouter API key):
 
@@ -523,7 +523,7 @@ cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
 
 ### Data export and offline safety
 
-- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, feedback reports, label scans (without photos), AI call logs, and profile preferences.
+- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, parse runs, an unfinished setup chat, feedback reports, label scans (without photos), AI call logs, and profile preferences.
 - **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Finishing a workout first sends its queued sets. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
 
 ---
