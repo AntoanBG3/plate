@@ -12,8 +12,8 @@
     const MIN_SECONDS = 0.5;
 
     // The level bars: a quiet moment is a dot, a loud one a capsule up to BAR_MAX tall, one bar every SAMPLE_MS.
-    const DOT = 4;
-    const BAR_MAX = 14;
+    const DOT = 3;
+    const BAR_MAX = 12;
     const PITCH = DOT + 3;
     const SAMPLE_MS = 90;
     // Below QUIET_DB is a dot; LOUD_DB and over is the tallest bar (decibels of the signal's RMS, 0 being full scale).
@@ -179,7 +179,7 @@
                 }
                 // Louder bars are brighter; the oldest fade out at the left end.
                 const loud = (row[i] - DOT) / (BAR_MAX - DOT);
-                draw2d.globalAlpha = (0.55 + 0.45 * loud) * Math.min(1, Math.max(0, (x + DOT) / (2 * PITCH)));
+                draw2d.globalAlpha = (0.6 + 0.4 * loud) * Math.min(1, Math.max(0, (x + DOT) / (2 * PITCH)));
                 capsule(x, row[i]);
             }
             draw2d.globalAlpha = 1;

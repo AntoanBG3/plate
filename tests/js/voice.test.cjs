@@ -60,7 +60,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
             beginPath() { meter.arcs = []; },
             arc(x, y) {
                 meter.arcs.push(y);
-                if (meter.arcs.length === 2) meter.drawn.push(meter.arcs[1] - meter.arcs[0] + 4);
+                if (meter.arcs.length === 2) meter.drawn.push(meter.arcs[1] - meter.arcs[0] + 3);
             },
         }),
     } : undefined;
@@ -635,24 +635,24 @@ test("leaving the page while recording doesn't announce that the words are being
     assert.equal(phone.button.disabled, false);
 });
 
-test("a quiet level is a dot and a loud one a capsule up to 14 px", () => {
+test("a quiet level is a dot and a loud one a capsule up to 12 px", () => {
     const { voice } = load();
 
-    assert.equal(voice.barHeight(0), 4);
-    assert.equal(voice.barHeight(Number.NaN), 4);
-    assert.equal(voice.barHeight(0.001), 4, "-60 dB, below the quiet line");
-    assert.equal(voice.barHeight(10 ** (-50 / 20)), 4);
-    assert.equal(voice.barHeight(10 ** (-32 / 20)), 6.5, "halfway in decibels is a quarter of the height above a dot");
-    assert.equal(voice.barHeight(0.2), 14, "-14 dB and over");
-    assert.equal(voice.barHeight(1), 14);
+    assert.equal(voice.barHeight(0), 3);
+    assert.equal(voice.barHeight(Number.NaN), 3);
+    assert.equal(voice.barHeight(0.001), 3, "-60 dB, below the quiet line");
+    assert.equal(voice.barHeight(10 ** (-50 / 20)), 3);
+    assert.equal(voice.barHeight(10 ** (-32 / 20)), 5.25, "halfway in decibels is a quarter of the height above a dot");
+    assert.equal(voice.barHeight(0.2), 12, "-14 dB and over");
+    assert.equal(voice.barHeight(1), 12);
     const levels = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2].map(voice.barHeight);
     assert.deepEqual(levels, [...levels].sort((a, b) => a - b), "louder is never shorter");
 });
 
-test("as many bars fit as the width takes, 4 px dots 3 px apart", () => {
+test("as many bars fit as the width takes, 3 px dots 3 px apart", () => {
     const { voice } = load();
 
-    assert.deepEqual([0, 3, 4, 10, 11, 130].map(voice.barCount), [0, 0, 1, 1, 2, 19]);
+    assert.deepEqual([0, 2, 3, 8, 9, 130].map(voice.barCount), [0, 0, 1, 1, 2, 22]);
 });
 
 test("the level is the samples' root mean square", () => {
@@ -811,7 +811,7 @@ test("the level is read from the recording's stream and drawn newest on the righ
     phone.meter.level = 0.5;
     phone.advance(90);
     phone.frame();
-    assert.deepEqual(phone.meter.drawn, [4, 14], "a dot, then the loud one to its right");
+    assert.deepEqual(phone.meter.drawn, [3, 12], "a dot, then the loud one to its right");
 
     phone.advance(400);
     phone.stop();
@@ -839,8 +839,8 @@ test("with reduced motion the level is a still row of dots and no audio is read"
     await settle();
 
     assert.equal(phone.meter.contexts.length, 0);
-    assert.equal(phone.meter.drawn.length, 19, "the canvas's width of dots");
-    assert.ok(phone.meter.drawn.every((height) => height === 4));
+    assert.equal(phone.meter.drawn.length, 22, "the canvas's width of dots");
+    assert.ok(phone.meter.drawn.every((height) => height === 3));
     assert.equal(phone.recording(), true);
 });
 
@@ -850,7 +850,7 @@ test("where an AudioContext can't be made the level is a still row of dots and t
     phone.click();
     await settle();
     assert.equal(phone.recording(), true);
-    assert.ok(phone.meter.drawn.length > 0 && phone.meter.drawn.every((height) => height === 4));
+    assert.ok(phone.meter.drawn.length > 0 && phone.meter.drawn.every((height) => height === 3));
 
     phone.advance(1000);
     phone.stop();
@@ -874,5 +874,5 @@ test("a loud moment at the end of one recording doesn't stand up at the start of
     phone.meter.level = 0.001;
     phone.advance(90);
     phone.frame();
-    assert.deepEqual(phone.meter.drawn, [4]);
+    assert.deepEqual(phone.meter.drawn, [3]);
 });
