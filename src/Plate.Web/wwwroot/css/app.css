@@ -328,7 +328,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 }
 body.no-tabs .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
 /* During a rest the toast sits above the timer, never on it: Undo and Skip were nearly the same spot. */
-:root { --rest-timer-h: 60px; }
+:root { --rest-timer-h: 64px; }
 body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2) + var(--rest-timer-h) + var(--s-2)); }
 .toast:has(.toast-action) { display: flex; align-items: center; gap: var(--s-3); padding-top: 0; padding-bottom: 0; padding-right: var(--s-2); }
 .toast:has(.toast-action) > span { padding: var(--s-3) 0; }
@@ -746,12 +746,28 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 
 /* ---------- workout session ---------- */
 
-.exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
+/* Each exercise is one card. In an active session one is open and the others fold to a line (session.js). */
+.session-head { margin-bottom: var(--s-5); }
+.session-stats { display: flex; justify-content: space-between; gap: var(--s-3); margin-top: 2px; font-size: var(--text-subhead); color: var(--label-2); }
+.session-progress { height: 6px; margin-top: var(--s-2); border-radius: 3px; background: var(--meter-track); overflow: hidden; }
+.session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
+.exercise { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); scroll-margin-top: 60px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+.exercise.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
+.ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
+.exercise.is-folded .ex-fold { display: flex; }
+.exercise.is-folded .ex-open { display: none; }
+.ex-badge { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-caption); font-weight: var(--weight-semibold); color: var(--label-2); box-shadow: inset 0 0 0 2px var(--fd-off, var(--fill-strong)); }
+.exercise.is-started .ex-badge { color: var(--label); box-shadow: inset 0 0 0 2px var(--accent); }
+.exercise.is-complete .ex-badge { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.ex-badge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ex-fold-main { flex: 1; min-width: 0; }
+.ex-fold-name { display: block; font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-fold-sub { display: block; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-fold-chevron { flex: none; width: 18px; height: 18px; margin-right: var(--s-3); color: var(--label-3); transform: rotate(90deg); }
 .meal-section { scroll-margin-top: 60px; }
-.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: 0 0 var(--s-2) var(--s-1); }
-.ex-head > div:first-child { flex: 1; min-width: 0; }
-.ex-head .icon-btn { margin: -7px -10px 0 0; }
-.ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
+.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
+.ex-head > div:first-child { flex: 1; min-width: 0; padding-top: var(--s-1); }
+.ex-name { font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .ex-note { margin-top: 2px; font-size: var(--text-footnote); color: var(--label-2); overflow-wrap: anywhere; }
 /* A pick-one list with a description per choice (activity level), iOS style: a checkmark marks the choice. */
 .choice-row { align-items: center; padding-top: var(--s-3); padding-bottom: var(--s-3); cursor: pointer; }
@@ -787,46 +803,51 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate:is([data-plate="5"]) { height: 64px; }
 .plate:is([data-plate="2.5"], [data-plate="2"]) { height: 52px; }
 .plate:is([data-plate="1.5"], [data-plate="1.25"], [data-plate="1"], [data-plate="0.5"]) { height: 44px; }
-.ex-meta { font-size: var(--text-subhead); color: var(--label-2); margin-top: 2px; }
+.ex-meta { font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); margin-top: 2px; }
+/* The Last column carries last time's sets; only a phone too narrow for it gets the one-line version. */
+.ex-last-line { display: none; }
 .icon-btn { width: var(--tap); height: var(--tap); display: grid; place-items: center; border-radius: 50%; color: var(--accent-text); flex: none; }
 .icon-btn .icon { width: 22px; height: 22px; }
-.ex-body { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.suggestion { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); font-size: var(--text-subhead); color: var(--label-2); border-bottom: 0.5px solid var(--separator); }
+.suggestion { display: flex; align-items: center; gap: var(--s-2); margin: calc(-1 * var(--s-1)) var(--s-4) var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--text-footnote); line-height: 1.38; color: var(--label); }
+.suggestion.deload { background: var(--fill); }
+.set-head { display: grid; grid-template-columns: var(--set-cols); gap: var(--s-2); align-items: center; min-height: 24px; padding: 0 var(--s-2) 0 var(--s-4); font-size: var(--text-footnote); color: var(--label-2); }
+.set-head span:nth-child(3), .set-head span:nth-child(4) { text-align: center; }
+.set-last { font-size: var(--text-subhead); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .suggestion .icon { width: 18px; height: 18px; color: var(--accent); }
 .suggestion.deload .icon { color: var(--warning); }
 
 .set-row { position: relative; overflow: hidden; margin: 0; }
 .set-content {
     position: relative; z-index: 1;
-    display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) minmax(0, 1fr) 44px; gap: var(--s-3); align-items: center;
-    padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); background: var(--surface);
+    display: grid; grid-template-columns: var(--set-cols); gap: var(--s-2); align-items: center;
+    padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4); background: var(--surface);
     touch-action: pan-y; transition: transform var(--dur-page) var(--ease-snappy), opacity var(--dur-small) var(--ease-out);
 }
-.rows > .set-row + .set-row .set-content::before { content: ""; position: absolute; top: 0; left: calc(var(--s-4) + 1.6rem + var(--s-3)); right: 0; border-top: 0.5px solid var(--separator); }
-.warmups:not(:empty) + .working > .set-row:first-child .set-content::before { content: ""; position: absolute; top: 0; left: calc(var(--s-4) + 1.6rem + var(--s-3)); right: 0; border-top: 0.5px solid var(--separator); }
+/* The set next in line (session.js) is lifted, its check ringed in the accent. */
+.set-row.is-next .set-content { background: color-mix(in srgb, var(--label) 5%, var(--surface)); }
+.set-row.is-next .disc { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Numbers are written by the server and kept in order by session.js; a CSS counter went stale after htmx swaps. */
 .set-n { font-size: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--label-2); }
 .set-field {
-    display: flex; align-items: baseline; justify-content: flex-end; gap: 4px;
-    min-height: 44px; padding: 9px var(--s-3) 6px; border-radius: var(--r-sm); background: var(--fill); cursor: text;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; padding: 0 var(--s-2); border-radius: var(--r-md); background: var(--fill); cursor: text;
     transition: background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
 .set-field input {
-    width: 3.6ch; min-width: 0; border: 0; background: none; outline: none; padding: 0; text-align: right;
-    font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: var(--text-title-2); font-weight: var(--weight-semibold);
+    width: 100%; min-width: 0; border: 0; background: none; outline: none; padding: 0; text-align: center;
+    font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: var(--text-title-3); font-weight: var(--weight-semibold);
 }
-.set-field input[name="reps"] { width: 2.4ch; }
 /* At 320 px the two fields need more than the row has: the row ran past the card and the card cut the done button in
    half (2026-11-23 audit). Narrow phones get tighter gaps and padding and slightly smaller numbers. */
 @media (max-width: 359px) {
-    .set-content { gap: var(--s-2); padding-left: var(--s-3); padding-right: var(--s-2); }
-    .rows > .set-row + .set-row .set-content::before,
-    .warmups:not(:empty) + .working > .set-row:first-child .set-content::before { left: calc(var(--s-3) + 1.6rem + var(--s-2)); }
-    .set-field { padding-left: var(--s-2); padding-right: var(--s-2); }
-    .set-field input { font-size: var(--text-title-3); }
+    .exercise { --set-cols: 1.4rem minmax(0, 1fr) minmax(0, 1fr) 44px; }
+    .set-content, .set-head { padding-left: var(--s-3); }
+    .set-last, .set-last-head { display: none; }
+    .ex-last-line { display: block; }
 }
 .set-field input::placeholder { color: var(--suggested); font-weight: var(--weight-regular); }
-.set-field small { font-size: var(--text-footnote); color: var(--label-2); }
+/* The columns are labelled kg and reps above the rows; the words stay for screen readers through the aria-labels. */
+.set-field small { display: none; }
 .set-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
 .done-btn { width: 44px; height: 44px; display: grid; place-items: center; }
 .done-btn .disc {
@@ -878,7 +899,7 @@ form.is-unsaved .autosave-status [data-state="unsaved"] { color: var(--destructi
 /* Settings: the status and error sit under the card that changed (site.js moves them), aligned with its footer. */
 form[data-status-near] .autosave-status, form[data-status-near] .field-error { padding: var(--s-2) var(--s-4) 0; }
 .set-row.warmup .set-content { padding-top: 3px; padding-bottom: 3px; }
-.set-row.warmup .set-field { min-height: 36px; padding-top: 6px; padding-bottom: 4px; }
+.set-row.warmup .set-field { min-height: 36px; }
 .set-row.warmup .set-field input { font-size: var(--text-body); font-weight: var(--weight-regular); color: var(--label-2); }
 .set-row.warmup .set-n { font-weight: var(--weight-regular); font-size: var(--text-footnote); color: var(--label-3); display: grid; place-items: start; }
 .set-row.warmup .set-n .icon { width: 16px; height: 16px; }
@@ -893,18 +914,10 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 [data-swipe-row] .set-delete-form { position: absolute; inset: 0 0 0 auto; width: 88px; margin: 0; }
 [data-swipe-row] .set-delete-form .set-delete { position: static; width: 100%; height: 100%; }
 [data-swipe-row].is-open .set-delete, [data-swipe-row].is-swiping .set-delete { visibility: visible; }
-/* Each action as wide as its label, the room left shared out, and never wrapped: three equal columns made "Добави
-   серия" wrap at 390 px, leaving its + alone at the side (2026-11-23 audit). Narrow phones get the footnote size.
-   When the labels still don't fit on one line (a wider font at 320 px cut "Дискове" off), the last action moves to a
-   line of its own. Each action draws the separators above and to the left of it; the row starts a pixel outside the
-   card, so .ex-body clips the separator at its left edge. */
-.ex-actions { display: flex; flex-wrap: wrap; margin-left: -1px; }
-.ex-actions > * { flex: 1 1 auto; display: flex; border-top: 0.5px solid var(--separator); border-left: 0.5px solid var(--separator); }
-.ex-actions button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s-2); color: var(--accent-text); font-size: var(--text-subhead); white-space: nowrap; }
-@media (max-width: 359px) {
-    .ex-actions button { font-size: var(--text-footnote); gap: 4px; padding: 0 var(--s-1); }
-}
-.ex-actions .icon { width: 18px; height: 18px; }
+/* Add set, Warm-up and Plates as chips under the rows; they wrap to a second line rather than squeeze a label. */
+.ex-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
+.ex-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s-3) 0 var(--s-3); border-radius: 22px; background: var(--fill); color: var(--label); font-size: var(--text-subhead); white-space: nowrap; }
+.ex-actions .icon { width: 16px; height: 16px; color: var(--accent-text); }
 @keyframes done-pop { from { transform: scale(0.88); } to { transform: scale(1); } }
 
 /* Context menu: grows a little out of its trigger and is there within 180 ms; it leaves faster than it came. Opened
@@ -1007,7 +1020,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .rest-timer {
     position: fixed; z-index: 35; left: var(--gutter); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
     max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto;
-    display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-1);
+    display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-2);
     min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
@@ -1018,10 +1031,10 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .rest-ring circle, .rest-big circle { fill: none; stroke-linecap: round; }
 .rest-ring .track, .rest-big .track { stroke: var(--fill); }
 .rest-ring .bar, .rest-big .bar { stroke: var(--accent); }
-.rest-text { min-width: 0; }
+.rest-text { display: flex; flex-direction: column; min-width: 0; }
 .rest-label { display: block; font-size: var(--text-footnote); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rest-time { font-size: var(--text-title-3); font-weight: var(--weight-semibold); line-height: 1.1; }
-.rest-btn { min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s-2); border-radius: var(--r-md); color: var(--accent-text); font-weight: var(--weight-semibold); font-size: var(--text-subhead); }
+.rest-time { font-size: var(--text-title-3); font-weight: var(--weight-bold); line-height: 1.2; }
+.rest-btn { min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); background: var(--fill); color: var(--label); font-weight: var(--weight-semibold); font-size: var(--text-subhead); }
 .rest-timer.done .rest-time, .rest-sheet.done .rest-big-time { color: var(--accent-text); }
 .rest-timer.done .rest-ring .bar { stroke: var(--success); }
 

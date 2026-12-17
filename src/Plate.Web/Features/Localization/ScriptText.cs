@@ -76,6 +76,9 @@ public static class ScriptText
         "Waiting for signal",
         "Rest",
         "Next: {0}",
+        "Set {0}",
+        "{0} of {1} sets",
+        "In progress · {0}",
         "{0} kg × {1}",
         // motion.js
         "Undo",

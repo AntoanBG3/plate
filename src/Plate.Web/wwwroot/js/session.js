@@ -253,6 +253,7 @@
             // Will never succeed: invalid values, or the exercise was removed. Drop it and say so.
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
+            if (row) openCard(row.closest(".exercise"));
             if (row?.hasAttribute("data-pending-overflow")) {
                 row.remove();
             } else if (row) {
@@ -317,8 +318,10 @@
             carryOver(form, item);
             const card = form.closest(".exercise");
             startRest(card ? Number(card.dataset.rest) : 120, card);
+            if (card) advanceFrom(card);
         }
 
+        refreshSession();
         flush();
     }
 
@@ -402,12 +405,26 @@
     const DRAFT_DAYS = 2;
 
     function renumber(rows) {
+        const last = lastSets(rows.closest(".exercise"));
         Array.from(rows.children).forEach((row, i) => {
             const n = row.querySelector(".set-n");
             if (n) {
                 n.textContent = String(i + 1);
             }
+            const cell = row.querySelector("[data-set-last]");
+            if (cell && last) {
+                cell.textContent = last[i] ? `${last[i][0]} × ${last[i][1]}` : "";
+            }
         });
+    }
+
+    // The same exercise's working sets last time, [kg, reps] each, for the Last column (rows sent alone come without it).
+    function lastSets(card) {
+        try {
+            return card && card.dataset.last ? JSON.parse(card.dataset.last) : null;
+        } catch {
+            return null;
+        }
     }
 
     function draftKey(rows, index) {
@@ -460,6 +477,7 @@
             saveDrafts(row.parentElement);
             if (document.getElementById("rest-timer")?.hidden === false) showNext();
         }
+        if (event.target.closest("form.set-row")) refreshSession();
     });
 
     // Rows come and go through htmx swaps whose events fire on elements that may already be gone, so watch the cards.
@@ -474,6 +492,7 @@
                 saveDrafts(rows);
             });
             if (document.getElementById("rest-timer")?.hidden === false) showNext();
+            refreshSession();
         });
         document.querySelectorAll(".rows").forEach((rows) => rowsObserver.observe(rows, { childList: true }));
     }
@@ -659,9 +678,13 @@
         const reps = next ? next.querySelector('input[name="reps"]') : null;
         const kgValue = kg && (kg.value || kg.dataset.suggested);
         const repsValue = reps && (reps.value || reps.dataset.suggested);
+        // The bar is short: the set's number while it stays in the same exercise, else the exercise's name (SPEC 7).
         const short = document.querySelector("[data-rest-next-short]");
         if (short) {
-            short.textContent = name ? t("Next: {0}", name) : t("Rest");
+            const state = read(REST_KEY, null);
+            const working = next ? Array.from(next.parentElement.children) : [];
+            const what = !card ? "" : state && state.exercise === card.id ? t("Set {0}", working.indexOf(next) + 1) : name;
+            short.textContent = !what ? t("Rest") : kgValue && repsValue ? `${what} · ${kgValue} × ${repsValue}` : what;
         }
         const long = document.querySelector("[data-rest-next]");
         if (long) {
@@ -697,6 +720,94 @@
         }
     });
 
+    // ---- one exercise open at a time, progress and the next set (SPEC 7) ----
+    // In an active session the cards fold to one line, apart from the one being worked on. A card's rows stay in the
+    // page while it is folded (the queue and the drafts find them there); only how it shows changes.
+
+    const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.25 4.25L18.5 7.5"/></svg>';
+    const logged = (row) => row.matches(".done, .pending");
+    const workingRows = (card) => Array.from(card.querySelectorAll(".rows.working > .set-row"));
+
+    function openCard(card) {
+        if (!card || !card.classList.contains("is-foldable")) return;
+        document.querySelectorAll(".exercise.is-foldable:not(.is-folded)").forEach((other) => {
+            if (other !== card && !holdsOpen(other)) other.classList.add("is-folded");
+        });
+        card.classList.remove("is-folded");
+    }
+
+    // A card with a change that isn't saved, or a set the server refused, stays open so it can be dealt with.
+    const holdsOpen = (card) => !!card.querySelector(".set-row:is(.is-dirty, .is-unsaved, .is-saving)")
+        || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps])")).some((input) => input.value !== "");
+
+    // Once the last planned set of a card is logged, it folds and the next card with a set left opens.
+    function advanceFrom(card) {
+        if (!card.classList.contains("is-foldable") || workingRows(card).some((row) => !logged(row))) return;
+        setTimeout(() => {
+            if (!card.isConnected || holdsOpen(card)) return;
+            const cards = Array.from(document.querySelectorAll(".exercise.is-foldable"));
+            const from = cards.indexOf(card);
+            const next = cards.slice(from + 1).concat(cards.slice(0, from))
+                .find((c) => workingRows(c).some((row) => !logged(row)));
+            card.classList.add("is-folded");
+            if (next) {
+                openCard(next);
+                const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                next.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+            }
+        }, 450);
+    }
+
+    document.addEventListener("click", (event) => {
+        const toggle = event.target.closest("[data-ex-toggle]");
+        if (toggle) openCard(toggle.closest(".exercise"));
+    });
+
+    // The folded line and badge of each card, the header's sets logged of planned, and the set marked next.
+    function refreshSession() {
+        if (!sessionActive) return;
+        let done = 0;
+        let planned = 0;
+        document.querySelectorAll(".exercise.is-foldable").forEach((card) => {
+            const rows = workingRows(card);
+            const sets = rows.filter(logged).map((row) => [
+                row.querySelector('input[name="weightKg"]').value, row.querySelector('input[name="reps"]').value]);
+            done += sets.length;
+            planned += rows.length;
+            const complete = rows.length > 0 && sets.length === rows.length;
+            card.classList.toggle("is-started", sets.length > 0 && !complete);
+            card.classList.toggle("is-complete", complete);
+            const badge = card.querySelector("[data-ex-badge]");
+            if (badge) badge.innerHTML = complete ? CHECK : `${sets.length}/${rows.length}`;
+            const summary = card.querySelector("[data-ex-summary]");
+            if (summary) {
+                const same = sets.every((s) => s[0] === sets[0]?.[0]);
+                const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
+                    : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
+                summary.textContent = sets.length === 0 ? card.dataset.plannedText
+                    : (complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length)) + " · " + values;
+            }
+        });
+        const progress = document.querySelector("[data-sets-progress]");
+        if (progress) progress.textContent = t("{0} of {1} sets", done, planned);
+        const bar = document.querySelector("[data-sets-bar]");
+        if (bar) bar.style.width = planned ? `${Math.round((done / planned) * 100)}%` : "0";
+        document.querySelectorAll(".set-row.is-next").forEach((row) => row.classList.remove("is-next"));
+        nextRow()?.classList.add("is-next");
+    }
+
+    // The workout's running time in the header, from its start, as the server first wrote it.
+    let clockTimer = null;
+    function tickClock() {
+        const stats = document.querySelector("[data-session-stats]");
+        const label = stats && stats.querySelector("[data-elapsed]");
+        if (!label) return;
+        const total = Math.max(0, Math.floor((Date.now() - Number(stats.dataset.started)) / 1000));
+        const pad = (n) => String(n).padStart(2, "0");
+        const text = total >= 3600 ? `${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}` : `${Math.floor(total / 60)}:${pad(total % 60)}`;
+        label.textContent = t("In progress · {0}", text);
+    }
+
     // ---- screen wake lock: keep the phone awake between sets during a workout (iOS 18.4+) ----
 
     let wakeLock = null;
@@ -727,11 +838,19 @@
         sessionActive = el.dataset.active === "true";
         restorePending();
         restoreDrafts();
+        document.querySelectorAll(".rows.working").forEach(renumber);
         watchRows();
+        refreshSession();
+        if (sessionActive) {
+            tickClock();
+            clockTimer = setInterval(tickClock, 1000);
+        }
         flush();
         keepAwake();
         ensureTicking();
         return () => {
+            clearInterval(clockTimer);
+            clockTimer = null;
             if (rowsObserver) {
                 rowsObserver.disconnect();
                 rowsObserver = null;
