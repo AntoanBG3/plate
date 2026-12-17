@@ -150,7 +150,7 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
             await a.Invoking(x => x.Templates.RenameAsync(b.TemplateId, "mine", default)).Should().ThrowAsync<NotFoundException>();
             await a.Invoking(x => x.Templates.ArchiveAsync(b.TemplateId, default)).Should().ThrowAsync<NotFoundException>();
             await a.Invoking(x => x.Templates.AddExerciseAsync(b.TemplateId, bench.Id, default)).Should().ThrowAsync<NotFoundException>();
-            await a.Invoking(x => x.Templates.UpdateExerciseAsync(b.TemplateExerciseId, new TemplateExerciseInput(1, 1, 1, null, 0), default))
+            await a.Invoking(x => x.Templates.UpdateExerciseAsync(b.TemplateExerciseId, new TemplateExerciseInput(1, 1, 1, 0), default))
                 .Should().ThrowAsync<NotFoundException>();
             await a.Invoking(x => x.Templates.RemoveExerciseAsync(b.TemplateExerciseId, default)).Should().ThrowAsync<NotFoundException>();
 

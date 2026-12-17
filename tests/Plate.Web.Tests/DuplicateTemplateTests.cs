@@ -20,7 +20,7 @@ public class DuplicateTemplateTests(PostgresFixture fixture) : IClassFixture<Pos
         await s.Templates.AddExerciseAsync(original.Id, bench.Id, default);
         await s.Templates.AddExerciseAsync(original.Id, row.Id, default);
         var first = (await s.Templates.GetAsync(original.Id, default)).Exercises[0];
-        await s.Templates.UpdateExerciseAsync(first.Id, new TemplateExerciseInput(4, 6, 10, 1.25m, 180), default);
+        await s.Templates.UpdateExerciseAsync(first.Id, new TemplateExerciseInput(4, 6, 10, 180), default);
 
         var copy = await s.Templates.DuplicateAsync(original.Id, Copy, default);
 
@@ -29,7 +29,7 @@ public class DuplicateTemplateTests(PostgresFixture fixture) : IClassFixture<Pos
         loaded.Name.Should().Be("Upper A (copy)");
         loaded.Exercises.Select(e => e.ExerciseId).Should().Equal(bench.Id, row.Id);
         var e0 = loaded.Exercises[0];
-        (e0.WorkingSets, e0.RepMin, e0.RepMax, e0.WeightIncrementKg, e0.RestSeconds).Should().Be((4, 6, 10, 1.25m, 180));
+        (e0.WorkingSets, e0.RepMin, e0.RepMax, e0.RestSeconds).Should().Be((4, 6, 10, 180));
         (await s.Templates.ListAsync(default)).Select(t => t.Name).Should().Equal("Upper A", "Lower A", "Upper A (copy)");
         (await s.Templates.GetAsync(original.Id, default)).Exercises.Should().HaveCount(2);
     }

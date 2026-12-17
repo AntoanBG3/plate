@@ -81,9 +81,13 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 ?? throw new NotFoundException("Template not found.");
 
             var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
+            var increments = await IncrementsAsync(template.Exercises.Select(e => e.ExerciseId), ct);
+            var ordered = template.Exercises.OrderBy(e => e.SortOrder).ToList();
+            var normalizedGroups = SupersetRules.Normalize(
+                ordered.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList(),
+                (ordered.Max(e => e.SupersetGroup) ?? 0) + 1);
             session.TemplateId = template.Id;
-            session.Exercises = template.Exercises
-                .OrderBy(e => e.SortOrder)
+            session.Exercises = ordered
                 .Select((e, i) => new SessionExercise
                 {
                     ExerciseId = e.ExerciseId,
@@ -91,8 +95,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     RepMin = e.RepMin,
                     RepMax = e.RepMax,
                     WorkingSets = e.WorkingSets ?? defaultSets,
-                    WeightIncrementKg = e.WeightIncrementKg ?? defaultIncrement,
+                    WeightIncrementKg = increments.GetValueOrDefault(e.ExerciseId) ?? defaultIncrement,
                     RestSeconds = e.RestSeconds ?? defaultRest,
+                    SupersetGroup = normalizedGroups[i].SupersetGroup,
                 })
                 .ToList();
         }
@@ -276,6 +281,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var duplicate = exerciseIds.FirstOrDefault(existing.Contains);
         var next = session.Exercises.Count == 0 ? 0 : session.Exercises.Max(e => e.SortOrder) + 1;
         var (increment, workingSets, rest) = await profiles.TrainingDefaultsAsync(ct);
+        var increments = await IncrementsAsync(exerciseIds, ct);
         SessionExercise? first = null;
         foreach (var id in exerciseIds)
         {
@@ -286,7 +292,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 RepMin = 8,
                 RepMax = 12,
                 WorkingSets = workingSets,
-                WeightIncrementKg = increment,
+                WeightIncrementKg = increments.GetValueOrDefault(id) ?? increment,
                 RestSeconds = rest,
             };
             session.Exercises.Add(item);
@@ -298,10 +304,10 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
 
     /// <summary>
     /// Swaps the exercise in a session slot for another one, for this session only (the template is not changed).
-    /// With no sets logged on it, the slot itself takes the new exercise and keeps its planned sets, rep range,
-    /// increment and rest. With sets logged, they stay with the exercise they were done on: the slot keeps them and
-    /// shrinks to them, and a new slot right after it holds the new exercise with the sets still planned (at least one)
-    /// and the same rep range, increment and rest. A set from the offline queue that arrives later lands on the old
+    /// With no sets logged on it, the slot itself takes the new exercise and keeps its planned sets, rep range and
+    /// rest. With sets logged, they stay with the exercise they were done on: the slot keeps them and shrinks to them,
+    /// and a new slot right after it holds the new exercise with the sets still planned (at least one) and the same rep
+    /// range and rest. Either way the new exercise brings its own weight increase (its settings, else the profile's). A set from the offline queue that arrives later lands on the old
     /// slot, where it was logged. A set deleted recently enough to be undone is purged on an in-place swap, since undoing
     /// it would put it under the new exercise. Returns the session and the slot that now holds the new exercise.
     /// </summary>
@@ -311,6 +317,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             ?? throw new NotFoundException();
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId && !e.IsArchived, ct)
             ?? throw new NotFoundException("Exercise not found.");
+        var increment = (await IncrementsAsync([exercise.Id], ct)).GetValueOrDefault(exercise.Id)
+            ?? (await profiles.TrainingDefaultsAsync(ct)).WeightIncrementKg;
 
         if (item.Sets.Count == 0)
         {
@@ -318,11 +326,13 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .Where(s => s.SessionExerciseId == item.Id && s.DeletedAt != null)
                 .ExecuteDeleteAsync(ct);
             item.ExerciseId = exercise.Id;
+            item.WeightIncrementKg = increment;
             await db.SaveChangesAsync(ct);
             return (item.SessionId, item.Id);
         }
 
         var working = item.Sets.Count(s => !s.IsWarmup);
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
         var replacement = new SessionExercise
         {
             SessionId = item.SessionId,
@@ -331,14 +341,22 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             RepMin = item.RepMin,
             RepMax = item.RepMax,
             WorkingSets = Math.Max(1, item.WorkingSets - working),
-            WeightIncrementKg = item.WeightIncrementKg,
+            WeightIncrementKg = increment,
             RestSeconds = item.RestSeconds,
         };
         item.WorkingSets = working;
         item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
 
-        var later = await db.SessionExercises.Where(e => e.SessionId == item.SessionId && e.SortOrder > item.SortOrder).ToListAsync(ct);
-        later.ForEach(e => e.SortOrder++);
+        const int replacementSentinel = -1;
+        var layout = SupersetRules.AfterSwapWithLoggedSets(ToOrdered(siblings), item.Id, replacementSentinel);
+        var byId = siblings.ToDictionary(e => e.Id);
+        byId[replacementSentinel] = replacement;
+        for (var i = 0; i < layout.Count; i++)
+        {
+            var target = byId[layout[i].Id];
+            target.SortOrder = i;
+            target.SupersetGroup = layout[i].SupersetGroup;
+        }
         db.SessionExercises.Add(replacement);
         await db.SaveChangesAsync(ct);
         return (item.SessionId, replacement.Id);
@@ -350,6 +368,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         _ = await db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId, ct) ?? throw new NotFoundException();
         var items = await db.SessionExercises.Where(e => e.SessionId == sessionId).ToListAsync(ct);
         TemplateService.ApplyOrder(items, orderedIds, e => e.Id, (e, i) => e.SortOrder = i);
+        var nextGroup = await NextSupersetGroupAsync(sessionId, ct);
+        var ordered = items.OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToList();
+        ApplySupersetLayout(ordered, SupersetRules.Normalize(ToOrdered(ordered), nextGroup));
         await db.SaveChangesAsync(ct);
     }
 
@@ -357,12 +378,55 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     {
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
         var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
-        if (TemplateService.Reorder(siblings, e => e.Id == sessionExerciseId, direction, (e, i) => e.SortOrder = i))
+        var (movedLayout, moved) = SupersetRules.Move(ToOrdered(siblings), sessionExerciseId, direction);
+        if (moved)
         {
+            ApplySupersetLayout(siblings, movedLayout);
             await db.SaveChangesAsync(ct);
         }
 
         return item.SessionId;
+    }
+
+    /// <summary>Links this session exercise with the one right below it into one superset (SPEC section 7).</summary>
+    public async Task<int> LinkWithNextAsync(int sessionExerciseId, CancellationToken ct)
+    {
+        var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.LinkWithNext(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+        return item.SessionId;
+    }
+
+    /// <summary>Removes this session exercise from its superset, dissolving a 2-exercise pair cleanly.</summary>
+    public async Task<int> UnlinkAsync(int sessionExerciseId, CancellationToken ct)
+    {
+        var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
+        var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.Unlink(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+        return item.SessionId;
+    }
+
+    private async Task<int> NextSupersetGroupAsync(int sessionId, CancellationToken ct) =>
+        (await db.SessionExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+            .Where(e => e.SessionId == sessionId)
+            .MaxAsync(e => e.SupersetGroup, ct) ?? 0) + 1;
+
+    private static List<OrderedExercise> ToOrdered(List<SessionExercise> items) =>
+        items.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList();
+
+    private static void ApplySupersetLayout(List<SessionExercise> items, IReadOnlyList<OrderedExercise> layout)
+    {
+        var byId = items.ToDictionary(e => e.Id);
+        for (var i = 0; i < layout.Count; i++)
+        {
+            var target = byId[layout[i].Id];
+            target.SortOrder = i;
+            target.SupersetGroup = layout[i].SupersetGroup;
+        }
     }
 
     /// <summary>Removes an exercise from the session and hides its sets; undo can restore both.</summary>
@@ -502,6 +566,15 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         {
             throw new ValidationException(error);
         }
+    }
+
+    /// <summary>The signed-in user's own weight increase per exercise, for those that set one.</summary>
+    private async Task<Dictionary<int, decimal?>> IncrementsAsync(IEnumerable<int> exerciseIds, CancellationToken ct)
+    {
+        var ids = exerciseIds.Distinct().ToList();
+        return await db.ExerciseSettings
+            .Where(s => ids.Contains(s.ExerciseId) && s.WeightIncrementKg != null)
+            .ToDictionaryAsync(s => s.ExerciseId, s => s.WeightIncrementKg, ct);
     }
 
     private string RequireUserId() =>

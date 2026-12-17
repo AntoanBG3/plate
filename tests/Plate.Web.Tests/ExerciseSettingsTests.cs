@@ -13,8 +13,8 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
         await using var b = new UserScope(fixture, await fixture.CreateUserAsync());
         var press = await a.Db.Exercises.FirstAsync(e => e.Name == "Leg press");
 
-        await a.ExerciseSettings.SaveAsync(press.Id, "  seat 4  ", null, default);
-        await b.ExerciseSettings.SaveAsync(press.Id, "seat 7", 0m, default);
+        await a.ExerciseSettings.SaveAsync(press.Id, "  seat 4  ", null, null, default);
+        await b.ExerciseSettings.SaveAsync(press.Id, "seat 7", 0m, null, default);
 
         (await a.ExerciseSettings.GetAsync(press.Id, default))!.Note.Should().Be("seat 4");
         var mine = await b.ExerciseSettings.GetAsync(press.Id, default);
@@ -26,9 +26,9 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
-        await s.ExerciseSettings.SaveAsync(squat.Id, "low bar", 20m, default);
+        await s.ExerciseSettings.SaveAsync(squat.Id, "low bar", 20m, null, default);
 
-        await s.ExerciseSettings.SaveAsync(squat.Id, "   ", null, default);
+        await s.ExerciseSettings.SaveAsync(squat.Id, "   ", null, null, default);
 
         (await s.ExerciseSettings.GetAsync(squat.Id, default)).Should().BeNull();
     }
@@ -39,9 +39,47 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
 
-        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, new string('x', 201), null, default)).Should().ThrowAsync<ValidationException>();
-        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, null, 51m, default)).Should().ThrowAsync<ValidationException>();
-        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, null, -1m, default)).Should().ThrowAsync<ValidationException>();
+        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, new string('x', 201), null, null, default)).Should().ThrowAsync<ValidationException>();
+        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, null, 51m, null, default)).Should().ThrowAsync<ValidationException>();
+        await s.Invoking(x => x.ExerciseSettings.SaveAsync(squat.Id, null, -1m, null, default)).Should().ThrowAsync<ValidationException>();
+    }
+
+    [Theory]
+    [InlineData(0.2, false)]
+    [InlineData(0.25, true)]
+    [InlineData(20, true)]
+    [InlineData(20.5, false)]
+    [InlineData(-1, false)]
+    public async Task Weight_increase_must_be_within_the_profile_limits(double increment, bool valid)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
+
+        var save = () => s.ExerciseSettings.SaveAsync(squat.Id, null, null, (decimal)increment, default);
+
+        if (valid)
+        {
+            await save.Should().NotThrowAsync();
+            (await s.ExerciseSettings.GetAsync(squat.Id, default))!.WeightIncrementKg.Should().Be((decimal)increment);
+        }
+        else
+        {
+            await save.Should().ThrowAsync<ValidationException>();
+        }
+    }
+
+    [Fact]
+    public async Task A_weight_increase_alone_keeps_the_row_and_clearing_it_falls_back()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var curl = await s.Db.Exercises.FirstAsync(e => e.Name == "Dumbbell curl");
+
+        await s.ExerciseSettings.SaveAsync(curl.Id, null, null, 1m, default);
+        var saved = await s.ExerciseSettings.GetAsync(curl.Id, default);
+        (saved!.Note, saved.BarWeightKg, saved.WeightIncrementKg).Should().Be((null, null, 1m));
+
+        await s.ExerciseSettings.SaveAsync(curl.Id, "slow", null, null, default);
+        (await s.ExerciseSettings.GetAsync(curl.Id, default))!.WeightIncrementKg.Should().BeNull();
     }
 
     [Fact]
@@ -53,7 +91,7 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
         await owner.Db.SaveChangesAsync();
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
 
-        await other.Invoking(x => x.ExerciseSettings.SaveAsync(custom.Id, "mine now", null, default)).Should().ThrowAsync<NotFoundException>();
+        await other.Invoking(x => x.ExerciseSettings.SaveAsync(custom.Id, "mine now", null, null, default)).Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]

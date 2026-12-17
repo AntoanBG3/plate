@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int? RestSeconds);
+public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, int? RestSeconds);
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
@@ -111,8 +111,8 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
                 WorkingSets = e.WorkingSets,
                 RepMin = e.RepMin,
                 RepMax = e.RepMax,
-                WeightIncrementKg = e.WeightIncrementKg,
                 RestSeconds = e.RestSeconds,
+                SupersetGroup = e.SupersetGroup,
             }).ToList(),
         };
         db.Templates.Add(copy);
@@ -187,7 +187,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         item.WorkingSets = input.WorkingSets;
         item.RepMin = input.RepMin;
         item.RepMax = input.RepMax;
-        item.WeightIncrementKg = input.WeightIncrementKg;
         item.RestSeconds = input.RestSeconds;
         await db.SaveChangesAsync(ct);
     }
@@ -198,6 +197,9 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         await FindAsync(templateId, ct);
         var items = await db.TemplateExercises.Where(e => e.TemplateId == templateId).ToListAsync(ct);
         ApplyOrder(items, orderedIds, e => e.Id, (e, i) => e.SortOrder = i);
+        var nextGroup = await NextSupersetGroupAsync(templateId, ct);
+        var ordered = items.OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToList();
+        ApplySupersetLayout(ordered, SupersetRules.Normalize(ToOrdered(ordered), nextGroup));
         await db.SaveChangesAsync(ct);
     }
 
@@ -220,9 +222,50 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     {
         var item = await FindExerciseAsync(templateExerciseId, ct);
         var siblings = await db.TemplateExercises.Where(e => e.TemplateId == item.TemplateId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
-        if (Reorder(siblings, e => e.Id == templateExerciseId, direction, (e, i) => e.SortOrder = i))
+        var (movedLayout, moved) = SupersetRules.Move(ToOrdered(siblings), templateExerciseId, direction);
+        if (moved)
         {
+            ApplySupersetLayout(siblings, movedLayout);
             await db.SaveChangesAsync(ct);
+        }
+    }
+
+    /// <summary>Links this exercise with the one right below it into one superset (SPEC section 7).</summary>
+    public async Task LinkWithNextAsync(int templateExerciseId, CancellationToken ct)
+    {
+        var item = await FindExerciseAsync(templateExerciseId, ct);
+        var siblings = await db.TemplateExercises.Where(e => e.TemplateId == item.TemplateId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.TemplateId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.LinkWithNext(ToOrdered(siblings), templateExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Removes this exercise from its superset, dissolving a 2-exercise pair cleanly.</summary>
+    public async Task UnlinkAsync(int templateExerciseId, CancellationToken ct)
+    {
+        var item = await FindExerciseAsync(templateExerciseId, ct);
+        var siblings = await db.TemplateExercises.Where(e => e.TemplateId == item.TemplateId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
+        var nextGroup = await NextSupersetGroupAsync(item.TemplateId, ct);
+        ApplySupersetLayout(siblings, SupersetRules.Unlink(ToOrdered(siblings), templateExerciseId, nextGroup));
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<int> NextSupersetGroupAsync(int templateId, CancellationToken ct) =>
+        (await db.TemplateExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+            .Where(e => e.TemplateId == templateId)
+            .MaxAsync(e => e.SupersetGroup, ct) ?? 0) + 1;
+
+    private static List<OrderedExercise> ToOrdered(List<TemplateExercise> items) =>
+        items.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList();
+
+    private static void ApplySupersetLayout(List<TemplateExercise> items, IReadOnlyList<OrderedExercise> layout)
+    {
+        var byId = items.ToDictionary(e => e.Id);
+        for (var i = 0; i < layout.Count; i++)
+        {
+            var target = byId[layout[i].Id];
+            target.SortOrder = i;
+            target.SupersetGroup = layout[i].SupersetGroup;
         }
     }
 
@@ -265,11 +308,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         if (input.RepMin < 1 || input.RepMax > 100 || input.RepMin > input.RepMax)
         {
             throw new ValidationException("Rep range must be between 1 and 100, with the minimum not above the maximum.");
-        }
-
-        if (input.WeightIncrementKg is { } inc && (inc <= 0 || inc > 50))
-        {
-            throw new ValidationException("Increment must be above 0 and at most 50 kg.");
         }
 
         if (input.RestSeconds is { } rest && ProfileRules.RestError(rest) is { } restError)

@@ -6,6 +6,9 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "+{0} kg at top reps": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "1 exercise": [
     "src/Plate.Web/Views/Templates/Index.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -43,6 +46,7 @@
   "1 set": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "wwwroot/js"
@@ -308,6 +312,10 @@
   "Added something I didn't eat": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Added when all sets hit the top reps.": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "Added {0}": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
@@ -342,6 +350,10 @@
   ],
   "Also works": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Alternate sets · rest after each round": [
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Amount": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -1018,6 +1030,10 @@
   "Exercise removed.": [
     "extra"
   ],
+  "Exercise settings": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
+  ],
   "Exercises": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -1247,6 +1263,9 @@
   "How it went, what to change next time": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "How much weight the next workout suggests adding once every set reaches the top of its rep range. An exercise can have its own in its Exercise settings.": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "How much?": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
@@ -1306,9 +1325,6 @@
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
-  "Increment must be above 0 and at most 50 kg.": [
-    "src/Plate.Web/Features/Training/TemplateService.cs"
-  ],
   "Ingredients (raw)": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -1338,9 +1354,6 @@
   ],
   "Judged on the 7 days before today, against today's targets.": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
-  ],
-  "Jump {0} kg": [
-    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Just the bar": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
@@ -1400,6 +1413,9 @@
   ],
   "Layout and design": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Leave empty to use your default of {0} kg.": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Leave maintenance empty to estimate it from sex, age, height, weight and activity. It adapts to your logged data later.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -1762,16 +1778,10 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml"
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
     "src/Plate.Web/Views/Train/Session.cshtml"
-  ],
-  "Notes & bar": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Notes can be at most 200 characters.": [
     "src/Plate.Web/Features/Training/ExerciseSettingsService.cs"
@@ -2173,6 +2183,10 @@
   ],
   "Remove exercise": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "Remove from superset": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Remove photo": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
@@ -2581,9 +2595,6 @@
   "Starting…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
-  "Step": [
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
-  ],
   "Stiff-leg deadlift": [
     "exercise"
   ],
@@ -2600,6 +2611,15 @@
   ],
   "Sumo deadlift": [
     "exercise"
+  ],
+  "Superset": [
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml",
+    "wwwroot/js"
+  ],
+  "Superset with next": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Swap exercise": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
@@ -2887,9 +2907,6 @@
   "The weekly summary model returned something unreadable.": [
     "src/Plate.Web/Integrations/OpenRouterWeeklySummaryWriter.cs"
   ],
-  "The weight jump is how much is added when every set reaches the top of its range.": [
-    "src/Plate.Web/Views/Settings/Training.cshtml"
-  ],
   "Theme": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
@@ -3130,7 +3147,8 @@
     "src/Plate.Web/Views/Feedback/Index.cshtml"
   ],
   "Warm-up": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "wwwroot/js"
   ],
   "We recognized 1 food": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
@@ -3170,11 +3188,12 @@
   "Weight in kg, suggested {0}": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
-  "Weight increment must be between {0} and {1} kg.": [
-    "src/Plate.Core/Domain/ProfileRules.cs"
+  "Weight increase": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
-  "Weight jump": [
-    "src/Plate.Web/Views/Settings/Training.cshtml"
+  "Weight increase must be between {0} and {1} kg.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Weight must be between 0 and 9999.99 kg.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -3455,7 +3474,6 @@
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -3667,6 +3685,7 @@
   "{0} sets": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "wwwroot/js"

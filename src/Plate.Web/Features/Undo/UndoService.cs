@@ -55,7 +55,8 @@ public class UndoService(AppDbContext db, TimeProvider time)
                 {
                     item.DeletedAt = null;
                     var others = await db.SessionExercises.Where(x => x.SessionId == item.SessionId && x.Id != item.Id).ToListAsync(ct);
-                    Renumber(others.Append(item), x => x.SortOrder, x => x.Id, (x, i) => x.SortOrder = i);
+                    var ordered = Renumber(others.Append(item), x => x.SortOrder, x => x.Id, (x, i) => x.SortOrder = i);
+                    ClearNonContiguousRestored(ordered, item, x => x.SupersetGroup, (x, g) => x.SupersetGroup = g);
                 }
 
                 break;
@@ -66,7 +67,8 @@ public class UndoService(AppDbContext db, TimeProvider time)
                 {
                     te.DeletedAt = null;
                     var others = await db.TemplateExercises.Where(x => x.TemplateId == te.TemplateId && x.Id != te.Id).ToListAsync(ct);
-                    Renumber(others.Append(te), x => x.SortOrder, x => x.Id, (x, i) => x.SortOrder = i);
+                    var ordered = Renumber(others.Append(te), x => x.SortOrder, x => x.Id, (x, i) => x.SortOrder = i);
+                    ClearNonContiguousRestored(ordered, te, x => x.SupersetGroup, (x, g) => x.SupersetGroup = g);
                 }
 
                 break;
@@ -94,12 +96,28 @@ public class UndoService(AppDbContext db, TimeProvider time)
         return true;
     }
 
-    private static void Renumber<T>(IEnumerable<T> items, Func<T, int> order, Func<T, int> id, Action<T, int> set)
+    private static List<T> Renumber<T>(IEnumerable<T> items, Func<T, int> order, Func<T, int> id, Action<T, int> set)
     {
         var ordered = items.OrderBy(order).ThenBy(id).ToList();
         for (var i = 0; i < ordered.Count; i++)
         {
             set(ordered[i], i);
+        }
+
+        return ordered;
+    }
+
+    /// <summary>If an undone exercise was reordered away from its old superset before undo, drop its stale group id.</summary>
+    private static void ClearNonContiguousRestored<T>(List<T> ordered, T restored, Func<T, int?> getGroup, Action<T, int?> setGroup) where T : class
+    {
+        var group = getGroup(restored);
+        if (group is null) return;
+        var index = ordered.IndexOf(restored);
+        var hasAdjacentPartner = (index > 0 && getGroup(ordered[index - 1]) == group)
+            || (index < ordered.Count - 1 && getGroup(ordered[index + 1]) == group);
+        if (!hasAdjacentPartner)
+        {
+            setGroup(restored, null);
         }
     }
 }

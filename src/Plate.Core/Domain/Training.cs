@@ -42,11 +42,11 @@ public class TemplateExercise
     public int RepMin { get; set; } = 8;
     public int RepMax { get; set; } = 12;
 
-    /// <summary>Null falls back to the profile's default increment.</summary>
-    public decimal? WeightIncrementKg { get; set; }
-
     /// <summary>Null falls back to the profile's default rest.</summary>
     public int? RestSeconds { get; set; }
+
+    /// <summary>Contiguous exercises in a template sharing a non-null group id form one superset (SPEC section 7).</summary>
+    public int? SupersetGroup { get; set; }
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
@@ -70,8 +70,8 @@ public class WorkoutSession
 }
 
 /// <summary>
-/// An exercise within a session. Rep range, set count, increment and rest are copied
-/// from the template at session start so later template edits don't rewrite history.
+/// An exercise within a session. Rep range, set count and rest are copied from the template at session start, and the
+/// weight increase from the exercise's settings (else the profile), so later edits don't rewrite history.
 /// </summary>
 public class SessionExercise
 {
@@ -91,6 +91,10 @@ public class SessionExercise
 
     public decimal WeightIncrementKg { get; set; }
     public int RestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
+
+    /// <summary>Contiguous exercises in a session sharing a non-null group id form one superset (SPEC section 7).</summary>
+    public int? SupersetGroup { get; set; }
+
     public List<SetEntry> Sets { get; set; } = [];
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
@@ -119,7 +123,7 @@ public class SetEntry
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
-/// <summary>One user's notes and bar weight for an exercise. Exercises are shared seed rows, so these live apart.</summary>
+/// <summary>One user's note, bar weight and weight increase for an exercise. Exercises are shared seed rows, so these live apart.</summary>
 public class UserExerciseSettings
 {
     public const int MaxNoteLength = 200;
@@ -130,4 +134,7 @@ public class UserExerciseSettings
 
     /// <summary>Null uses the profile's bar for barbell exercises; any value turns the plate calculator on.</summary>
     public decimal? BarWeightKg { get; set; }
+
+    /// <summary>What progression adds once every set reaches the top of the range; null uses the profile's default.</summary>
+    public decimal? WeightIncrementKg { get; set; }
 }

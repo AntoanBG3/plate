@@ -29,7 +29,6 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
         return View(new TemplateEditViewModel(
             template,
             await settings.ForAsync(template.Exercises.Select(e => e.ExerciseId), ct),
-            profile.DefaultWeightIncrementKg,
             profile.DefaultWorkingSets,
             profile.DefaultRestSeconds));
     }
@@ -114,9 +113,9 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     }
 
     [HttpPost("exercises/{id:int}")]
-    public async Task<IActionResult> UpdateExercise(int id, int? workingSets, int repMin, int repMax, decimal? weightIncrementKg, int? restSeconds, CancellationToken ct)
+    public async Task<IActionResult> UpdateExercise(int id, int? workingSets, int repMin, int repMax, int? restSeconds, CancellationToken ct)
     {
-        var input = new TemplateExerciseInput(workingSets, repMin, repMax, weightIncrementKg, restSeconds);
+        var input = new TemplateExerciseInput(workingSets, repMin, repMax, restSeconds);
         await templates.UpdateExerciseAsync(id, input, ct);
         if (Request.Headers.ContainsKey("HX-Request"))
         {
@@ -131,6 +130,22 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     public async Task<IActionResult> MoveExercise(int id, int direction, CancellationToken ct)
     {
         await templates.MoveExerciseAsync(id, direction, ct);
+        TempData.Focus($"te-{id}");
+        return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
+    }
+
+    [HttpPost("exercises/{id:int}/link-next")]
+    public async Task<IActionResult> LinkWithNext(int id, CancellationToken ct)
+    {
+        await templates.LinkWithNextAsync(id, ct);
+        TempData.Focus($"te-{id}");
+        return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
+    }
+
+    [HttpPost("exercises/{id:int}/unlink")]
+    public async Task<IActionResult> Unlink(int id, CancellationToken ct)
+    {
+        await templates.UnlinkAsync(id, ct);
         TempData.Focus($"te-{id}");
         return Redirect($"/train/templates/{await templates.TemplateIdOfExerciseAsync(id, ct)}");
     }

@@ -111,7 +111,7 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
             (await client.GetAsync($"/settings/{page}")).StatusCode.Should().Be(HttpStatusCode.OK, page);
         }
 
-        WebUtility.HtmlDecode(html).Should().Contain("Cut · 0.5% a week · Low active").And.Contain("Bar 20 kg · Jump 2.5 kg · 3 sets · Rest 2:00").And.Contain("Password only");
+        WebUtility.HtmlDecode(html).Should().Contain("Cut · 0.5% a week · Low active").And.Contain("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00").And.Contain("Password only");
         html.Should().NotContain("name=\"heightCm\"", "the fields are on their own pages");
     }
 
@@ -230,6 +230,6 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var training = await client.GetStringAsync("/settings/training");
         training.Should().Contain("name=\"defaultWorkingSets\" value=\"4\"").And.Contain("name=\"defaultRestSeconds\" value=\"0\"");
-        WebUtility.HtmlDecode(await client.GetStringAsync("/settings")).Should().Contain("Bar 20 kg · Jump 2.5 kg · 4 sets · Rest 0:00");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/settings")).Should().Contain("Bar 20 kg · +2.5 kg at top reps · 4 sets · Rest 0:00");
     }
 }

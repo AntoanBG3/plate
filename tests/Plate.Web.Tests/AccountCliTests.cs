@@ -230,7 +230,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         };
         db.AddRange(feedback, error, new OnboardingChat { UserId = userId }, scan, savedMeal,
             new UsualFood { UserId = userId, Phrase = "banitsa", FoodItemId = privateFood.Id, LastUsedAt = DateTimeOffset.UtcNow },
-            new UserExerciseSettings { UserId = userId, ExerciseId = custom.Id, Note = "Pause at bottom", BarWeightKg = 20 },
+            new UserExerciseSettings { UserId = userId, ExerciseId = custom.Id, Note = "Pause at bottom", BarWeightKg = 20, WeightIncrementKg = 1.25m },
             new WeeklySummary { UserId = userId, WeekStart = new DateOnly(2026, 9, 28), Summary = "Good week", CreatedAt = DateTimeOffset.UtcNow },
             new MaintenanceEstimate { UserId = userId, CalculatedOn = new DateOnly(2026, 10, 1), EstimatedTdeeKcal = 2500, DaysOfData = 14, LoggingCompleteness = 0.9m },
             new PasswordReset { TokenHash = PasswordResetRules.NewToken().Hash, UserId = userId, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(24) },

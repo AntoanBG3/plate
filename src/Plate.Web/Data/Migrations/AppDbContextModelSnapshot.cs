@@ -1374,6 +1374,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SupersetGroup")
+                        .HasColumnType("integer");
+
                     b.Property<int>("WarmupSlots")
                         .HasColumnType("integer");
 
@@ -1466,12 +1469,11 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
-                    b.Property<int>("TemplateId")
+                    b.Property<int?>("SupersetGroup")
                         .HasColumnType("integer");
 
-                    b.Property<decimal?>("WeightIncrementKg")
-                        .HasPrecision(6, 2)
-                        .HasColumnType("numeric(6,2)");
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("WorkingSets")
                         .HasColumnType("integer");
@@ -1500,6 +1502,10 @@ namespace Plate.Web.Data.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("WeightIncrementKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
 
                     b.HasKey("UserId", "ExerciseId");
 

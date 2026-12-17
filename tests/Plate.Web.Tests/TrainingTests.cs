@@ -92,17 +92,55 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var (s, templateId) = await UserWithTemplateAsync();
         await using var _ = s;
         var template = await s.Templates.GetAsync(templateId, default);
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(4, 6, 10, 1.25m, 180), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(4, 6, 10, 180), default);
+        await s.ExerciseSettings.SaveAsync(template.Exercises[0].ExerciseId, null, null, 1.25m, default);
 
         var started = await s.Sessions.StartAsync(templateId, default);
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 3, 5, 5m, 240), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 3, 5, 240), default);
+        await s.ExerciseSettings.SaveAsync(template.Exercises[0].ExerciseId, null, null, 5m, default);
 
         s.Db.ChangeTracker.Clear();
         var session = await s.Sessions.GetAsync(started.Id, default);
         var ex = session.Exercises[0];
         (ex.WorkingSets, ex.RepMin, ex.RepMax, ex.WeightIncrementKg, ex.RestSeconds).Should().Be((4, 6, 10, 1.25m, 180));
-        session.Exercises[1].WeightIncrementKg.Should().Be(2.5m, "an unset increment falls back to the profile default");
+        session.Exercises[1].WeightIncrementKg.Should().Be(2.5m, "an exercise without its own increase falls back to the profile default");
         session.Exercises[1].RestSeconds.Should().Be(120, "an unset rest falls back to the profile default");
+    }
+
+    [Fact]
+    public async Task Added_exercises_take_their_own_weight_increase_else_the_profiles()
+    {
+        var (s, templateId) = await UserWithTemplateAsync();
+        await using var _ = s;
+        var curl = await s.Db.Exercises.FirstAsync(e => e.Name == "Dumbbell curl");
+        var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
+        await s.ExerciseSettings.SaveAsync(curl.Id, null, null, 1m, default);
+        await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultWeightIncrementKg = 5m, default);
+
+        var started = await s.Sessions.StartAsync(null, default);
+        await s.Sessions.AddExercisesAsync(started.Id, [curl.Id, squat.Id], default);
+
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetAsync(started.Id, default)).Exercises.Select(e => e.WeightIncrementKg).Should().Equal(1m, 5m);
+    }
+
+    [Fact]
+    public async Task Changing_an_exercises_increase_later_leaves_past_sessions_alone()
+    {
+        var (s, templateId) = await UserWithTemplateAsync();
+        await using var _ = s;
+        var template = await s.Templates.GetAsync(templateId, default);
+        var exerciseId = template.Exercises[0].ExerciseId;
+        await s.ExerciseSettings.SaveAsync(exerciseId, null, null, 1.25m, default);
+        var first = await s.Sessions.StartAsync(templateId, default);
+        await s.Sessions.FinishAsync(first.Id, default);
+
+        await s.ExerciseSettings.SaveAsync(exerciseId, null, null, 2m, default);
+        var second = await s.Sessions.StartAsync(templateId, default);
+
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetAsync(first.Id, default)).Exercises[0].WeightIncrementKg.Should().Be(1.25m);
+        (await s.Sessions.GetAsync(second.Id, default)).Exercises[0].WeightIncrementKg.Should().Be(2m);
     }
 
     [Fact]
@@ -113,8 +151,8 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var squat = await s.Db.Exercises.FirstAsync(e => e.Name == "Squat");
         await s.Templates.AddExerciseAsync(templateId, squat.Id, default);
         var template = await s.Templates.GetAsync(templateId, default);
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, null, 180), default);
-        await s.Templates.UpdateExerciseAsync(template.Exercises[1].Id, new TemplateExerciseInput(3, 8, 12, null, 0), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, 180), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[1].Id, new TemplateExerciseInput(3, 8, 12, 0), default);
         await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultRestSeconds = 90, default);
 
         var started = await s.Sessions.StartAsync(templateId, default);
@@ -125,7 +163,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var session = await s.Sessions.GetAsync(started.Id, default);
         session.Exercises.Select(e => e.RestSeconds).Should().Equal(180, 0, 90, 90);
 
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, null, null), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(3, 8, 12, null), default);
         await s.Sessions.FinishAsync(started.Id, default);
         var next = await s.Sessions.StartAsync(templateId, default);
         s.Db.ChangeTracker.Clear();
@@ -138,7 +176,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var (s, templateId) = await UserWithTemplateAsync();
         await using var _ = s;
         var template = await s.Templates.GetAsync(templateId, default);
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 8, 12, null, null), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(5, 8, 12, null), default);
         await new Plate.Web.Features.Profile.ProfileService(s.Db, TimeProvider.System).UpdateAsync(p => p.DefaultWorkingSets = 4, default);
 
         var started = await s.Sessions.StartAsync(templateId, default);
@@ -149,7 +187,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var session = await s.Sessions.GetAsync(started.Id, default);
         session.Exercises.Select(e => e.WorkingSets).Should().Equal(5, 4, 4);
 
-        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(null, 8, 12, null, null), default);
+        await s.Templates.UpdateExerciseAsync(template.Exercises[0].Id, new TemplateExerciseInput(null, 8, 12, null), default);
         await s.Sessions.FinishAsync(started.Id, default);
         var next = await s.Sessions.StartAsync(templateId, default);
         s.Db.ChangeTracker.Clear();
@@ -163,9 +201,9 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using var _ = s;
         var item = (await s.Templates.GetAsync(templateId, default)).Exercises[0];
 
-        await s.Invoking(x => x.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(3, 12, 8, null, 120), default))
+        await s.Invoking(x => x.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(3, 12, 8, 120), default))
             .Should().ThrowAsync<ValidationException>();
-        await s.Invoking(x => x.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(0, 8, 12, null, 120), default))
+        await s.Invoking(x => x.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(0, 8, 12, 120), default))
             .Should().ThrowAsync<ValidationException>();
         await s.Invoking(x => x.Templates.CreateAsync("   ", default)).Should().ThrowAsync<ValidationException>();
     }
