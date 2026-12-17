@@ -34,20 +34,26 @@
 @switch (Model.Tab)
 {
     case "text":
+        @* The form shows as its parts, so the typed suggestions sit between the text and Read it without a form inside a form. *@
+        <div class="fa-type">
         <form method="post" asp-antiforgery="true" action="/food/parse" class="fa-type-form" data-busy>
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
             <div class="fa-type-card">
                 <label for="text" class="fa-type-label">@L["What did you eat?"]</label>
-                <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required>@Model.Text</textarea>
+                <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required
+                          hx-get="/food/add/suggest?date=@date&amp;meal=@Model.Meal" hx-trigger="input changed delay:250ms@(string.IsNullOrWhiteSpace(Model.Text) ? "" : ", load")"
+                          hx-target="#type-suggestions" hx-swap="innerHTML" hx-sync="this:replace">@Model.Text</textarea>
             </div>
             <button type="submit" class="btn btn-primary btn-block fa-cta">@L["Read it"]</button>
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
         </form>
+        <div id="type-suggestions" class="fa-suggestions"></div>
         @if (Model.Error is not null)
         {
             <a class="btn btn-secondary btn-block fa-cta-secondary" href="@(TabUrl("manual") + "&text=" + Uri.EscapeDataString(Model.Text ?? ""))" data-replace>@L["Enter it by hand instead"]</a>
         }
+        </div>
         break;
 
     case "barcode":
@@ -253,25 +259,7 @@
             <div class="list">
                 @foreach (var r in Model.Recents)
                 {
-                    <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-recent" class="portion" data-per100="@r.Per100.Kcal.Kg(),@r.Per100.Protein.Kg()">
-                        <input type="hidden" name="date" value="@date" />
-                        <input type="hidden" name="meal" value="@Model.Meal" />
-                        <input type="hidden" name="description" value="@r.Description" />
-                        <input type="hidden" name="foodItemId" value="@r.FoodItemId" />
-                        <input type="hidden" name="unit" value="@r.Unit" />
-                        <input type="hidden" name="kcal" value="@r.Per100.Kcal.Kg()" />
-                        <input type="hidden" name="protein" value="@r.Per100.Protein.Kg()" />
-                        <input type="hidden" name="carbs" value="@r.Per100.Carbs.Kg()" />
-                        <input type="hidden" name="fat" value="@r.Per100.Fat.Kg()" />
-                        <input type="hidden" name="fiber" value="@r.Per100.Fiber?.Kg()" />
-                        <input type="hidden" name="saturatedFat" value="@r.Per100.SaturatedFat?.Kg()" />
-                        <div class="row-title headline">@L.Entry(r.Description)</div>
-                        <div class="portion-line">
-                            <label class="grams"><input type="text" name="grams" value="@r.LastGrams.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(r.Unit)</span></label>
-                            <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(r.Per100.Kcal * r.LastGrams / 100), (r.Per100.Protein * r.LastGrams / 100).ToString("0.0", inv)]</span>
-                            <button type="submit" class="btn btn-tinted btn-small fa-quick-plus" aria-label="@L["Add"]">@Ui.Icon("plus", "icon-sm")</button>
-                        </div>
-                    </form>
+                    <partial name="_RecentRow" model="new RecentRowModel(r, Model.Date, Model.Meal)" />
                 }
             </div>
         }

@@ -252,28 +252,61 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     /// </summary>
     public async Task<List<RecentFood>> RecentsAsync(DateOnly today, Meal meal, CancellationToken ct)
     {
-        var since = today.AddDays(-RecentOrder.Days);
-        var rows = await db.FoodLog
+        var rows = await RecentRowsAsync(today.AddDays(-RecentOrder.Days), ct);
+        return await RecentFoodsAsync(rows, RecentOrder.For(rows.Select(r => r.Use), meal, today), ct);
+    }
+
+    /// <summary>
+    /// Foods from this account's log that match one food typed on the Type tab (SPEC 5.10, typed suggestions), drawn like
+    /// Recent rows, at the weight typed with it when there is one. Empty for text that isn't one food. Reads only.
+    /// </summary>
+    public async Task<List<RecentFood>> TypedSuggestionsAsync(string? text, DateOnly today, Meal meal, CancellationToken ct)
+    {
+        if (TypedSuggestions.Key(text) is not { } key)
+        {
+            return [];
+        }
+
+        var rows = await RecentRowsAsync(today.AddDays(-TypedSuggestions.Days), ct);
+        var foodIds = rows.Select(r => r.Use.FoodItemId).OfType<int>().Distinct().ToList();
+        var phrases = (await db.UsualFoods.Where(u => foodIds.Contains(u.FoodItemId)).Select(u => new { u.FoodItemId, u.Phrase }).ToListAsync(ct))
+            .GroupBy(u => u.FoodItemId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyCollection<string>)g.Select(u => u.Phrase).ToList());
+        var foods = await RecentFoodsAsync(rows, TypedSuggestions.For(rows.Select(r => r.Use), phrases, key, meal, today), ct);
+        return TypedSuggestions.Amount(text) is { } typed ? foods.Select(f => f with { LastGrams = typed }).ToList() : foods;
+    }
+
+    private sealed record RecentRow(RecentUse Use, FoodUnit Unit, Totals Totals);
+
+    private async Task<List<RecentRow>> RecentRowsAsync(DateOnly since, CancellationToken ct) =>
+        (await db.FoodLog
             .Where(e => e.Date >= since && e.Grams > 0)
             .Select(e => new { e.Id, e.Meal, e.Date, e.CreatedAt, e.Description, e.FoodItemId, e.Grams, e.Unit, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FiberG, e.SaturatedFatG })
-            .ToListAsync(ct);
-        var byId = rows.ToDictionary(r => r.Id);
+            .ToListAsync(ct))
+        .Select(r => new RecentRow(new RecentUse(r.Id, r.FoodItemId, r.Description, r.Meal, r.Date, r.CreatedAt, r.Grams), r.Unit,
+            new Totals(r.Kcal, r.ProteinG, r.CarbsG, r.FatG, r.FiberG, r.SaturatedFatG)))
+        .ToList();
+
+    /// <summary>The rows for the chosen groups, each drawn from its latest entry.</summary>
+    private async Task<List<RecentFood>> RecentFoodsAsync(List<RecentRow> rows, IReadOnlyList<RecentGroup> groups, CancellationToken ct)
+    {
+        var byId = rows.ToDictionary(r => r.Use.EntryId);
         // A recipe can be edited, so Recent offers its values now, not the ones its last entry was logged with.
-        var foodIds = rows.Select(r => r.FoodItemId).OfType<int>().Distinct().ToList();
+        var foodIds = groups.Select(g => byId[g.LastEntryId].Use.FoodItemId).OfType<int>().Distinct().ToList();
         var recipes = await db.FoodItems.Where(f => foodIds.Contains(f.Id) && f.Source == FoodSource.Recipe).ToDictionaryAsync(f => f.Id, ct);
 
-        return RecentOrder.For(rows.Select(r => new RecentUse(r.Id, r.FoodItemId, r.Description, r.Meal, r.Date, r.CreatedAt, r.Grams)), meal, today)
+        return groups
             .Select(g =>
             {
                 var last = byId[g.LastEntryId];
-                if (last.FoodItemId is { } recipeId && recipes.TryGetValue(recipeId, out var recipe))
+                var use = last.Use;
+                if (use.FoodItemId is { } recipeId && recipes.TryGetValue(recipeId, out var recipe))
                 {
-                    return new RecentFood(last.Description, last.FoodItemId, last.Grams, recipe.Per100(), g.Times);
+                    return new RecentFood(use.Description, use.FoodItemId, use.Grams, recipe.Per100(), g.Times);
                 }
 
-                var totals = new Totals(last.Kcal, last.ProteinG, last.CarbsG, last.FatG, last.FiberG, last.SaturatedFatG);
-                return new RecentFood(last.Description, last.FoodItemId, last.Grams,
-                    FoodMath.FromRoundedPortion(totals, last.Grams), g.Times, last.Unit);
+                return new RecentFood(use.Description, use.FoodItemId, use.Grams,
+                    FoodMath.FromRoundedPortion(last.Totals, use.Grams), g.Times, last.Unit);
             })
             .ToList();
     }
