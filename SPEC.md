@@ -630,7 +630,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter."
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.
 - Settings shows nothing about the AI models or the key. Only the developer manages them, in the admin area (section 12).
-- Export all of the user's data as CSV files in a zip. Include private foods, saved meals and their ordered items, recipes and their ingredients, per-exercise notes and bar overrides, and profile preferences. Export their IDs so related rows can be joined. The food log, saved meal items and private foods have a `unit` column, `g` or `ml`, for their amounts and per-100 values.
+- Export all of the user's data as CSV files in a zip. Include private foods, saved meals and their ordered items, recipes and their ingredients, per-exercise notes and bar overrides, profile preferences, the user's parse runs (`parse_runs.csv`) and setup chats (`onboarding_chats.csv`). Export their IDs so related rows can be joined. The food log, saved meal items and private foods have a `unit` column, `g` or `ml`, for their amounts and per-100 values.
 - Feedback: Send feedback and Your feedback (section 11).
 
 ---
@@ -772,7 +772,7 @@ Users report problems and ideas from their phones, food parsing collects ratings
 - `labels [--since 30d] [--edited]`, `label <id>` (the model's reading, the normalized values and what was saved), `label-photo <id> [n]` (the nth photo's raw bytes, 1 by default, while the photos are kept).
 - `errors [--since 7d]` (each group with its lifetime count and how often it happened in the period), `digest [--since 7d|<date>]` (which also breaks down saved parse items into untouched, guessed-amount fixes, stated-amount fixes, food/value errors and cooked/raw choices; counts label reads, failures and edited scans; gives the median and 95th percentile of the whole parse time over the runs that recorded it; and per account the days with a food entry, set or weigh-in, food entries by source, sets, weigh-ins, and AI calls by task with failures and cost, busiest first, counts and money only, with a note when AI calls weren't recorded for the whole period), `changelog add --en ... --bg ... [--feedback <id>] [--version <sha>]`.
 - The app version is the Git commit, passed at build time as `APP_VERSION` and stored as the assembly's informational version.
-- Retention: ParseRuns older than 180 days with no feedback, LabelScans older than 180 days, label photos older than 30 days, UsualFoods not used for 180 days, AiCalls older than 180 days, PasswordResets older than 90 days, and ErrorEvents last seen more than 90 days ago, are removed by the hourly cleanup job. The data export includes the user's own reports, label scans (without photos) and AI calls.
+- Retention: ParseRuns older than 180 days with no feedback, LabelScans older than 180 days, label photos older than 30 days, UsualFoods not used for 180 days, AiCalls older than 180 days, PasswordResets older than 90 days, and ErrorEvents last seen more than 90 days ago, are removed by the hourly cleanup job. The data export includes the user's own reports, parse runs, setup chats, label scans (without photos) and AI calls.
 
 ---
 

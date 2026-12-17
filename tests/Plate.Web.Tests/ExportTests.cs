@@ -65,7 +65,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files.Keys.Should().BeEquivalentTo(
             "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv",
             "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
-            "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv");
+            "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv");
         files["bodyweight.csv"].Should().Be("date,weight_kg\r\n2026-10-01,82.4\r\n");
         files["food_log.csv"].Should().StartWith("date,meal,description,status,grams,kcal,protein_g,carbs_g,fat_g,fiber_g,saturated_fat_g,source,ai_model,match_model,created_at_utc,unit,parse_run_id,parse_item_index\r\n");
         files["food_log.csv"].Should().Contain("2026-10-01,Breakfast,\"Баница, 2 парчета\",,200,640,20,60,35,,,Ai,test,typesafe/jev-1.13-20260917,");
@@ -160,6 +160,44 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["recipes.csv"].Should().StartWith("food_item_id,name,weight_when_cooked_g,updated_at_utc\r\n").And.Contain($"{food.Id},Леща чорба,1800,").And.NotContain("Not mine");
         files["recipe_ingredients.csv"].Should().Contain($"{food.Id},0,,Леща,300,352,25,60,1,,").And.Contain($"{food.Id},1,,Вода,1500,0,0,0,0,,");
         files["private_foods.csv"].Should().Contain($"{food.Id},Леща чорба,").And.Contain(",Recipe");
+    }
+
+    [Fact]
+    public async Task Parse_runs_and_the_onboarding_chat_are_exported_and_only_the_accounts_own()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        var confirmedAt = new DateTimeOffset(2026, 11, 22, 9, 1, 0, TimeSpan.Zero);
+        s.Db.ParseRuns.Add(new ParseRun
+        {
+            UserId = s.UserId, CreatedAt = new DateTimeOffset(2026, 11, 22, 9, 0, 0, TimeSpan.Zero), Text = "two eggs, a banana", AiModel = "meta/muse-ember", MatchModel = "test/match",
+            ParserMs = 2398, MatchMs = 310, NamerMs = 120, TotalMs = 3000, Parsed = """[{"name":"egg"}]""", Resolved = """[{"food":"Egg"}]""", Saved = """[{"grams":100}]""",
+            Corrections = ParseCorrection.GramsChanged | ParseCorrection.MatchChanged, ConfirmedAt = confirmedAt,
+        });
+        s.Db.OnboardingChats.Add(new OnboardingChat
+        {
+            UserId = s.UserId, UpdatedAt = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero), Model = "test/chat", Turns = 3,
+            Draft = """{"heightCm":180}""", Messages = """[{"text":"Hello my own chat"}]""", Rejected = "[]", QuickReplies = """["Skip"]""",
+        });
+        other.Db.ParseRuns.Add(new ParseRun { UserId = other.UserId, CreatedAt = DateTimeOffset.UtcNow, Text = "someone else's parse" });
+        other.Db.OnboardingChats.Add(new OnboardingChat { UserId = other.UserId, UpdatedAt = DateTimeOffset.UtcNow, Messages = """[{"text":"someone else's chat"}]""" });
+        await s.Db.SaveChangesAsync();
+        await other.Db.SaveChangesAsync();
+        var runId = await s.Db.ParseRuns.Select(r => r.Id).SingleAsync();
+
+        var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
+
+        var runs = files["parse_runs.csv"];
+        runs.Should().StartWith("parse_run_id,created_at_utc,text,ai_model,match_model,parser_ms,match_ms,namer_ms,estimate_ms,total_ms,parser_error,parsed,resolved,saved,corrections,confirmed_at_utc\r\n");
+        // jsonb comes back reformatted, so the JSON columns are checked by content.
+        runs.Should().Contain($"{runId},2026-11-22T09:00:00Z,\"two eggs, a banana\",meta/muse-ember,test/match,2398,310,120,,3000,,")
+            .And.Contain("egg").And.Contain("\"GramsChanged, MatchChanged\",2026-11-22T09:01:00Z");
+        runs.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(2, "a header and the account's own run");
+        var chats = files["onboarding_chats.csv"];
+        chats.Should().StartWith("updated_at_utc,model,turns,draft,messages,rejected,quick_replies\r\n")
+            .And.Contain("2026-12-01T08:00:00Z,test/chat,3,").And.Contain("heightCm").And.Contain("Hello my own chat").And.Contain("Skip");
+        chats.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(2, "a header and the account's own chat");
+        string.Concat(files.Values).Should().NotContain("someone else's");
     }
 
     [Fact]
