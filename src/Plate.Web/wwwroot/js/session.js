@@ -769,11 +769,16 @@
         let done = 0;
         let planned = 0;
         document.querySelectorAll(".exercise.is-foldable").forEach((card) => {
-            const rows = workingRows(card);
+            const working = workingRows(card);
+            // A card left with warm-ups only (its exercise swapped after a warm-up) shows those.
+            const warmupOnly = working.length === 0;
+            const rows = warmupOnly ? Array.from(card.querySelectorAll(".rows.warmups > .set-row")) : working;
             const sets = rows.filter(logged).map((row) => [
                 row.querySelector('input[name="weightKg"]').value, row.querySelector('input[name="reps"]').value]);
-            done += sets.length;
-            planned += rows.length;
+            if (!warmupOnly) {
+                done += sets.length;
+                planned += rows.length;
+            }
             const complete = rows.length > 0 && sets.length === rows.length;
             card.classList.toggle("is-started", sets.length > 0 && !complete);
             card.classList.toggle("is-complete", complete);
@@ -784,8 +789,9 @@
                 const same = sets.every((s) => s[0] === sets[0]?.[0]);
                 const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
                     : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
-                summary.textContent = sets.length === 0 ? card.dataset.plannedText
-                    : (complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length)) + " · " + values;
+                const count = warmupOnly ? t("Warm-up")
+                    : complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
+                summary.textContent = sets.length === 0 ? card.dataset.plannedText : count + " · " + values;
             }
         });
         const progress = document.querySelector("[data-sets-progress]");

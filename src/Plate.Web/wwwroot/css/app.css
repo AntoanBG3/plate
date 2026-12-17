@@ -751,7 +751,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-stats { display: flex; justify-content: space-between; gap: var(--s-3); margin-top: 2px; font-size: var(--text-subhead); color: var(--label-2); }
 .session-progress { height: 6px; margin-top: var(--s-2); border-radius: 3px; background: var(--meter-track); overflow: hidden; }
 .session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
-.exercise { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); scroll-margin-top: 60px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+.exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
+.ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
 .exercise.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
 .ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
 .exercise.is-folded .ex-fold { display: flex; }
@@ -765,9 +766,16 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .ex-fold-sub { display: block; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ex-fold-chevron { flex: none; width: 18px; height: 18px; margin-right: var(--s-3); color: var(--label-3); transform: rotate(90deg); }
 .meal-section { scroll-margin-top: 60px; }
-.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
-.ex-head > div:first-child { flex: 1; min-width: 0; padding-top: var(--s-1); }
-.ex-name { font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+/* The template editor's exercises: the name above its card. */
+.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: 0 0 var(--s-2) var(--s-1); }
+.ex-head > div:first-child { flex: 1; min-width: 0; }
+.ex-head .icon-btn { margin: -7px -10px 0 0; }
+.ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
+/* A session's exercises: the name inside its card. */
+.ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
+.ex-card .ex-head > div:first-child { padding-top: var(--s-1); }
+.ex-card .ex-head .icon-btn { margin: 0; }
+.ex-card .ex-name { font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); letter-spacing: normal; }
 .ex-note { margin-top: 2px; font-size: var(--text-footnote); color: var(--label-2); overflow-wrap: anywhere; }
 /* A pick-one list with a description per choice (activity level), iOS style: a checkmark marks the choice. */
 .choice-row { align-items: center; padding-top: var(--s-3); padding-bottom: var(--s-3); cursor: pointer; }
@@ -840,7 +848,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* At 320 px the two fields need more than the row has: the row ran past the card and the card cut the done button in
    half (2026-11-23 audit). Narrow phones get tighter gaps and padding and slightly smaller numbers. */
 @media (max-width: 359px) {
-    .exercise { --set-cols: 1.4rem minmax(0, 1fr) minmax(0, 1fr) 44px; }
+    .ex-card { --set-cols: 1.4rem minmax(0, 1fr) minmax(0, 1fr) 44px; }
     .set-content, .set-head { padding-left: var(--s-3); }
     .set-last, .set-last-head { display: none; }
     .ex-last-line { display: block; }

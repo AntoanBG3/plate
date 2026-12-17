@@ -87,6 +87,18 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
+    public async Task Swapping_after_a_warm_up_alone_keeps_it_and_plans_every_set_of_the_new_exercise()
+    {
+        var (s, _, seId, inclineId) = await StartedAsync();
+        await using var _ = s;
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 40, 10, null, true, null), default);
+
+        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+
+        (await SlotsAsync(s, seId)).Take(2).Should().Equal(("Bench press", 0, 1, 1), ("Incline dumbbell press", 4, 0, 0));
+    }
+
+    [Fact]
     public async Task Undo_after_a_swap_brings_the_set_back_under_the_exercise_it_was_done_on()
     {
         var (s, _, seId, inclineId) = await StartedAsync();
