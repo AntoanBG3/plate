@@ -4,8 +4,6 @@ obj/
 .vs/
 .idea/
 .DS_Store
-.firecrawl/
-.remember/
 
 # Runtime state and secrets on the server (see README)
 .env
@@ -24,7 +22,6 @@ design-samples/tools/node_modules
 
 # Food pipeline scrapes (third-party pages; only the compiled seed CSV is committed)
 tools/foods/raw/
-.superpowers/
 
 # Test runner output
 TestResults/

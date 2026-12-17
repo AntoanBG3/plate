@@ -223,7 +223,16 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             Photos = [new LabelScanPhoto { ContentType = "image/jpeg", Bytes = [0xFF, 0xD8, 0xFF] }],
         };
         var recipeFood = new FoodItem { Name = "Family musaka", OwnerUserId = userId, AddedByUserId = userId, Source = FoodSource.Recipe, KcalPer100g = 150 };
-        db.AddRange(feedback, error, new OnboardingChat { UserId = userId }, scan,
+        var savedMeal = new SavedMeal
+        {
+            UserId = userId, Name = "Breakfast", CreatedAt = DateTimeOffset.UtcNow,
+            Items = [new SavedMealItem { SortOrder = 0, Description = "banitsa", Grams = 100, Kcal = 300, FoodItemId = privateFood.Id }],
+        };
+        db.AddRange(feedback, error, new OnboardingChat { UserId = userId }, scan, savedMeal,
+            new UsualFood { UserId = userId, Phrase = "banitsa", FoodItemId = privateFood.Id, LastUsedAt = DateTimeOffset.UtcNow },
+            new UserExerciseSettings { UserId = userId, ExerciseId = custom.Id, Note = "Pause at bottom", BarWeightKg = 20 },
+            new WeeklySummary { UserId = userId, WeekStart = new DateOnly(2026, 9, 28), Summary = "Good week", CreatedAt = DateTimeOffset.UtcNow },
+            new MaintenanceEstimate { UserId = userId, CalculatedOn = new DateOnly(2026, 10, 1), EstimatedTdeeKcal = 2500, DaysOfData = 14, LoggingCompleteness = 0.9m },
             new PasswordReset { TokenHash = PasswordResetRules.NewToken().Hash, UserId = userId, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(24) },
             new AiCall { UserId = userId, At = DateTimeOffset.UtcNow, Task = "parser", Model = "test/model", Cost = 0.0001m, DurationMs = 900 },
             new Recipe { FoodItem = recipeFood, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [new RecipeIngredient { Description = "potatoes", Grams = 800, FoodItemId = privateFood.Id, KcalPer100g = 77 }] });

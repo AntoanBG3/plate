@@ -52,7 +52,7 @@ ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback attachment 12 > <
    - a maintenance report has the inputs to `AdaptiveMaintenance.Calculate`: write an `AdaptiveTargetsTests` case;
    - an error has the stack, page and the version (commit) it happened on: `git show <version>` for the code at the time.
 4. Fix it following AGENTS.md (one feature at a time, tests first for Core, build and test before calling it done).
-5. After the fix is deployed (with `APP_VERSION` set, see README), set `status <id> Fixed --version <sha> --reply "..."`. Write the reply in the reporter's language (the context's `language` field), plainly, one or two sentences. Add a `changelog add` line in both languages only when the fix is a major new user-facing feature (see AGENTS.md), not for ordinary bug fixes; it goes to every user, so never write "both of you".
+5. After the fix is deployed (CI sets `APP_VERSION` automatically on push to `main`), set `status <id> Fixed --version <sha> --reply "..."`. Write the reply in the reporter's language (the context's `language` field), plainly, one or two sentences. Add a `changelog add` line in both languages only when the fix is a major new user-facing feature (see AGENTS.md), not for ordinary bug fixes; it goes to every user, so never write "both of you".
 6. For ideas, set `Planned` or `WontFix` with a short reason once the user decides; do not decide for them.
 
 ## Parse regression cases

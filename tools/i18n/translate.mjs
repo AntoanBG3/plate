@@ -9,27 +9,42 @@
 // Review the output by hand before committing: this produces a draft, not the final text.
 import fs from "node:fs";
 import path from "node:path";
-import { llm } from "../foods/lib.mjs";
+import { fileURLToPath } from "node:url";
 
-const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const keysFile = path.join(repo, "src/Plate.Web/Resources/strings.keys.json");
 const bgFile = path.join(repo, "src/Plate.Web/Resources/strings.bg.json");
-const all = process.argv.includes("--all");
-const dryRun = process.argv.includes("--dry-run");
 
-const keys = JSON.parse(fs.readFileSync(keysFile, "utf8"));
-const bg = fs.existsSync(bgFile) ? JSON.parse(fs.readFileSync(bgFile, "utf8")) : {};
-const todo = Object.keys(keys).filter((k) => all || !(k in bg));
-console.log(`${Object.keys(keys).length} strings, ${todo.length} to translate`);
-if (todo.length === 0) {
-    process.exit(0);
+/**
+ * The catalogue after a run: existing keys keep their order (the file is edited in place, never re-sorted), a
+ * retranslated key keeps its place, and new keys are appended in the order of keyOrder (the English catalogue).
+ * Keys that are not in the English catalogue any more are left alone; deleting them is a manual edit.
+ */
+export function mergeTranslations(existing, translated, keyOrder) {
+    const rank = new Map(keyOrder.map((k, i) => [k, i]));
+    const merged = {};
+    for (const k of Object.keys(existing)) {
+        merged[k] = k in translated ? translated[k] : existing[k];
+    }
+    const added = Object.keys(translated)
+        .filter((k) => !(k in existing))
+        .sort((a, b) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity) || (a < b ? -1 : a > b ? 1 : 0));
+    for (const k of added) {
+        merged[k] = translated[k];
+    }
+    return merged;
+}
+
+/** The placeholders of a string ({0}, {1}, ...), sorted, as one string to compare. */
+function placeholders(text) {
+    return (text.match(/\{\d+\}/g) || []).sort().join(",");
 }
 
 // Labels that sit in the tab bar, segmented controls or small buttons.
 const SHORT = new Set(["Today", "Train", "Food", "Progress", "Settings", "Type", "Scan", "Search", "Recent", "Manual", "4 weeks", "12 weeks", "All",
     "Dark", "Light", "Match phone", "Skip", "Finish", "Done", "Add", "Start", "Edit", "Save", "Update", "Cancel", "Rename", "Back", "W", "Rest", "Warm-up", "Add set"]);
 
-function hint(key) {
+function hint(keys, key) {
     const where = keys[key].join(", ");
     const notes = [];
     if (SHORT.has(key)) {
@@ -49,7 +64,7 @@ function hint(key) {
 
 const BRIEF = `
 You localize the interface of a personal gym and nutrition tracker into Bulgarian. It is used as an iPhone app
-by two Bulgarian men (a son in his twenties and his father), at the gym between sets and in the kitchen.
+by a small group of Bulgarian friends and family, at the gym between sets and in the kitchen.
 This is localization, not translation: write what a native Bulgarian product writer would put in a carefully
 localized iOS app, not a word-for-word rendering of the English.
 
@@ -91,52 +106,73 @@ Hard rules
 `;
 
 // A strong writer rather than a fast model: these strings are few and the user reads every one.
-const model = process.env.OPENROUTER_MODEL || "google/gemini-4-carbon";
+const defaultModel = "google/gemini-4-carbon";
 
-const translate = (batch) => llm({
-    model,
-    system: BRIEF,
-    prompt: "Localize these interface strings. Each has where it appears in the app and notes.\n" + JSON.stringify(batch.map(hint), null, 1),
-    schema: { type: "array", items: { type: "object", properties: { en: { type: "string" }, bg: { type: "string" } }, required: ["en", "bg"] } },
-    temperature: 0.3,
-});
-
-if (dryRun) {
-    console.log(BRIEF);
-    console.log(JSON.stringify(todo.slice(0, 10).map(hint), null, 1));
-    process.exit(0);
-}
-
-console.log("model:", model);
-
-let pending = todo;
-for (let round = 1; round <= 3 && pending.length; round++) {
-    const failed = [];
-    for (let i = 0; i < pending.length; i += 50) {
-        const batch = pending.slice(i, i + 50);
-        let out = [];
-        try {
-            out = (await translate(batch)) || [];
-        } catch (e) {
-            console.error(e.message);
-        }
-        const byEn = new Map(out.map((o) => [o.en, o.bg]));
-        for (const en of batch) {
-            const text = byEn.get(en);
-            if (!text || placeholders(text) !== placeholders(en)) {
-                failed.push(en);
-                continue;
-            }
-            bg[en] = text.trim();
-        }
-        process.stdout.write(`.`);
+async function main() {
+    const all = process.argv.includes("--all");
+    const dryRun = process.argv.includes("--dry-run");
+    const keys = JSON.parse(fs.readFileSync(keysFile, "utf8"));
+    const bg = fs.existsSync(bgFile) ? JSON.parse(fs.readFileSync(bgFile, "utf8")) : {};
+    const todo = Object.keys(keys).filter((k) => all || !(k in bg));
+    console.log(`${Object.keys(keys).length} strings, ${todo.length} to translate`);
+    if (todo.length === 0) {
+        return;
     }
-    console.log(`\nround ${round}: ${pending.length - failed.length} done, ${failed.length} to retry`);
-    pending = failed;
+
+    const hintFor = (key) => hint(keys, key);
+    if (dryRun) {
+        console.log(BRIEF);
+        console.log(JSON.stringify(todo.slice(0, 10).map(hintFor), null, 1));
+        return;
+    }
+
+    // Imported here because the shared helpers create a folder when loaded, which a test of mergeTranslations must not do.
+    const { llm } = await import("../foods/lib.mjs");
+    const model = process.env.OPENROUTER_MODEL || defaultModel;
+    const translate = (batch) => llm({
+        model,
+        system: BRIEF,
+        prompt: "Localize these interface strings. Each has where it appears in the app and notes.\n" + JSON.stringify(batch.map(hintFor), null, 1),
+        schema: { type: "array", items: { type: "object", properties: { en: { type: "string" }, bg: { type: "string" } }, required: ["en", "bg"] } },
+        temperature: 0.3,
+    });
+
+    console.log("model:", model);
+
+    const translated = {};
+    let pending = todo;
+    for (let round = 1; round <= 3 && pending.length; round++) {
+        const failed = [];
+        for (let i = 0; i < pending.length; i += 50) {
+            const batch = pending.slice(i, i + 50);
+            let out = [];
+            try {
+                out = (await translate(batch)) || [];
+            } catch (e) {
+                console.error(e.message);
+            }
+            const byEn = new Map(out.map((o) => [o.en, o.bg]));
+            for (const en of batch) {
+                const text = byEn.get(en);
+                if (!text || placeholders(text) !== placeholders(en)) {
+                    failed.push(en);
+                    continue;
+                }
+                translated[en] = text.trim();
+            }
+            process.stdout.write(`.`);
+        }
+        console.log(`\nround ${round}: ${pending.length - failed.length} done, ${failed.length} to retry`);
+        pending = failed;
+    }
+
+    // In place: the file keeps its order and new strings go at the end, so the diff shows only what changed.
+    fs.writeFileSync(bgFile, JSON.stringify(mergeTranslations(bg, translated, Object.keys(keys)), null, 2) + "\n");
+    if (pending.length) {
+        console.log("Not translated:", pending);
+    }
 }
 
-const sorted = Object.fromEntries(Object.keys(bg).sort().map((k) => [k, bg[k]]));
-fs.writeFileSync(bgFile, JSON.stringify(sorted, null, 2) + "\n");
-if (pending.length) {
-    console.log("Not translated:", pending);
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    await main();
 }

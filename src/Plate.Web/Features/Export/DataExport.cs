@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,8 @@ public class DataExport(AppDbContext db)
             ["ai_calls.csv"] = await AiCallsAsync(ct),
             ["recipes.csv"] = await RecipesAsync(ct),
             ["recipe_ingredients.csv"] = await RecipeIngredientsAsync(ct),
+            ["parse_runs.csv"] = await ParseRunsAsync(ct),
+            ["onboarding_chats.csv"] = await OnboardingChatsAsync(ct),
         };
 
         using var stream = new MemoryStream();
@@ -330,6 +333,32 @@ public class DataExport(AppDbContext db)
         foreach (var s in scans)
         {
             csv.Row(s.CreatedAt, s.Model, s.LatencyMs, s.Error, s.Edited, s.Values, s.Saved);
+        }
+
+        return csv;
+    }
+
+    /// <summary>Every text parse with what was suggested and, once confirmed, what was saved; food_log.csv points here by parse_run_id (SPEC 11).</summary>
+    private async Task<Csv> ParseRunsAsync(CancellationToken ct)
+    {
+        var csv = new Csv("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
+            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc");
+        foreach (var r in await db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync(ct))
+        {
+            csv.Row(r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
+                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt);
+        }
+
+        return csv;
+    }
+
+    /// <summary>The setup chat if one is in progress (SPEC 6.4); it is deleted when the user finishes or skips, so most accounts have none.</summary>
+    private async Task<Csv> OnboardingChatsAsync(CancellationToken ct)
+    {
+        var csv = new Csv("updated_at_utc", "model", "turns", "draft", "messages", "rejected", "quick_replies");
+        foreach (var c in await db.OnboardingChats.AsNoTracking().OrderBy(c => c.UpdatedAt).ToListAsync(ct))
+        {
+            csv.Row(c.UpdatedAt, c.Model, c.Turns, c.Draft, c.Messages, c.Rejected, c.QuickReplies);
         }
 
         return csv;
