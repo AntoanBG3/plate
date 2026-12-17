@@ -96,7 +96,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.HasOne(x => x.Template).WithMany(t => t.Exercises).HasForeignKey(x => x.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Exercise).WithMany().HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.WeightIncrementKg).HasPrecision(6, 2);
             e.HasQueryFilter(OwnerFilter, x => x.Template.UserId == CurrentUserId);
             e.HasQueryFilter(SoftDeleteFilter, x => x.DeletedAt == null);
         });
@@ -140,6 +139,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasKey(x => new { x.UserId, x.ExerciseId });
             e.Property(x => x.Note).HasMaxLength(UserExerciseSettings.MaxNoteLength);
             e.Property(x => x.BarWeightKg).HasPrecision(5, 2);
+            e.Property(x => x.WeightIncrementKg).HasPrecision(6, 2);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Exercise>().WithMany().HasForeignKey(x => x.ExerciseId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => x.UserId == CurrentUserId);

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-/// <summary>The signed-in user's notes and bar weights per exercise.</summary>
+/// <summary>The signed-in user's notes, bar weights and weight increases per exercise.</summary>
 public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
 {
     public async Task<Dictionary<int, UserExerciseSettings>> ForAsync(IEnumerable<int> exerciseIds, CancellationToken ct)
@@ -16,8 +16,8 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
     public Task<UserExerciseSettings?> GetAsync(int exerciseId, CancellationToken ct) =>
         db.ExerciseSettings.AsNoTracking().SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
 
-    /// <summary>Saves the note and bar weight; when both are empty the row is removed.</summary>
-    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, CancellationToken ct)
+    /// <summary>Saves the note, bar weight and weight increase; when all three are empty the row is removed.</summary>
+    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, decimal? weightIncrementKg, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         if (!await db.Exercises.AnyAsync(e => e.Id == exerciseId, ct))
@@ -36,8 +36,13 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
             throw new ValidationException("Bar weight must be between 0 and 50 kg.");
         }
 
+        if (weightIncrementKg is { } increment && ProfileRules.IncrementError(increment) is { } incrementError)
+        {
+            throw new ValidationException(incrementError);
+        }
+
         var row = await db.ExerciseSettings.SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
-        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null)
+        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null && weightIncrementKg is null)
         {
             if (row is not null)
             {
@@ -54,6 +59,7 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
 
             row.Note = string.IsNullOrEmpty(trimmed) ? null : trimmed;
             row.BarWeightKg = barWeightKg;
+            row.WeightIncrementKg = weightIncrementKg;
         }
 
         await db.SaveChangesAsync(ct);

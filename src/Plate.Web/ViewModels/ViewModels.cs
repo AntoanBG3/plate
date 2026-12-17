@@ -153,12 +153,12 @@ public record ProgressViewModel(
 
 public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
 
-/// <param name="DefaultIncrementKg">The profile's weight jump, used where an exercise leaves its own empty.</param>
 /// <param name="DefaultWorkingSets">The profile's default set count, used where an exercise leaves its own empty.</param>
 /// <param name="DefaultRestSeconds">The profile's rest time, used where an exercise leaves its own empty.</param>
-public record TemplateEditViewModel(WorkoutTemplate Template, IReadOnlyDictionary<int, UserExerciseSettings> Settings, decimal DefaultIncrementKg, int DefaultWorkingSets, int DefaultRestSeconds);
+public record TemplateEditViewModel(WorkoutTemplate Template, IReadOnlyDictionary<int, UserExerciseSettings> Settings, int DefaultWorkingSets, int DefaultRestSeconds);
 
-public record ExerciseSettingsFormViewModel(Exercise Exercise, UserExerciseSettings? Settings, decimal ProfileBarKg, string ReturnUrl);
+/// <param name="ProfileIncrementKg">The profile's weight increase, used while the exercise leaves its own empty.</param>
+public record ExerciseSettingsFormViewModel(Exercise Exercise, UserExerciseSettings? Settings, decimal ProfileBarKg, decimal ProfileIncrementKg, string ReturnUrl);
 
 /// <param name="Multi">Several can be picked at once (adding); Swap picks one.</param>
 /// <param name="AlreadyIn">Exercises already in the template or session, marked "Added".</param>
@@ -179,7 +179,7 @@ public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(in
 public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo);
 
 /// <summary>One exercise's fields in the template editor.</summary>
-public record TemplateExerciseFormViewModel(TemplateExercise Item, decimal DefaultIncrementKg, int DefaultWorkingSets, int DefaultRestSeconds);
+public record TemplateExerciseFormViewModel(TemplateExercise Item, int DefaultWorkingSets, int DefaultRestSeconds);
 
 public record AdminUnlockViewModel(string ReturnUrl, bool HasPasskey);
 

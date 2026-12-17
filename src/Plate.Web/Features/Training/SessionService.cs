@@ -81,6 +81,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 ?? throw new NotFoundException("Template not found.");
 
             var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
+            var increments = await IncrementsAsync(template.Exercises.Select(e => e.ExerciseId), ct);
             session.TemplateId = template.Id;
             session.Exercises = template.Exercises
                 .OrderBy(e => e.SortOrder)
@@ -91,7 +92,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     RepMin = e.RepMin,
                     RepMax = e.RepMax,
                     WorkingSets = e.WorkingSets ?? defaultSets,
-                    WeightIncrementKg = e.WeightIncrementKg ?? defaultIncrement,
+                    WeightIncrementKg = increments.GetValueOrDefault(e.ExerciseId) ?? defaultIncrement,
                     RestSeconds = e.RestSeconds ?? defaultRest,
                 })
                 .ToList();
@@ -276,6 +277,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var duplicate = exerciseIds.FirstOrDefault(existing.Contains);
         var next = session.Exercises.Count == 0 ? 0 : session.Exercises.Max(e => e.SortOrder) + 1;
         var (increment, workingSets, rest) = await profiles.TrainingDefaultsAsync(ct);
+        var increments = await IncrementsAsync(exerciseIds, ct);
         SessionExercise? first = null;
         foreach (var id in exerciseIds)
         {
@@ -286,7 +288,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 RepMin = 8,
                 RepMax = 12,
                 WorkingSets = workingSets,
-                WeightIncrementKg = increment,
+                WeightIncrementKg = increments.GetValueOrDefault(id) ?? increment,
                 RestSeconds = rest,
             };
             session.Exercises.Add(item);
@@ -298,10 +300,10 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
 
     /// <summary>
     /// Swaps the exercise in a session slot for another one, for this session only (the template is not changed).
-    /// With no sets logged on it, the slot itself takes the new exercise and keeps its planned sets, rep range,
-    /// increment and rest. With sets logged, they stay with the exercise they were done on: the slot keeps them and
-    /// shrinks to them, and a new slot right after it holds the new exercise with the sets still planned (at least one)
-    /// and the same rep range, increment and rest. A set from the offline queue that arrives later lands on the old
+    /// With no sets logged on it, the slot itself takes the new exercise and keeps its planned sets, rep range and
+    /// rest. With sets logged, they stay with the exercise they were done on: the slot keeps them and shrinks to them,
+    /// and a new slot right after it holds the new exercise with the sets still planned (at least one) and the same rep
+    /// range and rest. Either way the new exercise brings its own weight increase (its settings, else the profile's). A set from the offline queue that arrives later lands on the old
     /// slot, where it was logged. A set deleted recently enough to be undone is purged on an in-place swap, since undoing
     /// it would put it under the new exercise. Returns the session and the slot that now holds the new exercise.
     /// </summary>
@@ -311,6 +313,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             ?? throw new NotFoundException();
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId && !e.IsArchived, ct)
             ?? throw new NotFoundException("Exercise not found.");
+        var increment = (await IncrementsAsync([exercise.Id], ct)).GetValueOrDefault(exercise.Id)
+            ?? (await profiles.TrainingDefaultsAsync(ct)).WeightIncrementKg;
 
         if (item.Sets.Count == 0)
         {
@@ -318,6 +322,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .Where(s => s.SessionExerciseId == item.Id && s.DeletedAt != null)
                 .ExecuteDeleteAsync(ct);
             item.ExerciseId = exercise.Id;
+            item.WeightIncrementKg = increment;
             await db.SaveChangesAsync(ct);
             return (item.SessionId, item.Id);
         }
@@ -331,7 +336,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             RepMin = item.RepMin,
             RepMax = item.RepMax,
             WorkingSets = Math.Max(1, item.WorkingSets - working),
-            WeightIncrementKg = item.WeightIncrementKg,
+            WeightIncrementKg = increment,
             RestSeconds = item.RestSeconds,
         };
         item.WorkingSets = working;
@@ -502,6 +507,15 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         {
             throw new ValidationException(error);
         }
+    }
+
+    /// <summary>The signed-in user's own weight increase per exercise, for those that set one.</summary>
+    private async Task<Dictionary<int, decimal?>> IncrementsAsync(IEnumerable<int> exerciseIds, CancellationToken ct)
+    {
+        var ids = exerciseIds.Distinct().ToList();
+        return await db.ExerciseSettings
+            .Where(s => ids.Contains(s.ExerciseId) && s.WeightIncrementKg != null)
+            .ToDictionaryAsync(s => s.ExerciseId, s => s.WeightIncrementKg, ct);
     }
 
     private string RequireUserId() =>

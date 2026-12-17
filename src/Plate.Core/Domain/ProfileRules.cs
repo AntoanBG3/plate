@@ -76,9 +76,9 @@ public static class ProfileRules
             ? new LocalText("Protein must be between {0} and {1} g per kg.", Number(ProfileLimits.MinProteinGramsPerKg), Number(ProfileLimits.MaxProteinGramsPerKg))
             : null;
 
-    private static LocalText? IncrementError(decimal kg) =>
+    public static LocalText? IncrementError(decimal kg) =>
         kg < ProfileLimits.MinWeightIncrementKg || kg > ProfileLimits.MaxWeightIncrementKg
-            ? new LocalText("Weight increment must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightIncrementKg), Number(ProfileLimits.MaxWeightIncrementKg))
+            ? new LocalText("Weight increase must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightIncrementKg), Number(ProfileLimits.MaxWeightIncrementKg))
             : null;
 
     public static LocalText? WorkingSetsError(int sets) =>

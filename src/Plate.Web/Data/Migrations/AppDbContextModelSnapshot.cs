@@ -1469,10 +1469,6 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("TemplateId")
                         .HasColumnType("integer");
 
-                    b.Property<decimal?>("WeightIncrementKg")
-                        .HasPrecision(6, 2)
-                        .HasColumnType("numeric(6,2)");
-
                     b.Property<int?>("WorkingSets")
                         .HasColumnType("integer");
 
@@ -1500,6 +1496,10 @@ namespace Plate.Web.Data.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("WeightIncrementKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
 
                     b.HasKey("UserId", "ExerciseId");
 

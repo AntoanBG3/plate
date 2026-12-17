@@ -19,13 +19,13 @@
                 <span class="info-wrap">
                     <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About progression"]">@Ui.Icon("help", "icon-sm")</button>
                     <div class="info-popover" role="region">
-                        <p>@L["The weight jump is how much is added when every set reaches the top of its range."]</p>
+                        <p>@L["How much weight the next workout suggests adding once every set reaches the top of its rep range. An exercise can have its own in its Exercise settings."]</p>
                     </div>
                 </span>
             </span>
         </h2>
         <div class="list">
-            <div class="field-row"><label for="increment">@L["Weight jump"]</label><input id="increment" class="num" type="text" name="defaultWeightIncrementKg" value="@Model.DefaultWeightIncrementKg.Kg()" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> <span class="unit">@L["kg"]</span></div>
+            <div class="field-row"><label for="increment"><span>@L["Weight increase"]</span><span class="row-sub">@L["Added when all sets hit the top reps."]</span></label><input id="increment" class="num" type="text" name="defaultWeightIncrementKg" value="@Model.DefaultWeightIncrementKg.Kg()" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> <span class="unit">@L["kg"]</span></div>
         </div>
     </section>
 

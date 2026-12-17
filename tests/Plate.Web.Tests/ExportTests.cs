@@ -83,7 +83,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
                 Items = [new SavedMealItem { FoodItemId = food.Id, Description = name, Grams = 125, ProteinG = 15 }] };
             owner.Db.SavedMeals.Add(meal);
             var exercise = await owner.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
-            owner.Db.ExerciseSettings.Add(new UserExerciseSettings { UserId = owner.UserId, ExerciseId = exercise.Id, Note = name, BarWeightKg = 15 });
+            owner.Db.ExerciseSettings.Add(new UserExerciseSettings { UserId = owner.UserId, ExerciseId = exercise.Id, Note = name, BarWeightKg = 15, WeightIncrementKg = 1.25m });
             await owner.Db.SaveChangesAsync();
             return (food.Id, meal.Id, exercise.Id);
         }
@@ -96,7 +96,8 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["private_foods.csv"].Should().Contain($"{ids.Food},My item");
         files["saved_meals.csv"].Should().Contain($"{ids.Meal},My item");
         files["saved_meal_items.csv"].Should().Contain($"{ids.Meal},0,{ids.Food},My item,125,0,15");
-        files["exercise_settings.csv"].Should().Contain($"{ids.Exercise},Bench press,My item,15");
+        files["exercise_settings.csv"].Should().StartWith("exercise_id,exercise,note,bar_weight_kg,weight_increment_kg\r\n")
+            .And.Contain($"{ids.Exercise},Bench press,My item,15,1.25");
         string.Concat(files.Values).Should().NotContain("Someone else's item");
         files["profile.csv"].Should().Contain("activity_level").And.Contain("default_working_sets").And.Contain("default_rest_seconds");
     }
@@ -209,7 +210,8 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
-        files["templates.csv"].Should().Contain("Mobility,false,,,,,,,\r\n");
+        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,working_sets,rep_min,rep_max,rest_seconds\r\n")
+            .And.Contain("Mobility,false,,,,,,\r\n");
     }
 
     [Fact]

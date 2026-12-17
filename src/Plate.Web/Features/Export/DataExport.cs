@@ -131,7 +131,7 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> TemplatesAsync(CancellationToken ct)
     {
-        var csv = new Csv("template", "archived", "exercise", "exercise_order", "working_sets", "rep_min", "rep_max", "weight_increment_kg", "rest_seconds");
+        var csv = new Csv("template", "archived", "exercise", "exercise_order", "working_sets", "rep_min", "rep_max", "rest_seconds");
         var templates = await db.Templates.AsNoTracking()
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             .OrderBy(t => t.SortOrder).ToListAsync(ct);
@@ -139,12 +139,12 @@ public class DataExport(AppDbContext db)
         {
             if (template.Exercises.Count == 0)
             {
-                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null);
+                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null);
             }
             foreach (var item in template.Exercises)
             {
                 csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.WorkingSets,
-                    item.RepMin, item.RepMax, item.WeightIncrementKg, item.RestSeconds);
+                    item.RepMin, item.RepMax, item.RestSeconds);
             }
         }
 
@@ -230,11 +230,11 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> ExerciseSettingsAsync(CancellationToken ct)
     {
-        var csv = new Csv("exercise_id", "exercise", "note", "bar_weight_kg");
+        var csv = new Csv("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg");
         var settings = await (from s in db.ExerciseSettings join e in db.Exercises on s.ExerciseId equals e.Id
-                              orderby s.ExerciseId select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg }).ToListAsync(ct);
+                              orderby s.ExerciseId select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg }).ToListAsync(ct);
         foreach (var s in settings)
-            csv.Row(s.ExerciseId, s.Name, s.Note, s.BarWeightKg);
+            csv.Row(s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg);
         return csv;
     }
 

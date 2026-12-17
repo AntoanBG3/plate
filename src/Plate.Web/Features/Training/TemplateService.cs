@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, decimal? WeightIncrementKg, int? RestSeconds);
+public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, int? RestSeconds);
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
@@ -111,7 +111,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
                 WorkingSets = e.WorkingSets,
                 RepMin = e.RepMin,
                 RepMax = e.RepMax,
-                WeightIncrementKg = e.WeightIncrementKg,
                 RestSeconds = e.RestSeconds,
             }).ToList(),
         };
@@ -187,7 +186,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         item.WorkingSets = input.WorkingSets;
         item.RepMin = input.RepMin;
         item.RepMax = input.RepMax;
-        item.WeightIncrementKg = input.WeightIncrementKg;
         item.RestSeconds = input.RestSeconds;
         await db.SaveChangesAsync(ct);
     }
@@ -265,11 +263,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         if (input.RepMin < 1 || input.RepMax > 100 || input.RepMin > input.RepMax)
         {
             throw new ValidationException("Rep range must be between 1 and 100, with the minimum not above the maximum.");
-        }
-
-        if (input.WeightIncrementKg is { } inc && (inc <= 0 || inc > 50))
-        {
-            throw new ValidationException("Increment must be above 0 and at most 50 kg.");
         }
 
         if (input.RestSeconds is { } rest && ProfileRules.RestError(rest) is { } restError)

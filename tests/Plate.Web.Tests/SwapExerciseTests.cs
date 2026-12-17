@@ -20,7 +20,7 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         await s.Templates.AddExerciseAsync(template.Id, bench.Id, default);
         await s.Templates.AddExerciseAsync(template.Id, row.Id, default);
         var item = (await s.Templates.GetAsync(template.Id, default)).Exercises[0];
-        await s.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(4, 6, 10, 2.5m, 150), default);
+        await s.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(4, 6, 10, 150), default);
         var session = await s.Sessions.GetAsync((await s.Sessions.StartAsync(template.Id, default)).Id, default);
         return (s, template.Id, session.Exercises[0].Id, incline.Id);
     }
@@ -69,6 +69,27 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         // A set the phone queued before the swap still arrives for the bench slot.
         await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 7, null, false, null), default);
         (await SlotsAsync(s, seId))[0].Should().Be(("Bench press", 2, 1, 3));
+    }
+
+    [Fact]
+    public async Task The_new_exercise_brings_its_own_weight_increase()
+    {
+        var (s, _, seId, inclineId) = await StartedAsync();
+        await using var _ = s;
+        await s.ExerciseSettings.SaveAsync(inclineId, null, null, 1m, default);
+
+        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetExerciseAsync(seId, default)).WeightIncrementKg.Should().Be(1m, "a swap before any set takes the new exercise's increase");
+
+        var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        await s.Sessions.SwapExerciseAsync(seId, bench.Id, default);
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 8, null, false, null), default);
+        var (_, slot) = await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+
+        s.Db.ChangeTracker.Clear();
+        (await s.Sessions.GetExerciseAsync(seId, default)).WeightIncrementKg.Should().Be(2.5m, "the bench sets keep the profile's increase");
+        (await s.Sessions.GetExerciseAsync(slot, default)).WeightIncrementKg.Should().Be(1m);
     }
 
     [Fact]
