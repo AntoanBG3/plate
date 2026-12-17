@@ -66,7 +66,6 @@ public class TrainController(
             await settings.ForAsync(session.Exercises.Select(e => e.ExerciseId), ct),
             (await profiles.GetAsync(ct)).BarWeightKg,
             guidance.LastTime,
-            await sessions.ExercisesWithSetsAsync(id, ct),
             session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null));
     }
 
@@ -146,7 +145,6 @@ public class TrainController(
     public async Task<IActionResult> Swap(int id, CancellationToken ct)
     {
         var item = await sessions.GetExerciseAsync(id, ct);
-        await sessions.EnsureSwappableAsync(id, ct);
         return View("ExercisePicker", new ExercisePickerViewModel(
             new LocalText("Swap {0}", localizer.Exercise(item.Exercise)),
             $"/train/session-exercises/{id}/swap",
@@ -157,8 +155,8 @@ public class TrainController(
     [HttpPost("session-exercises/{id:int}/swap")]
     public async Task<IActionResult> Swap(int id, int exerciseId, CancellationToken ct)
     {
-        var sessionId = await sessions.SwapExerciseAsync(id, exerciseId, ct);
-        TempData.Focus($"ex-{id}");
+        var (sessionId, slot) = await sessions.SwapExerciseAsync(id, exerciseId, ct);
+        TempData.Focus($"ex-{slot}");
         return Redirect($"/train/sessions/{sessionId}");
     }
 

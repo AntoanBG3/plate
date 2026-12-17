@@ -6,8 +6,29 @@
     var blanks = Math.Max(0, Ex.WorkingSets - working.Count);
     var warmupBlanks = Math.Max(0, Ex.WarmupSlots - warmups.Count);
     var name = L.Exercise(Ex.Exercise);
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var planned = Math.Max(Ex.WorkingSets, working.Count);
+    var target = Model.TargetFor(working.Count);
+    // The folded card's plan before any set; session.js writes it once sets are logged (SPEC 7).
+    var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), L["{0}–{1} reps", Ex.RepMin, Ex.RepMax], target is null ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
+    var last = Model.LastTime?.Select(s => new[] { s.WeightKg.ToString("0.##", inv), s.Reps.ToString(inv) }).ToList();
 }
-<section class="exercise" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name">
+@* An active session shows one card open at a time; the others fold to one line (session.js opens and folds them). The
+   rows stay in the page while folded: the offline queue and the drafts find them by their containers' ids. *@
+<section class="exercise ex-card@(Model.Folded ? " is-folded" : "")@(Model.IsActive ? " is-foldable" : "")" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name"
+         data-last="@(last is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(last) : null)" data-planned-text="@plan">
+    @if (Model.IsActive)
+    {
+        <button type="button" class="ex-fold" data-ex-toggle aria-expanded="false" aria-controls="exb-@Ex.Id">
+            <span class="ex-badge num" data-ex-badge aria-hidden="true">@working.Count/@planned</span>
+            <span class="ex-fold-main">
+                <span class="ex-fold-name">@name</span>
+                <span class="ex-fold-sub num" data-ex-summary>@plan</span>
+            </span>
+            @Ui.Icon("chevron", "ex-fold-chevron")
+        </button>
+    }
+    <div class="ex-open" id="exb-@Ex.Id">
     <div class="ex-head">
         <div>
             <h2 class="ex-name">@name</h2>
@@ -16,9 +37,10 @@
                 <p class="ex-note">@note</p>
             }
             <p class="ex-meta">@L["{0}–{1} reps · {2} · rest {3}", Ex.RepMin, Ex.RepMax, L.Count(Ex.WorkingSets, "1 set", "{0} sets"), Format.Rest(Ex.RestSeconds)]</p>
-            @if (Model.LastTime is { Count: > 0 } last)
+            @if (Model.LastTime is { Count: > 0 } lastTime)
             {
-                <p class="ex-meta num" data-last-time>@L["Last time: {0}", string.Join(" · ", last.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}"))]</p>
+                @* The Last column says the same per set; on a phone narrower than 360 px there is no room for it. *@
+                <p class="ex-meta ex-last-line num" data-last-time>@L["Last time: {0}", string.Join(" · ", lastTime.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}"))]</p>
             }
             else if (Model.IsActive && Model.Suggestion is null && working.Count == 0)
             {
@@ -42,7 +64,8 @@
                 }
                 @{ var hasBar = Ex.Exercise.Equipment is Equipment.Barbell or Equipment.Machine or Equipment.Other || Model.BarKg is not null; }
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@(hasBar ? L["Notes & bar"] : L["Note"])@Ui.Icon("pencil")</button>
-                @if (Model.CanSwap)
+                @* In a finished workout a swap with sets would add an empty exercise to it, so there it is only a rename. *@
+                @if (Model.IsActive || Ex.Sets.Count == 0)
                 {
                     <a data-swap-exercise href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
                 }
@@ -54,11 +77,12 @@
             </div>
         </div>
     </div>
+    @if (Model.Suggestion is { } suggestion)
+    {
+        <p class="suggestion @suggestion.Kind.ToString().ToLowerInvariant()">@Ui.Icon(suggestion.Kind == Plate.Core.Training.ProgressionKind.Deload ? "deload" : "trend")<span>@L[suggestion.Reason]</span></p>
+    }
     <div class="ex-body">
-        @if (Model.Suggestion is { } suggestion)
-        {
-            <p class="suggestion @suggestion.Kind.ToString().ToLowerInvariant()">@Ui.Icon(suggestion.Kind == Plate.Core.Training.ProgressionKind.Deload ? "deload" : "trend")<span>@L[suggestion.Reason]</span></p>
-        }
+        <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span><span>@L["kg"]</span><span>@L["reps"]</span><span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {
@@ -72,11 +96,11 @@
         <div class="rows working" id="rows-@Ex.Id">
             @for (var i = 0; i < working.Count; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.For(working[i]) with { Number = i + 1 }" />
+                <partial name="_SetRow" model="SetRowViewModel.For(working[i]) with { Number = i + 1, Last = Model.LastFor(i) }" />
             }
             @for (var i = 0; i < blanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i)) with { Number = working.Count + i + 1, Carried = Model.Carried }" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i)) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = Model.LastFor(working.Count + i) }" />
             }
         </div>
         <div class="ex-actions">
@@ -87,5 +111,6 @@
                 <button type="button" hx-get="/train/session-exercises/@Ex.Id/plates?suggested=@(Model.TargetFor(0)?.WeightKg.Kg())" hx-target="#plates-body" hx-swap="innerHTML" data-sheet-open="plates-sheet">@Ui.Icon("list")@L["Plates"]</button>
             }
         </div>
+    </div>
     </div>
 </section>

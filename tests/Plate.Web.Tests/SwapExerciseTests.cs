@@ -2,6 +2,7 @@ using System.Net;
 using FluentAssertions;
 using Plate.Web.Features;
 using Plate.Web.Features.Training;
+using Plate.Web.Features.Undo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,21 +15,31 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
         var incline = await s.Db.Exercises.FirstAsync(e => e.Name == "Incline dumbbell press");
+        var row = await s.Db.Exercises.FirstAsync(e => e.Name == "Barbell row");
         var template = await s.Templates.CreateAsync("Push", default);
         await s.Templates.AddExerciseAsync(template.Id, bench.Id, default);
+        await s.Templates.AddExerciseAsync(template.Id, row.Id, default);
         var item = (await s.Templates.GetAsync(template.Id, default)).Exercises[0];
         await s.Templates.UpdateExerciseAsync(item.Id, new TemplateExerciseInput(4, 6, 10, 2.5m, 150), default);
         var session = await s.Sessions.GetAsync((await s.Sessions.StartAsync(template.Id, default)).Id, default);
         return (s, template.Id, session.Exercises[0].Id, incline.Id);
     }
 
+    private static async Task<List<(string Name, int Working, int Warmups, int Sets)>> SlotsAsync(UserScope s, int sessionExerciseId)
+    {
+        s.Db.ChangeTracker.Clear();
+        var sessionId = (await s.Sessions.GetExerciseAsync(sessionExerciseId, default)).SessionId;
+        return (await s.Sessions.GetAsync(sessionId, default)).Exercises
+            .Select(e => (e.Exercise.Name, e.WorkingSets, e.WarmupSlots, e.Sets.Count)).ToList();
+    }
+
     [Fact]
-    public async Task Swapping_keeps_the_slot_and_leaves_the_template_alone()
+    public async Task Swapping_before_any_set_keeps_the_slot_and_leaves_the_template_alone()
     {
         var (s, templateId, seId, inclineId) = await StartedAsync();
         await using var _ = s;
 
-        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+        (await s.Sessions.SwapExerciseAsync(seId, inclineId, default)).SessionExerciseId.Should().Be(seId);
 
         s.Db.ChangeTracker.Clear();
         var item = await s.Sessions.GetExerciseAsync(seId, default);
@@ -37,17 +48,74 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task Swapping_is_refused_once_a_set_is_logged()
+    public async Task Swapping_after_sets_keeps_them_with_the_exercise_they_were_done_on()
+    {
+        var (s, templateId, seId, inclineId) = await StartedAsync();
+        await using var _ = s;
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 40, 10, null, true, null), default);
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 8, null, false, null), default);
+
+        var (_, slot) = await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+
+        slot.Should().NotBe(seId);
+        (await SlotsAsync(s, seId)).Should().Equal(
+            ("Bench press", 1, 1, 2),
+            ("Incline dumbbell press", 3, 0, 0),
+            ("Barbell row", 3, 0, 0));
+        var added = await s.Sessions.GetExerciseAsync(slot, default);
+        (added.RepMin, added.RepMax, added.WeightIncrementKg, added.RestSeconds).Should().Be((6, 10, 2.5m, 150));
+        (await s.Templates.GetAsync(templateId, default)).Exercises.Select(e => e.Exercise.Name).Should().Equal("Bench press", "Barbell row");
+
+        // A set the phone queued before the swap still arrives for the bench slot.
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 7, null, false, null), default);
+        (await SlotsAsync(s, seId))[0].Should().Be(("Bench press", 2, 1, 3));
+    }
+
+    [Fact]
+    public async Task Swapping_once_every_planned_set_is_done_plans_one_set_of_the_new_exercise()
+    {
+        var (s, _, seId, inclineId) = await StartedAsync();
+        await using var _ = s;
+        for (var i = 0; i < 4; i++)
+        {
+            await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 8, null, false, null), default);
+        }
+
+        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+
+        (await SlotsAsync(s, seId)).Take(2).Should().Equal(("Bench press", 4, 0, 4), ("Incline dumbbell press", 1, 0, 0));
+    }
+
+    [Fact]
+    public async Task Swapping_after_a_warm_up_alone_keeps_it_and_plans_every_set_of_the_new_exercise()
     {
         var (s, _, seId, inclineId) = await StartedAsync();
         await using var _ = s;
         await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 40, 10, null, true, null), default);
 
-        await s.Invoking(x => x.Sessions.SwapExerciseAsync(seId, inclineId, default)).Should().ThrowAsync<ValidationException>();
+        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+
+        (await SlotsAsync(s, seId)).Take(2).Should().Equal(("Bench press", 0, 1, 1), ("Incline dumbbell press", 4, 0, 0));
     }
 
     [Fact]
-    public async Task Swapping_is_refused_while_a_deleted_set_can_still_be_undone()
+    public async Task Undo_after_a_swap_brings_the_set_back_under_the_exercise_it_was_done_on()
+    {
+        var (s, _, seId, inclineId) = await StartedAsync();
+        await using var _ = s;
+        await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 8, null, false, null), default);
+        var deleted = await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), seId, 80, 6, null, false, null), default);
+        await s.Sessions.DeleteSetAsync(deleted.Id, default);
+        s.Db.ChangeTracker.Clear();
+
+        await s.Sessions.SwapExerciseAsync(seId, inclineId, default);
+        await s.Undo.RestoreAsync(UndoKind.Set, deleted.Id, default);
+
+        (await SlotsAsync(s, seId)).Take(2).Should().Equal(("Bench press", 1, 0, 2), ("Incline dumbbell press", 3, 0, 0));
+    }
+
+    [Fact]
+    public async Task A_deleted_set_alone_is_dropped_on_swap_so_undo_cant_put_it_under_the_new_exercise()
     {
         var (s, _, seId, inclineId) = await StartedAsync();
         await using var _ = s;
@@ -55,8 +123,10 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         await s.Sessions.DeleteSetAsync(set.Id, default);
         s.Db.ChangeTracker.Clear();
 
-        // An undo after the swap would bring the bench set back under the new exercise.
-        await s.Invoking(x => x.Sessions.SwapExerciseAsync(seId, inclineId, default)).Should().ThrowAsync<ValidationException>();
+        (await s.Sessions.SwapExerciseAsync(seId, inclineId, default)).SessionExerciseId.Should().Be(seId);
+
+        await s.Invoking(x => x.Undo.RestoreAsync(UndoKind.Set, set.Id, default)).Should().ThrowAsync<NotFoundException>();
+        (await SlotsAsync(s, seId))[0].Should().Be(("Incline dumbbell press", 4, 0, 0));
     }
 
     [Fact]
@@ -70,7 +140,7 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task Soft_nav_get_swap_with_logged_sets_redirects_instead_of_returning_plain_400()
+    public async Task The_swap_picker_opens_with_sets_logged_and_the_swap_focuses_the_new_slot()
     {
         using var app = new AppFactory(fixture);
         var (email, password) = await app.CreateUserAsync();
@@ -85,6 +155,7 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<Plate.Web.Data.AppDbContext>();
         var bench = await db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        var incline = await db.Exercises.FirstAsync(e => e.Name == "Incline dumbbell press");
         await AppFactory.PostAsync(client, $"/train/sessions/{sessionId}/exercises", token, new() { ["exerciseId"] = bench.Id.ToString() });
         var seId = await db.SessionExercises.IgnoreQueryFilters().Where(e => e.SessionId == sessionId).Select(e => e.Id).SingleAsync();
         await AppFactory.PostAsync(client, "/train/sets", token, new()
@@ -96,12 +167,12 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
             ["isWarmup"] = "false",
         });
 
-        var req = new HttpRequestMessage(HttpMethod.Get, $"/train/session-exercises/{seId}/swap");
-        req.Headers.Add("X-Gym-Nav", "1");
-        req.Headers.Referrer = new Uri($"http://localhost{sessionUrl}");
-        var response = await client.SendAsync(req);
+        (await client.GetAsync($"/train/session-exercises/{seId}/swap")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var swap = await AppFactory.PostAsync(client, $"/train/session-exercises/{seId}/swap", token, new() { ["exerciseId"] = incline.Id.ToString() });
 
-        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        response.Headers.Location!.OriginalString.Should().EndWith(sessionUrl);
+        swap.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        swap.Headers.Location!.OriginalString.Should().EndWith(sessionUrl);
+        var newSlot = await db.SessionExercises.IgnoreQueryFilters().Where(e => e.SessionId == sessionId && e.ExerciseId == incline.Id).Select(e => e.Id).SingleAsync();
+        (await (await client.GetAsync(sessionUrl)).Content.ReadAsStringAsync()).Should().Contain($"id=\"ex-{newSlot}\"");
     }
 }

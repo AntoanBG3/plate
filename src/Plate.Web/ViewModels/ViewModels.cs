@@ -50,7 +50,8 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false)
+/// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null)
 {
     public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null) =>
         new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target);
@@ -72,11 +73,23 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, UserExerciseSettings> Settings,
     decimal ProfileBarKg,
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
-    IReadOnlySet<int> ExercisesWithSets,
     string? LastWorkoutNote = null)
 {
+    /// <summary>
+    /// The card shown open in an active session (SPEC 7): the one a move, swap or add just focused, else the first with a
+    /// planned set or warm-up not logged yet. Null when every planned set is logged: all cards fold.
+    /// </summary>
+    public int? OpenExerciseId(string? focus) =>
+        focus is { } f && f.StartsWith("ex-", StringComparison.Ordinal) && int.TryParse(f[3..], out var id) && Session.Exercises.Any(e => e.Id == id)
+            ? id
+            : Session.Exercises.FirstOrDefault(e => e.Sets.Count(s => !s.IsWarmup) < e.WorkingSets || e.Sets.Count(s => s.IsWarmup) < e.WarmupSlots)?.Id;
+
+    /// <summary>Working sets logged and planned across the session, for the header (session.js keeps them current).</summary>
+    public (int Done, int Planned) SetProgress() =>
+        (Session.Exercises.Sum(e => e.Sets.Count(s => !s.IsWarmup)), Session.Exercises.Sum(e => Math.Max(e.WorkingSets, e.Sets.Count(s => !s.IsWarmup))));
+
     /// <param name="index">The card's place in the session, which decides the Move up and Move down items.</param>
-    public ExerciseCardViewModel CardFor(SessionExercise exercise, int index)
+    public ExerciseCardViewModel CardFor(SessionExercise exercise, int index, int? openId = null)
     {
         var settings = Settings.GetValueOrDefault(exercise.ExerciseId);
         return new ExerciseCardViewModel(
@@ -87,8 +100,8 @@ public record SessionViewModel(
             IsFirst: index == 0,
             IsLast: index == Session.Exercises.Count - 1,
             LastTime: LastTime.GetValueOrDefault(exercise.Id),
-            CanSwap: !ExercisesWithSets.Contains(exercise.Id),
-            IsActive: Session.IsActive);
+            IsActive: Session.IsActive,
+            Folded: Session.IsActive && exercise.Id != openId);
     }
 }
 
@@ -100,9 +113,13 @@ public record ExerciseCardViewModel(
     bool IsFirst = true,
     bool IsLast = true,
     IReadOnlyList<LoggedSet>? LastTime = null,
-    bool CanSwap = true,
-    bool IsActive = true)
+    bool IsActive = true,
+    bool Folded = false)
 {
+    /// <summary>The n-th working set (0-based) of the last session, as the Last column shows it.</summary>
+    public string? LastFor(int index) =>
+        LastTime is { } last && index < last.Count ? $"{last[index].WeightKg.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} × {last[index].Reps}" : null;
+
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };
 

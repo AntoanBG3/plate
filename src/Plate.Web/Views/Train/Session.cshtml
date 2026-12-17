@@ -1,5 +1,6 @@
 @model SessionViewModel
 @inject UserTime Time
+@inject TimeProvider Clock
 @{
     var session = Model.Session;
     var name = session.Template?.Name ?? L["Freestyle"];
@@ -7,6 +8,8 @@
     ViewData["BackUrl"] = session.IsActive ? "/train" : "/train/history";
     ViewData["BackLabel"] = session.IsActive ? L["Train"] : L["History"];
     var started = await Time.LocalAsync(session.StartedAt);
+    var openId = session.IsActive ? Model.OpenExerciseId(Notices.ReadFocus(TempData)) : null;
+    var (done, planned) = Model.SetProgress();
 }
 @section TopbarTrailing {
     @if (session.IsActive)
@@ -16,9 +19,22 @@
         </form>
     }
 }
-<header class="page-head">
-    <p class="eyebrow">@Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @(session.IsActive ? L["in progress"] : L["finished"])</p>
-    <h1 class="large-title">@name</h1>
+<header class="page-head session-head">
+    @if (session.IsActive)
+    {
+        <h1 class="large-title">@name</h1>
+        @* Elapsed time and sets logged of planned; session.js keeps both current (SPEC 7). *@
+        <div class="session-stats num" data-session-stats data-started="@session.StartedAt.ToUnixTimeMilliseconds()">
+            <span data-elapsed>@L["In progress · {0}", Format.Clock(Clock.GetUtcNow() - session.StartedAt)]</span>
+            <span data-sets-progress>@L["{0} of {1} sets", done, planned]</span>
+        </div>
+        <div class="session-progress" aria-hidden="true"><i data-sets-bar style="width: @(planned == 0 ? 0 : done * 100 / planned)%"></i></div>
+    }
+    else
+    {
+        <p class="eyebrow">@Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L["finished"]</p>
+        <h1 class="large-title">@name</h1>
+    }
     @if (Model.LastWorkoutNote is { } lastNote)
     {
         <p class="last-workout-note subhead" data-last-workout-note>@L["Last time you wrote: {0}", lastNote]</p>
@@ -32,7 +48,7 @@
 
 @for (var i = 0; i < session.Exercises.Count; i++)
 {
-    <partial name="_ExerciseCard" model="Model.CardFor(session.Exercises[i], i)" />
+    <partial name="_ExerciseCard" model="Model.CardFor(session.Exercises[i], i, openId)" />
 }
 @if (session.Exercises.Count == 0)
 {
@@ -92,8 +108,8 @@
             <button type="button" class="rest-open" data-sheet-open="rest-sheet" aria-label="@L["Open the rest timer"]">
                 <svg class="rest-ring" viewBox="0 0 38 38" aria-hidden="true"><circle class="track" cx="19" cy="19" r="15" stroke-width="4"/><circle class="bar" cx="19" cy="19" r="15" stroke-width="4" pathLength="1" data-rest-ring/></svg>
                 <span class="rest-text">
-                    <span class="rest-label" data-rest-next-short>@L["Rest"]</span>
                     <span class="rest-time num" id="rest-time" role="timer">0:00</span>
+                    <span class="rest-label" data-rest-next-short>@L["Rest"]</span>
                 </span>
             </button>
             <button type="button" id="rest-add" class="rest-btn num">+30 s</button>

@@ -1265,7 +1265,9 @@
   ],
   "In progress · {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml",
-    "src/Plate.Web/Views/Train/Index.cshtml"
+    "src/Plate.Web/Views/Train/Index.cshtml",
+    "src/Plate.Web/Views/Train/Session.cshtml",
+    "wwwroot/js"
   ],
   "In target {0} of 1 day with data": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -1361,7 +1363,8 @@
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Last time": [
-    "src/Plate.Web/Views/Food/Barcode.cshtml"
+    "src/Plate.Web/Views/Food/Barcode.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Last time you wrote: {0}": [
     "src/Plate.Web/Views/Train/Session.cshtml"
@@ -1824,9 +1827,6 @@
   ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
-  ],
-  "Only an exercise with no sets logged can be swapped.": [
-    "src/Plate.Web/Features/Training/SessionService.cs"
   ],
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -2414,6 +2414,9 @@
   "Set up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
+  "Set {0}": [
+    "wwwroot/js"
+  ],
   "Sets": [
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
@@ -2510,6 +2513,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Some sets are still waiting to send. Try finishing again when you have signal.": [
+    "wwwroot/js"
+  ],
+  "Some sets are still waiting to send. Try swapping again when you have signal.": [
     "wwwroot/js"
   ],
   "Some values were outside what a food can have and were left empty.": [
@@ -3418,8 +3424,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "in progress": [
-    "src/Plate.Web/Views/Train/History.cshtml",
-    "src/Plate.Web/Views/Train/Session.cshtml"
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "kcal": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -3446,6 +3451,7 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
@@ -3490,6 +3496,7 @@
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
   "reps": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "s": [
@@ -3590,6 +3597,7 @@
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
   "{0} kg": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "wwwroot/js"
   ],
   "{0} kg in total": [
@@ -3631,6 +3639,10 @@
   ],
   "{0} of {1} kcal eaten": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "{0} of {1} sets": [
+    "src/Plate.Web/Views/Train/Session.cshtml",
+    "wwwroot/js"
   ],
   "{0} over": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -3693,6 +3705,9 @@
   ],
   "{0}–{1} g": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "{0}–{1} reps": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "{0}–{1} reps · {2} · rest {3}": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"

@@ -297,40 +297,51 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     }
 
     /// <summary>
-    /// Replaces the exercise in a session slot, keeping its sets, rep range, increment and rest. Only before any set
-    /// is logged on it, so history never mixes two exercises. A set deleted recently enough to be undone counts too,
-    /// since undoing it after a swap would put it under the new exercise. The template is not changed.
+    /// Swaps the exercise in a session slot for another one, for this session only (the template is not changed).
+    /// With no sets logged on it, the slot itself takes the new exercise and keeps its planned sets, rep range,
+    /// increment and rest. With sets logged, they stay with the exercise they were done on: the slot keeps them and
+    /// shrinks to them, and a new slot right after it holds the new exercise with the sets still planned (at least one)
+    /// and the same rep range, increment and rest. A set from the offline queue that arrives later lands on the old
+    /// slot, where it was logged. A set deleted recently enough to be undone is purged on an in-place swap, since undoing
+    /// it would put it under the new exercise. Returns the session and the slot that now holds the new exercise.
     /// </summary>
-    public async Task<int> SwapExerciseAsync(int sessionExerciseId, int exerciseId, CancellationToken ct)
+    public async Task<(int SessionId, int SessionExerciseId)> SwapExerciseAsync(int sessionExerciseId, int exerciseId, CancellationToken ct)
     {
-        var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct)
+        var item = await db.SessionExercises.Include(e => e.Sets).SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct)
             ?? throw new NotFoundException();
-        await EnsureSwappableAsync(item.Id, ct);
-
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId && !e.IsArchived, ct)
             ?? throw new NotFoundException("Exercise not found.");
-        item.ExerciseId = exercise.Id;
-        await db.SaveChangesAsync(ct);
-        return item.SessionId;
-    }
 
-    public async Task<HashSet<int>> ExercisesWithSetsAsync(int sessionId, CancellationToken ct) =>
-        (await SetsBlockingSwap().Where(s => s.SessionExercise.SessionId == sessionId)
-            .Select(s => s.SessionExerciseId).Distinct().ToListAsync(ct)).ToHashSet();
-
-    public async Task EnsureSwappableAsync(int id, CancellationToken ct)
-    {
-        if (await SetsBlockingSwap().AnyAsync(s => s.SessionExerciseId == id, ct))
+        if (item.Sets.Count == 0)
         {
-            throw new ValidationException("Only an exercise with no sets logged can be swapped.");
+            await db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+                .Where(s => s.SessionExerciseId == item.Id && s.DeletedAt != null)
+                .ExecuteDeleteAsync(ct);
+            item.ExerciseId = exercise.Id;
+            await db.SaveChangesAsync(ct);
+            return (item.SessionId, item.Id);
         }
-    }
 
-    private IQueryable<SetEntry> SetsBlockingSwap()
-    {
-        var undoableSince = time.GetUtcNow() - Plate.Web.Features.Undo.UndoService.Window;
-        return db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
-            .Where(s => s.DeletedAt == null || s.DeletedAt > undoableSince);
+        var working = item.Sets.Count(s => !s.IsWarmup);
+        var replacement = new SessionExercise
+        {
+            SessionId = item.SessionId,
+            ExerciseId = exercise.Id,
+            SortOrder = item.SortOrder + 1,
+            RepMin = item.RepMin,
+            RepMax = item.RepMax,
+            WorkingSets = Math.Max(1, item.WorkingSets - working),
+            WeightIncrementKg = item.WeightIncrementKg,
+            RestSeconds = item.RestSeconds,
+        };
+        item.WorkingSets = working;
+        item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
+
+        var later = await db.SessionExercises.Where(e => e.SessionId == item.SessionId && e.SortOrder > item.SortOrder).ToListAsync(ct);
+        later.ForEach(e => e.SortOrder++);
+        db.SessionExercises.Add(replacement);
+        await db.SaveChangesAsync(ct);
+        return (item.SessionId, replacement.Id);
     }
 
     /// <summary>Puts the session's exercises in the given order (Reorder mode); the ids must be exactly its exercises.</summary>
