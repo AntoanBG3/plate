@@ -395,19 +395,22 @@
   ],
   "Archive": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml"
+    "src/Plate.Web/Views/Templates/Edit.cshtml",
+    "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Archive exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Archive template": [
-    "src/Plate.Web/Views/Templates/Edit.cshtml"
+    "src/Plate.Web/Views/Templates/Edit.cshtml",
+    "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Archive this exercise? Workouts and templates that use it keep it.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Archive this template? Past workouts keep their history.": [
-    "src/Plate.Web/Views/Templates/Edit.cshtml"
+    "src/Plate.Web/Views/Templates/Edit.cshtml",
+    "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Arnold press": [
     "exercise"

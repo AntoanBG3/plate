@@ -116,4 +116,36 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await Card(phone.Page).Locator("input[name=repMax]").InputValueAsync()).Should().Be("10");
         phone.ShouldHaveNoErrors();
     }
+
+    [Fact]
+    public async Task A_template_can_be_archived_from_the_templates_list_menu()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.CreateTemplateAsync(app, "Arms 1", "Bench press");
+        var chest = await phone.CreateTemplateAsync(app, "Chest", "Bench press");
+        await phone.GoAsync("/train/templates");
+
+        var chestRow = phone.Page.Locator(".list .row", new() { HasText = "Chest" });
+        await chestRow.Locator("[data-menu-trigger]").TapAsync();
+        await chestRow.Locator(".menu.is-open").WaitForAsync();
+
+        await chestRow.Locator($"form[action='/train/templates/{chest}/archive'] button[type=submit]").TapAsync();
+        var sheet = phone.Page.Locator("#confirm-sheet");
+        await sheet.Locator(".sheet-panel").WaitForAsync();
+        (await phone.Page.Locator(".menu.is-open").CountAsync()).Should().Be(0, "opening the confirmation closes the menu");
+        (await sheet.Locator("[data-confirm-text]").TextContentAsync()).Should().Contain("Past workouts keep their history.");
+
+        await sheet.Locator("[data-sheet-close]").TapAsync();
+        await sheet.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        (await chestRow.CountAsync()).Should().Be(1, "cancelling leaves the template in place");
+
+        await chestRow.Locator("[data-menu-trigger]").TapAsync();
+        await chestRow.Locator($"form[action='/train/templates/{chest}/archive'] button[type=submit]").TapAsync();
+        await sheet.Locator(".sheet-panel").WaitForAsync();
+        await phone.NavigateByAsync(() => sheet.Locator("[data-confirm-yes]").TapAsync(), "/train/templates");
+
+        (await phone.Page.Locator(".list .row", new() { HasText = "Chest" }).CountAsync()).Should().Be(0);
+        (await phone.Page.Locator(".list .row", new() { HasText = "Arms 1" }).CountAsync()).Should().Be(1);
+        phone.ShouldHaveNoErrors();
+    }
 }

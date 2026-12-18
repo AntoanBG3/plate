@@ -353,4 +353,37 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var today = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
         today.Should().Contain("Legs Day").And.NotContain("Start Pull Day");
     }
+
+    [Fact]
+    public async Task Archiving_a_template_from_the_templates_list_hides_it_and_keeps_past_history()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        await using var system = fixture.CreateContext(null);
+        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var s = new UserScope(fixture, userId);
+
+        var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
+        await s.Templates.CreateAsync("Arms 1", default);
+        var chest = await s.Templates.CreateAsync("Chest", default);
+        await s.Templates.AddExercisesAsync(chest.Id, [bench.Id], default);
+
+        var session = await s.Sessions.StartAsync(chest.Id, default);
+        await s.Sessions.FinishAsync(session.Id, default);
+
+        var listBefore = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/templates"));
+        listBefore.Should().Contain("Arms 1").And.Contain("Chest")
+            .And.Contain($"/train/templates/{chest.Id}/archive")
+            .And.Contain("Archive template");
+
+        var token = await AppFactory.TokenAsync(client, "/train/templates");
+        var response = await AppFactory.PostAsync(client, $"/train/templates/{chest.Id}/archive", token, new());
+        AppFactory.IsRedirectTo(response, "/train/templates").Should().BeTrue();
+
+        var listAfter = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/templates"));
+        listAfter.Should().Contain("Arms 1").And.NotContain($"/train/templates/{chest.Id}");
+
+        var history = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/train/history"));
+        history.Should().Contain("Chest").And.NotContain("Freestyle");
+    }
 }
