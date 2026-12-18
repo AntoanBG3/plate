@@ -1467,6 +1467,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 :root:not([data-theme="light"], [data-theme="system"]) body:has(.food-add) {
     --bg: #0a0a0b; --surface: #161618; --surface-2: #232327; --fill: #232327; --fill-strong: #323238;
     --separator: #2a2a2e; --meter-track: #2a2a2e; --segment-thumb: #3a3a40;
+    --voice-btn: var(--fill); --voice-rim: 24%; --voice-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
     --label: #f4f4f5; --label-2: #a0a0a8; --label-3: #8e8e96;
     --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
 }
@@ -1474,6 +1475,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     :root[data-theme="system"] body:has(.food-add) {
         --bg: #0a0a0b; --surface: #161618; --surface-2: #232327; --fill: #232327; --fill-strong: #323238;
         --separator: #2a2a2e; --meter-track: #2a2a2e; --segment-thumb: #3a3a40;
+        --voice-btn: var(--fill); --voice-rim: 24%; --voice-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
         --label: #f4f4f5; --label-2: #a0a0a8; --label-3: #8e8e96;
         --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
     }
@@ -1503,29 +1505,60 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 }
 .fa-type-card textarea::placeholder { color: var(--label-3); }
 /* Voice input (SPEC 6.7): a small microphone in the card's top right corner. The visible button is 32 px; ::before
-   widens what takes the tap to 44 px. Recording turns it into a red pill with a stop square and the time. */
+   widens what takes the tap to 44 px. */
 .fa-type-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .fa-type-head .fa-type-label { margin-bottom: 0; }
 .fa-mic {
-    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; flex: none;
-    min-width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0 7px; border: 0; border-radius: 16px;
-    background: var(--fill); color: var(--label-2); font-size: var(--text-footnote); font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums; cursor: pointer;
-    transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
+    position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--label-2); cursor: pointer;
 }
 .fa-mic::before { content: ""; position: absolute; inset: -6px; }
 .fa-mic .icon { width: 18px; height: 18px; }
-.fa-mic .fa-mic-stop, .fa-mic .fa-mic-time:empty { display: none; }
 .fa-mic:disabled { opacity: 0.4; cursor: default; }
-.fa-mic.is-recording { padding-right: 10px; background: var(--destructive); color: #fff; animation: mic-pulse 1.6s var(--ease-out) infinite; }
-.fa-mic.is-recording .fa-mic-start { display: none; }
-.fa-mic.is-recording .fa-mic-stop { display: block; width: 14px; height: 14px; }
-.fa-mic.is-working { color: var(--accent-text); opacity: 1; }
-.fa-mic.is-working .icon { --icon-fill: 1; animation: weekly-pulse 0.8s ease-in-out infinite alternate; }
-@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+/* Recording, a pill takes the text box's place: cancel, the time, the microphone's level (voice.js draws it on the
+   canvas in the canvas's colour), stop, and send in the label colour. While the words are turned into text the level
+   holds and dims, and the button that was tapped spins. The buttons are drawn 36 px round; ::before widens each to
+   44 px to tap, meeting its neighbour across the 8 px gap. Dark mode sets --voice-btn, --voice-rim and --voice-shadow
+   for a darker pill with a brighter rim; light mode keeps a faint rim and shadow. */
+.fa-type-card.is-dictating:focus-within { box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator); }
+.fa-voice-bar {
+    display: flex; align-items: center; gap: var(--s-2); min-height: 56px; padding: 10px;
+    border-radius: 28px; background: color-mix(in srgb, var(--surface-2) 25%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label) var(--voice-rim, 14%), transparent),
+        var(--voice-shadow, 0 1px 4px rgb(0 0 0 / 0.06));
+    animation: appear var(--dur-medium) var(--ease-out) both;
+}
+.fa-voice-btn {
+    position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px;
+    border-radius: 50%; background: var(--voice-btn, var(--fill-strong)); color: var(--label);
+    transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-tap) var(--ease-out);
+}
+.fa-voice-btn::before { content: ""; position: absolute; inset: -4px; }
+.fa-voice-btn:active:not(:disabled) { transform: scale(0.92); }
+.fa-voice-btn .icon { width: 26px; height: 26px; stroke-width: 1.5; }
+.fa-voice-send { background: var(--label); color: var(--bg); }
+.fa-voice-btn:disabled { cursor: default; opacity: 0.4; }
+.fa-voice-btn.is-busy { opacity: 1; }
+.fa-voice-btn.is-busy .icon { visibility: hidden; }
+.fa-voice-btn.is-busy::after {
+    content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; border-radius: 50%;
+    border: 2px solid currentColor; border-right-color: transparent; animation: voice-spin 0.7s linear infinite;
+}
+@keyframes voice-spin { to { transform: rotate(1turn); } }
+.fa-voice-time {
+    flex: none; min-width: 3ch; padding-left: 2px; font-size: var(--text-caption); color: var(--label-3);
+    font-variant-numeric: tabular-nums;
+}
+.fa-voice-wave { flex: 1; min-width: 0; height: 20px; margin-right: 6px; color: var(--label); transition: opacity var(--dur-small) var(--ease-out); }
+.fa-voice-bar.is-working .fa-voice-wave { opacity: 0.35; }
 .fa-voice-status { margin: var(--s-2) 0 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 .fa-voice-status small { display: block; margin-top: 2px; font-size: var(--text-caption); color: var(--label-3); }
-@media (prefers-reduced-motion: reduce) { .fa-mic.is-recording, .fa-mic.is-working .icon { animation: none; } }
+.fa-voice-status small:first-child { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .fa-voice-bar { animation: none; }
+    .fa-voice-btn.is-busy::after { animation: none; opacity: 0.6; }
+}
 .food-add .fa-cta { min-height: 52px; border-radius: 14px; }
 .fa-type-form .fa-cta { margin-top: var(--s-3); }
 /* Type tab: the form is shown as its parts so the typed suggestions (a form per row) sit between the text and Read it. */

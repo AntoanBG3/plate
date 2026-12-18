@@ -1101,10 +1101,8 @@
   "Alternate sets · rest after each round": "Редувай сериите · почивка след всеки кръг",
   "${0} per minute of audio": "${0} на минута аудио",
   "Dictate": "Диктувай",
-  "Stop dictation": "Спри диктовката",
   "Allow the microphone for this site to dictate.": "Разреши микрофона за този сайт, за да диктуваш.",
   "Couldn't start the microphone.": "Микрофонът не можа да се включи.",
-  "Listening. Tap the microphone to stop.": "Записва се. Докосни микрофона, за да спреш.",
   "Your voice goes to an AI model through OpenRouter and isn't kept.": "Гласът ти се изпраща до AI модел през OpenRouter и не се пази.",
   "Didn't catch that. Try again.": "Нищо не се чу. Опитай пак.",
   "Turning speech into text…": "Превръщане на говора в текст…",
@@ -1117,5 +1115,8 @@
   "The model misheard the sample recording (heard \"{0}\").": "Моделът разбра грешно примерния запис (чу „{0}“).",
   "The recording stopped. Try again.": "Записът спря. Опитай пак.",
   "Not all of what you said fit in the text box.": "Не всичко, което каза, се побра в полето.",
-  "Only the first minute was turned into text.": "В текст е превърната само първата минута."
+  "Only the first minute was turned into text.": "В текст е превърната само първата минута.",
+  "Cancel dictation": "Откажи диктовката",
+  "Stop and check the text": "Спри и провери текста",
+  "Stop and read it": "Спри и разпознай"
 }
