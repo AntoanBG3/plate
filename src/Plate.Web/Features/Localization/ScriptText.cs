@@ -132,11 +132,8 @@ public static class ScriptText
         "Too many photos for now. Try again in a few minutes.",
         "Couldn't read the label. Enter the values by hand.",
         // voice.js
-        "Dictate",
-        "Stop dictation",
         "Allow the microphone for this site to dictate.",
         "Couldn't start the microphone.",
-        "Listening. Tap the microphone to stop.",
         "Your voice goes to an AI model through OpenRouter and isn't kept.",
         "Didn't catch that. Try again.",
         "Turning speech into text…",

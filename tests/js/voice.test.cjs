@@ -8,26 +8,35 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Runs voice.js against fake browser parts and mounts the module on a Type card. Returns what a test needs to drive it.
-function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null, decodedSeconds = 1 } = {}) {
-    const listeners = {};
+function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify({ text: "200 g chicken breast" }) }, canRecord = true, decodeRate = 16000, recorderThrows = false, deferStop = false, decoding = null, decodedSeconds = 1, answering = null, audio = false, reducedMotion = false, stopThrows = false } = {}) {
     const element = (extra = {}) => {
         const classes = new Set();
         const attributes = {};
+        const listeners = {};
         return {
             hidden: true,
             disabled: false,
             textContent: "",
             children: [],
+            listeners,
+            focused: 0,
             classList: { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }, contains: (name) => classes.has(name) },
             setAttribute(name, value) { attributes[name] = value; },
             getAttribute: (name) => attributes[name],
             append(child) { this.children.push(child); },
             addEventListener(name, callback) { listeners[name] = callback; },
             removeEventListener(name) { delete listeners[name]; },
+            focus() { this.focused++; focus.push(this); },
             ...extra,
         };
     };
+    // Every element that was given focus, in order.
+    const focus = [];
     const button = element();
+    const bar = element();
+    const cancel = element();
+    const stop = element();
+    const send = element();
     const status = element();
     // Every message the status line showed, so a test can see one that was replaced at once.
     const said = [];
@@ -35,10 +44,30 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     Object.defineProperty(status, "textContent", { get: () => statusText, set(value) { statusText = value; if (value) said.push(value); } });
     const time = element();
     const inputs = [];
-    const field = element({ value: "", maxLength: 1000, dispatchEvent(event) { inputs.push(event.type); } });
-    const card = {
-        querySelector: (selector) => ({ "[data-voice-toggle]": button, "[data-voice-status]": status, "[data-voice-time]": time, textarea: field })[selector],
-    };
+    const field = element({ hidden: false, value: "", maxLength: 1000, dispatchEvent(event) { inputs.push(event.type); } });
+    // The form "Read it" sends: what each requestSubmit was given, and whether the text box was back on screen then.
+    const submits = [];
+    const submitButton = element();
+    const form = { querySelector: (selector) => (selector === "button[type=submit]" ? submitButton : null), requestSubmit(submitter) { submits.push({ submitter, fieldShown: !field.hidden }); } };
+    // With audio: Web Audio, a canvas and animation frames. The analyser hears `level` in every sample; the canvas keeps
+    // each capsule drawn (its height) since it was last cleared.
+    const meter = { level: 0, contexts: [], frames: [], drawn: [], arcs: [] };
+    const canvas = audio ? {
+        clientWidth: 130, clientHeight: 20, width: 0, height: 0,
+        getContext: () => ({
+            setTransform() {}, fill() {}, closePath() {},
+            clearRect() { meter.drawn = []; },
+            beginPath() { meter.arcs = []; },
+            arc(x, y) {
+                meter.arcs.push(y);
+                if (meter.arcs.length === 2) meter.drawn.push(meter.arcs[1] - meter.arcs[0] + 3);
+            },
+        }),
+    } : undefined;
+    const card = element({
+        querySelector: (selector) => ({ "[data-voice-toggle]": button, "[data-voice-bar]": bar, "[data-voice-cancel]": cancel, "[data-voice-stop]": stop, "[data-voice-send]": send, "[data-voice-status]": status, "[data-voice-time]": time, "[data-voice-wave]": canvas, textarea: field })[selector],
+        closest: (selector) => (selector === "form" ? form : null),
+    });
 
     const tracks = [];
     const recorders = [];
@@ -50,6 +79,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         addEventListener(name, callback) { this.handlers[name] = callback; }
         start() { this.state = "recording"; }
         stop() {
+            if (stopThrows) throw Object.assign(new Error("stop"), { name: "InvalidStateError" });
             this.state = "inactive";
             if (!deferStop) this.flush();
         }
@@ -72,7 +102,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         Blob, FormData, Float32Array, DataView, ArrayBuffer, Uint8Array, Event: class { constructor(type) { this.type = type; } },
         AbortController,
         console,
-        document: { createElement: () => element() },
+        document: { createElement: () => element(), get activeElement() { return focus.at(-1); } },
         navigator: {
             onLine: true,
             mediaDevices: canRecord ? {
@@ -84,6 +114,10 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
             } : undefined,
         },
         Date: { now: () => now },
+        performance: { now: () => now },
+        requestAnimationFrame: (callback) => meter.frames.push(callback),
+        cancelAnimationFrame: () => { meter.frames = []; },
+        getComputedStyle: () => ({ color: "rgb(244, 244, 245)" }),
         setInterval: (callback) => { timers.set(++lastTimer, callback); return lastTimer; },
         clearInterval: (id) => timers.delete(id),
         setTimeout: (callback) => { timeouts.push(callback); return timeouts.length; },
@@ -91,6 +125,9 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         t: (text) => text,
         fetch: async (url, options) => {
             requests.push({ url, options });
+            if (answering) {
+                await Promise.race([answering, new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))))]);
+            }
             const headers = { "content-type": fetchAnswer.type || (fetchAnswer.status === 200 ? "application/json; charset=utf-8" : "") };
             return { ok: fetchAnswer.status === 200, status: fetchAnswer.status, headers: { get: (name) => headers[name.toLowerCase()] || null }, text: async () => fetchAnswer.body };
         },
@@ -109,6 +146,20 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
                 return { numberOfChannels: 1, sampleRate: this.rate, getChannelData: () => samples };
             }
         },
+        AudioContext: audio ? class {
+            constructor() {
+                if (audio === "broken") throw new Error("NotSupportedError");
+                this.closed = 0;
+                meter.contexts.push(this);
+            }
+            createMediaStreamSource() { return { connect: (node) => { this.analyser = node; } }; }
+            createAnalyser() { return { fftSize: 0, getFloatTimeDomainData: (samples) => samples.fill(meter.level) }; }
+            async resume() { this.resumed = (this.resumed || 0) + 1; }
+            async close() { this.closed++; }
+        } : undefined,
+        requestAnimationFrame: audio ? () => {} : undefined,
+        matchMedia: (query) => ({ matches: reducedMotion && query.includes("reduce") }),
+        devicePixelRatio: 3,
         gymModule(_name, setup) { factory = setup; },
         gymToken: () => "token",
         gymToast: (text) => toasts.push(text),
@@ -121,12 +172,22 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     vm.runInNewContext(source, context);
     const cleanup = factory(card);
     return {
-        context, button, status, said, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        context, button, bar, card, status, said, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        submits, submitButton, focus, stopButton: stop, sendButton: send, cancelButton: cancel,
         // The intervals still running, and the minute's timeouts nothing cleared.
         intervals: () => timers.size,
         liveTimeouts: () => timeouts.filter((_, i) => !cleared.has(i + 1)),
-        click: () => listeners.click(),
+        click: () => button.listeners.click(),
+        stop: () => stop.listeners.click(),
+        send: () => send.listeners.click(),
+        cancel: () => cancel.listeners.click(),
+        // The bar is open and the microphone is on, or the bar is open and the words are on their way.
+        recording: () => !bar.hidden && !bar.classList.contains("is-working"),
+        working: () => !bar.hidden && bar.classList.contains("is-working"),
         advance(ms) { now += ms; },
+        meter,
+        // Runs the animation frame that is waiting, at the current time.
+        frame() { const waiting = meter.frames; meter.frames = []; waiting.forEach((callback) => callback(now)); },
         voice: context.window.gymVoice,
     };
 }
@@ -176,13 +237,15 @@ test("records, sends a WAV and puts the words in the text box", async () => {
 
     phone.click();
     await settle();
-    assert.equal(phone.button.classList.contains("is-recording"), true);
-    assert.equal(phone.button.getAttribute("aria-pressed"), "true");
+    assert.equal(phone.recording(), true);
+    assert.equal(phone.field.hidden, true, "the bar takes the text box's place");
+    assert.equal(phone.button.hidden, true);
+    assert.equal(phone.focus.at(-1), phone.stopButton);
     assert.equal(phone.status.hidden, false);
     assert.equal(phone.time.textContent, "0:00");
 
     phone.advance(2400);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -196,9 +259,14 @@ test("records, sends a WAV and puts the words in the text box", async () => {
     assert.equal(phone.field.value, "150 g rice\n200 g chicken breast");
     assert.deepEqual(phone.inputs, ["input"]);
     assert.equal(phone.tracks[0].stopped, 1, "the microphone is released");
-    assert.equal(phone.button.classList.contains("is-recording"), false);
+    assert.equal(phone.recording(), false);
+    assert.equal(phone.bar.hidden, true);
+    assert.equal(phone.field.hidden, false);
+    assert.equal(phone.button.hidden, false);
     assert.equal(phone.button.disabled, false);
     assert.equal(phone.status.hidden, true);
+    assert.equal(phone.focus.at(-1), phone.field, "back to the text box to check the words");
+    assert.deepEqual(phone.submits, [], "stop only puts the words in the box");
 });
 
 test("a browser that can't decode at 16 kHz decodes at 48 kHz and the samples are resampled", async () => {
@@ -207,7 +275,7 @@ test("a browser that can't decode at 16 kHz decodes at 48 kHz and the samples ar
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -220,7 +288,7 @@ test("a tap without speech sends nothing", async () => {
     phone.click();
     await settle();
     phone.advance(300);
-    phone.click();
+    phone.stop();
     await settle();
 
     assert.equal(phone.requests.length, 0);
@@ -234,7 +302,7 @@ test("a refused microphone says how to allow it", async () => {
     await settle();
 
     assert.deepEqual(phone.toasts, ["Allow the microphone for this site to dictate."]);
-    assert.equal(phone.button.classList.contains("is-recording"), false);
+    assert.equal(phone.recording(), false);
 });
 
 test("the server's message is shown and the text box is left alone", async () => {
@@ -244,7 +312,7 @@ test("the server's message is shown and the text box is left alone", async () =>
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -304,9 +372,9 @@ test("a microphone granted after the page was left is released, and a newer reco
 
     assert.equal(tracks[1].stopped, 1, "the late stream of the left page is released");
     assert.equal(tracks[0].stopped, 0, "the newer recording's microphone stays on");
-    assert.equal(phone.button.classList.contains("is-recording"), true);
+    assert.equal(phone.recording(), true);
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
     assert.equal(tracks[0].stopped, 1);
@@ -335,7 +403,7 @@ test("a recording that ends with an error releases the microphone and sends noth
     assert.equal(phone.tracks[0].stopped, 1);
     assert.deepEqual(phone.toasts, ["The recording stopped. Try again."]);
     assert.equal(phone.requests.length, 0);
-    assert.equal(phone.button.classList.contains("is-recording"), false);
+    assert.equal(phone.recording(), false);
 });
 
 test("a recording that ran past the minute sends its first minute and says so", async () => {
@@ -344,7 +412,7 @@ test("a recording that ran past the minute sends its first minute and says so", 
     phone.click();
     await settle();
     phone.advance(64000); // the phone slept through the timer
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -362,7 +430,7 @@ test("words that don't fit in the text box are left out, and it says so", async 
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -377,7 +445,7 @@ test("words that fit in the text box are added without a message", async () => {
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -390,7 +458,7 @@ test("a 413 says to keep to a minute", async () => {
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -404,7 +472,7 @@ test("leaving the page while the recording is decoded sends nothing", async () =
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     phone.cleanup();
     decoded();
@@ -421,9 +489,9 @@ test("the microphone stays on until the recorder has handed over its last data",
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     assert.equal(phone.tracks[0].stopped, 0, "stopping the track first can cut the end off on Safari");
-    assert.equal(phone.button.classList.contains("is-working"), true);
+    assert.equal(phone.working(), true);
 
     phone.recorders[0].flush();
     await settle();
@@ -449,7 +517,7 @@ test("a recording the browser ends itself stops the clock and the minute's timer
     assert.equal(phone.liveTimeouts().length, 0, "the minute's timer can't stop a later recording");
     phone.click();
     await settle();
-    assert.equal(phone.button.classList.contains("is-recording"), true);
+    assert.equal(phone.recording(), true);
     assert.equal(phone.liveTimeouts().length, 1);
 });
 
@@ -459,7 +527,7 @@ test("a 400 that is a whole error page isn't shown as the message", async () => 
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -473,7 +541,7 @@ test("a session that ran out goes to sign in and comes back to the page", async 
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -498,7 +566,7 @@ test("a late \"stop\" from a recording left behind doesn't touch the next one", 
     assert.equal(phone.intervals(), 1, "the new recording's clock runs on");
     assert.equal(phone.liveTimeouts().length, 1, "so does its minute's timer");
     assert.equal(phone.requests.length, 0, "nothing of the left recording is sent");
-    assert.equal(phone.button.classList.contains("is-recording"), true);
+    assert.equal(phone.recording(), true);
 });
 
 test("a recorder error followed by its \"stop\" sends nothing, and the next recording works", async () => {
@@ -518,7 +586,7 @@ test("a recorder error followed by its \"stop\" sends nothing, and the next reco
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
     assert.equal(phone.requests.length, 1);
@@ -530,7 +598,7 @@ test("a stop a little past the minute is sent whole, without a message", async (
     phone.click();
     await settle();
     phone.advance(60500);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -546,7 +614,7 @@ test("a full text box that already ends with the same words still says they didn
     phone.click();
     await settle();
     phone.advance(1000);
-    phone.click();
+    phone.stop();
     await settle();
     await settle();
 
@@ -566,4 +634,320 @@ test("leaving the page while recording doesn't announce that the words are being
     assert.equal(phone.said.includes("Turning speech into text…"), false);
     assert.equal(phone.tracks[0].stopped, 1);
     assert.equal(phone.button.disabled, false);
+});
+
+test("a quiet level is a dot and a loud one a capsule up to 12 px", () => {
+    const { voice } = load();
+
+    assert.equal(voice.barHeight(0), 3);
+    assert.equal(voice.barHeight(Number.NaN), 3);
+    assert.equal(voice.barHeight(0.001), 3, "-60 dB, below the quiet line");
+    assert.equal(voice.barHeight(10 ** (-50 / 20)), 3);
+    assert.equal(voice.barHeight(10 ** (-32 / 20)), 5.25, "halfway in decibels is a quarter of the height above a dot");
+    assert.equal(voice.barHeight(0.2), 12, "-14 dB and over");
+    assert.equal(voice.barHeight(1), 12);
+    const levels = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2].map(voice.barHeight);
+    assert.deepEqual(levels, [...levels].sort((a, b) => a - b), "louder is never shorter");
+});
+
+test("as many bars fit as the width takes, 3 px dots 3 px apart", () => {
+    const { voice } = load();
+
+    assert.deepEqual([0, 2, 3, 8, 9, 130].map(voice.barCount), [0, 0, 1, 1, 2, 22]);
+});
+
+test("the level is the samples' root mean square", () => {
+    const { voice } = load();
+
+    assert.equal(voice.rms(new Float32Array([0.5, -0.5, 0.5, -0.5])), 0.5);
+    assert.equal(voice.rms(new Float32Array(0)), 0);
+});
+
+test("while recording, the status line is only the privacy note", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+
+    assert.equal(phone.status.hidden, false);
+    assert.equal(phone.status.textContent, "");
+    assert.deepEqual(phone.status.children.map((c) => c.textContent), ["Your voice goes to an AI model through OpenRouter and isn't kept."]);
+});
+
+test("cancel drops the recording, releases the microphone and brings the typed text back", async () => {
+    const phone = load();
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(3000);
+    phone.cancel();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests.length, 0, "nothing is sent");
+    assert.equal(phone.tracks[0].stopped, 1);
+    assert.equal(phone.bar.hidden, true);
+    assert.equal(phone.field.hidden, false);
+    assert.equal(phone.field.value, "150 g rice");
+    assert.equal(phone.focus.at(-1), phone.field);
+    assert.deepEqual(phone.toasts, []);
+    assert.equal(phone.intervals(), 0);
+    assert.equal(phone.liveTimeouts().length, 0);
+});
+
+test("cancel while the words are on their way aborts the request and adds nothing", async () => {
+    const phone = load({ answering: new Promise(() => {}) });
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.send();
+    await settle();
+    await settle();
+    assert.equal(phone.requests.length, 1);
+    assert.equal(phone.working(), true);
+    assert.equal(phone.cancelButton.disabled, false, "cancel still works while waiting");
+
+    phone.cancel();
+    await settle();
+    await settle();
+
+    assert.equal(phone.requests[0].options.signal.aborted, true);
+    assert.equal(phone.field.value, "150 g rice");
+    assert.equal(phone.field.hidden, false);
+    assert.deepEqual(phone.submits, []);
+    assert.deepEqual(phone.toasts, []);
+    assert.deepEqual(phone.inputs, []);
+});
+
+test("while the words are on their way, stop and send are disabled and the one tapped spins", async () => {
+    let answer;
+    const phone = load({ answering: new Promise((resolve) => { answer = resolve; }) });
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.send();
+    await settle();
+
+    assert.equal(phone.stopButton.disabled, true);
+    assert.equal(phone.sendButton.disabled, true);
+    assert.equal(phone.sendButton.classList.contains("is-busy"), true);
+    assert.equal(phone.stopButton.classList.contains("is-busy"), false);
+    assert.equal(phone.status.textContent, "Turning speech into text…");
+    answer();
+    await settle();
+    await settle();
+    assert.equal(phone.sendButton.classList.contains("is-busy"), false);
+});
+
+test("send puts the words in the box and then sends the form as Read it does", async () => {
+    const phone = load();
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(2000);
+    phone.send();
+    await settle();
+    await settle();
+
+    assert.equal(phone.field.value, "150 g rice\n200 g chicken breast");
+    assert.deepEqual(phone.inputs, ["input"]);
+    assert.equal(phone.submits.length, 1);
+    assert.equal(phone.submits[0].submitter, phone.submitButton, "through the Read it button");
+    assert.equal(phone.submits[0].fieldShown, true, "the text box is back before the form is checked");
+    assert.equal(phone.focus.includes(phone.field), false, "no keyboard for a form on its way");
+    assert.equal(phone.tracks[0].stopped, 1);
+});
+
+test("send doesn't read anything when the words couldn't be turned into text", async () => {
+    const phone = load({ fetchAnswer: { status: 400, type: "text/plain; charset=utf-8", body: "Didn't catch that. Try again." } });
+    phone.field.value = "rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.send();
+    await settle();
+    await settle();
+
+    assert.deepEqual(phone.submits, []);
+    assert.deepEqual(phone.toasts, ["Didn't catch that. Try again."]);
+    assert.equal(phone.field.value, "rice");
+    assert.equal(phone.focus.at(-1), phone.field);
+});
+
+test("send leaves words that didn't all fit in the box for the user to check", async () => {
+    const phone = load();
+    phone.field.maxLength = 20;
+    phone.field.value = "150 g rice";
+
+    phone.click();
+    await settle();
+    phone.advance(1000);
+    phone.send();
+    await settle();
+    await settle();
+
+    assert.equal(phone.field.value, "150 g rice\n200 g chi");
+    assert.deepEqual(phone.submits, []);
+    assert.deepEqual(phone.toasts, ["Not all of what you said fit in the text box."]);
+});
+
+test("the level is read from the recording's stream and drawn newest on the right", async () => {
+    const phone = load({ audio: true });
+
+    phone.click();
+    assert.equal(phone.meter.contexts.length, 1, "the AudioContext is made in the tap, before the microphone is granted");
+    await settle();
+    const [audio] = phone.meter.contexts;
+    assert.ok(audio.analyser, "the stream feeds an analyser");
+
+    phone.meter.level = 0.001;
+    phone.advance(90);
+    phone.frame();
+    phone.meter.level = 0.5;
+    phone.advance(90);
+    phone.frame();
+    assert.deepEqual(phone.meter.drawn, [3, 12], "a dot, then the loud one to its right");
+
+    phone.advance(400);
+    phone.stop();
+    await settle();
+    await settle();
+    assert.equal(audio.closed, 1, "closed once the recording stops");
+    assert.equal(phone.meter.frames.length, 0, "the bars stop moving");
+});
+
+test("cancel closes the AudioContext with the microphone", async () => {
+    const phone = load({ audio: true });
+
+    phone.click();
+    await settle();
+    phone.cancel();
+
+    assert.equal(phone.meter.contexts[0].closed, 1);
+    assert.equal(phone.tracks[0].stopped, 1);
+});
+
+test("with reduced motion the level is a still row of dots and no audio is read", async () => {
+    const phone = load({ audio: true, reducedMotion: true });
+
+    phone.click();
+    await settle();
+
+    assert.equal(phone.meter.contexts.length, 0);
+    assert.equal(phone.meter.drawn.length, 22, "the canvas's width of dots");
+    assert.ok(phone.meter.drawn.every((height) => height === 3));
+    assert.equal(phone.recording(), true);
+});
+
+test("where an AudioContext can't be made the level is a still row of dots and the recording goes on", async () => {
+    const phone = load({ audio: "broken" });
+
+    phone.click();
+    await settle();
+    assert.equal(phone.recording(), true);
+    assert.ok(phone.meter.drawn.length > 0 && phone.meter.drawn.every((height) => height === 3));
+
+    phone.advance(1000);
+    phone.stop();
+    await settle();
+    await settle();
+    assert.equal(phone.requests.length, 1);
+});
+
+test("a loud moment at the end of one recording doesn't stand up at the start of the next", async () => {
+    const phone = load({ audio: true });
+
+    phone.click();
+    await settle();
+    phone.meter.level = 0.5;
+    phone.advance(30);
+    phone.frame(); // heard, but not yet a bar
+    phone.cancel();
+
+    phone.click();
+    await settle();
+    phone.meter.level = 0.001;
+    phone.advance(90);
+    phone.frame();
+    assert.deepEqual(phone.meter.drawn, [3]);
+});
+
+test("Read it waits while the bar is open and is back before send uses it", async () => {
+    let answer;
+    const phone = load({ answering: new Promise((resolve) => { answer = resolve; }) });
+
+    phone.click();
+    await settle();
+    assert.equal(phone.submitButton.disabled, true, "recording");
+    phone.advance(2000);
+    const submits = phone.submits;
+    phone.send();
+    await settle();
+    assert.equal(phone.submitButton.disabled, true, "working");
+    answer();
+    await settle();
+    await settle();
+
+    assert.equal(submits.length, 1);
+    assert.equal(phone.submitButton.disabled, false);
+});
+
+test("Read it comes back after cancel", async () => {
+    const phone = load();
+
+    phone.click();
+    await settle();
+    phone.cancel();
+
+    assert.equal(phone.submitButton.disabled, false);
+});
+
+test("stop tapped from the keyboard leaves focus on cancel while the words are on their way", async () => {
+    const phone = load({ answering: new Promise(() => {}) });
+
+    phone.click();
+    await settle();
+    assert.equal(phone.focus.at(-1), phone.stopButton);
+    phone.advance(2000);
+    phone.stop();
+    await settle();
+
+    assert.equal(phone.working(), true);
+    assert.equal(phone.focus.at(-1), phone.cancelButton);
+});
+
+test("a recorder that throws on stop still closes the bar and releases the microphone", async () => {
+    const cancelled = load({ stopThrows: true });
+    cancelled.click();
+    await settle();
+    cancelled.cancel();
+    assert.equal(cancelled.bar.hidden, true);
+    assert.equal(cancelled.tracks[0].stopped, 1);
+    assert.equal(cancelled.intervals(), 0);
+
+    const stopped = load({ stopThrows: true });
+    stopped.click();
+    await settle();
+    stopped.advance(2000);
+    stopped.stop();
+    await settle();
+    assert.equal(stopped.bar.hidden, true);
+    assert.equal(stopped.tracks[0].stopped, 1);
+    assert.equal(stopped.requests.length, 0);
+    assert.deepEqual(stopped.toasts, ["The recording stopped. Try again."]);
+});
+
+test("the AudioContext is resumed in the tap, before the microphone is granted", async () => {
+    const phone = load({ audio: true, getUserMedia: () => new Promise(() => {}) });
+
+    phone.click();
+
+    assert.equal(phone.meter.contexts.length, 1);
+    assert.equal(phone.meter.contexts[0].resumed, 1, "Safari starts a context only inside the gesture");
 });

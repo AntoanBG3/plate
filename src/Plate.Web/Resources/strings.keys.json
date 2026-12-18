@@ -594,6 +594,9 @@
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
+  "Cancel dictation": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Carbs": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
@@ -873,8 +876,7 @@
     "exercise"
   ],
   "Dictate": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "wwwroot/js"
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Did we recognize it right?": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
@@ -1464,9 +1466,6 @@
   ],
   "Light": [
     "extra"
-  ],
-  "Listening. Tap the microphone to stop.": [
-    "wwwroot/js"
   ],
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
@@ -2632,8 +2631,11 @@
   "Stiff-leg deadlift": [
     "exercise"
   ],
-  "Stop dictation": [
-    "wwwroot/js"
+  "Stop and check the text": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Stop and read it": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Straight-arm pulldown": [
     "exercise"

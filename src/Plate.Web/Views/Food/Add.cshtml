@@ -45,7 +45,7 @@
                     <label for="text" class="fa-type-label">@L["What did you eat?"]</label>
                     @if (Model.VoiceAvailable)
                     {
-                        <button type="button" class="fa-mic" data-voice-toggle hidden aria-pressed="false" aria-label="@L["Dictate"]">@Ui.Icon("mic", "fa-mic-start")@Ui.Icon("stop", "fa-mic-stop")<span class="fa-mic-time" data-voice-time></span></button>
+                        <button type="button" class="fa-mic" data-voice-toggle hidden aria-label="@L["Dictate"]">@Ui.Icon("mic")</button>
                     }
                 </div>
                 <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required
@@ -53,6 +53,14 @@
                           hx-target="#type-suggestions" hx-swap="innerHTML" hx-sync="this:replace">@Model.Text</textarea>
                 @if (Model.VoiceAvailable)
                 {
+                    @* While recording and while the words are turned into text, this bar takes the text box's place. *@
+                    <div class="fa-voice-bar" data-voice-bar hidden>
+                        <button type="button" class="fa-voice-btn" data-voice-cancel aria-label="@L["Cancel dictation"]">@Ui.Icon("close")</button>
+                        <span class="fa-voice-time" data-voice-time></span>
+                        <canvas class="fa-voice-wave" data-voice-wave aria-hidden="true"></canvas>
+                        <button type="button" class="fa-voice-btn" data-voice-stop aria-label="@L["Stop and check the text"]">@Ui.Icon("stop")</button>
+                        <button type="button" class="fa-voice-btn fa-voice-send" data-voice-send aria-label="@L["Stop and read it"]">@Ui.Icon("send")</button>
+                    </div>
                     <p class="fa-voice-status" data-voice-status role="status" hidden></p>
                 }
             </div>
