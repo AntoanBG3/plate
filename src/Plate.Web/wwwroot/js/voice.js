@@ -380,7 +380,11 @@
             } catch (error) {
                 if (mine === session) {
                     meter.freeze();
-                    fail(error && error.name === "NotAllowedError" ? t("Allow the microphone for this site to dictate.") : t("Couldn't start the microphone."));
+                    const refused = error && error.name === "NotAllowedError";
+                    if (!refused) {
+                        window.gymReport?.("microphone", error);
+                    }
+                    fail(refused ? t("Allow the microphone for this site to dictate.") : t("Couldn't start the microphone."));
                 }
                 return;
             }
@@ -418,7 +422,8 @@
                 });
                 rec.start();
                 recorder = rec;
-            } catch {
+            } catch (error) {
+                window.gymReport?.("recorder-start", error);
                 release();
                 fail(t("Couldn't start the microphone."));
                 return;
@@ -439,8 +444,9 @@
                 show("working", t("Turning speech into text…"));
                 try {
                     recorder.stop();
-                } catch {
+                } catch (error) {
                     // A recorder that can no longer stop (WebKit after an interruption) sends nothing.
+                    window.gymReport?.("recorder-stop", error);
                     recorder = null;
                     session++;
                     release();

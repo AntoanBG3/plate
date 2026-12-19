@@ -242,8 +242,12 @@ window.gymModule("scanner", (root) => {
         let acquired;
         try {
             acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-        } catch {
+        } catch (error) {
             if (attempt === generation) {
+                // Saying no to the camera isn't an error.
+                if (error.name !== "NotAllowedError") {
+                    window.gymReport?.("camera", error);
+                }
                 say(t("Camera access was refused. Type the digits or take a photo instead."));
             }
             return;
@@ -258,8 +262,9 @@ window.gymModule("scanner", (root) => {
         video.hidden = false;
         try {
             await video.play();
-        } catch {
+        } catch (error) {
             if (attempt === generation) {
+                window.gymReport?.("camera-video", error);
                 stop();
                 say(t("This browser can't open the camera. Type the digits or take a photo instead."));
             }

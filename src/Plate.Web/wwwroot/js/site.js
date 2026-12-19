@@ -517,7 +517,7 @@
     };
 
     if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
+        navigator.serviceWorker.register("/sw.js").catch((error) => window.gymReport?.("service-worker", error));
     }
 
     // A one-line text area (a food name that wraps to fit): Enter doesn't add a line break.

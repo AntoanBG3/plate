@@ -512,7 +512,7 @@
         const path = location.pathname;
         const sensitive = /^(?:\/(join|reset)\/|\/admin\/(?:invites|users)(?:\/|$))/i;
         if (sensitive.test(path) || sensitive.test(new URLSearchParams(location.search).get("returnUrl") || "")) return;
-        const error = { message: String(message).slice(0, 500), stack: String(stack || "").slice(0, 3000), page: path + location.search };
+        const error = { message: String(message).slice(0, 500), stack: String(stack || "").slice(0, 3000), page: path + location.search, version: document.documentElement.dataset.version || "" };
         const recent = read(sessionStorage, ERRORS_KEY, []);
         recent.push({ message: error.message, page: error.page, at: new Date().toISOString() });
         write(sessionStorage, ERRORS_KEY, recent.slice(-5));
@@ -520,7 +520,27 @@
         flushErrors();
     }
 
-    // Sent as they happen, without a queue: an error report lost to bad signal is not worth retrying.
+    // A failure a script has already dealt with. Only where it was and the error's name are sent, never its message or
+    // the page, and once for each page load.
+    function note(category, error) {
+        const name = error && /^[A-Za-z]{1,60}$/.test(error.name) ? error.name : "Error";
+        const message = `${name}: ${category}`;
+        if (reported.has(message)) {
+            return false;
+        }
+        reported.add(message);
+        pendingErrors.push({ message });
+        return true;
+    }
+
+    window.gymReport = (category, error) => {
+        if (note(category, error)) {
+            flushErrors();
+        }
+    };
+
+    // Sent as they happen, without a queue: an error report lost to bad signal is not worth retrying. That one was lost
+    // is noted, and goes with the next one or when the signal is back.
     function flushErrors() {
         if (!signedIn() || !window.gymToken || document.readyState === "loading") {
             return;
@@ -533,8 +553,8 @@
                 credentials: "same-origin",
                 keepalive: true,
                 headers: { "Content-Type": "application/x-www-form-urlencoded", "RequestVerificationToken": window.gymToken(), "HX-Request": "true" },
-                body: new URLSearchParams({ ...error, version: document.documentElement.dataset.version || "" }),
-            }).catch(() => {});
+                body: new URLSearchParams(error),
+            }).catch((failure) => { note("error-report", failure); });
         });
     }
 
@@ -546,4 +566,5 @@
         capture(reason && reason.message ? reason.message : String(reason), reason && reason.stack, null);
     });
     window.addEventListener("load", flushErrors);
+    window.addEventListener("online", flushErrors);
 })();

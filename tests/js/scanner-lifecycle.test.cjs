@@ -8,9 +8,9 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 function deferred() {
-    let resolve;
-    const promise = new Promise(done => { resolve = done; });
-    return { promise, resolve };
+    let resolve, reject;
+    const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+    return { promise, resolve, reject };
 }
 
 function camera() {
@@ -20,7 +20,7 @@ function camera() {
 }
 
 function scanner({ play = async () => {}, detect = async () => [] } = {}) {
-    const clicks = [], requests = [], submissions = [];
+    const clicks = [], requests = [], submissions = [], reports = [];
     const sheetEvents = {}, windowEvents = {};
     const intervals = new Map();
     let factory, lastInterval = 0, plays = 0;
@@ -53,6 +53,7 @@ function scanner({ play = async () => {}, detect = async () => [] } = {}) {
             gymModule(_name, setup) { factory = setup; },
             BarcodeDetectionAPI: { prepareZXingModule() {}, BarcodeDetector: class { detect = detect; } },
             gymSheet: { show() {} },
+            gymReport: (category, error) => reports.push([category, error.name]),
             addEventListener(name, callback) { windowEvents[name] = callback; },
             removeEventListener() {},
         },
@@ -64,7 +65,7 @@ function scanner({ play = async () => {}, detect = async () => [] } = {}) {
             clicks.forEach(callback => callback({ target: { closest: selector => selector.includes("data-start") ? button : null } }));
         },
         close: sheetEvents["sheet:close"], cleanup, pagehide: windowEvents.pagehide,
-        requests, intervals, submissions, video, get plays() { return plays; },
+        requests, intervals, submissions, reports, video, get plays() { return plays; },
     };
 }
 
@@ -157,4 +158,28 @@ test("a late detection leaves the replacement camera running and it can scan", a
     assert.deepEqual(app.submissions, ["4006381333931"]);
     assert.deepEqual(second.trackStops, [1, 1]);
     assert.equal(app.intervals.size, 0);
+});
+
+test("a camera that fails is reported, a refused one is not", async () => {
+    for (const [name, expected] of [["NotReadableError", [["camera", "NotReadableError"]]], ["NotAllowedError", []]]) {
+        const app = scanner();
+        app.open();
+        app.requests[0].reject(Object.assign(new Error("x"), { name }));
+        await settle();
+        assert.deepEqual(app.reports, expected);
+    }
+});
+
+test("a camera whose picture can't play is reported, unless the sheet was closed first", async () => {
+    for (const closed of [false, true]) {
+        const playing = deferred();
+        const app = scanner({ play: () => playing.promise });
+        app.open();
+        app.requests[0].resolve(camera());
+        await settle();
+        if (closed) app.close();
+        playing.reject(Object.assign(new Error("x"), { name: "AbortError" }));
+        await settle();
+        assert.deepEqual(app.reports, closed ? [] : [["camera-video", "AbortError"]]);
+    }
 });

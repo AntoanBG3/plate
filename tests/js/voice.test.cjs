@@ -91,6 +91,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     }
     const requests = [];
     const toasts = [];
+    const reports = [];
     const windowEvents = {};
     let factory;
     let now = 0;
@@ -163,6 +164,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
         gymModule(_name, setup) { factory = setup; },
         gymToken: () => "token",
         gymToast: (text) => toasts.push(text),
+        gymReport: (category, error) => reports.push([category, error.name]),
         location: { pathname: "/food/add", search: "?date=2026-12-17&meal=Lunch", href: "" },
         addEventListener(name, callback) { windowEvents[name] = callback; },
         removeEventListener(name) { delete windowEvents[name]; },
@@ -172,7 +174,7 @@ function load({ getUserMedia, fetchAnswer = { status: 200, body: JSON.stringify(
     vm.runInNewContext(source, context);
     const cleanup = factory(card);
     return {
-        context, button, bar, card, status, said, time, field, inputs, tracks, recorders, requests, toasts, windowEvents, timeouts, cleanup,
+        context, button, bar, card, status, said, time, field, inputs, tracks, recorders, requests, toasts, reports, windowEvents, timeouts, cleanup,
         submits, submitButton, focus, stopButton: stop, sendButton: send, cancelButton: cancel,
         // The intervals still running, and the minute's timeouts nothing cleared.
         intervals: () => timers.size,
@@ -950,4 +952,25 @@ test("the AudioContext is resumed in the tap, before the microphone is granted",
 
     assert.equal(phone.meter.contexts.length, 1);
     assert.equal(phone.meter.contexts[0].resumed, 1, "Safari starts a context only inside the gesture");
+});
+
+test("a microphone or recorder that fails is reported, a refused microphone is not", async () => {
+    const failing = (name) => ({ getUserMedia: async () => { throw Object.assign(new Error("x"), { name }); } });
+    for (const [options, expected] of [
+        [failing("NotReadableError"), [["microphone", "NotReadableError"]]],
+        [failing("NotAllowedError"), []],
+        [{ recorderThrows: true }, [["recorder-start", "Error"]]],
+    ]) {
+        const phone = load(options);
+        phone.click();
+        await settle();
+        assert.deepEqual(phone.reports, expected);
+    }
+
+    const phone = load({ stopThrows: true });
+    phone.click();
+    await settle();
+    phone.stop();
+    await settle();
+    assert.deepEqual(phone.reports, [["recorder-stop", "InvalidStateError"]]);
 });

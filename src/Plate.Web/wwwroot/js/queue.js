@@ -20,8 +20,9 @@
             try {
                 const value = JSON.parse(localStorage.getItem(key) || "[]");
                 return Array.isArray(value) ? value : [];
-            } catch {
+            } catch (error) {
                 durable = false;
+                window.gymReport?.("queue-load", error);
                 return [];
             }
         }
@@ -40,8 +41,9 @@
                 memory = null;
                 durable = true;
                 return true;
-            } catch {
+            } catch (error) {
                 durable = false;
+                window.gymReport?.("queue-save", error);
                 return false;
             }
         }

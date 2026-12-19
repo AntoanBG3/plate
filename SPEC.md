@@ -779,7 +779,7 @@ Users report problems and ideas from their phones, food parsing collects ratings
 
 ### Errors
 
-- Unhandled server exceptions are recorded by an exception handler that never throws; validation and not-found results are not errors. Browser `error` and `unhandledrejection` events are sent once per page load to an authenticated endpoint, and the last five are kept in `sessionStorage` for the report form. The error page shows a short trace id and a Report this button.
+- Unhandled server exceptions are recorded by an exception handler that never throws; validation and not-found results are not errors. Browser `error` and `unhandledrejection` events are sent once per page load to an authenticated endpoint, and the last five are kept in `sessionStorage` for the report form. Failures the page deals with itself (the service worker's registration, the camera, the microphone and recorder, browser storage, a lost error report) go to the same endpoint as a category and the error's name only, once per page load; a user refusing the camera or microphone is not one. The error page shows a short trace id and a Report this button.
 
 ### Notifications and what's new
 
