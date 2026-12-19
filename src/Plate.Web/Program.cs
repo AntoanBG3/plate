@@ -363,6 +363,8 @@ builder.Services.AddRateLimiter(o =>
     // The invite and password reset pages, GET and POST together (SPEC 9). Tokens are unguessable; this only caps noise.
     o.AddPolicy(RateLimits.Join, http => PerIp(http, config.GetValue("RateLimits:JoinPerWindow", 10), TimeSpan.FromMinutes(15)));
     o.AddPolicy(RateLimits.Reset, http => PerIp(http, config.GetValue("RateLimits:ResetPerWindow", 10), TimeSpan.FromMinutes(15)));
+    // Anyone can ask /health, and each answer is a query: enough for a monitor and a person, not for a flood.
+    o.AddPolicy(RateLimits.Health, http => PerIp(http, config.GetValue("RateLimits:HealthPerWindow", 30), TimeSpan.FromMinutes(1)));
     // Reports and parse ratings, and browser error reports (SPEC 11).
     o.AddPolicy(RateLimits.Feedback, http => PerUser(http, config.GetValue("RateLimits:FeedbackPerWindow", 30), TimeSpan.FromMinutes(10)));
     o.AddPolicy(RateLimits.ClientError, http => PerUser(http, config.GetValue("RateLimits:ClientErrorPerWindow", 20), TimeSpan.FromMinutes(10)));
@@ -471,6 +473,7 @@ app.UseMiddleware<Plate.Web.Features.Onboarding.OnboardingRedirectMiddleware>();
 
 app.MapStaticAssets().AllowAnonymous();
 app.MapControllers();
+app.MapHealth();
 
 await app.RunAsync();
 return 0;

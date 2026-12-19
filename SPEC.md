@@ -683,7 +683,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 ## 9. Security
 
 - Public registration is disabled. Accounts are created with a CLI command, `dotnet Plate.Web.dll create-user --email ... --name ...`, which prompts for the password, or by redeeming a single-use invite from the developer (Invites, below).
-- Every controller action requires authentication except login, the invite page and the password reset page.
+- Every controller action requires authentication except login, the invite page and the password reset page. Outside the controllers, `/health` (section 10) is open too.
 - Signing in (password, passkey, invite or reset link), signing out, adding or removing a passkey and changing the password each log one Information line with the user id and no email. A passkey sign-in that throws logs the exception's type, not its message.
 - Global EF query filters plus explicit ownership checks on every write; integration tests must verify that user A cannot read or modify user B's sessions, sets, food entries or weigh-ins by ID.
 - Anti-forgery tokens on all POSTs, including htmx requests (send the token via `hx-headers`) and the set queue's `fetch` calls.
@@ -731,9 +731,10 @@ The stack lives at `~/docker/plate` on wizard, like the other stacks. wizard's b
 
 The app applies EF migrations automatically on startup (including `CREATE EXTENSION pg_trgm`), adds any seed exercise the shared library lacks (matched by name) and imports the USDA subset if absent.
 
-**Logs.** The app logs to the console, which Docker keeps.
+**Logs and health.** The app logs to the console, which Docker keeps.
 - Startup logs how many migrations were applied and which, how long the seeds took and how many rows each data correction changed, with durations. A step that fails is logged with its exception type and SQLSTATE only, since a database message can quote a row, and stops the start as before.
 - A slow request logs one Warning with its method, route template, status, app and database milliseconds, query count and trace id; never the path or query string, which can hold a token or search words. Limits: 1 second in the app (`SlowRequests:AppMs`), 500 ms in the database (`SlowRequests:DbMs`), and 20 seconds in the app for routes that wait for an AI model (`SlowRequests:AiAppMs`); 0 turns one off.
+- `GET /health` needs no sign-in: 200 "ok" when the database answers `SELECT 1` within 3 seconds, else 503 "unavailable", with the reason only in the log. 30 requests a minute per address.
 
 **Backups** go through wizard's existing nightly host script `/usr/local/bin/homeserver-backup` (03:30), which already writes dated snapshots to the HDD with 14-day retention, Telegram alerts on failure and the PC pull. Two changes to it, which need sudo and are run by Antoan:
 - Add a dump step, e.g. `docker exec plate-db pg_dump -Fc -U gym gym > "$DEST/plate-db.dump"`.
