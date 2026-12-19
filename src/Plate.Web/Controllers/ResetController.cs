@@ -18,7 +18,7 @@ namespace Plate.Web.Controllers;
 [EnableRateLimiting(RateLimits.Reset)]
 [LanguageFromRequest]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class ResetController(PasswordResetService resets, SignInManager<AppUser> signIn) : Controller
+public class ResetController(PasswordResetService resets, SignInManager<AppUser> signIn, ILogger<ResetController> logger) : Controller
 {
     public override void OnActionExecuting(ActionExecutingContext context)
     {
@@ -49,6 +49,7 @@ public class ResetController(PasswordResetService resets, SignInManager<AppUser>
         {
             case PasswordResetRedemptionStatus.Redeemed:
                 await signIn.SignInAsync(result.User!, isPersistent: true);
+                logger.LogInformation("Password changed and signed in with a reset link: user {UserId}", result.User!.Id);
                 TempData.Notice(new LocalText("Password changed. Other devices will be signed out."));
                 return Redirect("/");
             case PasswordResetRedemptionStatus.Failed:

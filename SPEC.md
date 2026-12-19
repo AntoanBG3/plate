@@ -684,6 +684,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 
 - Public registration is disabled. Accounts are created with a CLI command, `dotnet Plate.Web.dll create-user --email ... --name ...`, which prompts for the password, or by redeeming a single-use invite from the developer (Invites, below).
 - Every controller action requires authentication except login, the invite page and the password reset page.
+- Signing in (password, passkey, invite or reset link), signing out, adding or removing a passkey and changing the password each log one Information line with the user id and no email. A passkey sign-in that throws logs the exception's type, not its message.
 - Global EF query filters plus explicit ownership checks on every write; integration tests must verify that user A cannot read or modify user B's sessions, sets, food entries or weigh-ins by ID.
 - Anti-forgery tokens on all POSTs, including htmx requests (send the token via `hx-headers`) and the set queue's `fetch` calls.
 - Secrets only from environment variables, except the OpenRouter key, which the developer may also save from the admin area (encrypted with Data Protection). Provide `.env.example`; `.env` is in `.gitignore`.

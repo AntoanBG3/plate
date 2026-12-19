@@ -47,6 +47,7 @@ public class AccountController(
 
         if (result.Succeeded)
         {
+            logger.LogInformation("Signed in with a password: user {UserId}", user!.Id);
             return LocalRedirect(Url.SafeReturnUrl(returnUrl));
         }
 
@@ -62,8 +63,10 @@ public class AccountController(
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        var userId = users.GetUserId(User);
         await signIn.SignOutAsync();
         await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);
+        logger.LogInformation("Signed out: user {UserId}", userId);
         return Redirect("/account/login");
     }
 }

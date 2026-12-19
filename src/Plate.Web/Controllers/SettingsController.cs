@@ -18,7 +18,8 @@ public class SettingsController(
     DataExport export,
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
-    Plate.Web.Features.Feedback.FeedbackService feedback) : Controller
+    Plate.Web.Features.Feedback.FeedbackService feedback,
+    ILogger<SettingsController> logger) : Controller
 {
     // Settings is a short hub of rows that each open one page (SPEC 7). Each page posts only its own fields, so a
     // page never overwrites what another one owns; the whole profile is still validated on every save.
@@ -201,6 +202,7 @@ public class SettingsController(
             });
         }
 
+        logger.LogInformation("Password changed: user {UserId}", user.Id);
         // Changing the password updates the security stamp; sign in again so this device stays logged in.
         await signIn.SignInAsync(user, isPersistent: true);
         TempData.Notice("Password changed. Other devices will be signed out.");
@@ -214,6 +216,7 @@ public class SettingsController(
         await users.UpdateSecurityStampAsync(user);
         await signIn.SignOutAsync();
         await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);
+        logger.LogInformation("Signed out everywhere: user {UserId}", user.Id);
         return Redirect("/account/login");
     }
 }

@@ -52,6 +52,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
             return BadRequest();
         }
 
+        logger.LogInformation("Passkey added: user {UserId}", user.Id);
         TempData.Notice("Passkey added.");
         return NoContent();
     }
@@ -76,6 +77,8 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
         }
         catch (Exception e) when (e is PasskeyException or System.Text.Json.JsonException or FormatException)
         {
+            // Only the type: the message can quote what the browser sent.
+            logger.LogWarning("Passkey sign-in threw {ExceptionType}", e.GetType().Name);
             result = Microsoft.AspNetCore.Identity.SignInResult.Failed;
         }
 
@@ -86,6 +89,8 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
             return result.IsLockedOut ? StatusCode(StatusCodes.Status423Locked) : BadRequest();
         }
 
+        // Signing in also sets HttpContext.User, so the account is known here.
+        logger.LogInformation("Signed in with a passkey: user {UserId}", users.GetUserId(User));
         return Json(new { redirect = Url.SafeReturnUrl(body.ReturnUrl) });
     }
 
@@ -114,6 +119,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
             throw new ValidationException("Couldn't remove the passkey. Try again.");
         }
 
+        logger.LogInformation("Passkey removed: user {UserId}", user.Id);
         TempData.Notice("Passkey removed.");
         return Redirect("/settings/security");
     }

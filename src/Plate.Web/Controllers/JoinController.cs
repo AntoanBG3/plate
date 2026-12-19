@@ -18,7 +18,7 @@ namespace Plate.Web.Controllers;
 [EnableRateLimiting(RateLimits.Join)]
 [LanguageFromRequest]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class JoinController(InviteService invites, SignInManager<AppUser> signIn) : Controller
+public class JoinController(InviteService invites, SignInManager<AppUser> signIn, ILogger<JoinController> logger) : Controller
 {
     public override void OnActionExecuting(ActionExecutingContext context)
     {
@@ -45,6 +45,7 @@ public class JoinController(InviteService invites, SignInManager<AppUser> signIn
         {
             case RedemptionStatus.Redeemed:
                 await signIn.SignInAsync(result.User!, isPersistent: true);
+                logger.LogInformation("Joined and signed in with an invite: user {UserId}", result.User!.Id);
                 // Today, which sends a new account on to the setup chat.
                 return Redirect("/");
             case RedemptionStatus.Failed:
