@@ -41,11 +41,12 @@ fetch() {
 }
 
 docker network create --subnet "$subnet_prefix.0/24" "$name" > /dev/null
+# json-file on every container: wizard's Docker logs to the system journal by default, where these lines would stay.
 # Same settings as docker-compose.yml.
-docker run -d --name "$name-db" --network "$name" --network-alias db \
+docker run -d --log-driver json-file --name "$name-db" --network "$name" --network-alias db \
     -e POSTGRES_DB=plate -e POSTGRES_USER=plate -e POSTGRES_PASSWORD="$password" \
     --memory 256m postgres:18 postgres -c shared_buffers=32MB -c max_connections=15 -c jit=off > /dev/null
-docker run -d --name "$name-proxy" --network "$name" --ip "$proxy_ip" --entrypoint sleep "$curl_image" infinity > /dev/null
+docker run -d --log-driver json-file --name "$name-proxy" --network "$name" --ip "$proxy_ip" --entrypoint sleep "$curl_image" infinity > /dev/null
 # Poll over TCP (-h 127.0.0.1): the official Postgres entrypoint runs initdb on a temporary Unix-socket-only server
 # and restarts before listening on TCP, so a plain pg_isready can succeed once and fail during the restart gap.
 for _ in $(seq 60); do
@@ -55,7 +56,7 @@ done
 docker exec "$name-db" pg_isready -h 127.0.0.1 -U plate -d plate > /dev/null || fail "Postgres didn't start."
 
 # /keys is a bind mount on wizard; a tmpfs owned by the same user stands in for it.
-docker run -d --name "$name-app" --network "$name" --network-alias app \
+docker run -d --log-driver json-file --name "$name-app" --network "$name" --network-alias app \
     --user 1000:1000 --read-only --tmpfs /tmp:size=16m --tmpfs /keys:size=1m,uid=1000,gid=1000 \
     --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 200 --memory 256m --cpus 1.0 \
     -e ConnectionStrings__Default="Host=db;Database=plate;Username=plate;Password=$password;Maximum Pool Size=8" \

@@ -31,6 +31,8 @@ public sealed class PostgresFixture : IAsyncLifetime
             .WithPassword("gym-test")
             // A throwaway database: skip waiting for disk on every commit. Room for every class's connection pool.
             .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=500")
+            // The server's Docker logs to the system journal by default; this container's log should go when it does.
+            .WithCreateParameterModifier(p => p.HostConfig!.LogConfig = new Docker.DotNet.Models.LogConfig { Type = "json-file" })
             .Build();
         await container.StartAsync();
         await using (var db = Context(container.GetConnectionString(), null))

@@ -36,8 +36,9 @@ trap cleanup EXIT
 
 # /mnt/storage is root-only; read it through a container. It is mounted at its own path because `latest` is an
 # absolute symlink (/mnt/storage/backups/<date>), which doesn't resolve under any other mount point.
+# No log: Docker on wizard logs to the system journal, which would get a copy of the dump that is read here.
 storage() {
-    docker run --rm -v /mnt/storage:/mnt/storage:ro "$@"
+    docker run --rm --log-driver none -v /mnt/storage:/mnt/storage:ro "$@"
 }
 
 if [ "$MODE" = nightly ]; then
@@ -50,7 +51,7 @@ echo "dump size: $(du -h "$DUMP" | cut -f1)"
 
 # Internal: the drill containers reach each other and nothing else.
 docker network create --internal --subnet "$SUBNET" --ip-range "$DYNAMIC" "$NET" >/dev/null
-docker run -d --name "$DB" --network "$NET" \
+docker run -d --log-driver json-file --name "$DB" --network "$NET" \
     -e POSTGRES_USER=gym -e POSTGRES_DB=gym -e POSTGRES_PASSWORD=drill postgres:18 >/dev/null
 for _ in $(seq 30); do docker exec "$DB" pg_isready -U gym -d gym -q && break; sleep 1; done
 sleep 2 # the image restarts the server once after initdb
@@ -115,7 +116,7 @@ else
 fi
 
 # The image already on wizard (no build on the SSD), with nothing from .env: no Telegram, no OpenRouter.
-docker run -d --name "$APPC" --network "$NET" --user 1000:1000 --read-only --tmpfs /tmp:size=16m \
+docker run -d --log-driver json-file --name "$APPC" --network "$NET" --user 1000:1000 --read-only --tmpfs /tmp:size=16m \
     --cap-drop ALL --security-opt no-new-privileges:true --memory 256m \
     -e "ConnectionStrings__Default=Host=$DB;Database=gym;Username=gym;Password=drill;Maximum Pool Size=8" \
     -e DataProtection__KeysPath=/keys -e "AllowedHosts=$APPC" -e "ReverseProxy__KnownProxies=$PROXY_IP" \
@@ -123,7 +124,7 @@ docker run -d --name "$APPC" --network "$NET" --user 1000:1000 --read-only --tmp
 
 # A curl container on the drill network, the only way to reach the app.
 drill_curl() {
-    docker run --rm --network "$NET" --ip "$PROXY_IP" "$CURL_IMAGE" -sS --max-time 10 -H "X-Forwarded-Proto: https" "$@"
+    docker run --rm --log-driver none --network "$NET" --ip "$PROXY_IP" "$CURL_IMAGE" -sS --max-time 10 -H "X-Forwarded-Proto: https" "$@"
 }
 BASE="http://$APPC:8080"
 up=no

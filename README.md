@@ -257,7 +257,7 @@ mv "$SNAP/plate-db.dump.tmp" "$SNAP/plate-db.dump"
 cd ~/docker/plate
 docker compose -f docker/docker-compose.yml stop app
 docker exec plate-db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-docker run --rm -v /mnt/storage:/mnt/storage:ro alpine cat /mnt/storage/backups/latest/plate-db.dump \
+docker run --rm --log-driver none -v /mnt/storage:/mnt/storage:ro alpine cat /mnt/storage/backups/latest/plate-db.dump \
     | docker exec -i plate-db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner'
 docker compose -f docker/docker-compose.yml start app
 ```
