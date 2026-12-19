@@ -730,6 +730,9 @@ The stack lives at `~/docker/plate` on wizard, like the other stacks. wizard's b
 
 The app applies EF migrations automatically on startup (including `CREATE EXTENSION pg_trgm`), adds any seed exercise the shared library lacks (matched by name) and imports the USDA subset if absent.
 
+**Logs.** The app logs to the console, which Docker keeps.
+- A slow request logs one Warning with its method, route template, status, app and database milliseconds, query count and trace id; never the path or query string, which can hold a token or search words. Limits: 1 second in the app (`SlowRequests:AppMs`), 500 ms in the database (`SlowRequests:DbMs`), and 20 seconds in the app for routes that wait for an AI model (`SlowRequests:AiAppMs`); 0 turns one off.
+
 **Backups** go through wizard's existing nightly host script `/usr/local/bin/homeserver-backup` (03:30), which already writes dated snapshots to the HDD with 14-day retention, Telegram alerts on failure and the PC pull. Two changes to it, which need sudo and are run by Antoan:
 - Add a dump step, e.g. `docker exec plate-db pg_dump -Fc -U gym gym > "$DEST/plate-db.dump"`.
 - Exclude `plate/db` from the `~/docker` rsync, the same way `nextcloud/db_data` is excluded (a file copy of a running database is not a consistent backup).

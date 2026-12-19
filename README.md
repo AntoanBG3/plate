@@ -141,6 +141,9 @@ Production configuration comes from environment variables in `docker/.env` (see 
 | `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
 | `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
 | `TELEGRAM_CHAT_ID` | No | — | Telegram chat ID receiving alerts |
+| `SLOW_REQUEST_APP_MS` | No | `1000` | Log a request that takes at least this long; `0` turns it off |
+| `SLOW_REQUEST_DB_MS` | No | `500` | Log a request whose queries take at least this long together; `0` turns it off |
+| `SLOW_REQUEST_AI_MS` | No | `20000` | Instead of `SLOW_REQUEST_APP_MS` for requests that wait for an AI model |
 | `CF_ACCESS_TEAM_DOMAIN` | For `/admin` | — | Cloudflare Zero Trust team domain (`<team>.cloudflareaccess.com`) |
 | `CF_ACCESS_AUD` | For `/admin` | — | Cloudflare Access Application Audience (AUD) tag for `/admin` |
 

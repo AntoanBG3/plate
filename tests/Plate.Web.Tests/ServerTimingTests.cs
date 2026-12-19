@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Plate.Core.Nutrition;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Plate.Web.Tests;
 
@@ -33,5 +36,78 @@ public class ServerTimingTests(PostgresFixture db) : IDisposable, IClassFixture<
         var queries = int.Parse(Regex.Match(header, "desc=\"(\\d+) queries\"").Groups[1].Value);
         // 10 before the weekly summary (SPEC 6.5), which adds its stored-summary lookup and the AI settings read.
         queries.Should().BeLessThanOrEqualTo(12, header);
+    }
+
+    private const string Never = "600000";
+    private const string Always = "0.001";
+
+    private static AppFactory Limited(PostgresFixture db, LogCapture logs, string app, string database, string ai, Action<IServiceCollection>? services = null) =>
+        new(db, settings: new Dictionary<string, string?> { ["SlowRequests:AppMs"] = app, ["SlowRequests:DbMs"] = database, ["SlowRequests:AiAppMs"] = ai },
+            services: s =>
+            {
+                s.AddSingleton<ILoggerProvider>(logs);
+                services?.Invoke(s);
+            });
+
+    [Fact]
+    public async Task A_slow_request_is_logged_once_by_its_route_and_never_its_path_or_query()
+    {
+        var logs = new LogCapture();
+        await using var slow = Limited(db, logs, Always, "0", Never);
+
+        await slow.NewClient().GetAsync("/join/secret-token?q=secret-oats");
+
+        var line = logs.Starting("Slow request").Should().ContainSingle().Subject;
+        line.Level.Should().Be(LogLevel.Warning);
+        line.Text.Should().MatchRegex(@"^Slow request: GET join/\{token\}, status \d{3}, app \d+ ms, db \d+ ms, \d+ queries, trace \w+").And.NotContain("secret");
+    }
+
+    [Fact]
+    public async Task Slow_database_time_alone_is_enough()
+    {
+        var logs = new LogCapture();
+        await using var slow = Limited(db, logs, Never, Always, Never);
+        var (client, _) = await slow.SignedInClientAsync();
+
+        await client.GetAsync("/today");
+
+        logs.Starting("Slow request: GET today,").Should().ContainSingle().Which.Text.Should().MatchRegex(@", [1-9]\d* queries, ");
+    }
+
+    [Fact]
+    public async Task Requests_under_the_limits_or_with_the_limits_off_are_not_logged()
+    {
+        foreach (var limit in new[] { Never, "0" })
+        {
+            var logs = new LogCapture();
+            await using var quick = Limited(db, logs, limit, limit, limit);
+            var (client, _) = await quick.SignedInClientAsync();
+
+            await client.GetAsync("/today");
+
+            logs.Starting("Slow request").Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task A_request_that_waits_for_AI_has_its_own_limit_and_a_failed_one_keeps_its_route()
+    {
+        foreach (var (ai, lines) in new[] { (Never, 0), (Always, 1) })
+        {
+            var logs = new LogCapture();
+            await using var slow = Limited(db, logs, Never, "0", ai, s => s.AddScoped<IFoodParser, ThrowingParser>());
+            var (client, _) = await slow.SignedInClientAsync();
+            var token = await AppFactory.TokenAsync(client, "/food/add");
+
+            await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Lunch", ["text"] = "secret toast" });
+
+            logs.Starting("Slow request").Should().HaveCount(lines);
+            logs.Starting("Slow request: POST food/parse, status 500,").Should().HaveCount(lines);
+        }
+    }
+
+    private sealed class ThrowingParser : IFoodParser
+    {
+        public Task<FoodParseResult> ParseAsync(string text, CancellationToken ct) => throw new InvalidOperationException("broken");
     }
 }
