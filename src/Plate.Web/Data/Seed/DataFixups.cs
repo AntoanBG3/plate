@@ -4,6 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Data.Seed;
 
+/// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames)
+{
+    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames;
+}
+
 /// <summary>
 /// One-off corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing
 /// to change.
@@ -33,18 +39,18 @@ public static class DataFixups
     /// <summary>Piece weights for shared USDA foods and products that had none (2026-11-24 QA, L5).</summary>
     public static readonly string PieceWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "piece-weights.csv");
 
-    public static async Task RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null)
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null)
     {
-        await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
-        await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
-        await AddPieceWeightsAsync(db, pieceWeights ?? PieceWeightsPath, ct);
+        var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
+        var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
+        var pieces = await AddPieceWeightsAsync(db, pieceWeights ?? PieceWeightsPath, ct);
 
         // Quick entries left unnamed were stored as "Quick add" in the language of the moment, so the other
         // language showed it untranslated; they are now stored empty and named when shown (Phase 11).
-        await db.FoodLog.IgnoreQueryFilters()
+        var quickNames = await db.FoodLog.IgnoreQueryFilters()
             .Where(e => e.Source == EntrySource.Quick && OldQuickNames.Contains(e.Description))
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Description, ""), ct);
-        await db.SavedMealItems.IgnoreQueryFilters()
+        quickNames += await db.SavedMealItems.IgnoreQueryFilters()
             .Where(i => i.Grams == 0 && i.FoodItemId == null && OldQuickNames.Contains(i.Description))
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Description, ""), ct);
 
@@ -65,14 +71,17 @@ public static class DataFixups
             food.Brand = food.Brand is null ? null : MixedScript.Normalize(food.Brand);
         }
 
-        await db.SaveChangesAsync(ct);
+        var mixedNames = await db.SaveChangesAsync(ct);
 
+        var usdaNames = 0;
         foreach (var (name, bg) in UsdaBgCorrections)
         {
-            await db.FoodItems.IgnoreQueryFilters()
+            usdaNames += await db.FoodItems.IgnoreQueryFilters()
                 .Where(f => f.Source == FoodSource.Usda && f.Name == name && f.NameBg != bg)
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
+
+        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames);
     }
 
     /// <summary>
@@ -82,22 +91,25 @@ public static class DataFixups
     /// saved with (their link is cleared), and words remembered for the product are forgotten. The seed no longer has
     /// them, so a later start doesn't add them back; a scan of the barcode asks Open Food Facts again.
     /// </summary>
-    private static async Task RetireProductsAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task<int> RetireProductsAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
         {
-            return;
+            return 0;
         }
 
+        var count = 0;
         foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
         {
             // barcode,kcal,reason
             var f = UsdaSeed.ParseCsvLine(line);
             var (barcode, kcal) = (f[0], decimal.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture));
-            await db.FoodItems.IgnoreQueryFilters()
+            count += await db.FoodItems.IgnoreQueryFilters()
                 .Where(x => x.OwnerUserId == null && x.Source == FoodSource.OpenFoodFacts && x.Barcode == barcode && x.KcalPer100g == kcal)
                 .ExecuteDeleteAsync(ct);
         }
+
+        return count;
     }
 
     /// <summary>
@@ -106,13 +118,14 @@ public static class DataFixups
     /// barcode ("barcode"), with its source. Only a missing weight is filled, so one set by hand stays and a start after
     /// the fix writes nothing.
     /// </summary>
-    private static async Task AddPieceWeightsAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task<int> AddPieceWeightsAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
         {
-            return;
+            return 0;
         }
 
+        var count = 0;
         foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
         {
             // match,key,piece_g,source
@@ -122,8 +135,10 @@ public static class DataFixups
             foods = match == "usda"
                 ? foods.Where(x => x.Source == FoodSource.Usda && x.Name == key)
                 : foods.Where(x => x.Source == FoodSource.OpenFoodFacts && x.Barcode == key);
-            await foods.ExecuteUpdateAsync(s => s.SetProperty(x => x.PieceGrams, piece), ct);
+            count += await foods.ExecuteUpdateAsync(s => s.SetProperty(x => x.PieceGrams, piece), ct);
         }
+
+        return count;
     }
 
     /// <summary>
@@ -133,11 +148,11 @@ public static class DataFixups
     /// food corrected by hand since is left alone, and a start after the fix writes nothing. Logged entries keep the
     /// totals they were saved with.
     /// </summary>
-    private static async Task FixReferenceFoodsAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task<int> FixReferenceFoodsAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
         {
-            return;
+            return 0;
         }
 
         static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
@@ -162,6 +177,6 @@ public static class DataFixups
             }
         }
 
-        await db.SaveChangesAsync(ct);
+        return await db.SaveChangesAsync(ct);
     }
 }

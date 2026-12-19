@@ -732,6 +732,7 @@ The stack lives at `~/docker/plate` on wizard, like the other stacks. wizard's b
 The app applies EF migrations automatically on startup (including `CREATE EXTENSION pg_trgm`), adds any seed exercise the shared library lacks (matched by name) and imports the USDA subset if absent.
 
 **Logs.** The app logs to the console, which Docker keeps.
+- Startup logs how many migrations were applied and which, how long the seeds took and how many rows each data correction changed, with durations. A step that fails is logged with its exception type and SQLSTATE only, since a database message can quote a row, and stops the start as before.
 - A slow request logs one Warning with its method, route template, status, app and database milliseconds, query count and trace id; never the path or query string, which can hold a token or search words. Limits: 1 second in the app (`SlowRequests:AppMs`), 500 ms in the database (`SlowRequests:DbMs`), and 20 seconds in the app for routes that wait for an AI model (`SlowRequests:AiAppMs`); 0 turns one off.
 
 **Backups** go through wizard's existing nightly host script `/usr/local/bin/homeserver-backup` (03:30), which already writes dated snapshots to the HDD with 14-day retention, Telegram alerts on failure and the PC pull. Two changes to it, which need sudo and are run by Antoan:

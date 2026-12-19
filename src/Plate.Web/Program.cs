@@ -400,23 +400,7 @@ app.Logger.LogInformation("GC: server={Server}, latency={Latency}, heap limit={L
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
-    await ExerciseSeed.SeedAsync(db, CancellationToken.None);
-    await UsdaSeed.SeedAsync(db, UsdaSeed.DefaultPath, CancellationToken.None);
-    await BgFoodSeed.SeedAsync(db, BgFoodSeed.DefaultPath, CancellationToken.None);
-    if (BgFoodSeed.DishesPath(app.Configuration, app.Environment.ContentRootPath) is { } dishes)
-    {
-        if (File.Exists(dishes))
-        {
-            await BgFoodSeed.SeedAsync(db, dishes, CancellationToken.None);
-        }
-        else
-        {
-            app.Logger.LogWarning("Seed:DishesPath is set but {Path} doesn't exist; no dishes were seeded", dishes);
-        }
-    }
-
-    await DataFixups.RunAsync(db, CancellationToken.None);
+    await StartupData.PrepareAsync(db, app.Configuration, app.Environment.ContentRootPath, app.Logger, CancellationToken.None);
 }
 
 if (args.Length > 0 && args[0] == CreateUserCommand.Name)
