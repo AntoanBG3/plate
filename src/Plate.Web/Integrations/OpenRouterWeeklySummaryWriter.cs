@@ -14,7 +14,8 @@ namespace Plate.Web.Integrations;
 /// </summary>
 public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterWeeklySummaryWriter> log)
 {
-    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(20);
+    /// <summary>Per attempt; settable so tests don't wait.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(20);
 
     private const string Instructions = """
         You write a short weekly check-in for a user of Plate, a personal gym and nutrition tracker. You get last
@@ -60,6 +61,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(AttemptTimeout);
+            var call = new AiAttempt(log, "weekly", model, attempt);
             try
             {
                 body ??= await BodyAsync(facts, bulgarian, model, effort, timeout.Token);
@@ -67,25 +69,36 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
                 using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
                 if ((int)response.StatusCode >= 500 && attempt == 1)
                 {
+                    call.Retrying(AiAttempt.ErrorStatus);
                     continue;
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    call.Failed(AiAttempt.ErrorStatus);
                     log.LogWarning("OpenRouter returned {Status} for {Model} writing a weekly summary: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
                 }
 
-                return Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                var result = Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                if (result.Text is null)
+                {
+                    call.Failed(AiAttempt.Unreadable);
+                }
+
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && attempt == 1)
             {
-                // Timed out: one retry.
+                // One retry.
+                call.Retrying(AiAttempt.TimedOut);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
+                call.Failed(AiAttempt.TimedOut);
                 return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
             }
             catch (HttpRequestException ex)
@@ -93,8 +106,15 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
                 log.LogWarning(ex, "OpenRouter request failed writing a weekly summary");
                 if (attempt == 2)
                 {
+                    call.Failed(AiAttempt.Reason(ex));
                     return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
                 }
+
+                call.Retrying(AiAttempt.Reason(ex));
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
             }
         }
 

@@ -42,15 +42,18 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(Timeout);
         var clock = Stopwatch.StartNew();
+        var call = new AiAttempt(log, "matcher", model);
         try
         {
             // Relative to the OpenRouter base URL (…/api/v1/), so tests can point it at a stub.
             using var request = new HttpRequestMessage(HttpMethod.Post, "../alpha/decisions") { Content = JsonContent.Create(Body(model, text, questions)) };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             using var response = await http.SendAsync(request, timeout.Token);
+            call.Answered(response.StatusCode);
             var json = await response.Content.ReadAsStringAsync(timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
+                call.Failed(AiAttempt.ErrorStatus);
                 log.LogWarning("Jev returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, json.Length > 500 ? json[..500] : json);
                 return (null, response.StatusCode switch
                 {
@@ -73,6 +76,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
             if (Read(node, questions) is not { } decisions)
             {
                 log.LogWarning("Jev returned no answers for {Model}", model);
+                call.Failed(AiAttempt.Unreadable);
                 return (null, new LocalText("The food matcher returned something unreadable."));
             }
 
@@ -88,12 +92,18 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             log.LogWarning("Jev took longer than {Timeout} for {Model}", Timeout, model);
+            call.Failed(AiAttempt.TimedOut);
             return (null, new LocalText("The food matcher took too long."));
         }
         catch (HttpRequestException ex)
         {
             log.LogWarning(ex, "Jev request failed");
+            call.Failed(AiAttempt.Reason(ex));
             return (null, new LocalText("The food matcher can't be reached right now ({0}).", ex.StatusCode is { } s ? (int)s : 0));
+        }
+        catch (Exception ex) when (call.Unhandled(ex, ct))
+        {
+            throw;
         }
     }
 

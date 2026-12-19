@@ -73,6 +73,7 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
             return fresh;
         }
 
+        var call = new AiAttempt(log, "models", null);
         try
         {
             var models = parse(await http.GetFromJsonAsync<JsonNode>(url, ct));
@@ -82,10 +83,24 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
                 cache.Set(lastGoodKey, models);
                 return models;
             }
+
+            call.Failed(AiAttempt.EmptyList);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
             log.LogWarning(ex, "Could not load the OpenRouter model list {Url}", url);
+            if (ex is HttpRequestException { StatusCode: { } code })
+            {
+                call.Answered(code);
+            }
+
+            call.Failed(ex switch
+            {
+                HttpRequestException { StatusCode: not null } => AiAttempt.ErrorStatus,
+                HttpRequestException http => AiAttempt.Reason(http),
+                TaskCanceledException => AiAttempt.TimedOut,
+                _ => AiAttempt.Unreadable,
+            });
         }
 
         var lastGood = cache.Get<IReadOnlyList<OpenRouterModel>>(lastGoodKey);

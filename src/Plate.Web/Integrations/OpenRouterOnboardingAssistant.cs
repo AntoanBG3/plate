@@ -19,7 +19,8 @@ namespace Plate.Web.Integrations;
 /// </summary>
 public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterOnboardingAssistant> log)
 {
-    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>Per attempt; settable so tests don't wait.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
     /// <summary>Only the latest messages are sent; the draft carries everything said before them.</summary>
     public const int HistoryLines = 20;
@@ -112,6 +113,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(AttemptTimeout);
+            var call = new AiAttempt(log, "onboarding", model, attempt);
             try
             {
                 body ??= await BodyAsync(context, model, effort, timeout.Token);
@@ -119,13 +121,16 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
                 using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
                 if ((int)response.StatusCode >= 500 && attempt == 1)
                 {
+                    call.Retrying(AiAttempt.ErrorStatus);
                     continue;
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    call.Failed(AiAttempt.ErrorStatus);
                     log.LogWarning("OpenRouter returned {Status} for {Model} in the setup chat: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return OnboardingTurn.Failed(response.StatusCode switch
                     {
@@ -135,14 +140,22 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
                     });
                 }
 
-                return Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                var result = Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                if (result.Error is not null)
+                {
+                    call.Failed(AiAttempt.Unreadable);
+                }
+
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && attempt == 1)
             {
-                // Timed out: one retry.
+                // One retry.
+                call.Retrying(AiAttempt.TimedOut);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
+                call.Failed(AiAttempt.TimedOut);
                 return OnboardingTurn.Failed("The assistant took too long. Try again, or use the form.");
             }
             catch (HttpRequestException ex)
@@ -150,8 +163,15 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
                 log.LogWarning(ex, "OpenRouter request failed in the setup chat");
                 if (attempt == 2)
                 {
+                    call.Failed(AiAttempt.Reason(ex));
                     return OnboardingTurn.Failed("The assistant is unreachable. Use the form instead.");
                 }
+
+                call.Retrying(AiAttempt.Reason(ex));
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
             }
         }
 

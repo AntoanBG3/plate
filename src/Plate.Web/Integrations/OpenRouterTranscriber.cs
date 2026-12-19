@@ -50,34 +50,57 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(AttemptTimeout);
+            var call = new AiAttempt(log, "transcriber", model, attempt);
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, "audio/transcriptions") { Content = JsonContent.Create(body) };
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
                 request.Options.Set(AiUsageRecorder.ModelOption, model);
                 using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
                 if ((int)response.StatusCode >= 500 && attempt == 1)
                 {
+                    call.Retrying(AiAttempt.ErrorStatus);
                     continue;
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    call.Failed(AiAttempt.ErrorStatus);
                     var error = await response.Content.ReadAsStringAsync(timeout.Token);
                     log.LogWarning("OpenRouter returned {Status} for {Model} transcribing: {Body}", (int)response.StatusCode, model, error.Length > 500 ? error[..500] : error);
                     return TranscriptionResult.Failed(Dictation.Unavailable, model);
                 }
 
-                return Read(await response.Content.ReadAsStringAsync(timeout.Token), model);
+                var result = Read(await response.Content.ReadAsStringAsync(timeout.Token), model);
+                if (result.Error == Dictation.Unavailable)
+                {
+                    call.Failed(AiAttempt.Unreadable);
+                }
+
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 log.LogWarning("{Model} took longer than {Seconds} s to transcribe", model, AttemptTimeout.TotalSeconds);
+                call.Failed(AiAttempt.TimedOut);
                 return TranscriptionResult.Failed(Dictation.Unavailable, model);
             }
             catch (HttpRequestException ex)
             {
                 log.LogWarning(ex, "OpenRouter request failed transcribing (attempt {Attempt})", attempt);
+                if (attempt == 1)
+                {
+                    call.Retrying(AiAttempt.Reason(ex));
+                }
+                else
+                {
+                    call.Failed(AiAttempt.Reason(ex));
+                }
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
             }
         }
 

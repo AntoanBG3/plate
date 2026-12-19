@@ -89,14 +89,17 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
         var clock = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(effectiveTimeout);
+        var call = new AiAttempt(log, "namer", model);
         try
         {
             var body = await BodyAsync(items, model, effort, language, cts.Token);
             using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(body) };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             using var response = await http.SendAsync(request, cts.Token);
+            call.Answered(response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
+                call.Failed(AiAttempt.ErrorStatus);
                 log.LogWarning("Food namer: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
                 return new NameBatchResult(null, 0, 0, null, true);
             }
@@ -109,17 +112,28 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
             log.LogInformation("Food namer {Model} named {Count} items in {Ms} ms, {Input} input and {Output} output tokens, ${Cost}",
                 model, items.Count, clock.ElapsedMilliseconds, inputTokens, outputTokens, cost);
             var names = Read(node, items.Count);
+            if (names is null)
+            {
+                call.Failed(AiAttempt.Unreadable);
+            }
+
             return new NameBatchResult(names, inputTokens, outputTokens, cost, names is null);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             log.LogWarning("Food namer: {Model} took longer than {Seconds} s", model, effectiveTimeout.TotalSeconds);
+            call.Failed(AiAttempt.TimedOut);
             return new NameBatchResult(null, 0, 0, null, true);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             log.LogWarning(ex, "Food namer request failed");
+            call.Failed(ex is HttpRequestException http ? AiAttempt.Reason(http) : AiAttempt.Unreadable);
             return new NameBatchResult(null, 0, 0, null, true);
+        }
+        catch (Exception ex) when (call.Unhandled(ex, ct))
+        {
+            throw;
         }
     }
 

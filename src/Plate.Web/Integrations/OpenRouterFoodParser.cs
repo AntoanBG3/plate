@@ -26,7 +26,8 @@ public class OpenRouterOptions
 /// </summary>
 public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterFoodParser> log)
 {
-    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>Per attempt; settable so tests don't wait.</summary>
+    public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(15);
 
     private const string Instructions = """
         You turn a short food diary entry into a list of foods with portion sizes.
@@ -122,6 +123,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(AttemptTimeout);
+            var call = new AiAttempt(log, "parser", model, attempt);
             try
             {
                 body ??= await BodyAsync(text, model, effort, timeout.Token);
@@ -129,13 +131,16 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
                 using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
                 if ((int)response.StatusCode >= 500 && attempt == 1)
                 {
+                    call.Retrying(AiAttempt.ErrorStatus);
                     continue;
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    call.Failed(AiAttempt.ErrorStatus);
                     log.LogWarning("OpenRouter returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return FoodParseResult.Failed(response.StatusCode switch
                     {
@@ -148,14 +153,23 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                     });
                 }
 
-                return Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                var answer = await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token);
+                var result = Read(answer, model);
+                if (result.Items.Count == 0 && !HasItems(answer))
+                {
+                    call.Failed(AiAttempt.Unreadable);
+                }
+
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested && attempt == 1)
             {
-                // Timed out: one retry.
+                // One retry.
+                call.Retrying(AiAttempt.TimedOut);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
+                call.Failed(AiAttempt.TimedOut);
                 return FoodParseResult.Failed("The food parser took too long. Try again, or enter the food by hand.");
             }
             catch (HttpRequestException ex)
@@ -163,8 +177,15 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                 log.LogWarning(ex, "OpenRouter request failed");
                 if (attempt == 2)
                 {
+                    call.Failed(AiAttempt.Reason(ex));
                     return FoodParseResult.Failed("The food parser is unreachable. Enter the food by hand.");
                 }
+
+                call.Retrying(AiAttempt.Reason(ex));
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
             }
         }
 
@@ -202,6 +223,20 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         }
 
         return body;
+    }
+
+    /// <summary>Whether the model answered with a list of items at all, if only an empty one: "no food here" is an answer.</summary>
+    private static bool HasItems(JsonNode? response)
+    {
+        try
+        {
+            return response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var json)
+                && JsonNode.Parse(json) is JsonObject answer && answer["items"] is JsonArray;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Pulls the JSON text out of the first choice and validates each item.</summary>

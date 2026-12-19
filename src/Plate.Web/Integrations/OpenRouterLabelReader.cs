@@ -88,28 +88,39 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(AttemptTimeout);
+            var call = new AiAttempt(log, "label", model, attempt);
             try
             {
                 body ??= await BodyAsync(images, model, effort, timeout.Token);
                 using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(body) };
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
                 using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
                 if ((int)response.StatusCode >= 500 && attempt == 1)
                 {
+                    call.Retrying(AiAttempt.ErrorStatus);
                     continue;
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    call.Failed(AiAttempt.ErrorStatus);
                     log.LogWarning("OpenRouter returned {Status} for {Model} reading a label: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return LabelReadResult.Failed(Unreadable, model);
                 }
 
-                return Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                var result = Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
+                if (result.Reading is null)
+                {
+                    call.Failed(AiAttempt.Unreadable);
+                }
+
+                return result;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 // A timeout is not retried: the user is waiting with the form open (SPEC 6.6).
+                call.Failed(AiAttempt.TimedOut);
                 return LabelReadResult.Failed(Unreadable, model);
             }
             catch (HttpRequestException ex)
@@ -117,8 +128,15 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
                 log.LogWarning(ex, "OpenRouter request failed reading a label");
                 if (attempt == 2)
                 {
+                    call.Failed(AiAttempt.Reason(ex));
                     return LabelReadResult.Failed(Unreadable, model);
                 }
+
+                call.Retrying(AiAttempt.Reason(ex));
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
             }
         }
 

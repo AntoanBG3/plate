@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Internal;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -104,6 +105,9 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     /// <summary>How long each completion takes to answer.</summary>
     public TimeSpan Delay { get; set; }
 
+    /// <summary>Where the clients it makes log; nowhere unless a test captures it.</summary>
+    public ILoggerFactory Logs { get; init; } = NullLoggerFactory.Instance;
+
     private int calls;
 
     /// <summary>Completion calls; counted atomically, as the namer and the estimator call at the same time.</summary>
@@ -147,25 +151,25 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     public OpenRouterModels Catalog(MemoryCacheOptions? options = null) =>
-        new(Client(), new MemoryCache(options ?? new()), NullLogger<OpenRouterModels>.Instance);
+        new(Client(), new MemoryCache(options ?? new()), Logs.CreateLogger<OpenRouterModels>());
 
-    public OpenRouterFoodParser Parser() => new(Client(), Catalog(), NullLogger<OpenRouterFoodParser>.Instance);
+    public OpenRouterFoodParser Parser() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterFoodParser>());
 
-    public OpenRouterOnboardingAssistant Onboarding() => new(Client(), Catalog(), NullLogger<OpenRouterOnboardingAssistant>.Instance);
+    public OpenRouterOnboardingAssistant Onboarding() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterOnboardingAssistant>());
 
-    public OpenRouterFoodNamer Namer() => new(Client(), Catalog(), NullLogger<OpenRouterFoodNamer>.Instance);
+    public OpenRouterFoodNamer Namer() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterFoodNamer>());
 
-    public OpenRouterFoodEstimator Estimator() => new(Client(), Catalog(), NullLogger<OpenRouterFoodEstimator>.Instance);
+    public OpenRouterFoodEstimator Estimator() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterFoodEstimator>());
 
-    public OpenRouterLabelReader Label() => new(Client(), Catalog(), NullLogger<OpenRouterLabelReader>.Instance);
+    public OpenRouterLabelReader Label() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterLabelReader>());
 
-    public OpenRouterTranscriber Transcriber() => new(Client(), NullLogger<OpenRouterTranscriber>.Instance);
+    public OpenRouterTranscriber Transcriber() => new(Client(), Logs.CreateLogger<OpenRouterTranscriber>());
 
     /// <summary>A chat completion whose content is <paramref name="json"/>.</summary>
     public static string Completion(string json) =>
         new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = new JsonObject { ["role"] = "assistant", ["content"] = json } }) }.ToJsonString();
 
-    private HttpClient Client() => new(this, disposeHandler: false) { BaseAddress = new Uri("https://openrouter.test/api/v1/") };
+    public HttpClient Client() => new(this, disposeHandler: false) { BaseAddress = new Uri("https://openrouter.test/api/v1/") };
 }
 
 public class OpenRouterCatalogTests

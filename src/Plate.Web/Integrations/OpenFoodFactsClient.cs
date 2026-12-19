@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
 using Plate.Core.Nutrition;
@@ -15,7 +16,7 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
 
     public async Task<ProductLookup> GetByBarcodeAsync(string barcode, CancellationToken ct)
     {
-        var (status, json) = await GetAsync($"api/v3/product/{Uri.EscapeDataString(barcode)}?fields={Fields}", ct);
+        var (status, json) = await GetAsync("product", $"api/v3/product/{Uri.EscapeDataString(barcode)}?fields={Fields}", ct);
         if (status != LookupStatus.Found)
         {
             return ProductLookup.Of(status);
@@ -34,7 +35,7 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
     public async Task<ProductSearch> SearchAsync(string query, CancellationToken ct)
     {
         var url = $"cgi/search.pl?search_terms={Uri.EscapeDataString(query)}&search_simple=1&action=process&json=1&page_size=15&fields={Fields}";
-        var (status, json) = await GetAsync(url, ct);
+        var (status, json) = await GetAsync("search", url, ct);
         if (status != LookupStatus.Found)
         {
             return new ProductSearch(status, []);
@@ -47,32 +48,54 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
         return new ProductSearch(LookupStatus.Found, products);
     }
 
-    private async Task<(LookupStatus, JsonNode?)> GetAsync(string url, CancellationToken ct)
+    /// <summary>
+    /// One request, with a log line for how it went: the kind of lookup, its outcome, status and time, never the barcode
+    /// or the words searched for.
+    /// </summary>
+    /// <param name="kind">"product" or "search".</param>
+    private async Task<(LookupStatus, JsonNode?)> GetAsync(string kind, string url, CancellationToken ct)
     {
+        var started = Stopwatch.GetTimestamp();
+        int? code = null;
+        void Log(LogLevel level, string outcome) =>
+            log.Log(level, "Open Food Facts {Kind}: {Outcome}, status {Status}, {Ms} ms",
+                kind, outcome, code is { } c ? c : "none", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         try
         {
             using var response = await http.GetAsync(url, ct);
+            code = (int)response.StatusCode;
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
+                Log(LogLevel.Information, "not found");
                 return (LookupStatus.NotFound, null);
             }
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests)
             {
+                Log(LogLevel.Warning, "rate limited");
                 return (LookupStatus.RateLimited, null);
             }
 
             if (!response.IsSuccessStatusCode)
             {
                 log.LogWarning("Open Food Facts returned {Status} for {Url}", (int)response.StatusCode, url);
+                Log(LogLevel.Warning, "error status");
                 return (LookupStatus.Unavailable, null);
             }
 
-            return (LookupStatus.Found, JsonNode.Parse(await response.Content.ReadAsStringAsync(ct)));
+            var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct));
+            Log(LogLevel.Information, "answered");
+            return (LookupStatus.Found, json);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             log.LogWarning(ex, "Open Food Facts request failed for {Url}", url);
+            Log(LogLevel.Warning, ex switch
+            {
+                HttpRequestException net => $"no answer ({net.HttpRequestError})",
+                TaskCanceledException => ct.IsCancellationRequested ? "abandoned" : "timed out",
+                _ => "unreadable answer",
+            });
             return (LookupStatus.Unavailable, null);
         }
     }
