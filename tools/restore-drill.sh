@@ -74,7 +74,9 @@ if [ -z "$live_tables" ] || [ "$live_tables" != "$restored_tables" ]; then
 fi
 
 # Column names/order/types/defaults/nullability and identity settings must match even for an older nightly dump.
-COLUMN_SQL="select string_agg(row_to_json(c)::text, E'\\n' order by table_name, ordinal_position) from (select table_name, column_name, ordinal_position, data_type, udt_schema, udt_name, is_nullable, column_default, character_maximum_length, numeric_precision, numeric_scale, datetime_precision, is_identity, identity_generation from information_schema.columns where table_schema = 'public' and table_name in (select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE')) c"
+# The order is counted over the columns that are left: ordinal_position keeps a gap where a column was dropped, and a
+# restore closes it.
+COLUMN_SQL="select string_agg(row_to_json(c)::text, E'\\n' order by table_name, position) from (select table_name, column_name, row_number() over (partition by table_name order by ordinal_position) as position, data_type, udt_schema, udt_name, is_nullable, column_default, character_maximum_length, numeric_precision, numeric_scale, datetime_precision, is_identity, identity_generation from information_schema.columns where table_schema = 'public' and table_name in (select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE')) c"
 live_columns=$(live_query "$COLUMN_SQL")
 restored_columns=$(restored_query "$COLUMN_SQL")
 if [ -z "$live_columns" ] || [ "$live_columns" != "$restored_columns" ]; then
