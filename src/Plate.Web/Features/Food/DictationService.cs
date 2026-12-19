@@ -3,7 +3,7 @@ using Plate.Core.Speech;
 namespace Plate.Web.Features.Food;
 
 /// <summary>Voice input on the Type tab (SPEC 6.7): checks the recording and has it turned into text. Nothing is kept.</summary>
-public class DictationService(ISpeechTranscriber transcriber)
+public class DictationService(ISpeechTranscriber transcriber, Counting.DailyTotals totals)
 {
     public Task<bool> IsAvailableAsync(CancellationToken ct) => transcriber.IsAvailableAsync(ct);
 
@@ -18,6 +18,8 @@ public class DictationService(ISpeechTranscriber transcriber)
         }
 
         var result = await transcriber.TranscribeAsync(clip, ct);
-        return result.Text ?? throw new ValidationException(result.Error ?? Dictation.Unavailable);
+        var text = result.Text ?? throw new ValidationException(result.Error ?? Dictation.Unavailable);
+        totals.CountFeature(Counting.FoodFeatures.Voice);
+        return text;
     }
 }

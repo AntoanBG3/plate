@@ -141,6 +141,7 @@ Production configuration comes from environment variables in `docker/.env` (see 
 | `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
 | `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
 | `TELEGRAM_CHAT_ID` | No | — | Telegram chat ID receiving alerts |
+| `DAILY_TOTALS` | No | `true` | Anonymous totals per day (features used, errors, outside calls, AI cost), shown by `admin totals`; `false` stops counting |
 | `SLOW_REQUEST_APP_MS` | No | `1000` | Log a request that takes at least this long; `0` turns it off |
 | `SLOW_REQUEST_DB_MS` | No | `500` | Log a request whose queries take at least this long together; `0` turns it off |
 | `SLOW_REQUEST_AI_MS` | No | `20000` | Instead of `SLOW_REQUEST_APP_MS` for requests that wait for an AI model |
@@ -458,6 +459,7 @@ All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --pr
 | `role grant\|revoke dev --email <email>` / `role list` | Manage the `Dev` admin role |
 | `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|transcriber]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
 | `admin audit [--since 30d] [--json]` | View the admin audit log |
+| `admin totals [--days 30] [--json]` | Show the anonymous daily totals |
 | `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
 | `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
 | `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |

@@ -16,6 +16,7 @@ using Plate.Core.Nutrition;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Profile;
 using Plate.Web.Features.Security;
+using Plate.Web.Features.Counting;
 using Plate.Web.Features.Training;
 using Plate.Web.Features.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -101,9 +102,12 @@ builder.Services.AddHostedService<Plate.Web.Features.Feedback.FeedbackNotifierWo
 builder.Services.AddSingleton<Plate.Web.Features.Feedback.ErrorRecorder>();
 builder.Services.AddExceptionHandler<Plate.Web.Features.Feedback.ErrorCaptureHandler>();
 // The bot token is part of Telegram's URL, so this client must not log request URLs.
-builder.Services.AddHttpClient(Plate.Web.Features.Feedback.FeedbackNotifierWorker.HttpClientName).RemoveAllLoggers();
+builder.Services.AddHttpClient(Plate.Web.Features.Feedback.FeedbackNotifierWorker.HttpClientName).CountCalls(ExternalCallCounter.Telegram).RemoveAllLoggers();
 builder.Services.AddScoped<Plate.Web.Features.Undo.UndoService>();
 builder.Services.AddHostedService<Plate.Web.Features.Undo.SoftDeletePurge>();
+builder.Services.AddOptions<DailyTotalsOptions>().BindConfiguration("DailyTotals").ValidateOnStart();
+builder.Services.AddSingleton<DailyTotals>();
+builder.Services.AddHostedService<DailyTotalsWorker>();
 builder.Services.AddScoped<NutritionTargets>();
 builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 
@@ -116,7 +120,7 @@ builder.Services.AddScoped<AiAdmin>();
 builder.Services.AddSingleton<EvalJobs>();
 builder.Services.Configure<CloudflareAccessOptions>(config.GetSection("Admin:CloudflareAccess"));
 builder.Services.AddSingleton<CloudflareAccess>();
-builder.Services.AddHttpClient(CloudflareAccess.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddHttpClient(CloudflareAccess.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5)).CountCalls(ExternalCallCounter.Cloudflare);
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, AdminHandler>();
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, AdminResultHandler>();
 
@@ -134,51 +138,51 @@ builder.Services.AddHttpClient<OpenRouterModels>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(10);
-});
+}).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterFoodParser>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(40);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "parser"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "parser")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<JevFoodMatchDecider>(c =>
 {
     OpenRouterClient(c);
     // The decider cancels each call after 3 s itself; this is only a backstop.
     c.Timeout = TimeSpan.FromSeconds(10);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "matcher"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "matcher")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterFoodNamer>(c =>
 {
     OpenRouterClient(c);
     // Live parses cancel after 5 s; batch cache warming uses up to 50 s.
     c.Timeout = TimeSpan.FromSeconds(60);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "namer"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "namer")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterFoodEstimator>(c =>
 {
     OpenRouterClient(c);
     // The estimator cancels each call after 12 s itself; this is only a backstop.
     c.Timeout = TimeSpan.FromSeconds(20);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "estimator"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "estimator")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterOnboardingAssistant>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(40);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "onboarding"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "onboarding")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterWeeklySummaryWriter>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(50);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "weekly"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "weekly")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterLabelReader>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(50);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "label"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "label")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddHttpClient<OpenRouterTranscriber>(c =>
 {
     OpenRouterClient(c);
     // The transcriber cancels each attempt after 25 s itself; this is only a backstop.
     c.Timeout = TimeSpan.FromSeconds(60);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "transcriber"));
+}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "transcriber")).CountCalls(ExternalCallCounter.OpenRouter);
 builder.Services.AddScoped<OpenRouterSettings>();
 
 // OpenRouter when a key is set (in Settings or OPENROUTER_API_KEY), otherwise a simple built-in parser.
@@ -210,7 +214,7 @@ builder.Services.AddHttpClient<IFoodDatabase, OpenFoodFactsClient>(c =>
     // Open Food Facts requires an app name, version and contact.
     var contact = config["OpenFoodFacts:ContactEmail"];
     c.DefaultRequestHeaders.UserAgent.ParseAdd(string.IsNullOrWhiteSpace(contact) ? "Plate/1.0" : $"Plate/1.0 ({contact})");
-});
+}).CountCalls(ExternalCallCounter.OpenFoodFacts);
 builder.Services.AddScoped<UserTime>();
 builder.Services.AddScoped<UserCreator>();
 builder.Services.AddScoped<InviteService>();
@@ -405,6 +409,19 @@ await using (var scope = app.Services.CreateAsyncScope())
     await StartupData.PrepareAsync(db, app.Configuration, app.Environment.ContentRootPath, app.Logger, CancellationToken.None);
 }
 
+// The worker that saves the daily totals runs only with the web app, so a command saves its own AI calls' at the end.
+async Task<int> CountedAsync(Task<int> command)
+{
+    try
+    {
+        return await command;
+    }
+    finally
+    {
+        await app.Services.GetRequiredService<DailyTotals>().FlushAsync(CancellationToken.None);
+    }
+}
+
 if (args.Length > 0 && args[0] == CreateUserCommand.Name)
 {
     return await CreateUserCommand.RunAsync(app.Services, args);
@@ -412,7 +429,7 @@ if (args.Length > 0 && args[0] == CreateUserCommand.Name)
 
 if (args.Length > 0 && args[0] == FeedbackCommand.Name)
 {
-    return await FeedbackCommand.RunAsync(app.Services, args);
+    return await CountedAsync(FeedbackCommand.RunAsync(app.Services, args));
 }
 
 if (args.Length > 0 && args[0] == RoleCommand.Name)
@@ -422,12 +439,12 @@ if (args.Length > 0 && args[0] == RoleCommand.Name)
 
 if (args.Length > 0 && args[0] == AiCommand.Name)
 {
-    return await AiCommand.RunAsync(app.Services, args);
+    return await CountedAsync(AiCommand.RunAsync(app.Services, args));
 }
 
 if (args.Length > 0 && args[0] == AdminCommand.Name)
 {
-    return await AdminCommand.RunAsync(app.Services, args);
+    return await CountedAsync(AdminCommand.RunAsync(app.Services, args));
 }
 
 if (args.Length > 0 && args[0] == InviteCommand.Name)

@@ -290,6 +290,37 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("Changelog");
                 });
 
+            modelBuilder.Entity("Plate.Core.Domain.DailyTotal", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(14, 8)
+                        .HasColumnType("numeric(14,8)");
+
+                    b.Property<long>("Count")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("DurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Failures")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Day", "Kind", "Name");
+
+                    b.ToTable("DailyTotals");
+                });
+
             modelBuilder.Entity("Plate.Core.Domain.ErrorEvent", b =>
                 {
                     b.Property<int>("Id")

@@ -4,6 +4,7 @@ using Plate.Core.Domain;
 using Plate.Core.Text;
 using Plate.Web.Data;
 using Plate.Web.Features.Diagnostics;
+using Plate.Web.Features.Counting;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public record ErrorReport(ErrorOrigin Origin, string Type, string Message, strin
 /// Records unhandled server exceptions and browser errors, one row per fingerprint with a count (SPEC 11).
 /// Uses its own DbContext, since the request's may be what failed, and never throws.
 /// </summary>
-public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider time, IFeedbackNotifier notifier, ILogger<ErrorRecorder> log)
+public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider time, IFeedbackNotifier notifier, DailyTotals totals, ILogger<ErrorRecorder> log)
 {
     public async Task RecordAsync(ErrorReport report, CancellationToken ct)
     {
@@ -26,6 +27,7 @@ public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider tim
             return;
         }
 
+        totals.CountError(report.Origin, report.Type);
         try
         {
             var fingerprint = ErrorFingerprint.Of(report.Type, report.Message, report.Stack, report.Path);

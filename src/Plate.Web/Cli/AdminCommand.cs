@@ -2,12 +2,14 @@ using System.Globalization;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Food;
+using Plate.Web.Features.Counting;
+using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Cli;
 
 /// <summary>
 /// <c>dotnet Plate.Web.dll admin audit [--since 30d] [--json]</c>,
-/// <c>admin refresh-barcode &lt;code&gt;</c>, and
+/// <c>admin totals [--days 30] [--json]</c>, <c>admin refresh-barcode &lt;code&gt;</c>, and
 /// <c>admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]</c> (SPEC 12).
 /// </summary>
 public static class AdminCommand
@@ -28,9 +30,14 @@ public static class AdminCommand
             return await WarmNamesAsync(services, rest.Skip(1).ToArray(), o);
         }
 
+        if (rest is ["totals", ..])
+        {
+            return await TotalsAsync(services, rest, o);
+        }
+
         if (rest is not ["audit", ..])
         {
-            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin refresh-barcode <code> | admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]");
+            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin totals [--days 30] [--json] | admin refresh-barcode <code> | admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]");
             return 2;
         }
 
@@ -67,6 +74,58 @@ public static class AdminCommand
         }
 
         o.WriteLine($"{entries.Count} entries.");
+        return 0;
+    }
+
+    /// <summary>The anonymous daily totals of the last days, today (UTC) included, newest day first (SPEC 11).</summary>
+    private static async Task<int> TotalsAsync(IServiceProvider services, string[] opts, TextWriter o)
+    {
+        var days = 30;
+        if (opts.Contains("--days") && (!int.TryParse(CliArgs.Option(opts, "--days"), NumberStyles.None, CultureInfo.InvariantCulture, out days) || days is < 1 or > 400))
+        {
+            Console.Error.WriteLine("--days must be a whole number from 1 to 400.");
+            return 2;
+        }
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
+        var today = DateOnly.FromDateTime(scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime);
+        var from = today.AddDays(1 - days);
+        var totals = (await db.DailyTotals.AsNoTracking().Where(t => t.Day >= from).ToListAsync(CancellationToken.None))
+            .OrderByDescending(t => t.Day).ThenBy(t => t.Kind).ThenByDescending(t => t.Count).ThenBy(t => t.Name, StringComparer.Ordinal)
+            .ToList();
+        if (!services.GetRequiredService<DailyTotals>().Enabled)
+        {
+            Console.Error.WriteLine("Daily totals are off (DAILY_TOTALS=false); these were counted before.");
+        }
+
+        if (opts.Contains("--json"))
+        {
+            FeedbackCommand.WriteJson(o, totals);
+            return 0;
+        }
+
+        foreach (var day in totals.GroupBy(t => t.Day))
+        {
+            o.WriteLine(day.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            foreach (var t in day)
+            {
+                var line = string.Create(CultureInfo.InvariantCulture, $"  {t.Kind.ToString().ToLowerInvariant(),-8}  {t.Name}  {t.Count}");
+                if (t.Kind is Core.Domain.TotalKind.External or Core.Domain.TotalKind.Ai)
+                {
+                    line += string.Create(CultureInfo.InvariantCulture, $"  {t.Failures} failed  {t.DurationMs} ms in all");
+                }
+
+                if (t.Kind == Core.Domain.TotalKind.Ai)
+                {
+                    line += string.Create(CultureInfo.InvariantCulture, $"  ${t.Cost:0.0000}");
+                }
+
+                o.WriteLine(line);
+            }
+        }
+
+        o.WriteLine($"{totals.Count} totals over {days} days (UTC).");
         return 0;
     }
 

@@ -43,6 +43,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<LabelScanPhoto> LabelScanPhotos => Set<LabelScanPhoto>();
     public DbSet<ErrorEvent> ErrorEvents => Set<ErrorEvent>();
     public DbSet<ErrorEventDay> ErrorEventDays => Set<ErrorEventDay>();
+    public DbSet<DailyTotal> DailyTotals => Set<DailyTotal>();
     public DbSet<ChangelogEntry> Changelog => Set<ChangelogEntry>();
     public DbSet<AdminAudit> AdminAudit => Set<AdminAudit>();
     public DbSet<OnboardingChat> OnboardingChats => Set<OnboardingChat>();
@@ -391,6 +392,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasKey(x => new { x.ErrorEventId, x.Day });
             e.HasOne<ErrorEvent>().WithMany().HasForeignKey(x => x.ErrorEventId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.Day);
+        });
+
+        // Nobody's data: no user column, so no query filter, export or account deletion (SPEC 11).
+        builder.Entity<DailyTotal>(e =>
+        {
+            e.HasKey(x => new { x.Day, x.Kind, x.Name });
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Name).HasMaxLength(DailyTotal.MaxNameLength);
+            e.Property(x => x.Cost).HasPrecision(14, 8);
         });
 
         builder.Entity<Feedback>(e =>

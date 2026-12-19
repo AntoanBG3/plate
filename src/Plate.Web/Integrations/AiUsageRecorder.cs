@@ -2,16 +2,18 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Plate.Core.Domain;
 using Plate.Web.Data;
+using Plate.Web.Features.Counting;
 
 namespace Plate.Web.Integrations;
 
 /// <summary>
 /// Records each OpenRouter POST an account's request makes: the task, the model, tokens, cost, time and whether it
 /// failed (SPEC 11). It sits in front of every AI client, so no integration has to remember to. OpenRouter puts the
-/// cost in every answer's usage block. Calls without a signed-in user (the CLI's tests and evals) aren't recorded,
-/// and recording never changes or fails the call.
+/// cost in every answer's usage block. A call without a signed-in user (the CLI's tests and evals) has no row, but counts in
+/// the anonymous daily totals like any other. Recording never changes or fails the call.
 /// </summary>
-public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServiceScopeFactory scopes, TimeProvider time, ILogger<AiUsageRecorder> log)
+public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServiceScopeFactory scopes, TimeProvider time, DailyTotals totals,
+    ILogger<AiUsageRecorder> log)
     : DelegatingHandler
 {
     /// <summary>
@@ -25,8 +27,7 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        var userId = request.Method == HttpMethod.Post ? currentUser.UserId : null;
-        if (userId is null)
+        if (request.Method != HttpMethod.Post)
         {
             return await base.SendAsync(request, ct);
         }
@@ -42,11 +43,11 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
         }
         finally
         {
-            await RecordAsync(userId, request, response, (int)clock.ElapsedMilliseconds);
+            await RecordAsync(currentUser.UserId, request, response, clock.Elapsed);
         }
     }
 
-    private async Task RecordAsync(string userId, HttpRequestMessage request, HttpResponseMessage? response, int ms)
+    private async Task RecordAsync(string? userId, HttpRequestMessage request, HttpResponseMessage? response, TimeSpan took)
     {
         try
         {
@@ -63,8 +64,16 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
                 }
             }
 
-            var usage = answer?["usage"] as JsonObject;
-            var model = Text(answer?["model"])
+            var usage = (answer as JsonObject)?["usage"] as JsonObject;
+            var cost = usage?["cost"] is JsonValue c && c.TryGetValue<decimal>(out var usd) ? usd : (decimal?)null;
+            var failed = response is not { IsSuccessStatusCode: true };
+            totals.CountAi(task, failed, took, cost);
+            if (userId is null)
+            {
+                return;
+            }
+
+            var model = Text((answer as JsonObject)?["model"])
                 ?? (request.Options.TryGetValue(ModelOption, out var asked) ? asked : await RequestedModelAsync(request));
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -77,9 +86,9 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
                 // Chat completions say prompt/completion tokens; the decisions API says input/output.
                 InputTokens = Int(usage?["prompt_tokens"]) ?? Int(usage?["input_tokens"]),
                 OutputTokens = Int(usage?["completion_tokens"]) ?? Int(usage?["output_tokens"]),
-                Cost = usage?["cost"] is JsonValue c && c.TryGetValue<decimal>(out var cost) ? cost : null,
-                DurationMs = ms,
-                Failed = response is not { IsSuccessStatusCode: true },
+                Cost = cost,
+                DurationMs = (int)took.TotalMilliseconds,
+                Failed = failed,
             });
             await db.SaveChangesAsync(CancellationToken.None);
         }

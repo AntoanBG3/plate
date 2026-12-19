@@ -6,7 +6,7 @@ namespace Plate.Web.Features.Undo;
 /// <summary>
 /// Hourly, permanently deletes rows that were soft-deleted more than a day ago, and old feedback data nobody
 /// reported on: parse runs after 180 days and errors not seen for 90, label photos after 30 days, label scans and
-/// AI call records after 180 (SPEC 11).
+/// AI call records after 180, daily totals after 400 (SPEC 11).
 /// </summary>
 public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoftDeletePurge> log) : BackgroundService
 {
@@ -18,6 +18,8 @@ public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider ti
     public static readonly TimeSpan KeepLabelScans = TimeSpan.FromDays(180);
     public static readonly TimeSpan KeepUsualFoods = TimeSpan.FromDays(180);
     public static readonly TimeSpan KeepAiCalls = TimeSpan.FromDays(180);
+    /// <summary>A year and a month, so a month can be compared with the same one last year.</summary>
+    public static readonly TimeSpan KeepDailyTotals = TimeSpan.FromDays(400);
     public static readonly TimeSpan KeepPasswordResets = TimeSpan.FromDays(90);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -78,6 +80,7 @@ public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider ti
         count += await db.LabelScans.IgnoreQueryFilters().Where(s => s.CreatedAt < scanCutoff).ExecuteDeleteAsync(ct);
         count += await db.UsualFoods.IgnoreQueryFilters().Where(u => u.LastUsedAt < now - KeepUsualFoods).ExecuteDeleteAsync(ct);
         count += await db.AiCalls.IgnoreQueryFilters().Where(c => c.At < now - KeepAiCalls).ExecuteDeleteAsync(ct);
+        count += await db.DailyTotals.Where(t => t.Day < DateOnly.FromDateTime((now - KeepDailyTotals).UtcDateTime)).ExecuteDeleteAsync(ct);
         count += await db.PasswordResets.Where(r => r.CreatedAt < now - KeepPasswordResets).ExecuteDeleteAsync(ct);
         return count;
     }

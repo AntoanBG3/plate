@@ -9,6 +9,11 @@ namespace Plate.Web.Tests;
 /// <summary>The services as one user sees them, sharing one DbContext like a request scope.</summary>
 public sealed class UserScope : IAsyncDisposable
 {
+    /// <summary>Daily totals turned off, for services built without the app.</summary>
+    public static Plate.Web.Features.Counting.DailyTotals NoTotals { get; } = new(null!, TimeProvider.System,
+        Microsoft.Extensions.Options.Options.Create(new Plate.Web.Features.Counting.DailyTotalsOptions { Enabled = false }),
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Counting.DailyTotals>.Instance);
+
     private readonly MemoryCache cache = new(new MemoryCacheOptions());
 
     public UserScope(PostgresFixture fixture, string userId)
@@ -25,8 +30,8 @@ public sealed class UserScope : IAsyncDisposable
         Foods = new Plate.Web.Features.Food.FoodItemService(Db, currentUser, FoodDatabase);
         Repeat = new Plate.Web.Features.Food.RepeatLoggingService(Db, currentUser, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Food.RepeatLoggingService>.Instance);
         Matcher = new Plate.Web.Features.Food.FoodMatcher(Foods, MatchDecider, Repeat);
-        FoodLog = new Plate.Web.Features.Food.FoodLogService(Db, currentUser, TimeProvider.System);
-        SavedMeals = new Plate.Web.Features.Food.SavedMealService(Db, currentUser, TimeProvider.System);
+        FoodLog = new Plate.Web.Features.Food.FoodLogService(Db, currentUser, TimeProvider.System, NoTotals);
+        SavedMeals = new Plate.Web.Features.Food.SavedMealService(Db, currentUser, TimeProvider.System, NoTotals);
         Undo = new Plate.Web.Features.Undo.UndoService(Db, TimeProvider.System);
         ParseRuns = new Plate.Web.Features.Feedback.ParseRunService(Db, currentUser, new Plate.Web.Integrations.FakeFoodParser(), Matcher, Namer, TimeProvider.System,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Feedback.ParseRunService>.Instance, cache, Repeat, Estimator);

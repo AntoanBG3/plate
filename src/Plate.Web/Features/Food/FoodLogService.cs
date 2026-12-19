@@ -2,6 +2,7 @@ using Plate.Core.Text;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
+using Plate.Web.Features.Counting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Food;
@@ -25,7 +26,7 @@ public record DayLog(DateOnly Date, IReadOnlyList<FoodLogEntry> Entries, Totals 
         For(meal).Aggregate(Totals.Zero, (t, e) => t.Add(FoodMath.TotalsOf(e)));
 }
 
-public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
+public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, DailyTotals totals)
 {
     public async Task<DayLog> DayAsync(DateOnly date, CancellationToken ct)
     {
@@ -63,7 +64,8 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         await db.FoodLog.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
 
     /// <summary>Saves several entries at once, or none if any is invalid.</summary>
-    public async Task AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct)
+    /// <param name="feature">How they were logged, for the daily totals, when the entries' source doesn't say.</param>
+    public async Task AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct, string? feature = null)
     {
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         foreach (var date in entries.Select(e => e.Date).Distinct())
@@ -116,6 +118,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         }
 
         await db.SaveChangesAsync(ct);
+        if (entries.Count > 0)
+        {
+            // Once per save, however many foods were in it.
+            totals.CountFeature(feature ?? FoodFeatures.For(entries[0].Source));
+        }
     }
 
     /// <summary>Logs calories and macros typed directly, with no food item and no grams.</summary>
@@ -145,6 +152,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             CreatedAt = time.GetUtcNow(),
         });
         await db.SaveChangesAsync(ct);
+        totals.CountFeature(FoodFeatures.Quick);
     }
 
     /// <summary>Changes a quick entry's name, meal and numbers. Quick entries have no amount to scale.</summary>
@@ -341,6 +349,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         }
 
         await db.SaveChangesAsync(ct);
+        if (source.Count > 0)
+        {
+            totals.CountFeature(FoodFeatures.Recent);
+        }
+
         return source.Count;
     }
 

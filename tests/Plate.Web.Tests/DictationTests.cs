@@ -191,7 +191,7 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     /// <summary>A silent recording of <paramref name="seconds"/> as the browser encodes it.</summary>
-    private static byte[] Wav(double seconds)
+    internal static byte[] Wav(double seconds)
     {
         var data = (int)(seconds * Dictation.SampleRate) * 2;
         var bytes = new byte[44 + data];

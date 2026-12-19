@@ -48,6 +48,7 @@ services:
       # Passkeys are bound to this host name; changing it makes existing passkeys stop working.
       Passkeys__ServerDomain: plate.peychev.uk
       Security__CspEnforce: "${CSP_ENFORCE:-false}"
+      DailyTotals__Enabled: "${DAILY_TOTALS:-true}"
       SlowRequests__AppMs: "${SLOW_REQUEST_APP_MS:-1000}"
       SlowRequests__DbMs: "${SLOW_REQUEST_DB_MS:-500}"
       SlowRequests__AiAppMs: "${SLOW_REQUEST_AI_MS:-20000}"

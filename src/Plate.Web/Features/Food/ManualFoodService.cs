@@ -27,7 +27,8 @@ public class ManualFoodService(AppDbContext db, FoodItemService foods, FoodLogSe
             ? await db.Database.BeginTransactionAsync(ct) : null;
         var item = await foods.CreateManualAsync(name, barcode, per100, servingGrams, share, ct, unit);
         await labels.RecordSaveAsync(labelScanId, item, ct);
-        await log.AddAsync([new NewEntry(date, meal, item.Name, grams, item.Per100(), item.Id, item.Barcode is null ? EntrySource.Manual : EntrySource.Barcode)], ct);
+        await log.AddAsync([new NewEntry(date, meal, item.Name, grams, item.Per100(), item.Id, item.Barcode is null ? EntrySource.Manual : EntrySource.Barcode)], ct,
+            labelScanId is null ? Counting.FoodFeatures.Manual : Counting.FoodFeatures.Label);
         if (transaction is not null) await transaction.CommitAsync(ct);
         return item;
     }

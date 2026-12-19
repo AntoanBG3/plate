@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Food;
 
-public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
+public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, Counting.DailyTotals totals)
 {
     public Task<List<SavedMeal>> ListAsync(CancellationToken ct) =>
         db.SavedMeals.AsNoTracking().Include(m => m.Items.OrderBy(i => i.SortOrder)).OrderBy(m => m.Name).ToListAsync(ct);
@@ -100,6 +100,7 @@ public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimePro
         }
 
         await db.SaveChangesAsync(ct);
+        totals.CountFeature(Counting.FoodFeatures.SavedMeal);
         return saved.Items.Count;
     }
 

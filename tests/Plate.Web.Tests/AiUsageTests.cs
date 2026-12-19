@@ -46,7 +46,7 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     }
 
     private static AiUsageRecorder Recorder(IServiceProvider services, string? userId, HttpMessageHandler inner) =>
-        new("matcher", new FixedCurrentUser(userId), services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, NullLogger<AiUsageRecorder>.Instance)
+        new("matcher", new FixedCurrentUser(userId), services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, UserScope.NoTotals, NullLogger<AiUsageRecorder>.Instance)
         {
             InnerHandler = inner,
         };

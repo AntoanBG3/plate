@@ -19,7 +19,7 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     private static ErrorRecorder Recorder(AppFactory app, TimeProvider time) =>
-        new(app.Services.GetRequiredService<IServiceScopeFactory>(), time, app.Services.GetRequiredService<IFeedbackNotifier>(), NullLogger<ErrorRecorder>.Instance);
+        new(app.Services.GetRequiredService<IServiceScopeFactory>(), time, app.Services.GetRequiredService<IFeedbackNotifier>(), UserScope.NoTotals, NullLogger<ErrorRecorder>.Instance);
 
     private static ErrorReport Report(string type) => new(ErrorOrigin.Server, type, "Entry 12 broke", "at Plate.X.Y()", "/food/entries/12", null, "t", "v");
 
