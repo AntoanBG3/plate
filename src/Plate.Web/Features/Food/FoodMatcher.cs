@@ -521,6 +521,13 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         CutWordsEn.Contains(lower)
         || CutStemsBg.Any(stem => lower.StartsWith(stem, StringComparison.Ordinal) && BgAdjectiveEndings.Contains(lower[stem.Length..]));
 
+    /// <summary>Every word is a cutting word or says how it was cut: "нарязан", "finely chopped".</summary>
+    internal static bool IsOnlyCutting(string text)
+    {
+        var words = text.ToLowerInvariant().Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
+        return words.Any(IsCutWord) && words.All(w => IsCutWord(w) || PrepAdverbs.Contains(w));
+    }
+
     private static ParsedFoodItem? StripPreparation(ParsedFoodItem item)
     {
         var en = StripPreparation(item.NameEn);
@@ -1210,7 +1217,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     }
 
     /// <summary>Lower-case words with a plural "s" or "es" removed, so "bananas" matches "banana".</summary>
-    private static IEnumerable<string> Words(string text) =>
+    internal static IEnumerable<string> Words(string text) =>
         text.ToLowerInvariant()
             .Split([' ', ',', '(', ')', '-', '/'], StringSplitOptions.RemoveEmptyEntries)
             .Select(w => w.EndsWith("oes") || w.EndsWith("ies") ? w[..^2] : w.EndsWith('s') && w.Length > 3 ? w[..^1] : w);
