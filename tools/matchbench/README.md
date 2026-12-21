@@ -2,7 +2,7 @@
 
 Input for `feedback matchbench` (SPEC 11). Each line is one entry with its parsed items and which catalogue foods are right for each.
 
-- `cases.jsonl`: the development set, 123 items. Tune against this one.
+- `cases.jsonl`: the development set, 128 items. Tune against this one.
 - `held-out-families.jsonl`: 39 items from food families the development set doesn't use (Bulgarian plurals and inflected forms, transliterated Bulgarian, fat-level and flavour variants, brands, absent dishes). It was written after the identity and variant ranking changes, so nothing has been tuned on it. Keep it that way: don't change the matcher to fix one of its misses. A fix for one of them needs new cases to check against.
 
 ## Run without credit
@@ -25,3 +25,5 @@ Results on the local seed, matcher off, 2026-11-22. Before the identity and vari
 2026-11-25, after brands compared with spaces ignored (QA 2026-11-24 M3), matcher off, same seed for both: "кроасан 7days" was added first (c108). It went from wrong (an unbranded croissant) to a 7 Days croissant; every other item gave the same answer. Development 92 to 93 of 104 right; held-out unchanged.
 
 2026-12-21, after unspecified cooking oil defaulted to sunflower oil (c109 to c112 added: "oil", "vegetable oil", "cooking oil" and Bulgarian "олио" parsed as "vegetable oil"), matcher off on the local seed: all four new cases went from wrong (oat oil, palm kernel oil, ENOVA diglyceride oil and palm kernel oil) to sunflower oil at rank 1; c23 ("зехтин") and c24 ("олио") stayed rank 1 right; held-out unchanged at 28 of 31 selections right and 8 of 8 absent declined.
+
+2026-12-21, after a retry without cutting words (c201 to c205 added: grated kashkaval, diced onion, chopped tomatoes, sliced cucumber and grated halloumi, which the catalogue lacks), matcher off, same seed for both, compared with `caca316`, which has neither this nor the sunflower oil default. Development 89 of 103 selections right and 12 required matches declined before, 97 of 107 and 8 after: c109 to c112 and c201 to c204 went from wrong to right, c205 stays declined with the other 10 absent foods, and every other item gave the same answer. Held-out unchanged.

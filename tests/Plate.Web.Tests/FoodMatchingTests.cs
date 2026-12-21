@@ -558,4 +558,505 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         var cannedRow = (await s.Matcher.ResolveAsync("200g canned fruit salad", [cannedItem], default)).Single();
         cannedRow.FoodItemId.Should().NotBeNull();
     }
+
+    [Theory]
+    [InlineData("grated kashkaval", "kashkaval")]
+    [InlineData("grated kashkaval cheese", "kashkaval cheese")]
+    [InlineData("kashkaval, finely grated", "kashkaval")]
+    [InlineData("chopped onion", "onion")]
+    [InlineData("thinly-sliced cucumber", "cucumber")]
+    [InlineData("shredded mozzarella", "mozzarella")]
+    [InlineData("настърган кашкавал", "кашкавал")]
+    [InlineData("настъргана моцарела", "моцарела")]
+    [InlineData("ситно нарязан лук", "лук")]
+    [InlineData("прясно настърган кашкавал", "кашкавал")]
+    [InlineData("нарязано прясно зеле", "прясно зеле")]
+    [InlineData("прясно мляко", "прясно мляко")]
+    [InlineData("seeded roll", "seeded roll")]
+    [InlineData("shaved ice", "shaved ice")]
+    [InlineData("crushed tomatoes", "crushed tomatoes")]
+    [InlineData("trimmed beef", "trimmed beef")]
+    [InlineData("peeled potatoes", "peeled potatoes")]
+    [InlineData("белени картофи", "белени картофи")]
+    [InlineData("накъсано свинско", "накъсано свинско")]
+    [InlineData("кълцана наденица", "кълцана наденица")]
+    [InlineData("fried kashkaval", "fried kashkaval")]
+    [InlineData("smoked kashkaval", "smoked kashkaval")]
+    [InlineData("dried tomatoes", "dried tomatoes")]
+    [InlineData("breaded kashkaval", "breaded kashkaval")]
+    [InlineData("canned tomatoes", "canned tomatoes")]
+    [InlineData("minced beef", "minced beef")]
+    [InlineData("ground beef", "ground beef")]
+    [InlineData("mashed potatoes", "mashed potatoes")]
+    [InlineData("паниран кашкавал", "паниран кашкавал")]
+    [InlineData("пушен кашкавал", "пушен кашкавал")]
+    [InlineData("сушени домати", "сушени домати")]
+    [InlineData("grated", "grated")]
+    public void Mechanical_preparation_words_are_stripped_without_dropping_food_changing_words(string input, string expected) =>
+        FoodMatcher.StripPreparation(input).Should().Be(expected);
+
+    [Theory]
+    [InlineData("Sliced bread", "Sliced bread", "Sliced bread")]
+    [InlineData("Нарязан хляб", "Нарязан хляб", "Нарязан хляб")]
+    [InlineData("Настърган кашкавал", "Настърган кашкавал", "Настърган кашкавал")]
+    [InlineData("Shredded chicken", "Shredded chicken", "Shredded chicken")]
+    public async Task Users_own_food_named_with_a_cut_word_beats_shared_generic_foods(string nameEn, string nameOriginal, string ownName)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var own = await s.Foods.CreateManualAsync(ownName, null, new Per100g(250, 12, 30, 8), null, share: false, default);
+        var item = new ParsedFoodItem(nameEn, nameOriginal, 100, FoodState.NotApplicable, null, null, new Per100g(250, 12, 30, 8));
+
+        s.MatchDecider.Enabled = false;
+        (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single().FoodItemId.Should().Be(own.Id);
+
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single().FoodItemId.Should().Be(own.Id);
+        s.MatchDecider.Calls.Should().BeEmpty("a supported own food stands without asking the decider");
+    }
+
+    [Theory]
+    [InlineData("shredded wheat", "shredded wheat", "shredded wheat", "durum")]
+    [InlineData("crushed tomatoes", "crushed tomatoes", "crushed", "green")]
+    [InlineData("pulled pork", "накъсано свинско", "pulled pork", "tenderloin")]
+    [InlineData("trimmed beef", "trimmed beef", "trimmed", "ground")]
+    [InlineData("chopped ham", "chopped ham", "chopped", "minced")]
+    [InlineData("grated parmesan", "grated parmesan", "grated", "hard")]
+    public async Task Foods_named_by_their_cut_keep_their_as_written_match(string nameEn, string nameOriginal, string mustContain, string mustNotContain)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(nameEn, nameOriginal, 100, FoodState.NotApplicable, null, null, new Per100g(200, 10, 20, 5));
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+            var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+            row.FoodItemId.Should().NotBeNull();
+            var food = await s.Db.FoodItems.SingleAsync(f => f.Id == row.FoodItemId);
+            (food.Name + " " + food.NameBg).ToLowerInvariant().Should().Contain(mustContain).And.NotContain(mustNotContain);
+        }
+    }
+
+    [Theory]
+    [InlineData("sliced sausage", "рязана наденица", "sliced")] // as written: a sliced sausage
+    [InlineData("chopped sausage", "кълцана наденица", "sausage")] // the retry on "sausage": any plain sausage, as for "наденица"
+    public async Task Cut_sausage_matches_a_sausage(string nameEn, string nameOriginal, string mustContain)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var item = Parsed(nameEn, 150, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+
+        row.FoodItemId.Should().NotBeNull();
+        (row.MatchedNameEn ?? row.MatchedName).Should().MatchRegex("(?i)sausage|наденица").And.ContainEquivalentOf(mustContain);
+    }
+
+    [Theory]
+    [InlineData("shredded wheat")]
+    [InlineData("chopped ham")]
+    [InlineData("grated parmesan")]
+    public async Task Shortlist_is_unchanged_when_the_name_as_written_has_a_supported_match(string query)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(query, query, 100, FoodState.NotApplicable, null, null, new Per100g(200, 10, 20, 5));
+
+        await s.Matcher.ResolveAsync(query, [item], default);
+
+        var expected = FoodMatcher.Shortlist(await s.Foods.SearchAsync(query, 50, 0.3, default), $"{query} {query}");
+        s.MatchDecider.Calls.Single()[0].Candidates.Select(c => c.Id).Should().Equal(expected.Select(c => c.Id));
+    }
+
+    [Theory]
+    [InlineData("seeded roll", "seeded roll", FoodState.NotApplicable)]
+    [InlineData("seeded bread", "seeded bread", FoodState.NotApplicable)]
+    [InlineData("shaved ice", "shaved ice", FoodState.NotApplicable)]
+    [InlineData("crushed ice", "crushed ice", FoodState.NotApplicable)]
+    [InlineData("peeled potatoes", "peeled potatoes", FoodState.Raw)]
+    [InlineData("sliced seitan", "нарязан сейтан", FoodState.NotApplicable)]
+    [InlineData("sliced chicken breast", "sliced chicken breast", FoodState.Cooked)]
+    [InlineData("diced vegetables", "diced vegetables", FoodState.Raw)] // soy oil "for popcorn and flavoring vegetables"
+    [InlineData("diced vegetables", "нарязани зеленчуци", FoodState.Raw)]
+    [InlineData("sliced red pepper", "sliced red pepper", FoodState.Raw)] // "Spices, pepper, red or cayenne"
+    [InlineData("sliced smoked cheese", "sliced smoked cheese", FoodState.NotApplicable)] // smoked sausage with cheese
+    [InlineData("sliced bread and butter", "sliced bread and butter", FoodState.NotApplicable)] // cucumber pickles
+    [InlineData("grated halloumi", "grated halloumi", FoodState.NotApplicable)]
+    [InlineData("grated halloumi", "настърган халуми", FoodState.NotApplicable)]
+    [InlineData("breaded kashkaval", "паниран кашкавал", FoodState.NotApplicable)]
+    [InlineData("smoked kashkaval", "smoked kashkaval", FoodState.NotApplicable)]
+    public async Task Absent_or_ambiguous_cut_foods_stay_estimates_instead_of_landing_on_wrong_products(string nameEn, string nameOriginal, FoodState state)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem
+        {
+            Name = "Cheese, kashkaval, cow's milk", NameBg = "Кашкавал краве", Source = Plate.Core.Domain.FoodSource.Reference,
+            KcalPer100g = 358, ProteinPer100g = 24, CarbsPer100g = 1.4m, FatPer100g = 28,
+        });
+        await s.Db.SaveChangesAsync();
+        var item = new ParsedFoodItem(nameEn, nameOriginal, 150, state, null, null, new Per100g(200, 15, 10, 8));
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+            var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+            row.FoodItemId.Should().BeNull();
+            row.Confidence.Should().Be(Confidence.Low);
+        }
+    }
+
+    [Fact]
+    public async Task Chopped_fresh_cabbage_keeps_fresh_and_puts_fresh_cabbage_ahead_of_sauerkraut()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem("chopped fresh cabbage", "нарязано прясно зеле", 200, FoodState.Raw, null, null, new Per100g(25, 1.3m, 5.8m, 0.1m));
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync("200 г нарязано прясно зеле", [item], default)).Single();
+        ranked.FoodItemId.Should().NotBeNull();
+        var food = await s.Db.FoodItems.SingleAsync(f => f.Id == ranked.FoodItemId);
+        (food.NameBg ?? food.Name).ToLowerInvariant().Should().Contain("прясно").And.NotContain("кисел");
+
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        var withDecider = (await s.Matcher.ResolveAsync("200 г нарязано прясно зеле", [item], default)).Single();
+        withDecider.FoodItemId.Should().Be(ranked.FoodItemId);
+        var candidates = s.MatchDecider.Calls.Single()[0].Candidates;
+        var firstFresh = candidates.ToList().FindIndex(c => (c.NameBg ?? c.Name).Contains("Зеле, прясно", StringComparison.OrdinalIgnoreCase));
+        var firstSauerkraut = candidates.ToList().FindIndex(c => (c.NameBg ?? c.Name).Contains("Кисело зеле", StringComparison.OrdinalIgnoreCase));
+        firstFresh.Should().BeGreaterThanOrEqualTo(0);
+        if (firstSauerkraut >= 0) firstFresh.Should().BeLessThan(firstSauerkraut);
+    }
+
+    [Theory]
+    [InlineData("kashkaval", "kashkaval")]
+    [InlineData("grated kashkaval", "grated kashkaval")]
+    [InlineData("grated kashkaval cheese", "grated kashkaval cheese")]
+    [InlineData("kashkaval", "кашкавал")]
+    [InlineData("grated kashkaval", "настърган кашкавал")]
+    [InlineData("настърган кашкавал", "настърган кашкавал")]
+    public async Task Grated_kashkaval_matches_in_English_and_Bulgarian_and_keeps_kashkaval_first_in_shortlist(string nameEn, string nameOriginal)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var cow = new Plate.Core.Domain.FoodItem
+        {
+            Name = "Cheese, kashkaval, cow's milk", NameBg = "Кашкавал краве", Source = Plate.Core.Domain.FoodSource.Reference,
+            KcalPer100g = 358, ProteinPer100g = 24, CarbsPer100g = 1.4m, FatPer100g = 28,
+        };
+        var sheep = new Plate.Core.Domain.FoodItem
+        {
+            Name = "Cheese, kashkaval, sheep's milk", NameBg = "Кашкавал овчи", Source = Plate.Core.Domain.FoodSource.Reference,
+            KcalPer100g = 384, ProteinPer100g = 25, CarbsPer100g = 1.2m, FatPer100g = 31,
+        };
+        s.Db.FoodItems.AddRange(cow, sheep);
+        await s.Db.SaveChangesAsync();
+
+        var item = new ParsedFoodItem(nameEn, nameOriginal, 400, FoodState.NotApplicable, null, null, new Per100g(354, 24, 1, 28));
+        var inspection = new List<RankingInspection>();
+
+        s.MatchDecider.Enabled = false;
+        var rankedRow = (await s.Matcher.ResolveAsync($"400 g {nameOriginal}", [item], default, inspectRanking: inspection)).Single();
+        rankedRow.FoodItemId.Should().NotBeNull();
+        inspection.Single().Reason.Should().Be("food identity matched");
+        var matched = await s.Db.FoodItems.SingleAsync(f => f.Id == rankedRow.FoodItemId);
+        (matched.Name + " " + matched.NameBg).ToLowerInvariant().Should().ContainAny("kashkaval", "кашкавал");
+
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        var deciderRow = (await s.Matcher.ResolveAsync($"400 g {nameOriginal}", [item], default)).Single();
+        deciderRow.FoodItemId.Should().NotBeNull();
+        var candidates = s.MatchDecider.Calls.Single()[0].Candidates;
+        candidates.First().Name.ToLowerInvariant().Should().ContainAny("kashkaval", "кашкавал");
+        if (nameEn.Equals("grated kashkaval", StringComparison.OrdinalIgnoreCase) && nameOriginal.Equals("grated kashkaval", StringComparison.OrdinalIgnoreCase))
+        {
+            // Stripped fallback succeeded, so BulgarianLatin did not flood the shortlist with Bulgarian products.
+            candidates.Should().NotContain(c => c.NameBg == "Кашкавал");
+        }
+    }
+
+    [Theory]
+    [InlineData("diced onion", "diced onion", "onion")]
+    [InlineData("finely chopped onion", "ситно нарязан лук", "лук")]
+    [InlineData("sliced cucumber", "sliced cucumber", "cucumber")]
+    [InlineData("shredded cheddar", "shredded cheddar", "cheddar")]
+    [InlineData("finely chopped tomatoes", "ситно нарязани домати", "домат")]
+    public async Task Mechanical_preparation_words_match_plain_foods_generally(string nameEn, string nameOriginal, string expectedWord)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(nameEn, nameOriginal, 100, FoodState.Raw, null, null, new Per100g(50, 2, 8, 1));
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+            var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+            row.FoodItemId.Should().NotBeNull();
+            var food = await s.Db.FoodItems.SingleAsync(f => f.Id == row.FoodItemId);
+            (food.Name + " " + food.NameBg).ToLowerInvariant().Should().Contain(expectedWord);
+            (food.Name + " " + food.NameBg).ToLowerInvariant().Should().NotContain("frozen").And.NotContain("canned").And.NotContain("замраз").And.NotContain("консерв");
+        }
+    }
+
+    [Fact]
+    public async Task Chopped_onion_keeps_its_as_written_match_and_unchanged_shortlist()
+    {
+        // "Onions, frozen, chopped, unprepared" already satisfies main's as-written identity check for "chopped onion".
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem("chopped onion", "chopped onion", 150, FoodState.Raw, null, null, new Per100g(40, 1, 9, 0.1m));
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync("150 g chopped onion", [item], default)).Single();
+        ranked.FoodItemId.Should().NotBeNull();
+        (ranked.MatchedNameEn ?? ranked.MatchedName).Should().ContainEquivalentOf("onion");
+
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        var withDecider = (await s.Matcher.ResolveAsync("150 g chopped onion", [item], default)).Single();
+        withDecider.FoodItemId.Should().Be(ranked.FoodItemId);
+        var expected = FoodMatcher.Shortlist(await s.Foods.SearchAsync("chopped onion", 50, 0.3, default), "chopped onion chopped onion");
+        s.MatchDecider.Calls.Single()[0].Candidates.Select(c => c.Id).Should().Equal(expected.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task Smoked_kashkaval_matches_smoked_kashkaval_not_plain()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var item = new ParsedFoodItem("smoked kashkaval", "пушен кашкавал", 100, FoodState.NotApplicable, null, null, new Per100g(340, 24, 1, 27));
+
+        var row = (await s.Matcher.ResolveAsync("100 г пушен кашкавал", [item], default)).Single();
+
+        row.FoodItemId.Should().NotBeNull();
+        var food = await s.Db.FoodItems.SingleAsync(f => f.Id == row.FoodItemId);
+        (food.NameBg ?? food.Name).ToLowerInvariant().Should().Contain("пушен");
+    }
+
+    // The seed has no reference kashkaval, which production has.
+    private static async Task AddKashkavalAsync(UserScope s)
+    {
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem
+        {
+            Name = "Cheese, kashkaval, cow's milk", NameBg = "Кашкавал краве", Source = Plate.Core.Domain.FoodSource.Reference,
+            KcalPer100g = 358, ProteinPer100g = 24, CarbsPer100g = 1.4m, FatPer100g = 28,
+        });
+        await s.Db.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData("oil", "нарязано олио")]
+    [InlineData("vegetable oil", "нарязано олио")]
+    [InlineData("diced vegetable oil", "diced vegetable oil")]
+    public async Task An_oil_left_unspecified_once_the_cut_word_is_dropped_defaults_to_sunflower_everywhere(string nameEn, string nameOriginal)
+    {
+        // The ranking and Identity read the stripped names, so the shortlist and the question have to as well: read as
+        // written, "нарязано олио" is a specific name and its shortlist was sliced ham and chicken.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = Parsed(nameEn, 30, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        var withDecider = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+
+        (ranked.MatchedNameEn ?? ranked.MatchedName).Should().ContainEquivalentOf("Oil, sunflower");
+        ranked.Confidence.Should().Be(Confidence.High);
+        ranked.Typed.Should().Be(nameOriginal, "the row keeps the words as written");
+        withDecider.FoodItemId.Should().Be(ranked.FoodItemId);
+        var question = s.MatchDecider.Calls.Single().Single();
+        question.Item.NameEn.Should().Be("sunflower oil");
+        question.Item.NameOriginal.Should().Be(nameOriginal);
+        question.Candidates.First().Name.Should().MatchRegex("(?i)sunflower|слънчоглед");
+        question.Candidates.Should().NotContain(c => c.Name.Contains("нарязано", StringComparison.OrdinalIgnoreCase)
+            || c.Name.Contains("palm kernel", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("grated coconut oil", "настъргано кокосово олио", "Oil, coconut")]
+    [InlineData("oil", "настъргано кокосово масло", "Oil, coconut")]
+    [InlineData("grated coconut oil", "олио", "Oil, coconut")]
+    [InlineData("olive oil", "нарязано олио", "Oil, olive")]
+    [InlineData("oil", "grated kashkaval", "Cheese, kashkaval")]
+    [InlineData("oil", "настърган кашкавал", "кашкавал")]
+    public async Task A_cut_specific_food_beside_a_generic_oil_name_is_looked_up_without_the_cut_word(string nameEn, string nameOriginal, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await AddKashkavalAsync(s);
+        var item = Parsed(nameEn, 30, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+            var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+            row.FoodItemId.Should().NotBeNull();
+            (row.MatchedNameEn ?? row.MatchedName).Should().ContainEquivalentOf(expected);
+        }
+
+        var question = s.MatchDecider.Calls.Single().Single();
+        question.Item.NameEn.Should().Be(nameEn, "a specific name is not rewritten to sunflower oil");
+        question.Candidates.First().Name.Should().ContainEquivalentOf(expected);
+    }
+
+    [Theory]
+    [InlineData("sliced olives in oil", "маслини в олио")]
+    [InlineData("sliced olives in oil", "sliced olives in oil")]
+    [InlineData("sliced olives with oil", "sliced olives with oil")]
+    [InlineData("sliced olives with oil", "нарязани маслини с олио")]
+    public async Task A_cut_food_kept_in_oil_does_not_become_the_oil(string nameEn, string nameOriginal)
+    {
+        // Without the cut word "olives in oil" has every identifying word of "Oil, olive, salad or cooking" (884 kcal).
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+
+        var row = (await s.Matcher.ResolveAsync(nameOriginal, [Parsed(nameEn, 30, FoodState.NotApplicable) with { NameOriginal = nameOriginal }], default)).Single();
+
+        (row.MatchedNameEn ?? row.MatchedName ?? "").Should().NotStartWithEquivalentOf("Oil");
+        row.Per100.Kcal.Should().NotBe(884);
+    }
+
+    [Theory]
+    [InlineData("sliced bread with seeds", "sliced bread with seeds")]
+    [InlineData("sliced bread with seeds", "нарязан хляб със семена")]
+    public async Task A_cut_food_with_something_in_its_name_still_matches_that_food(string nameEn, string nameOriginal)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+
+        var row = (await s.Matcher.ResolveAsync(nameOriginal, [Parsed(nameEn, 60, FoodState.NotApplicable) with { NameOriginal = nameOriginal }], default)).Single();
+
+        (row.MatchedNameEn ?? row.MatchedName).Should().MatchRegex("(?i)bread|хляб").And.MatchRegex("(?i)seed|семена");
+    }
+
+    [Theory]
+    [InlineData("Нарязан кашкавал", false)]
+    [InlineData("Сандвич с нарязан кашкавал", true)] // the typed words are only part of its name
+    [InlineData(null, true)]
+    public async Task A_users_own_food_of_exactly_the_typed_name_stops_the_retry(string? ownName, bool shared)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var own = ownName is null ? null : await s.Foods.CreateManualAsync(ownName, null, new Per100g(300, 20, 2, 24), null, share: false, default);
+        var item = Parsed("sliced kashkaval", 50, FoodState.NotApplicable) with { NameOriginal = "нарязан кашкавал" };
+
+        s.MatchDecider.Enabled = false;
+        var row = (await s.Matcher.ResolveAsync("нарязан кашкавал", [item], default)).Single();
+        s.MatchDecider.Enabled = true;
+        await s.Matcher.ResolveAsync("нарязан кашкавал", [item], default);
+
+        if (shared) row.MatchedName.Should().Be("Кашкавал");
+        else
+        {
+            row.FoodItemId.Should().BeNull("the shared food must not take the place of the user's own");
+            s.MatchDecider.Calls.Single().Single().Candidates[0].Id.Should().Be(own!.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData("diced onion", "diced onion", "Onions, cooked, boiled, drained, without salt")]
+    [InlineData("finely chopped onion", "ситно нарязан лук", "Сос кокос и лук")] // has no English name: only "лук" finds it
+    [InlineData("oil", "настърган кашкавал", "Кашкавал Витоша")]
+    public async Task The_shortlist_after_the_retry_adds_foods_the_words_as_written_miss(string nameEn, string nameOriginal, string added)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = Parsed(nameEn, 100, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        await s.Matcher.ResolveAsync(nameOriginal, [item], default);
+
+        var asWritten = (await s.Foods.SearchAsync(nameEn, 50, 0.3, default)).Concat(await s.Foods.SearchAsync(nameOriginal, 50, 0.3, default));
+        asWritten.Should().NotContain(f => f.Name == added, "precondition");
+        s.MatchDecider.Calls.Single().Single().Candidates.Should().Contain(c => c.Name == added);
+    }
+
+    [Fact]
+    public async Task The_shortlist_beside_a_generic_oil_name_keeps_what_the_cut_name_finds_as_written()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await AddKashkavalAsync(s);
+        var item = Parsed("oil", 30, FoodState.NotApplicable) with { NameOriginal = "grated kashkaval" };
+
+        await s.Matcher.ResolveAsync("grated kashkaval", [item], default);
+
+        var candidates = s.MatchDecider.Calls.Single().Single().Candidates;
+        candidates.First().Name.Should().Contain("kashkaval");
+        candidates.Should().Contain(c => c.Name == "Cheese, parmesan, grated");
+    }
+
+    [Theory]
+    [InlineData("Нарязано олио", "нарязано олио", "нарязано олио")]
+    [InlineData("Sliced oil", "oil", "sliced oil")]
+    public async Task A_users_own_oil_named_with_a_cut_word_matches_as_written_before_the_retry_and_the_oil_default(string ownName, string nameEn, string nameOriginal)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var own = await s.Foods.CreateManualAsync(ownName, null, new Per100g(700, 0, 0, 80), null, share: false, default);
+        var item = Parsed(nameEn, 30, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+
+        row.FoodItemId.Should().Be(own.Id);
+        s.MatchDecider.Calls.Should().BeEmpty("the user's own food stands without asking the decider");
+    }
+
+    [Theory]
+    [InlineData("grated kashkaval", "kashkaval", "Cheese, kashkaval", false)] // the retry answers, so no Cyrillic reading
+    [InlineData("grated coconut oil", "olio", "Oil, coconut", false)] // nor may a reading of "олио" default it to sunflower
+    [InlineData("oil", "zehtin", "Oil, olive", true)] // no cutting word: the specific Latin name is read in Cyrillic
+    [InlineData("vegetable oil", "olio", "Oil, sunflower", true)]
+    public async Task The_cut_word_retry_comes_before_the_Cyrillic_reading_and_the_oil_rules_apply_to_both(string nameEn, string nameOriginal, string expected, bool read)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await AddKashkavalAsync(s);
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+        var item = Parsed(nameEn, 30, FoodState.NotApplicable) with { NameOriginal = nameOriginal };
+
+        var row = (await s.Matcher.ResolveAsync(nameOriginal, [item], default)).Single();
+
+        (row.MatchedNameEn ?? row.MatchedName).Should().ContainEquivalentOf(expected);
+        // Only a reading reaches foods whose one name is Cyrillic.
+        s.MatchDecider.Calls.Single().Single().Candidates.Any(c => c.Name.Any(ch => ch is >= 'а' and <= 'я')).Should().Be(read);
+    }
+
+    [Fact]
+    public async Task A_recipe_with_oil_and_grated_kashkaval_matches_both_and_every_other_item_as_on_its_own()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await AddKashkavalAsync(s);
+        (string En, FoodState State)[] ingredients =
+        [
+            ("oil", FoodState.NotApplicable), ("grated kashkaval", FoodState.NotApplicable), ("diced onion", FoodState.Raw), ("garlic", FoodState.Raw),
+            ("carrots", FoodState.Raw), ("potatoes", FoodState.Raw), ("ground beef", FoodState.Raw), ("eggs", FoodState.Raw), ("whole milk", FoodState.NotApplicable),
+            ("plain yogurt", FoodState.NotApplicable), ("wheat flour", FoodState.NotApplicable), ("butter", FoodState.NotApplicable), ("olive oil", FoodState.NotApplicable),
+            ("crushed tomatoes", FoodState.NotApplicable), ("tomato paste", FoodState.NotApplicable), ("red bell pepper", FoodState.Raw), ("mushrooms", FoodState.Raw),
+            ("white rice", FoodState.Raw), ("parsley", FoodState.Raw), ("salt", FoodState.NotApplicable), ("black pepper", FoodState.NotApplicable),
+            ("paprika", FoodState.NotApplicable), ("sugar", FoodState.NotApplicable),
+        ];
+        var items = ingredients.Select(i => Parsed(i.En, 100, i.State)).ToList();
+        items.Should().HaveCount(23);
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            s.MatchDecider.Calls.Clear();
+            var rows = await s.Matcher.ResolveAsync("moussaka", items, default);
+
+            rows.Should().HaveCount(23);
+            rows.Select(r => r.Typed).Should().Equal(items.Select(i => i.NameOriginal));
+            rows[0].MatchedName.Should().Contain("Oil, sunflower");
+            rows[1].MatchedName.Should().Contain("kashkaval");
+            rows[12].MatchedName.Should().Contain("Oil, olive");
+            if (withDecider)
+            {
+                var questions = s.MatchDecider.Calls.Single();
+                questions.Select(q => q.Item.NameEn).Should().Equal(items.Select((item, n) => n == 0 ? "sunflower oil" : item.NameEn));
+                questions[1].Candidates.First().Name.Should().Contain("kashkaval");
+            }
+
+            for (var n = 0; n < items.Count; n++)
+            {
+                (await s.Matcher.ResolveAsync(items[n].NameOriginal, [items[n]], default)).Single().FoodItemId
+                    .Should().Be(rows[n].FoodItemId, $"{items[n].NameEn} matches the same alone and in the recipe");
+            }
+        }
+    }
 }
