@@ -26,12 +26,12 @@ test("the seed carries every reference fix", { skip }, async () => {
     }
 });
 
-test("every food on the zero-fiber list is a reference food with no fiber value of its own", { skip }, async () => {
+test("every food on the reference fiber list is a reference food with no fiber value of its own", { skip }, async () => {
     const { readCsv } = await import(pathToFileURL(path.join(repo, "tools/foods/lib.mjs")).href);
     const seed = readCsv(dishes);
-    const listed = readCsv(path.join(repo, "src/Plate.Web/Data/Seed/zero-fiber.csv")).map((r) => r.name_bg);
+    const listed = readCsv(path.join(repo, "src/Plate.Web/Data/Seed/reference-fiber.csv")).map((r) => r.name_bg);
 
-    assert.ok(listed.length >= 57);
+    assert.ok(listed.length >= 60);
     assert.deepEqual(listed.filter((name) => !seed.some((r) => r.kind === "generic" && r.name_bg === name && r.fiber === "")), []);
 });
 

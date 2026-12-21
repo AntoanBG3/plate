@@ -1,0 +1,61 @@
+name_bg,name_en,kind,fiber
+Агнешки врат,"Lamb, neck, separable lean and fat, raw",meat,0
+Агнешки котлет,"Lamb, rib, chop/cutlet, separable lean and fat, raw",meat,0
+Агнешко (Котлет),"Lamb, domestic, rib, separable lean and fat, raw",meat,0
+Агнешко/гърди,"Lamb, breast, whole, separable lean and fat, raw",meat,0
+Агнешко/каре,"Lamb, loin, chop, separable lean and fat, raw",meat,0
+Говеждо (Стек),"Beef, loin, top sirloin steak, raw",meat,0
+Кайма смес,"Beef and pork, ground, raw",meat,0
+Овче,"Mutton, raw",meat,0
+Петел,"Rooster, meat only, raw",meat,0
+Пилешка кожа от ½ пиле,"Chicken, skin, raw",meat,0
+Пилешка подбедрица (долен бут),"Chicken, drumstick, meat and skin, raw",meat,0
+Пилешки бутчета печени,"Chicken, leg, meat and skin, cooked, roasted",meat,0
+Пуешки бут,"Turkey, whole, leg, meat and skin, raw",meat,0
+Пуешки гърди,"Turkey, whole, breast, meat and skin, raw",meat,0
+Пуешки плешка (горен бут),"Turkey, thigh, meat and skin, raw",meat,0
+Свински вратни пържоли на скара,"Pork, neck chop, cooked, grilled",meat,0
+Свинско каре,"Pork, fresh, loin, raw",meat,0
+Телешка кайма,"Beef, ground, raw",meat,0
+Телешки врат,"Veal, neck, separable lean and fat, raw",meat,0
+Телешко филе,"Beef, loin, tenderloin, raw",meat,0
+Бяла риба,"Fish, pikeperch (zander), raw",fish,0
+Карагьоз,"Fish, shad, pontic, raw",fish,0
+Копърка,"Fish, European sprat, raw",fish,0
+Лаврак,"European sea bass, farmed, raw",fish,0
+Мерлуза,"Fish, hake, mixed species, raw",fish,0
+Паламуд,"Fish, bonito, raw",fish,0
+Пушена Сьомга,"Fish, salmon, smoked",fish,0
+Сардина,"Fish, sardine, Atlantic, raw",fish,0
+Сафрид,"Fish, horse mackerel, raw",fish,0
+Трицона,"Fish, sprat, raw",fish,0
+Хайвер-шаран,"Fish, carp roe, raw",fish,0
+Хек,"Fish, hake, mixed species, raw",fish,0
+Чига,"Fish, sturgeon, sterlet, raw",fish,0
+Калмари (Варени),"Mollusks, squid, cooked, boiled",shellfish,0
+Миди с Черупка (Варени),"Mollusks, mussel, blue, in shell, cooked, boiled",shellfish,0
+Миди с Черупка (Сурови),"Mollusks, mussel, blue, raw",shellfish,0
+Рапани (Задушени),"Rapa whelk, stewed",shellfish,0
+Рапани (Сурови),"Rapa whelk, raw",shellfish,0
+Скариди,"Crustaceans, shrimp, mixed species, raw",shellfish,0
+Скариди (Варени),"Crustaceans, shrimp, mixed species, cooked, moist heat",shellfish,0
+Айрян,Yogurt drink of yogurt and salted water (ayran),dairy,0
+Бяло саламурено сирене краве,"Cheese, white brined, cow's milk (Bulgarian sirene)",dairy,0
+Бяло саламурено сирене овче,"Cheese, white brined, sheep's milk (Bulgarian sirene)",dairy,0
+Извара,Fresh curd cheese (Bulgarian izvara),dairy,0
+Кашкавал краве,"Cheese, kashkaval, cow's milk",dairy,0
+Кашкавал овчи,"Cheese, kashkaval, sheep's milk",dairy,0
+"Кисело мляко 0,1%","Yogurt, plain, nonfat, 0.1% milkfat",dairy,0
+Кисело мляко 2%,"Yogurt, plain, low fat",dairy,0
+"Кисело мляко 3,6%","Yogurt, plain, whole milk, 3.6% milkfat",dairy,0
+Кисело мляко 3.6%,"Yogurt, plain, whole milk",dairy,0
+Кисело мляко 6.5%,"Yogurt, plain, whole milk, extra rich",dairy,0
+"Кисело мляко, цедено","Yogurt, Greek, plain",dairy,0
+Козе сирене,"Cheese, goat's milk",dairy,0
+Маскарпоне,"Cheese, mascarpone",dairy,0
+Овче кисело мляко,"Yogurt, sheep's milk, plain",dairy,0
+Прясно мляко 3%,"Milk, whole, without added vitamins",dairy,0
+Скир,"Skyr, plain",dairy,0
+Цедено кисело мляко,"Yogurt, Greek, plain, whole milk",dairy,0
+Инулин,Inulin powder,supplement,89
+Хуск,Psyllium husk,supplement,78

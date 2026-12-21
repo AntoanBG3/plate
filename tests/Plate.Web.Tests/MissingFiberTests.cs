@@ -6,6 +6,7 @@ using Plate.Web.Data.Seed;
 using Plate.Web.Features.Food;
 using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -94,7 +95,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         new() { Name = nameBg, NameBg = nameBg, Source = FoodSource.Reference, KcalPer100g = kcal, CarbsPer100g = carbs, FiberPer100g = fiber };
 
     [Fact]
-    public async Task Listed_reference_foods_get_no_fiber_and_the_rest_stay_unknown()
+    public async Task Listed_reference_foods_get_their_fiber_and_the_rest_stay_unknown()
     {
         var userId = await fixture.CreateUserAsync();
         var own = Reference("Извара", 154);
@@ -102,13 +103,13 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         await using (var db = fixture.CreateContext(null))
         {
             db.FoodItems.AddRange(Reference(Sirene, 299, 3), Reference("Телешка кайма", 332), Reference("Скариди", 106, 1), Reference("Кашкавал краве", 358, 2, fiber: 0.4m),
-                Reference("Хуск", 0), Reference("Инулин", 0), Reference("Кебапче", 274, 1.3m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
+                Reference("Кайма смес", 301, 1.4m), Reference("Хуск", 0), Reference("Инулин", 0), Reference("Кебапче", 274, 1.3m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
             await db.SaveChangesAsync();
         }
 
         await using (var db = fixture.CreateContext(null))
         {
-            (await DataFixups.RunAsync(db, default)).ZeroFiber.Should().Be(3);
+            (await DataFixups.RunAsync(db, default)).ReferenceFiber.Should().Be(6);
             (await DataFixups.RunAsync(db, default)).Total.Should().Be(0, "a second start finds nothing to change");
         }
 
@@ -117,19 +118,21 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
             .ToDictionaryAsync(f => f.NameBg!, f => f.FiberPer100g);
         fiber.Should().Contain(new Dictionary<string, decimal?>
         {
-            [Sirene] = 0, ["Телешка кайма"] = 0, ["Скариди"] = 0, ["Кашкавал краве"] = 0.4m,
-            ["Хуск"] = null, ["Инулин"] = null, ["Кебапче"] = null, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
+            [Sirene] = 0, ["Телешка кайма"] = 0, ["Скариди"] = 0, ["Кашкавал краве"] = 0.4m, ["Кайма смес"] = 0,
+            ["Хуск"] = 78, ["Инулин"] = 89, ["Кебапче"] = null, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
         });
         (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).FiberPer100g.Should().BeNull("a user's own food is theirs to fill in");
     }
 
     [Fact]
-    public void The_zero_fiber_list_has_no_supplement_plant_or_repeated_food()
+    public void The_reference_fiber_list_says_zero_only_for_animal_foods_and_repeats_none()
     {
-        var rows = File.ReadLines(DataFixups.ZeroFiberPath).Skip(1).Select(UsdaSeed.ParseCsvLine).ToList();
+        var rows = File.ReadLines(DataFixups.ReferenceFiberPath).Skip(1).Select(UsdaSeed.ParseCsvLine).ToList();
 
-        rows.Should().OnlyContain(f => f.Count == 3 && f[0].Length > 0 && f[1].Length > 0 && new[] { "meat", "fish", "shellfish", "dairy" }.Contains(f[2]));
-        rows.Select(f => f[0]).Should().OnlyHaveUniqueItems().And.NotContain(["Хуск", "Инулин", "Хлорела (Спермидин)"]);
+        rows.Should().OnlyContain(f => f.Count == 4 && f[0].Length > 0 && f[1].Length > 0);
+        rows.Where(f => f[3] == "0").Select(f => f[2]).Distinct().Should().BeEquivalentTo("meat", "fish", "shellfish", "dairy");
+        rows.Where(f => f[3] != "0").Select(f => f[0]).Should().BeEquivalentTo("Хуск", "Инулин");
+        rows.Select(f => f[0]).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -155,7 +158,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
     private async Task<Saved> LoggedRecipeAsync(UserScope s, string name, params (int FoodId, decimal Grams)[] foods)
     {
         var recipes = new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods);
-        var recipe = await recipes.SaveAsync(null, name, 700, foods.Select((f, n) => new RecipeIngredientInput($"Part {n}", f.Grams, f.FoodId, new Per100g(1, 1, 1, 1))).ToList(), default);
+        var recipe = await recipes.SaveAsync(null, name, 800, foods.Select((f, n) => new RecipeIngredientInput($"Part {n}", f.Grams, f.FoodId, new Per100g(1, 1, 1, 1))).ToList(), default);
         await s.FoodLog.AddAsync([new(Day, Meal.Dinner, name, 350, recipe.Per100(), recipe.Id, EntrySource.Search)], default);
         await s.SavedMeals.SaveFromMealAsync(Day, Meal.Dinner, name, default);
         return new Saved(recipe.Id, recipe.Per100(), await s.Db.FoodLog.AsNoTracking().SingleAsync(e => e.FoodItemId == recipe.Id), await s.Db.SavedMealItems.AsNoTracking().SingleAsync(i => i.FoodItemId == recipe.Id));
@@ -188,7 +191,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
 
         await using var check = fixture.CreateContext(s.UserId);
         var recipe = await check.FoodItems.SingleAsync(f => f.Id == lasagna.RecipeId);
-        recipe.Per100().Should().Be(lasagna.Recipe with { Fiber = 3.6m }, "200 g of bulgur at 12.5 g over 700 g; everything else as saved");
+        recipe.Per100().Should().Be(lasagna.Recipe with { Fiber = 3.1m }, "200 g of bulgur at 12.5 g over the cooked 800 g; everything else as saved");
         (await check.RecipeIngredients.SingleAsync(i => i.FoodItemId == beef.Id)).FiberPer100g.Should().Be(0);
         (await check.FoodItems.SingleAsync(f => f.Id == other.RecipeId)).Per100().Should().Be(other.Recipe);
         (await check.FoodLog.AsNoTracking().SingleAsync(e => e.Id == lasagna.Entry.Id)).Should().BeEquivalentTo(lasagna.Entry);
@@ -196,22 +199,202 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         (await check.SavedMealItems.AsNoTracking().SingleAsync(i => i.Id == lasagna.Meal.Id)).Should().BeEquivalentTo(lasagna.Meal);
     }
 
-    [Fact]
-    public async Task A_recipes_known_values_are_not_worked_out_again()
+    /// <summary>A migrated database of its own without the seeds, for what one start does to a few rows.</summary>
+    private async Task<string> EmptyDatabaseAsync()
     {
-        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var cheddar = await Usda(s.Db, "Cheese, cheddar").SingleAsync();
-        var recipe = await LoggedRecipeAsync(s, "Toast", (cheddar.Id, 300), (cheddar.Id, 100));
-        await s.Db.FoodItems.Where(f => f.Id == recipe.RecipeId).ExecuteUpdateAsync(u => u.SetProperty(f => f.FiberPer100g, 0.7m));
-        await s.Db.RecipeIngredients.Where(i => i.RecipeFoodItemId == recipe.RecipeId && i.Grams == 100).ExecuteUpdateAsync(u => u.SetProperty(i => i.FiberPer100g, (decimal?)null));
+        var connection = await fixture.NewDatabaseAsync($"fiber_{Guid.NewGuid():N}");
+        await using var db = fixture.CreateContext(null, connection);
+        await db.Database.MigrateAsync();
+        return connection;
+    }
 
-        await using (var db = fixture.CreateContext(null))
+    private static (FoodItem Food, RecipeIngredient Row) Part(FoodItem food, decimal grams, decimal? fiber = null, decimal? saturated = null) => (food, new()
+    {
+        Description = food.Name, Grams = grams, FiberPer100g = fiber, SaturatedFatPer100g = saturated,
+        KcalPer100g = food.KcalPer100g, ProteinPer100g = food.ProteinPer100g, CarbsPer100g = food.CarbsPer100g, FatPer100g = food.FatPer100g,
+    });
+
+    /// <summary>Stores a recipe as saved before: its own values as given, whatever its ingredients say now.</summary>
+    private async Task<int> StoreRecipeAsync(string connection, decimal? fiber, decimal? saturated, params (FoodItem Food, RecipeIngredient Row)[] parts)
+    {
+        await using var db = fixture.CreateContext(null, connection);
+        var user = new AppUser { Id = Guid.NewGuid().ToString(), UserName = Guid.NewGuid().ToString("N") };
+        var food = new FoodItem { Name = "Dish", OwnerUserId = user.Id, Source = FoodSource.Recipe, KcalPer100g = 111, ProteinPer100g = 11, CarbsPer100g = 1, FatPer100g = 1, FiberPer100g = fiber, SaturatedFatPer100g = saturated };
+        db.Users.Add(user);
+        db.FoodItems.AddRange(parts.Select(p => p.Food));
+        await db.SaveChangesAsync();
+        foreach (var part in parts)
         {
-            (await DataFixups.RunAsync(db, default)).RecipeValues.Should().Be(1, "only the ingredient");
+            part.Row.FoodItemId = part.Food.Id;
         }
 
-        (await s.Db.FoodItems.AsNoTracking().SingleAsync(f => f.Id == recipe.RecipeId)).FiberPer100g.Should().Be(0.7m);
-        (await s.Db.RecipeIngredients.AsNoTracking().Where(i => i.RecipeFoodItemId == recipe.RecipeId).Select(i => i.FiberPer100g).ToListAsync()).Should().Equal(0m, 0m);
+        db.Recipes.Add(new Recipe { FoodItem = food, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [.. parts.Select(p => p.Row)] });
+        await db.SaveChangesAsync();
+        return food.Id;
+    }
+
+    private async Task<(FoodItem Food, List<RecipeIngredient> Parts, FixupCounts Counts)> FixAsync(string connection, int recipeId)
+    {
+        await using var db = fixture.CreateContext(null, connection);
+        var counts = await DataFixups.RunAsync(db, default);
+        await using var check = fixture.CreateContext(null, connection);
+        return (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == recipeId),
+            await check.RecipeIngredients.IgnoreQueryFilters().Where(i => i.RecipeFoodItemId == recipeId).OrderBy(i => i.Id).ToListAsync(), counts);
+    }
+
+    private static FoodItem Shared(string name, decimal kcal, decimal? fiber, decimal? saturated) =>
+        new() { Name = name, Source = FoodSource.OpenFoodFacts, KcalPer100g = kcal, ProteinPer100g = 5, CarbsPer100g = 10, FatPer100g = 8, FiberPer100g = fiber, SaturatedFatPer100g = saturated };
+
+    [Fact]
+    public async Task A_recipes_fiber_is_added_up_again_when_an_ingredient_gains_it_and_nothing_else_is()
+    {
+        var connection = await EmptyDatabaseAsync();
+        // Known before, without the berries: they are under 5% of the energy. The saturated fat 9 can't be worked out from these.
+        var id = await StoreRecipeAsync(connection, 1, 9, Part(Shared("Oats", 400, 9, 2), 300, fiber: 4, saturated: 1), Part(Shared("Berries", 20, 6, 3), 100, saturated: 0.5m));
+
+        var (dish, parts, counts) = await FixAsync(connection, id);
+
+        parts.Select(p => (p.FiberPer100g, p.SaturatedFatPer100g)).Should().Equal([(4, 1), (6, 0.5m)], "an ingredient's known values are the ones it was saved with");
+        dish.Per100().Should().Be(new Per100g(111, 11, 1, 1, 4.5m, 9), "300 g at 4 g and 100 g at 6 g over 400 g; the rest as saved");
+        counts.RecipeValues.Should().Be(2);
+        (await FixAsync(connection, id)).Counts.Total.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_recipes_saturated_fat_is_added_up_again_without_its_fiber()
+    {
+        var connection = await EmptyDatabaseAsync();
+        var id = await StoreRecipeAsync(connection, 7, null, Part(Shared("Cheese", 300, 2, 6), 200, fiber: 1));
+
+        var (dish, parts, _) = await FixAsync(connection, id);
+
+        parts.Single().Should().Match<RecipeIngredient>(p => p.FiberPer100g == 1 && p.SaturatedFatPer100g == 6);
+        (dish.FiberPer100g, dish.SaturatedFatPer100g).Should().Be((7, 6));
+    }
+
+    [Theory]
+    [InlineData("kcal")]
+    [InlineData("protein")]
+    [InlineData("carbs")]
+    [InlineData("fat")]
+    public async Task An_ingredient_takes_nothing_from_a_food_that_changed_since(string changed)
+    {
+        var connection = await EmptyDatabaseAsync();
+        var part = Part(Shared("Oats", 400, 9, 2), 300);
+        _ = changed switch
+        {
+            "kcal" => part.Row.KcalPer100g += 1,
+            "protein" => part.Row.ProteinPer100g += 1,
+            "carbs" => part.Row.CarbsPer100g += 1,
+            _ => part.Row.FatPer100g += 1,
+        };
+        var id = await StoreRecipeAsync(connection, null, null, part);
+
+        var (dish, parts, counts) = await FixAsync(connection, id);
+
+        counts.Total.Should().Be(0);
+        parts.Single().Should().Match<RecipeIngredient>(p => p.FiberPer100g == null && p.SaturatedFatPer100g == null);
+        (dish.FiberPer100g, dish.SaturatedFatPer100g).Should().Be((null, null));
+    }
+
+    [Fact]
+    public async Task A_recipe_counts_the_fiber_of_an_ingredient_without_energy_on_the_same_start()
+    {
+        var connection = await EmptyDatabaseAsync();
+        var id = await StoreRecipeAsync(connection, null, null, Part(Reference("Телешка кайма", 332), 500), Part(Reference("Хуск", 0), 50));
+
+        var (dish, parts, _) = await FixAsync(connection, id);
+
+        parts.Select(p => p.FiberPer100g).Should().Equal(0, 78);
+        dish.FiberPer100g.Should().Be(7.1m, "39 g of fiber in 550 g; without the husk's it would claim none");
+    }
+
+    /// <summary>Does something in the database just before the first save, like a person using the app meanwhile.</summary>
+    private sealed class BeforeSave(Func<Task> action) : SaveChangesInterceptor
+    {
+        private Func<Task>? pending = action;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData e, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            var (now, later) = (e.Context!.ChangeTracker.Entries<RecipeIngredient>().Any() ? pending : null, pending);
+            pending = now is null ? later : null;
+            if (now is not null)
+            {
+                await now();
+            }
+
+            return result;
+        }
+    }
+
+    [Fact]
+    public async Task A_recipe_saved_during_the_start_is_left_for_the_next_one()
+    {
+        var connection = await EmptyDatabaseAsync();
+        var id = await StoreRecipeAsync(connection, null, null, Part(Shared("Oats", 400, 9, 2), 300), Part(Shared("Milk", 60, 0, 1), 100));
+        var saved = false;
+        await using (var db = fixture.CreateContext(null, connection, new BeforeSave(async () =>
+        {
+            await using var other = fixture.CreateContext(null, connection);
+            saved = await other.RecipeIngredients.IgnoreQueryFilters().Where(i => i.Grams == 100).ExecuteDeleteAsync() == 1;
+        })))
+        {
+            (await DataFixups.RunAsync(db, default)).RecipeValues.Should().Be(0);
+        }
+
+        saved.Should().BeTrue();
+        var (dish, parts, _) = await FixAsync(connection, id);
+        parts.Single().FiberPer100g.Should().Be(9);
+        (dish.FiberPer100g, dish.SaturatedFatPer100g).Should().Be((9, 2));
+    }
+
+    [Fact]
+    public async Task Fiber_is_filled_only_in_shared_foods_of_the_listed_source()
+    {
+        var connection = await EmptyDatabaseAsync();
+        await using (var db = fixture.CreateContext(null, connection))
+        {
+            var user = new AppUser { Id = Guid.NewGuid().ToString(), UserName = "cook" };
+            FoodItem Own(FoodItem food)
+            {
+                (food.OwnerUserId, food.AddedByUserId) = (user.Id, user.Id);
+                return food;
+            }
+
+            var product = Reference("Извара", 154);
+            product.Source = FoodSource.OpenFoodFacts;
+            db.Users.Add(user);
+            db.FoodItems.AddRange(product, Own(Reference("Извара", 155)), Own(new FoodItem { Name = Beef, Source = FoodSource.Usda, KcalPer100g = 248 }),
+                new FoodItem { Name = Beef, Source = FoodSource.Usda, KcalPer100g = 247.8m, SaturatedFatPer100g = 5 });
+            await db.SaveChangesAsync();
+            await UsdaSeed.SeedAsync(db, UsdaSeed.DefaultPath, default);
+            await DataFixups.RunAsync(db, default);
+        }
+
+        await using var check = fixture.CreateContext(null, connection);
+        (await check.FoodItems.IgnoreQueryFilters().OrderBy(f => f.KcalPer100g).Select(f => new { f.KcalPer100g, f.FiberPer100g, f.SaturatedFatPer100g }).ToListAsync())
+            .Select(f => (f.KcalPer100g, f.FiberPer100g, f.SaturatedFatPer100g)).Should().Equal(
+                [(154, null, null), (155, null, null), (247.8m, 0, 5), (248, null, null)], "only the shared USDA beef gains fiber, and it keeps its saturated fat");
+    }
+
+    [Fact]
+    public async Task A_correction_that_changes_the_energy_drops_the_old_foods_fiber()
+    {
+        var connection = await EmptyDatabaseAsync();
+        var fixes = Path.GetTempFileName();
+        await File.WriteAllLinesAsync(fixes, ["name_bg,old_kcal,name_en,kcal,protein,carbs,fat,fiber,satfat", "Грах,80,\"Peas, raw\",81,5.4,14.5,0.4,,"]);
+        await using (var db = fixture.CreateContext(null, connection))
+        {
+            var peas = Reference("Грах", 80, fiber: 1);
+            peas.SaturatedFatPer100g = 2;
+            db.FoodItems.Add(peas);
+            await db.SaveChangesAsync();
+            await DataFixups.RunAsync(db, default, referenceFixes: fixes);
+        }
+
+        File.Delete(fixes);
+        await using var check = fixture.CreateContext(null, connection);
+        (await check.FoodItems.SingleAsync()).Should().Match<FoodItem>(f => f.KcalPer100g == 81 && f.FiberPer100g == null && f.SaturatedFatPer100g == null);
     }
 
     [Fact]
@@ -235,7 +418,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         }
 
         var first = await StartAsync(connection);
-        first.Should().Contain("zero fiber 2, recipe values 2");
+        first.Should().Contain("reference fiber 2, recipe values 2");
         var written = await VersionsAsync(connection);
         var second = await StartAsync(connection);
 

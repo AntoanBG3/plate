@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ZeroFiber, int RecipeValues)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ZeroFiber + RecipeValues;
+    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
 }
 
 /// <summary>
-/// One-off corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing
-/// to change.
+/// Corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing to change.
+/// Most have done their work after one start; saved recipes catch up whenever a food gains a value.
 /// </summary>
 public static class DataFixups
 {
@@ -40,10 +40,10 @@ public static class DataFixups
     /// <summary>Piece weights for shared USDA foods and products that had none (2026-11-24 QA, L5).</summary>
     public static readonly string PieceWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "piece-weights.csv");
 
-    /// <summary>Bulgarian reference foods that hold no fiber by what they are: plain meat, fish, shellfish and dairy.</summary>
-    public static readonly string ZeroFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "zero-fiber.csv");
+    /// <summary>Fiber for Bulgarian reference foods: 0 for plain meat, fish, shellfish and dairy, and real values for two fiber supplements.</summary>
+    public static readonly string ReferenceFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fiber.csv");
 
-    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null, string? zeroFiber = null)
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null, string? referenceFiber = null)
     {
         var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
         var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
@@ -86,9 +86,9 @@ public static class DataFixups
         }
 
         // Recipes last: they take what the seeds and the steps above found out about their ingredients.
-        var zero = await SetZeroFiberAsync(db, zeroFiber ?? ZeroFiberPath, ct);
+        var fiber = await SetReferenceFiberAsync(db, referenceFiber ?? ReferenceFiberPath, ct);
         var recipes = await CompleteRecipesAsync(db, ct);
-        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, zero, recipes);
+        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, fiber, recipes);
     }
 
     /// <summary>
@@ -149,29 +149,36 @@ public static class DataFixups
     }
 
     /// <summary>
-    /// Fiber 0 for the shared reference foods listed by Bulgarian name in zero-fiber.csv, where it is still unknown. The
-    /// tables they come from have no fiber column. Only foods on the list: no carbohydrate proves nothing here, since
-    /// psyllium husk and inulin are stored with none and are nearly all fiber.
+    /// Fiber for the shared reference foods listed by Bulgarian name in reference-fiber.csv, where it is still unknown: the
+    /// tables they come from have no fiber column. It is 0 for plain meat, fish and dairy. Psyllium husk and inulin are
+    /// stored with no energy, so a recipe would not notice that their fiber is missing (SPEC 5.12); they get real values.
     /// </summary>
-    private static async Task<int> SetZeroFiberAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task<int> SetReferenceFiberAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
         {
             return 0;
         }
 
-        // name_bg,name_en,kind
-        var names = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(l => UsdaSeed.ParseCsvLine(l)[0]).ToList();
-        return await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
-            .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, 0m), ct);
+        // name_bg,name_en,kind,fiber
+        var changed = 0;
+        foreach (var group in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).GroupBy(f => D(f[3]), f => f[0]))
+        {
+            var (fiber, names) = (group.Key, group.ToList());
+            changed += await db.FoodItems.IgnoreQueryFilters()
+                .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+                .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, fiber), ct);
+        }
+
+        return changed;
     }
 
     /// <summary>
     /// Saved recipes keep a copy of their ingredients' values (SPEC 5.12), so a food that got its fiber or saturated fat
     /// later doesn't reach them by itself. An ingredient's unknown value is taken from its food, as long as the food still
-    /// has the energy and macros the ingredient was saved with; then the recipe's own unknown fiber and saturated fat are
-    /// worked out again. Known values, energy and macros stay as they are, and so do entries logged from the recipe.
+    /// has the energy and macros the ingredient was saved with; then the recipe's own fiber or saturated fat is worked out
+    /// again, also when it was known, since it added up without that ingredient. An ingredient's known values, energy and
+    /// macros stay as they are, and so do entries logged from the recipe.
     /// </summary>
     private static async Task<int> CompleteRecipesAsync(AppDbContext db, CancellationToken ct)
     {
@@ -190,10 +197,13 @@ public static class DataFixups
         var recipes = await db.Recipes.IgnoreQueryFilters().Include(r => r.FoodItem).Include(r => r.Ingredients).Where(r => ids.Contains(r.FoodItemId)).ToListAsync(ct);
         foreach (var recipe in recipes)
         {
+            var (fiber, saturated) = (false, false);
             foreach (var ingredient in recipe.Ingredients)
             {
                 if (found.TryGetValue(ingredient.Id, out var food))
                 {
+                    fiber |= ingredient.FiberPer100g is null && food.FiberPer100g is not null;
+                    saturated |= ingredient.SaturatedFatPer100g is null && food.SaturatedFatPer100g is not null;
                     ingredient.FiberPer100g ??= food.FiberPer100g;
                     ingredient.SaturatedFatPer100g ??= food.SaturatedFatPer100g;
                 }
@@ -201,11 +211,28 @@ public static class DataFixups
 
             var values = RecipeMath.Calculate(recipe.Ingredients.Select(i => new RecipePart(i.Grams,
                 new Per100g(i.KcalPer100g, i.ProteinPer100g, i.CarbsPer100g, i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g))).ToList(), recipe.YieldGrams).Per100;
-            recipe.FoodItem.FiberPer100g ??= values.Fiber;
-            recipe.FoodItem.SaturatedFatPer100g ??= values.SaturatedFat;
+            if (fiber)
+            {
+                recipe.FoodItem.FiberPer100g = values.Fiber ?? recipe.FoodItem.FiberPer100g;
+            }
+
+            if (saturated)
+            {
+                recipe.FoodItem.SaturatedFatPer100g = values.SaturatedFat ?? recipe.FoodItem.SaturatedFatPer100g;
+            }
         }
 
-        return await db.SaveChangesAsync(ct);
+        try
+        {
+            return await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone saved or deleted one of these recipes in the meantime, through the version still running beside this
+            // start or beside a command. Nothing was written; the next start does it, and the app must not fail to start.
+            db.ChangeTracker.Clear();
+            return 0;
+        }
     }
 
     /// <summary>
@@ -223,7 +250,6 @@ public static class DataFixups
             return 0;
         }
 
-        static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
         static decimal? Optional(string s) => s.Length == 0 ? null : D(s);
         foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
         {
@@ -248,4 +274,6 @@ public static class DataFixups
 
         return await db.SaveChangesAsync(ct);
     }
+
+    private static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
 }
