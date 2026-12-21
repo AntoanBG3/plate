@@ -2,7 +2,7 @@
 
 Input for `feedback matchbench` (SPEC 11). Each line is one entry with its parsed items and which catalogue foods are right for each.
 
-- `cases.jsonl`: the development set, 128 items. Tune against this one.
+- `cases.jsonl`: the development set, 153 items. Tune against this one.
 - `held-out-families.jsonl`: 39 items from food families the development set doesn't use (Bulgarian plurals and inflected forms, transliterated Bulgarian, fat-level and flavour variants, brands, absent dishes). It was written after the identity and variant ranking changes, so nothing has been tuned on it. Keep it that way: don't change the matcher to fix one of its misses. A fix for one of them needs new cases to check against.
 
 ## Run without credit
