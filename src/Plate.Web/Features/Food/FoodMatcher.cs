@@ -137,6 +137,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private sealed record Candidates(ParsedFoodItem Item, FoodMatch? Usual, List<(FoodMatch Food, double Score)> Ranked, List<FoodMatch> Shortlist,
         string? Reading = null)
     {
+        public bool UnspecifiedOil => ProductVariants.IsUnspecifiedOil(Item, Reading);
+        public string? SpecificOil => ProductVariants.SpecificOilName(Item, Reading);
         public (FoodMatch Food, double Score)? Best => Ranked.Count == 0 ? null : Ranked[0];
         private IdentityEvidence Evidence { get; } = Identity(Item, Ranked, Reading);
         public bool Supported => Evidence is IdentityEvidence.Complete or IdentityEvidence.PartialWithLead;
@@ -190,7 +192,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         // Every item is context for the model, including foods already decided locally.
         var decisions = candidates.Any(c => c.Shortlist.Count > 0)
-            ? await decider.DecideAsync(text, candidates.Select(c => new MatchQuestion(c.Item, c.Shortlist.Select(Candidate).ToList())).ToList(), ct)
+            ? await decider.DecideAsync(text, candidates.Select(c => new MatchQuestion(
+                c.Shortlist.Count > 0 && c.UnspecifiedOil ? c.Item with { NameEn = ProductVariants.DefaultOilEn } : c.Item,
+                c.Shortlist.Select(Candidate).ToList())).ToList(), ct)
             : null;
         var result = new List<ConfirmItem>(items.Count);
         for (var i = 0; i < candidates.Count; i++)
@@ -414,9 +418,12 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name. When nothing else holds up,
         // its Cyrillic reading is searched as Bulgarian too (QA 2026-11-24 M4). Only then: an English name read in
         // Cyrillic is noise, and a supported match needs no help.
-        if (rank && usual is null && !local.Supported && BulgarianLatin.ToCyrillic(item.NameOriginal) is { } reading)
+        if (rank && usual is null && !local.Supported && BulgarianLatin.ToCyrillic(item.NameOriginal) is { } reading
+            && !(ProductVariants.IsUnspecifiedOil(reading) && !ProductVariants.IsUnspecifiedOil(item, reading)))
         {
-            scored.AddRange(await ScoreLanguageAsync(reading, bulgarian: true, item.State, Typed(item, reading) + " " + item.Preparation, ct));
+            scored.AddRange(ProductVariants.IsUnspecifiedOil(item, reading)
+                ? await ScoreUnspecifiedOilAsync(item, Typed(item, reading) + " " + item.Preparation, ct)
+                : await ScoreLanguageAsync(reading, bulgarian: true, item.State, Typed(item, reading) + " " + item.Preparation, ct));
             local = new Candidates(item, usual, Top(scored, item, rankDepth, reading), [], reading);
         }
 
@@ -427,6 +434,24 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     {
         var item = local.Item;
         var typed = Typed(item, local.Reading);
+        if (local.UnspecifiedOil)
+        {
+            var oil = await foods.SearchAsync(ProductVariants.DefaultOilEn, ShortlistSize, ShortlistThreshold, ct);
+            if (HasCyrillic(item.NameOriginal) || local.Reading is not null)
+                oil.AddRange(await foods.SearchAsync(ProductVariants.DefaultOilBg, ShortlistSize, ShortlistThreshold, ct));
+            return local with { Shortlist = Shortlist(oil, typed) };
+        }
+
+        if (local.SpecificOil is { } specific)
+        {
+            var specificFound = await foods.SearchAsync(specific, ShortlistSize, ShortlistThreshold, ct);
+            if (ProductVariants.BulgarianOilAlternate(specific) is { } alt)
+                specificFound.AddRange(await foods.SearchAsync(alt, ShortlistSize, ShortlistThreshold, ct));
+            if (local.Reading is { } sr)
+                specificFound.AddRange(await foods.SearchAsync(sr, ShortlistSize, ShortlistThreshold, ct));
+            return local with { Shortlist = Shortlist(specificFound, typed) };
+        }
+
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
@@ -434,6 +459,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             found.AddRange(await foods.SearchAsync(r, ShortlistSize, ShortlistThreshold, ct));
         return local with { Shortlist = Shortlist(found, typed) };
     }
+
+    private static bool HasCyrillic(string text) => text.Any(c => c is >= 'а' and <= 'я' or >= 'А' and <= 'Я');
 
     /// <returns>The row, and which path chose it (reported by the benchmark).</returns>
     private static (ConfirmItem Row, string Outcome) Choose(Candidates candidates, MatchDecision? decision, string? model)
@@ -475,8 +502,15 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         {
             // "Database" (High) only for a close match whose main food word is one the user wrote; otherwise the
             // confirmation marks it "Check this" (QA: a banana matched a strawberry-banana mousse as Database).
-            var english = best.Food.NameBg is null || string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase);
-            var confidence = best.Score >= HighConfidence && HeadMatches(best.Food, english ? item.NameEn : item.NameOriginal, !english)
+            var (headQuery, headBg) = candidates.SpecificOil is { } specific
+                ? (specific, HasCyrillic(specific) && best.Food.NameBg is not null)
+                : best.Food.NameBg is null || string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase)
+                    ? (item.NameEn, false)
+                    : (item.NameOriginal, true);
+            var confidence = best.Score >= HighConfidence
+                && (HeadMatches(best.Food, headQuery, headBg)
+                    || (!best.Food.Own && candidates.UnspecifiedOil && HeadMatches(best.Food, ProductVariants.DefaultOilEn))
+                    || (candidates.SpecificOil is { } s && ProductVariants.BulgarianOilAlternate(s) is { } alt && HeadMatches(best.Food, alt, headBg)))
                 ? Confidence.High : Confidence.Medium;
             return (Matched(item, best.Food, Portion(item, best.Food, notes), confidence, notes, null), path);
         }
@@ -496,6 +530,13 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     {
         if (ranked.Count == 0) return IdentityEvidence.Empty;
         var (food, score) = ranked[0];
+        if (!food.Own && ProductVariants.IsUnspecifiedOil(item, reading))
+            item = item with { NameEn = ProductVariants.DefaultOilEn };
+        else if (ProductVariants.SpecificOilName(item, reading) is { } specific)
+        {
+            item = item with { NameEn = specific, NameOriginal = specific };
+            reading ??= ProductVariants.BulgarianOilAlternate(specific);
+        }
         // Compare each rendering separately. The parser's English can bridge a Bulgarian typo or transliteration.
         var evidence = new[] { (item.NameEn, food.Name), (item.NameOriginal, food.NameBg ?? food.Name),
             (item.NameOriginal, food.Name) };
@@ -715,9 +756,36 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private async Task<List<(FoodMatch Food, double Score)>> ScoreAsync(ParsedFoodItem item, CancellationToken ct)
     {
         var typed = Typed(item) + " " + item.Preparation;
+        if (ProductVariants.IsUnspecifiedOil(item))
+            return await ScoreUnspecifiedOilAsync(item, typed, ct);
+        if (ProductVariants.SpecificOilName(item) is { } specific)
+        {
+            var specificScored = await ScoreLanguageAsync(specific, bulgarian: HasCyrillic(specific), item.State, typed, ct);
+            if (ProductVariants.BulgarianOilAlternate(specific) is { } alt)
+                specificScored.AddRange(await ScoreLanguageAsync(alt, bulgarian: true, item.State, typed, ct));
+            return specificScored;
+        }
         var scored = await ScoreLanguageAsync(item.NameEn, bulgarian: false, item.State, typed, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, typed, ct));
+        return scored;
+    }
+
+    private async Task<List<(FoodMatch Food, double Score)>> ScoreUnspecifiedOilAsync(ParsedFoodItem item, string typed, CancellationToken ct)
+    {
+        var scored = await ScoreLanguageAsync(ProductVariants.DefaultOilEn, bulgarian: false, item.State, typed, ct);
+        // A user's own food literally named "Vegetable oil" or "Олио" still matches its own words while shared foods
+        // default to sunflower oil.
+        foreach (var query in new[] { item.NameEn, item.NameOriginal }.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (var food in await foods.SearchAsync(query, 20, MatchThreshold, ct, includeBrand: true))
+            {
+                if (!food.Own) continue;
+                var bg = !string.IsNullOrWhiteSpace(food.NameBg) && HasCyrillic(query);
+                scored.Add((food, Rank(food, query, item.State, bg)));
+            }
+        }
+
         return scored;
     }
 
