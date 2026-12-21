@@ -279,24 +279,105 @@ public class OpenRouterFoodEstimatorTests
         (await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default))!.Values.Should().Equal(null, new Per100g(330, 8, 38, 16));
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.InternalServerError, "{}")]
-    [InlineData(HttpStatusCode.OK, "not json")]
-    public async Task A_failure_gives_no_values_and_no_retry(HttpStatusCode status, string content)
+    [Fact]
+    public async Task An_unreadable_answer_gives_no_values_and_no_retry()
     {
-        var stub = new StubOpenRouter(status, StubOpenRouter.Completion(content));
+        var stub = new StubOpenRouter(HttpStatusCode.OK, StubOpenRouter.Completion("not json"));
 
         (await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
         stub.Calls.Should().Be(1);
     }
 
     [Fact]
-    public async Task A_slow_answer_gives_no_values()
+    public async Task A_server_error_retries_once_and_returns_the_second_answer()
+    {
+        var stub = new StubOpenRouter(HttpStatusCode.OK, StubOpenRouter.Completion("""
+            {"estimates":[{"index":0,"kcal":230,"protein":11.5,"carbs":21,"fat":11,"fiber":null,"saturatedFat":null},
+                          {"index":1,"kcal":330,"protein":8,"carbs":38,"fat":16,"fiber":null,"saturatedFat":null}]}
+            """));
+        stub.Statuses.Enqueue(HttpStatusCode.BadGateway);
+
+        var answer = await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default);
+
+        answer.Values.Should().Equal(new Per100g(230, 11.5m, 21, 11), new Per100g(330, 8, 38, 16));
+        stub.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_persistent_server_error_fails_after_one_retry()
+    {
+        var stub = new StubOpenRouter(HttpStatusCode.InternalServerError, "{}");
+
+        (await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
+        stub.Calls.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task A_client_error_does_not_retry(HttpStatusCode status)
+    {
+        var stub = new StubOpenRouter(status, "{}");
+
+        (await stub.Estimator().EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
+        stub.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_network_error_retries_once_and_returns_the_second_answer()
+    {
+        var handler = new FlakyHandler(failures: 1, StubOpenRouter.Completion("""
+            {"estimates":[{"index":0,"kcal":230,"protein":11.5,"carbs":21,"fat":11,"fiber":null,"saturatedFat":null},
+                          {"index":1,"kcal":330,"protein":8,"carbs":38,"fat":16,"fiber":null,"saturatedFat":null}]}
+            """));
+        var estimator = new OpenRouterFoodEstimator(new HttpClient(handler) { BaseAddress = new Uri("https://openrouter.test/api/v1/") },
+            new StubOpenRouter().Catalog(), NullLogger<OpenRouterFoodEstimator>.Instance);
+
+        var answer = await estimator.EstimateAsync("x", Two, "k", "openai/gpt-x", default);
+
+        answer.Values.Should().Equal(new Per100g(230, 11.5m, 21, 11), new Per100g(330, 8, 38, 16));
+        handler.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_persistent_network_error_fails_after_one_retry()
+    {
+        var handler = new FlakyHandler(failures: 5, "{}");
+        var estimator = new OpenRouterFoodEstimator(new HttpClient(handler) { BaseAddress = new Uri("https://openrouter.test/api/v1/") },
+            new StubOpenRouter().Catalog(), NullLogger<OpenRouterFoodEstimator>.Instance);
+
+        (await estimator.EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
+        handler.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_slow_answer_gives_no_values_and_does_not_retry()
     {
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"estimates":[]}""")) { Delay = TimeSpan.FromSeconds(5) };
         var estimator = stub.Estimator();
         estimator.AttemptTimeout = TimeSpan.FromMilliseconds(50);
 
         (await estimator.EstimateAsync("x", Two, "k", "openai/gpt-x", default)).Values.Should().BeEmpty();
+        stub.Calls.Should().Be(1);
+    }
+
+    private sealed class FlakyHandler(int failures, string successBody) : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            if (Calls <= failures)
+            {
+                throw new HttpRequestException(HttpRequestError.ConnectionError, "transient connection failure");
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(successBody, System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
     }
 }
