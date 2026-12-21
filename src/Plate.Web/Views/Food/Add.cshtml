@@ -242,6 +242,10 @@
         @* Recipes (SPEC 5.12): logged by weight like any food, edited on their own page. *@
         <section class="section" style="margin-top: @(Model.SavedMeals.Count > 0 ? "var(--s-6)" : "0")" data-recipes>
             <h2 class="section-header">@L["Recipes"]</h2>
+            @if (Model.Recipes is not { Count: > 0 })
+            {
+                <p class="section-footer" style="margin: 0 0 var(--s-3)">@L["Enter a home-cooked dish's ingredients once, then log it by weight like any food."]</p>
+            }
             <div class="list">
                 @foreach (var r in Model.Recipes ?? [])
                 {

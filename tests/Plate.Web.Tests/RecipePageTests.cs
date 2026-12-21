@@ -44,6 +44,24 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     }
 
     [Fact]
+    public async Task The_add_sheet_names_recipes_and_the_Recent_tab_explains_them_until_there_is_one()
+    {
+        const string hint = "Enter a home-cooked dish's ingredients once, then log it by weight like any food.";
+        const string recentTab = "/food/add?date=2026-11-20&meal=Dinner&tab=recent";
+        await using var app = new AppFactory(fixture);
+        var (client, _) = await app.SignedInClientAsync();
+
+        var day = WebUtility.HtmlDecode(await client.GetStringAsync("/food?date=2026-11-20"));
+        day.Should().MatchRegex("href=\"/food/add\\?date=2026-11-20&meal=Dinner&tab=recent\">(?:(?!</a>)[\\s\\S])*Saved meals and recipes");
+        WebUtility.HtmlDecode(await client.GetStringAsync(recentTab)).Should().Contain(hint).And.Contain("New recipe");
+
+        var token = await AppFactory.TokenAsync(client, Editor);
+        await SubmitAsync(client, "/food/recipes", token, Recipe("Леща яхния"));
+
+        WebUtility.HtmlDecode(await client.GetStringAsync(recentTab)).Should().Contain("Леща яхния").And.Contain("New recipe").And.NotContain(hint);
+    }
+
+    [Fact]
     public async Task A_refused_save_comes_back_with_the_rows_and_what_to_fix()
     {
         await using var app = new AppFactory(fixture);
