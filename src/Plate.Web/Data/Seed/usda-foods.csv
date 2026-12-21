@@ -586,7 +586,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 169963,"Beans, snap, green, frozen, cooked, boiled, drained without salt",28.0,1.49,6.45,0.17,"Зелен фасул, замразен, варен, отцеден, без сол",3.0,0.04
 169325,"Beans, snap, green, frozen, cooked, boiled, drained, with salt",28.0,1.49,6.45,0.17,"Зелен фасул, замразен, варен, отцеден, със сол",3.0,0.04
 169965,"Beans, snap, green, microwaved",33.0,2.31,6.41,0.5,"Зелен фасул, на микровълнова",3.4,
-2346400,"Beans, snap, green, raw",33.6,1.97,7.41,0.28,"Зелен фасул, суров",3.01,0.05
+2346400,"Beans, snap, green, raw",33.6,1.97,7.41,0.28,"Зелен фасул, суров",3.01,0.06
 169375,"Beans, snap, yellow, canned, no salt added, drained solids",20.0,1.15,4.5,0.1,"Жълт фасул, от консерва, без сол, отцеден",1.3,0.02
 168504,"Beans, snap, yellow, canned, no salt added, solids and liquids",15.0,0.8,3.5,0.1,"Жълт фасул, от консерва, без сол, с течността",1.5,0.02
 169374,"Beans, snap, yellow, canned, regular pack, drained solids",20.0,1.15,4.5,0.1,"Жълт фасул, от консерва, отцеден",1.3,0.02
@@ -1590,7 +1590,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168506,"Beets, cooked, boiled. drained, with salt",44.0,1.68,9.96,0.18,"Червено цвекло, варено, със сол",2.0,0.03
 170479,"Beets, harvard, canned, solids and liquids",73.0,0.84,18.18,0.06,"Червено цвекло в сладко-кисел сос, консерва",2.5,0.01
 170480,"Beets, pickled, canned, solids and liquids",65.0,0.8,16.28,0.08,"Червено цвекло, мариновано, консерва",0.8,0.01
-2685576,"Beets, raw",41.0,1.69,8.79,0.3,"Червено цвекло, сурово",3.12,0.03
+2685576,"Beets, raw",41.0,1.69,8.79,0.3,"Червено цвекло, сурово",3.12,0.05
 169073,"Beverage, instant breakfast powder, chocolate, not reconstituted",353.0,19.9,66.2,1.4,"Суха закуска на прах с шоколад, разтворима",0.4,0.56
 169897,"Beverage, instant breakfast powder, chocolate, sugar-free, not reconstituted",358.0,35.8,41.0,5.1,"Суха закуска на прах с шоколад, без захар, разтворима",2.0,2.16
 174108,"Beverages,  Energy drink, Citrus",45.0,0.0,11.27,0.0,"Енергийна напитка, цитрус",0.0,0.0
@@ -2037,7 +2037,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 169332,"Brussels sprouts, frozen, cooked, boiled, drained, with salt",42.0,3.64,8.32,0.39,"Брюкселско зеле замразено, варено, със сол",4.1,0.08
 169973,"Brussels sprouts, frozen, cooked, boiled, drained, without salt",42.0,3.64,8.32,0.39,"Брюкселско зеле замразено, варено, без сол",4.1,0.08
 169972,"Brussels sprouts, frozen, unprepared",41.0,3.78,7.86,0.41,Брюкселско зеле замразено,3.8,0.08
-2685575,"Brussels sprouts, raw",48.8,3.98,9.62,0.56,"Брюкселско зеле, сурово",4.79,0.06
+2685575,"Brussels sprouts, raw",48.8,3.98,9.62,0.56,"Брюкселско зеле, сурово",4.79,0.12
 170286,Buckwheat,343.0,13.25,71.5,3.4,Елда,10.0,0.74
 170687,"Buckwheat flour, whole-groat",335.0,12.62,70.59,3.1,"Брашно от елда, пълнозърнесто",10.0,0.68
 170686,"Buckwheat groats, roasted, cooked",92.0,3.38,19.94,0.62,"Елда, печена, варена",2.7,0.13
@@ -2104,7 +2104,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 169975,"Cabbage, raw",25.0,1.28,5.8,0.1,"Зеле, бяло, сурово",2.5,0.03
 168515,"Cabbage, red, cooked, boiled, drained, with salt",29.0,1.51,6.94,0.09,"Червено зеле, варено, със сол",2.6,0.01
 169978,"Cabbage, red, cooked, boiled, drained, without salt",29.0,1.51,6.94,0.09,"Червено зеле, варено, без сол",2.6,0.01
-2346408,"Cabbage, red, raw",29.9,1.24,6.79,0.21,"Червено зеле, сурово",2.1,0.02
+2346408,"Cabbage, red, raw",29.9,1.24,6.79,0.21,"Червено зеле, сурово",2.1,0.03
 168516,"Cabbage, savoy, cooked, boiled, drained, with salt",24.0,1.8,5.41,0.09,"Савойско зеле, варено, със сол",2.8,0.01
 170389,"Cabbage, savoy, cooked, boiled, drained, without salt",24.0,1.8,5.41,0.09,"Савойско зеле, варено, без сол",2.8,0.01
 170388,"Cabbage, savoy, raw",27.0,2.0,6.1,0.1,"Савойско зеле, сурово",3.1,0.01
@@ -2348,7 +2348,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 169390,"Cauliflower, green, cooked, no salt added",32.0,3.04,6.28,0.31,"Зелен карфиол, варен, без сол",3.3,0.04
 169391,"Cauliflower, green, cooked, with salt",32.0,3.04,6.28,0.31,"Зелен карфиол, варен, със сол",3.3,0.05
 169389,"Cauliflower, green, raw",31.0,2.95,6.09,0.3,"Зелен карфиол, суров",3.2,0.05
-2685573,"Cauliflower, raw",22.9,1.64,4.72,0.24,"Карфиол, суров",1.95,0.13
+2685573,"Cauliflower, raw",22.9,1.64,4.72,0.24,"Карфиол, суров",1.95,0.11
 169341,"Celeriac, cooked, boiled, drained, with salt",27.0,0.96,5.9,0.19,"Целина, глава, варена, със сол",,
 169987,"Celeriac, cooked, boiled, drained, without salt",27.0,0.96,5.9,0.19,"Целина, глава, варена, без сол",1.2,
 170400,"Celeriac, raw",42.0,1.5,9.2,0.3,"Целина, глава, сурова",1.8,0.08
@@ -2598,7 +2598,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 329830,"Cheese, dry white, queso seco",326.0,24.5,2.07,24.3,Сухо бяло сирене (кесо секо),0.0,13.7
 173419,"Cheese, edam",357.0,24.99,1.43,28.57,Сирене Едам,0.0,18.67
 173420,"Cheese, feta",265.0,14.21,3.88,21.49,Сирене Фета,0.0,13.3
-2259796,"Cheese, feta, whole milk, crumbled",273.5,19.71,5.58,19.08,"Сирене Фета, пълномаслено, натрошено",0.0,11.17
+2259796,"Cheese, feta, whole milk, crumbled",273.5,19.71,5.58,19.08,"Сирене Фета, пълномаслено, натрошено",,11.17
 170843,"Cheese, fontina",389.0,25.6,1.55,31.14,Сирене Фонтина,0.0,19.2
 172223,"Cheese, fresh, queso fresco",299.0,18.09,2.98,23.82,"Сирене Кесо фреско, прясно",0.0,12.94
 171240,"Cheese, gjetost",466.0,9.65,42.65,29.51,Сирене Йетост,0.0,19.16
@@ -2956,7 +2956,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168524,"Collards, frozen, chopped, cooked, boiled, drained, with salt",36.0,2.97,7.1,0.41,"Листно зеле, замразено, нарязано, варено, със сол",2.8,0.04
 169996,"Collards, frozen, chopped, cooked, boiled, drained, without salt",36.0,2.97,7.1,0.41,"Листно зеле, замразено, нарязано, варено, без сол",2.8,0.06
 170408,"Collards, frozen, chopped, unprepared",33.0,2.69,6.46,0.37,"Листно зеле, замразено, нарязано",3.6,0.05
-2685574,"Collards, raw",38.8,2.97,7.02,0.77,"Листно зеле (Collards), сурово",3.82,0.06
+2685574,"Collards, raw",38.8,2.97,7.02,0.77,"Листно зеле (Collards), сурово",3.82,0.07
 173256,"Continental Mills, Krusteaz Almond Poppyseed Muffin Mix, Artificially Flavored, dry",418.0,5.6,75.6,10.3,"Смес за мъфини с бадеми и мак Krusteaz, суха",1.7,2.1
 174079,"Cookie, butter or sugar, with chocolate icing or filling",503.0,4.1,68.83,23.5,Маслени бисквити с шоколадова глазура или крем,1.9,14.8
 174080,"Cookie, chocolate, with icing or coating",507.0,4.5,67.87,24.2,Шоколадови бисквити с глазура,2.3,16.5
@@ -3274,7 +3274,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 172009,"Crustaceans, spiny lobster, mixed species, cooked, moist heat",143.0,26.41,3.12,1.94,"Лангуста, варена или на пара",0.0,0.3
 174211,"Crustaceans, spiny lobster, mixed species, raw",112.0,20.6,2.43,1.51,"Лангуста, сурова",0.0,0.24
 169225,"Cucumber, peeled, raw",10.0,0.59,2.16,0.16,"Краставица, белена, сурова",0.7,0.08
-2346406,"Cucumber, with peel, raw",13.9,0.62,2.95,0.18,"Краставица, с кората, сурова",0.5,0.04
+2346406,"Cucumber, with peel, raw",13.9,0.62,2.95,0.18,"Краставица, с кората, сурова",0.5,0.06
 173963,"Currants, european black, raw",63.0,1.4,15.38,0.41,"Касис, суров",,0.03
 173964,"Currants, red and white, raw",56.0,1.4,13.8,0.2,"Червено и бяло френско грозде, сурово",4.3,0.02
 171724,"Currants, zante, dried",290.0,3.43,76.98,0.22,Коринтски стафиди,4.4,0.09
@@ -3399,22 +3399,22 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 172185,"Egg, whole, cooked, omelet",154.0,10.57,0.64,11.66,Омлет,0.0,3.32
 172186,"Egg, whole, cooked, poached",143.0,12.51,0.71,9.47,"Яйце, поширано",0.0,3.11
 172187,"Egg, whole, cooked, scrambled",149.0,9.99,1.61,10.98,"Яйца, бъркани",0.0,3.33
-329490,"Egg, whole, dried",575.0,48.1,1.87,39.8,"Яйчен меланж, сух (яйце на прах)",0.0,15.07
+329490,"Egg, whole, dried",575.0,48.1,1.87,39.8,"Яйчен меланж, сух (яйце на прах)",0.0,13.66
 173425,"Egg, whole, dried, stabilized, glucose reduced",615.0,48.17,2.38,43.95,"Яйчен меланж, сух, с намалена глюкоза",0.0,13.2
 171287,"Egg, whole, raw, fresh",143.0,12.56,0.72,9.51,"Яйце, цяло, сурово, прясно",0.0,3.13
 323604,"Egg, whole, raw, frozen, pasteurized",150.0,12.3,0.91,10.3,"Яйчен меланж, замразен, пастьоризиран",0.0,
 172202,"Egg, whole, raw, frozen, pasteurized (Includes foods for USDA's Food Distribution Program)",147.0,12.33,1.01,9.95,"Яйчен меланж, замразен, пастьоризиран",0.0,3.38
 170893,"Egg, whole, raw, frozen, salted, pasteurized",138.0,10.97,0.83,10.07,"Яйчен меланж, солен, замразен, пастьоризиран",0.0,3.18
-329716,"Egg, yolk, dried",654.0,34.2,1.07,55.5,Яйчен жълтък на прах,0.0,20.33
+329716,"Egg, yolk, dried",654.0,34.2,1.07,55.5,Яйчен жълтък на прах,0.0,19.09
 172184,"Egg, yolk, raw, fresh",322.0,15.86,3.59,26.54,"Яйчен жълтък, суров, пресен",0.0,9.55
-329596,"Egg, yolk, raw, frozen, pasteurized",296.0,15.6,0.59,25.1,"Яйчен жълтък, замразен, пастьоризиран",0.0,8.62
+329596,"Egg, yolk, raw, frozen, pasteurized",296.0,15.6,0.59,25.1,"Яйчен жълтък, замразен, пастьоризиран",0.0,8.45
 173436,"Egg, yolk, raw, frozen, salted, pasteurized",275.0,14.07,1.77,22.93,"Яйчен жълтък, солен, замразен, пастьоризиран",0.0,7.16
 173422,"Egg, yolk, raw, frozen, sugared, pasteurized",307.0,13.87,10.95,22.82,"Яйчен жълтък, подсладен, замразен, пастьоризиран",0.0,7.11
 171258,Eggnog,88.0,4.55,8.05,4.19,Егног (яйчен пунш),0.0,2.59
 169352,"Eggplant, cooked, boiled, drained, with salt",33.0,0.83,8.14,0.23,"Патладжан, варен, със сол",2.5,0.04
 169229,"Eggplant, cooked, boiled, drained, without salt",35.0,0.83,8.73,0.23,"Патладжан, варен, без сол",2.5,0.04
 169892,"Eggplant, pickled",49.0,0.9,9.77,0.7,"Патладжан, маринован",2.5,0.14
-2685577,"Eggplant, raw",22.4,0.85,5.4,0.12,"Патладжан, суров",2.45,0.03
+2685577,"Eggplant, raw",22.4,0.85,5.4,0.12,"Патладжан, суров",2.45,0.02
 747997,"Eggs, Grade A, Large, egg white",55.0,10.7,2.36,0.0,"Яйчен белтък, размер L",0.0,0.0
 748967,"Eggs, Grade A, Large, egg whole",148.0,12.4,0.96,9.96,"Яйце, цяло, размер L",0.0,3.2
 748236,"Eggs, Grade A, Large, egg yolk",334.0,16.2,1.02,28.8,"Яйчен жълтък, размер L",0.0,
@@ -3558,7 +3558,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 173572,"Fat, goose",900.0,0.0,0.0,99.8,Гъша мас,0.0,27.7
 173571,"Fat, turkey",900.0,0.0,0.0,99.8,Пуешка мазнина,0.0,29.4
 168176,"Feijoa, raw",61.0,0.71,15.21,0.42,"Фейхоа, сурова",6.4,0.1
-2747655,"Fennel, bulb, raw",26.9,0.92,5.49,0.14,"Фенел (резене), глава, суров",2.05,0.09
+2747655,"Fennel, bulb, raw",26.9,0.92,5.49,0.14,"Фенел (резене), глава, суров",2.05,0.06
 168584,"Fiddlehead ferns, frozen, unprepared",34.0,4.31,5.74,0.35,"Папратови издънки (орлова папрат), замразени",,
 169405,"Fiddlehead ferns, raw",34.0,4.55,5.54,0.4,"Папратови издънки (орлова папрат), сурови",,
 173025,"Figs, canned, extra heavy syrup pack, solids and liquids",107.0,0.38,27.86,0.1,"Смокини, консерва в много гъст сироп",,0.02
@@ -4001,7 +4001,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 172524,"Game meat, squirrel, cooked, roasted",173.0,30.77,0.0,4.69,"Месо от катерица, печено",0.0,0.54
 172523,"Game meat, squirrel, raw",120.0,21.23,0.0,3.21,"Дивеч, катерица, сурово месо",0.0,0.38
 167939,"Garlic bread, frozen",350.0,8.36,41.72,16.61,"Чеснов хляб, замразен",2.5,5.28
-1104647,"Garlic, raw",143.0,6.62,28.2,0.38,"Чесън, суров",2.7,0.09
+1104647,"Garlic, raw",143.0,6.62,28.2,0.38,"Чесън, суров",2.7,0.07
 168775,"Gelatin desserts, dry mix",381.0,7.8,90.5,0.0,"Желатинов десерт (желе), суха смес",0.0,0.0
 169596,"Gelatin desserts, dry mix, prepared with water",60.0,1.22,14.19,0.0,"Желатинов десерт (желе), приготвен с вода",0.0,0.0
 169597,"Gelatin desserts, dry mix, reduced calorie, with aspartame",198.0,15.67,80.21,0.0,"Желатинов десерт (желе), нискокалоричен, с аспартам, суха смес",0.1,0.0
@@ -4044,7 +4044,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 167774,"Grapefruit juice, pink, raw",39.0,0.5,9.2,0.1,"Сок от розов грейпфрут, прясно изцеден",,0.01
 2003595,"Grapefruit juice, red, not fortified, not from concentrate, refrigerated",39.8,0.57,9.1,0.27,"Сок от червен грейпфрут, директно изцеден",,
 168189,"Grapefruit juice, white, bottled, unsweetened, OCEAN SPRAY",37.0,0.54,7.51,0.64,"Сок от бял грейпфрут, неподсладен, OCEAN SPRAY",0.6,
-325287,"Grapefruit juice, white, canned or bottled, unsweetened",37.0,0.55,7.59,0.7,"Сок от бял грейпфрут, неподсладен",0.2,0.08
+325287,"Grapefruit juice, white, canned or bottled, unsweetened",37.0,0.55,7.59,0.7,"Сок от бял грейпфрут, неподсладен",0.2,0.09
 174679,"Grapefruit juice, white, canned, sweetened",46.0,0.58,11.13,0.09,"Сок от бял грейпфрут, подсладен",0.1,0.01
 174681,"Grapefruit juice, white, frozen concentrate, unsweetened, diluted with 3 volume water",41.0,0.55,9.73,0.13,"Сок от бял грейпфрут, от концентрат, неподсладен",0.1,0.02
 174680,"Grapefruit juice, white, frozen concentrate, unsweetened, undiluted",146.0,1.97,34.56,0.48,"Концентрат от бял грейпфрут, неподсладен",0.4,0.06
@@ -4350,7 +4350,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 173879,"Kielbasa, fully cooked, unheated",325.0,10.84,3.72,29.63,Полска наденица (колбаса),0.0,9.68
 174607,"Kielbasa, Polish, turkey and beef, smoked",226.0,13.1,3.9,17.6,"Полска наденица от пуешко и говеждо, пушена",0.0,6.23
 2710831,"Kiwifruit (kiwi), green, peeled, raw",58.5,1.01,13.82,0.64,"Киви зелено, белено, сурово",2.13,
-327046,"Kiwifruit, green, raw",58.0,1.06,14.0,0.44,"Киви зелено, сурово",3.0,0.03
+327046,"Kiwifruit, green, raw",58.0,1.06,14.0,0.44,"Киви зелено, сурово",3.0,0.02
 168211,"Kiwifruit, ZESPRI SunGold, raw",63.0,1.02,15.79,0.28,"Киви жълто ZESPRI SunGold, сурово",1.4,0.07
 173867,"Knackwurst, knockwurst, pork, beef",307.0,11.1,3.2,27.7,Кнаквурст от свинско и говеждо,0.0,10.21
 169357,"Kohlrabi, cooked, boiled, drained, with salt",29.0,1.8,6.69,0.11,"Алабаш, варен, със сол",1.1,0.01
@@ -4461,7 +4461,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 172484,"Lamb, foreshank, separable lean only, trimmed to 1/4"" fat, choice, cooked, braised",187.0,31.01,0.0,6.02,"Агнешки джолан (преден), само чисто месо, задушен",0.0,2.15
 172483,"Lamb, foreshank, separable lean only, trimmed to 1/4"" fat, choice, raw",120.0,21.08,0.0,3.29,"Агнешки джолан (преден), само чисто месо, суров",0.0,1.18
 172544,"Lamb, ground, cooked, broiled",283.0,24.75,0.0,19.65,"Агнешка кайма, на грил",0.0,8.12
-2727570,"Lamb, ground, raw",241.7,17.46,0.0,18.64,"Агнешка кайма, сурова",0.0,10.19
+2727570,"Lamb, ground, raw",241.7,17.46,0.0,18.64,"Агнешка кайма, сурова",0.0,8.11
 172485,"Lamb, leg, shank half, separable lean and fat, trimmed to 1/4"" fat, choice, cooked, roasted",225.0,26.41,0.0,12.45,"Агнешки бут, долна част (джолан), месо и мазнина (до 6 мм мазнина), печен",0.0,5.09
 174315,"Lamb, leg, shank half, separable lean and fat, trimmed to 1/4"" fat, choice, raw",201.0,18.58,0.0,13.49,"Агнешки бут, долна част (джолан), месо и мазнина (до 6 мм мазнина), суров",0.0,5.8
 172548,"Lamb, leg, shank half, separable lean and fat, trimmed to 1/8"" fat, choice, cooked, roasted",217.0,26.73,0.0,11.4,"Агнешки бут, долна част (джолан), месо и мазнина (до 3 мм мазнина), печен",0.0,4.6
@@ -4706,7 +4706,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168428,"Lentils, sprouted, cooked, stir-fried, without salt",101.0,8.8,21.25,0.45,"Кълнове от леща, сотирани, без сол",,0.05
 168427,"Lentils, sprouted, raw",106.0,8.96,22.14,0.55,"Кълнове от леща, сурови",,0.06
 168429,"Lettuce, butterhead (includes boston and bibb types), raw",13.0,1.35,2.23,0.22,"Салата Маруля (маслена), сурова",1.1,0.03
-327923,"Lettuce, cos or romaine, raw",17.0,1.24,3.24,0.26,"Салата Ромен, сурова",1.8,0.04
+327923,"Lettuce, cos or romaine, raw",17.0,1.24,3.24,0.26,"Салата Ромен, сурова",1.8,0.03
 169249,"Lettuce, green leaf, raw",15.0,1.36,2.87,0.15,"Зелена салата, листна, сурова",1.3,0.02
 169248,"Lettuce, iceberg (includes crisphead types), raw",14.0,0.9,2.97,0.14,"Салата Айсберг, сурова",1.2,0.02
 2346388,"Lettuce, iceberg, raw",14.5,0.74,3.37,0.07,"Салата Айсберг, сурова",,
@@ -4898,7 +4898,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 167629,"Melon, banana (Navajo)",21.0,0.84,4.06,0.2,"Бананов пъпеш, суров",0.3,
 327198,"Melons, cantaloupe, raw",34.0,0.82,8.16,0.18,"Пъпеш канталуп, суров",0.8,0.05
 169093,"Melons, casaba, raw",28.0,1.11,6.58,0.1,"Пъпеш касаба, суров",0.9,0.03
-2710816,"Melons, honeydew, raw",32.9,0.53,8.15,0.22,"Меден пъпеш (зелен), суров",0.8,0.04
+2710816,"Melons, honeydew, raw",32.9,0.53,8.15,0.22,"Меден пъпеш (зелен), суров",0.8,0.06
 174650,Milk and cereal bar,413.0,6.47,72.05,10.98,Зърнено блокче с мляко,0.4,9.11
 170890,"Milk dessert bar, frozen, made from lowfat milk",147.0,4.41,32.0,1.47,"Млечен сладоледен десерт, нискомаслен",6.6,0.73
 167686,"Milk dessert, frozen, milk-fat free, chocolate",167.0,4.3,37.7,1.0,"Шоколадов замразен десерт, обезмаслен",0.0,0.6
@@ -5145,7 +5145,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 170571,"Nuts, cashew nuts, dry roasted, without salt added",574.0,15.31,32.69,46.35,"Кашу, печено, без сол",3.0,9.16
 169422,"Nuts, cashew nuts, oil roasted, with salt added",581.0,16.84,30.16,47.77,"Кашу, пържено, осолено",3.3,8.48
 170572,"Nuts, cashew nuts, oil roasted, without salt added",580.0,16.84,29.87,47.77,"Кашу, пържено, без сол",3.3,8.48
-2515374,"Nuts, cashew nuts, raw",533.5,17.44,36.29,38.86,"Кашу, сурово",4.1,7.78
+2515374,"Nuts, cashew nuts, raw",533.5,17.44,36.29,38.86,"Кашу, сурово",4.1,6.9
 170166,"Nuts, chestnuts, chinese, boiled and steamed",153.0,2.88,33.64,0.76,"Китайски кестени, варени на пара",,0.11
 170165,"Nuts, chestnuts, chinese, dried",363.0,6.82,79.76,1.81,"Китайски кестени, сушени",,0.27
 170164,"Nuts, chestnuts, chinese, raw",224.0,4.2,49.07,1.11,"Китайски кестени, сурови",,0.16
@@ -5185,7 +5185,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 170177,"Nuts, hickorynuts, dried",657.0,12.72,18.25,64.37,"Хикори ядки, сушени",6.4,7.04
 168598,"Nuts, macadamia nuts, dry roasted, with salt added",716.0,7.79,12.83,76.08,"Макадамия, печена, осолена",8.0,11.95
 170179,"Nuts, macadamia nuts, dry roasted, without salt added",718.0,7.79,13.38,76.08,"Макадамия, печена, без сол",8.0,11.95
-2515378,"Nuts, macadamia nuts, raw",668.5,7.79,24.09,64.93,"Макадамия, сурова",7.56,12.06
+2515378,"Nuts, macadamia nuts, raw",668.5,7.79,24.09,64.93,"Макадамия, сурова",7.56,10.34
 170181,"Nuts, mixed nuts, dry roasted, with peanuts, salt added, CHOSEN ROASTER",608.0,18.0,24.62,53.2,"Ядки микс с фъстъци, печени, осолени, CHOSEN ROASTER",7.1,7.02
 170586,"Nuts, mixed nuts, dry roasted, with peanuts, salt added, PLANTERS pistachio blend",572.0,23.28,23.07,47.52,"Ядки микс с фъстъци и шамфъстък, печени, осолени, PLANTERS",8.1,6.71
 168599,"Nuts, mixed nuts, dry roasted, with peanuts, with salt added",594.0,17.3,25.35,51.45,"Ядки микс с фъстъци, печени, осолени",9.0,6.5
@@ -5208,7 +5208,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 2346392,"Nuts, pine nuts, raw",643.0,15.7,18.59,61.27,"Кедрови ядки, сурови",3.94,
 169426,"Nuts, pistachio nuts, dry roasted, with salt added",569.0,21.05,27.55,45.82,"Шамфъстък, печен, солен",10.3,5.64
 170185,"Nuts, pistachio nuts, dry roasted, without salt added",572.0,21.05,28.28,45.82,"Шамфъстък, печен, без сол",10.3,5.64
-2515379,"Nuts, pistachio nuts, raw",560.7,20.51,27.69,45.02,"Шамфъстък, суров",6.97,5.91
+2515379,"Nuts, pistachio nuts, raw",560.7,20.51,27.69,45.02,"Шамфъстък, суров",6.97,5.87
 170186,"Nuts, walnuts, black, dried",619.0,24.06,9.58,59.33,"Орехи, черни, сушени",6.8,3.48
 170594,"Nuts, walnuts, dry roasted, with salt added",643.0,14.29,17.86,60.71,"Орехи, печени, солени",7.1,5.36
 170187,"Nuts, walnuts, english",654.0,15.23,13.71,65.21,Орехи,6.7,6.13
@@ -5419,7 +5419,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 170416,"Parsley, fresh",36.0,2.97,6.33,0.79,"Магданоз, пресен",3.3,0.13
 170508,"Parsnips, cooked, boiled, drained, with salt",71.0,1.32,17.01,0.3,"Пащърнак, варен, със сол",4.0,0.05
 170009,"Parsnips, cooked, boiled, drained, without salt",71.0,1.32,17.01,0.3,"Пащърнак, варен, без сол",3.6,0.05
-2747659,"Parsnips, raw",87.1,1.27,19.29,0.54,"Пащърнак, суров",5.35,0.05
+2747659,"Parsnips, raw",87.1,1.27,19.29,0.54,"Пащърнак, суров",5.35,0.09
 169109,"Passion-fruit juice, purple, raw",51.0,0.39,13.6,0.05,"Сок от лилава маракуя, пресен",0.2,0.0
 169110,"Passion-fruit juice, yellow, raw",60.0,0.67,14.45,0.18,"Сок от жълта маракуя, пресен",0.2,0.01
 169108,"Passion-fruit, (granadilla), purple, raw",97.0,2.2,23.38,0.7,"Маракуя, лилава, сурова",10.4,0.06
@@ -5628,7 +5628,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168560,"Pickle relish, hot dog",91.0,1.5,23.35,0.46,Релиш от кисели краставички за хотдог,1.5,0.04
 168561,"Pickle relish, sweet",130.0,0.37,35.06,0.47,Сладък релиш от кисели краставички,1.1,0.05
 169397,"Pickles, chowchow, with cauliflower onion mustard, sweet",121.0,1.5,26.64,0.9,"Туршия чау-чау с карфиол, лук и горчица, сладка",1.5,0.15
-324653,"Pickles, cucumber, dill or kosher dill",12.0,0.48,1.99,0.43,Кисели краставички с копър,1.0,0.08
+324653,"Pickles, cucumber, dill or kosher dill",12.0,0.48,1.99,0.43,Кисели краставички с копър,1.0,0.11
 168563,"Pickles, cucumber, dill, reduced sodium",12.0,0.5,2.41,0.3,"Кисели краставички с копър, с намалено съдържание на сол",1.0,0.08
 169379,"Pickles, cucumber, sour",11.0,0.33,2.26,0.2,Кисели краставички,1.2,0.05
 168562,"Pickles, cucumber, sour, low sodium",11.0,0.33,2.26,0.2,"Кисели краставички, нискосолени",1.2,0.05
@@ -6316,7 +6316,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168163,"Quinces, raw",57.0,0.4,15.3,0.1,"Дюля, сурова",1.9,0.01
 168917,"Quinoa, cooked",120.0,4.4,21.3,1.92,"Киноа, варена",2.8,0.23
 168874,"Quinoa, uncooked",368.0,14.12,64.16,6.07,"Киноа, сурова",7.0,0.71
-2747664,"Radicchio, raw",26.4,1.31,4.96,0.14,"Радикио, сурово",2.11,0.06
+2747664,"Radicchio, raw",26.4,1.31,4.96,0.14,"Радикио, сурово",2.11,0.03
 170095,"Radish seeds, sprouted, raw",43.0,3.81,3.6,2.53,"Кълнове от репички, сурови",,0.77
 169889,"Radishes, hawaiian style, pickled",28.0,1.1,5.2,0.3,"Репички, мариновани, по хавайски",2.2,0.09
 170122,"Radishes, oriental, cooked, boiled, drained, with salt",17.0,0.67,3.43,0.24,"Дайкон (бяла ряпа), варен, със сол",1.6,0.07
@@ -6335,7 +6335,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 168209,"Raspberries, frozen, red, unsweetened",56.0,1.15,12.55,0.81,"Малини, замразени, неподсладени",4.3,0.06
 167808,"Raspberries, puree, seedless",41.0,1.02,7.99,0.87,"Малиново пюре, без семки",0.9,0.06
 167809,"Raspberries, puree, with seeds",55.0,1.1,11.51,0.97,"Малиново пюре, със семки",4.3,0.06
-2263888,"Raspberries, raw",51.4,1.01,12.9,0.19,"Малини, сурови",6.5,0.02
+2263888,"Raspberries, raw",51.4,1.01,12.9,0.19,"Малини, сурови",6.5,0.01
 168997,"Raspberries, wild (Northern Plains Indians)",62.0,1.12,13.85,0.28,Диви малини,7.5,
 168217,Raspberry juice concentrate,221.0,3.04,53.19,1.34,Малинов концентрат,1.1,0.06
 172113,"Ravioli, cheese with tomato sauce, frozen, not prepared, includes regular and light entrees",111.0,4.52,17.31,2.61,"Равиоли със сирене и доматен сос, замразени",1.4,1.19
@@ -7291,7 +7291,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 169293,"Squash, winter, acorn, cooked, baked, without salt",56.0,1.12,14.58,0.14,"Тиква Акорн, печена, без сол",4.4,0.03
 170129,"Squash, winter, acorn, cooked, boiled, mashed, with salt",34.0,0.67,8.79,0.08,"Тиква Акорн, варена, на пюре, със сол",2.6,0.02
 169294,"Squash, winter, acorn, cooked, boiled, mashed, without salt",34.0,0.67,8.79,0.08,"Тиква Акорн, варена, на пюре, без сол",2.6,0.02
-2685571,"Squash, winter, acorn, raw",42.0,1.25,10.48,0.18,"Тиква Акорн, сурова",2.63,0.02
+2685571,"Squash, winter, acorn, raw",42.0,1.25,10.48,0.18,"Тиква Акорн, сурова",2.63,0.04
 170127,"Squash, winter, all varieties, cooked, baked, with salt",37.0,0.89,8.85,0.35,"Зимна тиква, печена, със сол",2.8,0.07
 170490,"Squash, winter, all varieties, cooked, baked, without salt",37.0,0.89,8.85,0.35,"Зимна тиква, печена, без сол",2.8,0.07
 170489,"Squash, winter, all varieties, raw",34.0,0.95,8.59,0.13,"Зимна тиква, сурова",1.5,0.03
@@ -7300,7 +7300,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 170536,"Squash, winter, butternut, frozen, cooked, boiled, with salt",39.0,1.23,10.04,0.07,"Тиква цигулка, замразена, варена, със сол",,0.01
 168474,"Squash, winter, butternut, frozen, cooked, boiled, without salt",39.0,1.23,10.05,0.07,"Тиква цигулка, замразена, варена, без сол",,0.01
 168473,"Squash, winter, butternut, frozen, unprepared",57.0,1.76,14.41,0.1,"Тиква цигулка, замразена, сурова",1.3,0.02
-2685570,"Squash, winter, butternut, raw",41.7,1.15,10.51,0.17,"Тиква цигулка, сурова",1.96,0.02
+2685570,"Squash, winter, butternut, raw",41.7,1.15,10.51,0.17,"Тиква цигулка, сурова",1.96,0.04
 170537,"Squash, winter, hubbard, baked, with salt",50.0,2.48,10.81,0.62,"Тиква Хъбард, печена, със сол",4.9,0.13
 168476,"Squash, winter, hubbard, baked, without salt",50.0,2.48,10.81,0.62,"Тиква Хъбард, печена, без сол",4.9,0.13
 170538,"Squash, winter, hubbard, cooked, boiled, mashed, with salt",30.0,1.48,6.46,0.37,"Тиква Хъбард, варена, на пюре, със сол",2.9,0.08
@@ -7507,7 +7507,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat
 1750354,"Tomato, roma",19.0,0.7,3.84,0.42,"Домати Рома (продълговати), сурови",0.97,
 2685579,"Tomato, sauce, canned, with salt added",29.1,1.35,6.33,0.38,"Доматен сос, със сол, консерва",1.64,
 333281,"Tomatoes, canned, red, ripe, diced",18.0,0.84,3.32,0.5,"Домати на кубчета, консерва",,
-2685581,"Tomatoes, crushed, canned",32.3,1.44,7.14,0.4,"Домати натрошени/пасирани, консерва",1.94,0.04
+2685581,"Tomatoes, crushed, canned",32.3,1.44,7.14,0.4,"Домати натрошени/пасирани, консерва",1.94,0.06
 321360,"Tomatoes, grape, raw",27.0,0.83,5.51,0.63,"Чери домати (тип гроздовиден), сурови",2.1,
 170456,"Tomatoes, green, raw",23.0,1.2,5.1,0.2,"Зелени домати, сурови",1.1,0.03
 170502,"Tomatoes, orange, raw",16.0,1.16,3.18,0.19,"Оранжеви домати, сурови",0.9,0.03

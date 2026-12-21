@@ -23,11 +23,20 @@ function build(foundation, legacy = []) {
 test("a Foundation food keeps its values and takes only the missing ones from its SR Legacy namesake", () => {
     const { rows, values } = build(
         [food("Fruits and Fruit Juices", "Raspberries, raw", { [KCAL]: 51.4 }), food("Fruits and Fruit Juices", "Figs", { [FIBER]: 9.8, [FAT]: 0.9 })],
-        [food("Fruits and Fruit Juices", "Raspberries, raw", { [KCAL]: 52, [FIBER]: 6.5, [SATURATED]: 0.019 }), food("Fruits and Fruit Juices", "Figs", { [FIBER]: 1, [SATURATED]: 4 })]);
+        [food("Fruits and Fruit Juices", "Raspberries, raw", { [KCAL]: 52, [FIBER]: 6.5, [SATURATED]: 0.019 }), food("Fruits and Fruit Juices", "Figs", { [FIBER]: 1, [SATURATED]: 5.6 })]);
 
     assert.deepEqual(values["Raspberries, raw"], [6.5, 0.02]);
     assert.equal(rows.find((r) => r[1] === "Raspberries, raw")[2], 51.4);
-    assert.deepEqual(values.Figs, [9.8, ""], "a saturated fat above the food's own fat isn't its value");
+    assert.deepEqual(values.Figs, [9.8, ""], "a saturated fat above its own food's fat is an error");
+});
+
+test("saturated fat from a namesake with another fat content is taken as the same share of the fat", () => {
+    const { values } = build(
+        [food("Lamb, Veal, and Game Products", "Lamb, ground, raw", { [FAT]: 18.64 }), food("Sweets", "Sugar, granulated", { [FAT]: 0.3 })],
+        [food("Lamb, Veal, and Game Products", "Lamb, ground, raw", { [FAT]: 23.41, [SATURATED]: 10.19 }), food("Sweets", "Sugar, granulated", { [FAT]: 0, [SATURATED]: 0 })]);
+
+    assert.equal(values["Lamb, ground, raw"][1], 8.11);
+    assert.equal(values["Sugar, granulated"][1], 0);
 });
 
 test("fiber by AOAC 2011.25 stands in only where the older method has none, and never for raw potatoes", () => {
@@ -62,6 +71,21 @@ test("plain animal foods, oil, water, wine and sugar get fiber 0; anything mixed
     assert.deepEqual(Object.fromEntries(plain.map(([, name]) => [name, values[name][0]])), Object.fromEntries(plain.map(([, name]) => [name, 0])));
     assert.deepEqual(unknown.filter(([, name]) => values[name][0] !== ""), []);
     assert.deepEqual(zeroed.sort(), plain.map(([, name]) => name).sort());
+});
+
+test("each word for a coating, filling or additive keeps a food of a plain kind unknown", () => {
+    const names = [
+        "Oil, contains added sliced flaxseed", "Cheese, American, restaurant", "Chicken, wing, batter", "Chicken, wing, battered", "Chicken, wing, breaded", "Chicken, wing, breading",
+        "Milk, chocolate, fluid", "Cheese, feta, whole milk, crumbled", "Fish, fish sticks, frozen", "Pork, teriyaki-flavored", "Pork, smoke flavoured", "Chicken, wing, coated with flour",
+        "Chicken, wing, fried", "Cheese, cottage, with fruit", "Pork, ham, glazed", "Cheese, parmesan, grated", "Crustaceans, crab, imitation", "Fish, herring eggs on giant kelp",
+        "Cheese, cottage, lactose reduced", "Cheese, mozzarella, nonfat", "Beef, ground, patty", "Cheese, pasteurized process, swiss", "Fish, sardine, canned in tomato sauce",
+        "Pork, sausage", "Pork, sausages", "Turkey, diced, seasoned", "Chicken, breast, stuffed", "Turkey, with stuffing", "Egg, substitute", "Fish, surimi", "Cheese, cottage, with vegetables",
+    ];
+    const category = { Oil: "Fats and Oils", Cheese: "Dairy and Egg Products", Milk: "Dairy and Egg Products", Egg: "Dairy and Egg Products", Chicken: "Poultry Products", Turkey: "Poultry Products",
+        Fish: "Finfish and Shellfish Products", Crustaceans: "Finfish and Shellfish Products", Pork: "Pork Products", Beef: "Beef Products" };
+    const { zeroed } = build(names.map((name) => food(category[name.split(",")[0]], name)));
+
+    assert.deepEqual(zeroed, []);
 });
 
 test("the zero-fiber rule may not cover a food USDA found fiber in", () => {

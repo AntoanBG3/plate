@@ -64,9 +64,10 @@ ZERO_FIBER = {
 }
 
 # Words that mean such a food has something else in it, or that USDA itself finds fiber in some of its kind: coatings,
-# sauces and seasonings, sausages, process cheese with its thickeners, grated cheese with its cellulose against caking.
+# sauces and seasonings, sausages, process cheese with its thickeners, grated and crumbled cheese with its cellulose
+# against caking.
 NOT_PLAIN = re.compile(
-    r"\b(added sliced|american|batter|battered|breaded|breading|chocolate|fish sticks|flavou?red|flour|fried|fruit|glazed|grated|imitation|kelp|lactose reduced|"
+    r"\b(added sliced|american|batter|battered|breaded|breading|chocolate|crumbled|fish sticks|flavou?red|flour|fried|fruit|glazed|grated|imitation|kelp|lactose reduced|"
     r"mozzarella, nonfat|patty|process|sauce|sausages?|seasoned|stuffed|stuffing|substitute|surimi|vegetables)\b", re.IGNORECASE)
 
 
@@ -110,7 +111,8 @@ def build(sources, names_bg):
     """
     The CSV's rows from the downloads' foods, Foundation first, and the names of the foods ZERO_FIBER set to 0.
     The first entry of a name wins, so Foundation over the older SR Legacy; later ones only fill the fiber and saturated
-    fat it lacks.
+    fat it lacks. Two entries of a name can differ in fat (ground lamb: 18.6 and 23.4 g), so saturated fat is taken as the
+    same share of the fat.
     """
     foods = {}
     for source in sources:
@@ -126,8 +128,8 @@ def build(sources, names_bg):
             if known["fiber"] is None:
                 known["fiber"] = fiber
             saturated = first(values, SATURATED)
-            if known["saturated"] is None and saturated is not None and saturated <= known["fat"] + 0.5:  # above that is a data error; unknown is better than impossible
-                known["saturated"] = saturated
+            if known["saturated"] is None and saturated is not None and saturated <= fat + 0.5:  # above that is a data error; unknown is better than impossible
+                known["saturated"] = saturated if fat in (0, known["fat"]) else saturated * known["fat"] / fat
 
     rows, zeroed = [], []
     for f in sorted(foods.values(), key=lambda f: f["name"].lower()):

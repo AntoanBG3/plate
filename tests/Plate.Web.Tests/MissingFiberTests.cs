@@ -52,6 +52,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("Bananas, ripe and slightly ripe, raw", 1.7)]
     [InlineData("Mollusks, clam, mixed species, cooked, breaded and fried", null)]
     [InlineData("Sausage, pork, chorizo, link or ground, cooked, pan-fried", null)]
+    [InlineData("Cheese, feta, whole milk, crumbled", null)]
     [InlineData("Lettuce, iceberg, raw", null)]
     [InlineData("Potatoes, russet, without skin, raw", null)]
     [InlineData("Apple juice, with added vitamin C, from concentrate, shelf stable", null)]
@@ -82,8 +83,8 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
 
         await using var check = fixture.CreateContext(null, connection);
         (await Usda(check, Beef).SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 0 && f.SaturatedFatPer100g == 6.84m && f.KcalPer100g == 247.8m);
-        (await Usda(check, "Raspberries, raw").SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 6.5m && f.SaturatedFatPer100g == 0.02m);
-        (await Usda(check, garlic).SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 2.7m && f.SaturatedFatPer100g == 0.09m);
+        (await Usda(check, "Raspberries, raw").SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 6.5m && f.SaturatedFatPer100g == 0.01m);
+        (await Usda(check, garlic).SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 2.7m && f.SaturatedFatPer100g == 0.07m);
         (await Usda(check, blueberries).SingleAsync()).Should().Match<FoodItem>(f => f.FiberPer100g == 3.3m && f.SaturatedFatPer100g == 0.03m);
         (await Usda(check, lettuce).SingleAsync()).FiberPer100g.Should().BeNull();
         (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).Should().Match<FoodItem>(f => f.FiberPer100g == null && f.SaturatedFatPer100g == null);
