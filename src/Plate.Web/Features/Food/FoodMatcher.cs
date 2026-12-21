@@ -134,13 +134,16 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         "консерв", "замразен", "сушен", "на прах", "бебешк", "ресторант", "панир", "с кожа"];
 
     /// <param name="Reading">The Cyrillic reading of a name typed in Latin letters, when it was searched too (<see cref="BulgarianLatin"/>).</param>
+    /// <param name="Stripped">The item without mechanical cutting words, when the as-written ranking had no supported match.</param>
     private sealed record Candidates(ParsedFoodItem Item, FoodMatch? Usual, List<(FoodMatch Food, double Score)> Ranked, List<FoodMatch> Shortlist,
-        string? Reading = null)
+        string? Reading = null, ParsedFoodItem? Stripped = null)
     {
-        public bool UnspecifiedOil => ProductVariants.IsUnspecifiedOil(Item, Reading);
-        public string? SpecificOil => ProductVariants.SpecificOilName(Item, Reading);
+        // The oil rules read the same names as the ranking and Identity: "нарязано олио" is an unspecified oil once
+        // the retry has dropped the cutting word, not before.
+        public bool UnspecifiedOil => ProductVariants.IsUnspecifiedOil(Stripped ?? Item, Reading);
+        public string? SpecificOil => ProductVariants.SpecificOilName(Stripped ?? Item, Reading);
         public (FoodMatch Food, double Score)? Best => Ranked.Count == 0 ? null : Ranked[0];
-        private IdentityEvidence Evidence { get; } = Identity(Item, Ranked, Reading);
+        private IdentityEvidence Evidence { get; } = Identity(Stripped ?? Item, Ranked, Reading);
         public bool Supported => Evidence is IdentityEvidence.Complete or IdentityEvidence.PartialWithLead;
         public string RankingReason => Evidence switch
         {
@@ -415,6 +418,18 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var rank = usual is null || rankDepth >= TraceSize;
         var scored = rank ? await ScoreAsync(item, ct) : [];
         var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
+        // When the words as written give no supported match, retry without clearly mechanical cutting words
+        // ("grated kashkaval", "настърган кашкавал", "diced onion") before trying Cyrillic transliteration. Not when the
+        // user has a food of exactly that name: their "Нарязан кашкавал" must not give way to the shared "Кашкавал".
+        if (rank && usual is null && !local.Supported && StripPreparation(item) is { } stripped && !await NamesOwnFoodAsync(item.NameOriginal, ct))
+        {
+            var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth);
+            if (CleanFallback(stripped, fallback))
+            {
+                local = new Candidates(item, usual, fallback, [], Stripped: stripped);
+            }
+        }
+
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name. When nothing else holds up,
         // its Cyrillic reading is searched as Bulgarian too (QA 2026-11-24 M4). Only then: an English name read in
         // Cyrillic is noise, and a supported match needs no help.
@@ -428,6 +443,12 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
 
         return local;
+    }
+
+    private async Task<bool> NamesOwnFoodAsync(string typed, CancellationToken ct)
+    {
+        bool Same(string? name) => string.Equals(name?.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
+        return (await foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true)).Any(f => f.Own && (Same(f.Name) || Same(f.NameBg)));
     }
 
     private async Task<Candidates> WithShortlistAsync(Candidates local, CancellationToken ct)
@@ -447,6 +468,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             var specificFound = await foods.SearchAsync(specific, ShortlistSize, ShortlistThreshold, ct);
             if (ProductVariants.BulgarianOilAlternate(specific) is { } alt)
                 specificFound.AddRange(await foods.SearchAsync(alt, ShortlistSize, ShortlistThreshold, ct));
+            if (local.Stripped is not null && ProductVariants.SpecificOilName(item) is { } written && written != specific)
+                specificFound.AddRange(await foods.SearchAsync(written, ShortlistSize, ShortlistThreshold, ct));
             if (local.Reading is { } sr)
                 specificFound.AddRange(await foods.SearchAsync(sr, ShortlistSize, ShortlistThreshold, ct));
             return local with { Shortlist = Shortlist(specificFound, typed) };
@@ -455,12 +478,115 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
+        if (local.Stripped is { } s)
+        {
+            if (!string.Equals(s.NameEn, item.NameEn, StringComparison.OrdinalIgnoreCase))
+                found.AddRange(await foods.SearchAsync(s.NameEn, ShortlistSize, ShortlistThreshold, ct));
+            if (!string.Equals(s.NameOriginal, item.NameOriginal, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(s.NameOriginal, s.NameEn, StringComparison.OrdinalIgnoreCase))
+                found.AddRange(await foods.SearchAsync(s.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
+        }
+
         if (local.Reading is { } r)
             found.AddRange(await foods.SearchAsync(r, ShortlistSize, ShortlistThreshold, ct));
         return local with { Shortlist = Shortlist(found, typed) };
     }
 
     private static bool HasCyrillic(string text) => text.Any(c => c is >= 'а' and <= 'я' or >= 'А' and <= 'Я');
+
+    // Clearly mechanical cutting words that do not change per-100 g nutrition, used only as a fallback when the
+    // words as written have no supported match. Excludes words that name a product or change the food.
+    private static readonly HashSet<string> CutWordsEn =
+        ["grated", "shredded", "sliced", "chopped", "diced", "cubed", "julienned", "halved", "quartered",
+         "crumbled", "pitted", "deseeded", "cored"];
+
+    private static readonly string[] CutStemsBg =
+        ["настърган", "рендосан", "нарязан", "рязан", "накълцан", "наситнен", "натрошен", "разполовен"];
+
+    private static readonly HashSet<string> PrepAdverbs =
+        ["finely", "coarsely", "roughly", "thinly", "thickly", "freshly",
+         "ситно", "едро", "тънко", "дебело", "прясно"];
+
+    private static readonly string[] BgAdjectiveEndings = ["", "а", "о", "и", "ият", "ия", "ата", "ото", "ите"];
+
+    private static bool IsCutWord(string word)
+    {
+        var lower = word.ToLowerInvariant();
+        if (lower.IndexOfAny(['-', '/']) < 0) return IsSingleCutWord(lower);
+        var parts = lower.Split(['-', '/'], StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 && parts.Any(IsSingleCutWord) && parts.All(p => IsSingleCutWord(p) || PrepAdverbs.Contains(p));
+    }
+
+    private static bool IsSingleCutWord(string lower) =>
+        CutWordsEn.Contains(lower)
+        || CutStemsBg.Any(stem => lower.StartsWith(stem, StringComparison.Ordinal) && BgAdjectiveEndings.Contains(lower[stem.Length..]));
+
+    private static ParsedFoodItem? StripPreparation(ParsedFoodItem item)
+    {
+        var en = StripPreparation(item.NameEn);
+        var orig = StripPreparation(item.NameOriginal);
+        return en == item.NameEn && orig == item.NameOriginal ? null : item with { NameEn = en, NameOriginal = orig };
+    }
+
+    /// <summary>
+    /// Removes clearly mechanical cutting words (grated, sliced, настърган, …) and any manner adverb immediately
+    /// preceding one ("finely chopped", "ситно нарязан"), leaving adverbs that describe the food itself ("нарязано
+    /// прясно зеле" keeps "прясно"). Returns the original text when nothing is removed or nothing would remain.
+    /// </summary>
+    internal static string StripPreparation(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var cut = words.Select(w => IsCutWord(w.Trim(',', ';', '(', ')'))).ToArray();
+        if (!cut.Contains(true)) return text;
+        var kept = new List<string>(words.Length);
+        for (var i = 0; i < words.Length; i++)
+        {
+            if (cut[i]) continue;
+            if (i + 1 < words.Length && cut[i + 1] && PrepAdverbs.Contains(words[i].Trim(',', ';', '(', ')').ToLowerInvariant())) continue;
+            kept.Add(words[i]);
+        }
+
+        return kept.Count == 0 ? text : string.Join(' ', kept).TrimEnd(',', ';').Trim();
+    }
+
+    /// <summary>
+    /// The cut-stripped fallback accepts a candidate only when it passes <see cref="Identity"/>, matches a plain meat
+    /// cut if the stripped query names one (not a deli roll or breaded product), and has no unrequested variety word
+    /// in the matching name's head ("Пуешка наденица" for "наденица", "Пшеничен глутен (сейтан на прах)" for "сейтан"),
+    /// is not just what the food comes in or with, and names it in its first two fields.
+    /// </summary>
+    private static bool CleanFallback(ParsedFoodItem stripped, IReadOnlyList<(FoodMatch Food, double Score)> ranked)
+    {
+        if (Identity(stripped, ranked) is not (IdentityEvidence.Complete or IdentityEvidence.PartialWithLead)) return false;
+        var food = ranked[0].Food;
+        var meat = FoodStates.Meat(stripped.NameEn) ?? FoodStates.Meat(stripped.NameOriginal);
+        if (meat is not null && FoodStates.Meat(food.Name) != meat && FoodStates.Meat(food.NameBg) != meat) return false;
+        foreach (var (query, name, bulgarian) in Renderings(stripped, food, null))
+        {
+            var wanted = IdentityWords(FoodWords(query));
+            if (wanted.Count == 0) continue;
+            var available = IdentityWords(name, allForms: true);
+            if (food.Brand is { } brand && wanted.Overlaps(available.Except(IdentityWords(brand)))) available.UnionWith(IdentityWords(brand));
+            if (!wanted.IsSubsetOf(available)) continue;
+            var head = Head(name.ToLowerInvariant());
+            // How many of the head's words the text has.
+            int Met(string text)
+            {
+                var words = (bulgarian ? Words(text).Select(Stem) : Words(text)).ToHashSet();
+                return head.Count(w => bulgarian ? Forms(w).Any(words.Contains) : words.Contains(w));
+            }
+
+            var met = Met(query);
+            // "olives in oil" are olives: what they come in or with is not the food ("Oil, olive, salad or cooking").
+            if (met > 0 && Met(System.Text.RegularExpressions.Regex.Split(query.ToLowerInvariant(), @"\s+(?:in|with|в|във|с|със)\s+")[0]) == 0) continue;
+            // A name that starts with another word has to name the food in its first two fields ("Cheese, kashkaval, ..."):
+            // further on it is a detail ("Oil, industrial, soy, ... for popcorn and flavoring vegetables").
+            if (met == 0 && !wanted.IsSubsetOf(IdentityWords(string.Join(' ', name.Split(',').Take(2)), allForms: true))) continue;
+            if (met == 0 || met == head.Count) return true;
+        }
+
+        return false;
+    }
 
     /// <returns>The row, and which path chose it (reported by the benchmark).</returns>
     private static (ConfirmItem Row, string Outcome) Choose(Candidates candidates, MatchDecision? decision, string? model)
@@ -530,20 +656,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     {
         if (ranked.Count == 0) return IdentityEvidence.Empty;
         var (food, score) = ranked[0];
-        if (!food.Own && ProductVariants.IsUnspecifiedOil(item, reading))
-            item = item with { NameEn = ProductVariants.DefaultOilEn };
-        else if (ProductVariants.SpecificOilName(item, reading) is { } specific)
-        {
-            item = item with { NameEn = specific, NameOriginal = specific };
-            reading ??= ProductVariants.BulgarianOilAlternate(specific);
-        }
-        // Compare each rendering separately. The parser's English can bridge a Bulgarian typo or transliteration.
-        var evidence = new[] { (item.NameEn, food.Name), (item.NameOriginal, food.NameBg ?? food.Name),
-            (item.NameOriginal, food.Name) };
-        if (reading is not null)
-            evidence = [.. evidence, (reading, food.NameBg ?? food.Name)];
         var partial = false;
-        foreach (var (query, name) in evidence)
+        foreach (var (query, name, _) in Renderings(item, food, reading))
         {
             // Use the same food identity wording as candidate retrieval.
             var wanted = IdentityWords(FoodWords(query));
@@ -563,6 +677,25 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
         return partial && ranked.Count > 1 && score - ranked[1].Score >= 0.1
             ? IdentityEvidence.PartialWithLead : IdentityEvidence.Insufficient;
+    }
+
+    /// <summary>
+    /// The typed names to compare with the food's, as the oil rules read them. Each rendering is compared separately,
+    /// since the parser's English can bridge a Bulgarian typo or transliteration.
+    /// </summary>
+    private static (string Query, string Name, bool Bulgarian)[] Renderings(ParsedFoodItem item, FoodMatch food, string? reading)
+    {
+        if (!food.Own && ProductVariants.IsUnspecifiedOil(item, reading))
+            item = item with { NameEn = ProductVariants.DefaultOilEn };
+        else if (ProductVariants.SpecificOilName(item, reading) is { } specific)
+        {
+            item = item with { NameEn = specific, NameOriginal = specific };
+            reading ??= ProductVariants.BulgarianOilAlternate(specific);
+        }
+
+        var nameBg = food.NameBg ?? food.Name;
+        (string, string, bool)[] names = [(item.NameEn, food.Name, false), (item.NameOriginal, nameBg, true), (item.NameOriginal, food.Name, false)];
+        return reading is null ? names : [.. names, (reading, nameBg, true)];
     }
 
     /// <param name="allForms">Every form the word may meet (<see cref="Forms"/>), for the food's side of a comparison.</param>
