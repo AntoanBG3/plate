@@ -1,18 +1,19 @@
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Core.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames;
+    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
 }
 
 /// <summary>
-/// One-off corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing
-/// to change.
+/// Corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing to change.
+/// Most have done their work after one start; saved recipes catch up whenever a food gains a value.
 /// </summary>
 public static class DataFixups
 {
@@ -39,7 +40,10 @@ public static class DataFixups
     /// <summary>Piece weights for shared USDA foods and products that had none (2026-11-24 QA, L5).</summary>
     public static readonly string PieceWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "piece-weights.csv");
 
-    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null)
+    /// <summary>Fiber for Bulgarian reference foods: 0 for plain meat, fish, shellfish and dairy, and real values for two fiber supplements.</summary>
+    public static readonly string ReferenceFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fiber.csv");
+
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null, string? referenceFiber = null)
     {
         var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
         var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
@@ -81,7 +85,10 @@ public static class DataFixups
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
 
-        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames);
+        // Recipes last: they take what the seeds and the steps above found out about their ingredients.
+        var fiber = await SetReferenceFiberAsync(db, referenceFiber ?? ReferenceFiberPath, ct);
+        var recipes = await CompleteRecipesAsync(db, ct);
+        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, fiber, recipes);
     }
 
     /// <summary>
@@ -142,11 +149,99 @@ public static class DataFixups
     }
 
     /// <summary>
+    /// Fiber for the shared reference foods listed by Bulgarian name in reference-fiber.csv, where it is still unknown: the
+    /// tables they come from have no fiber column. It is 0 for plain meat, fish and dairy. Psyllium husk and inulin are
+    /// stored with no energy, so a recipe would not notice that their fiber is missing (SPEC 5.12); they get real values.
+    /// </summary>
+    private static async Task<int> SetReferenceFiberAsync(AppDbContext db, string path, CancellationToken ct)
+    {
+        if (!File.Exists(path))
+        {
+            return 0;
+        }
+
+        // name_bg,name_en,kind,fiber
+        var changed = 0;
+        foreach (var group in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).GroupBy(f => D(f[3]), f => f[0]))
+        {
+            var (fiber, names) = (group.Key, group.ToList());
+            changed += await db.FoodItems.IgnoreQueryFilters()
+                .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+                .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, fiber), ct);
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// Saved recipes keep a copy of their ingredients' values (SPEC 5.12), so a food that got its fiber or saturated fat
+    /// later doesn't reach them by itself. An ingredient's unknown value is taken from its food, as long as the food still
+    /// has the energy and macros the ingredient was saved with; then the recipe's own fiber or saturated fat is worked out
+    /// again, also when it was known, since it added up without that ingredient. An ingredient's known values, energy and
+    /// macros stay as they are, and so do entries logged from the recipe.
+    /// </summary>
+    private static async Task<int> CompleteRecipesAsync(AppDbContext db, CancellationToken ct)
+    {
+        var found = await (
+            from i in db.RecipeIngredients.IgnoreQueryFilters()
+            join f in db.FoodItems on i.FoodItemId equals f.Id
+            where (i.FiberPer100g == null && f.FiberPer100g != null) || (i.SaturatedFatPer100g == null && f.SaturatedFatPer100g != null)
+            where i.KcalPer100g == f.KcalPer100g && i.ProteinPer100g == f.ProteinPer100g && i.CarbsPer100g == f.CarbsPer100g && i.FatPer100g == f.FatPer100g
+            select new { i.Id, i.RecipeFoodItemId, f.FiberPer100g, f.SaturatedFatPer100g }).ToDictionaryAsync(x => x.Id, ct);
+        if (found.Count == 0)
+        {
+            return 0;
+        }
+
+        var ids = found.Values.Select(x => x.RecipeFoodItemId).Distinct().ToList();
+        var recipes = await db.Recipes.IgnoreQueryFilters().Include(r => r.FoodItem).Include(r => r.Ingredients).Where(r => ids.Contains(r.FoodItemId)).ToListAsync(ct);
+        foreach (var recipe in recipes)
+        {
+            var (fiber, saturated) = (false, false);
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                if (found.TryGetValue(ingredient.Id, out var food))
+                {
+                    fiber |= ingredient.FiberPer100g is null && food.FiberPer100g is not null;
+                    saturated |= ingredient.SaturatedFatPer100g is null && food.SaturatedFatPer100g is not null;
+                    ingredient.FiberPer100g ??= food.FiberPer100g;
+                    ingredient.SaturatedFatPer100g ??= food.SaturatedFatPer100g;
+                }
+            }
+
+            var values = RecipeMath.Calculate(recipe.Ingredients.Select(i => new RecipePart(i.Grams,
+                new Per100g(i.KcalPer100g, i.ProteinPer100g, i.CarbsPer100g, i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g))).ToList(), recipe.YieldGrams).Per100;
+            if (fiber)
+            {
+                recipe.FoodItem.FiberPer100g = values.Fiber ?? recipe.FoodItem.FiberPer100g;
+            }
+
+            if (saturated)
+            {
+                recipe.FoodItem.SaturatedFatPer100g = values.SaturatedFat ?? recipe.FoodItem.SaturatedFatPer100g;
+            }
+        }
+
+        try
+        {
+            return await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone saved or deleted one of these recipes in the meantime, through the version still running beside this
+            // start or beside a command. Nothing was written; the next start does it, and the app must not fail to start.
+            db.ChangeTracker.Clear();
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// Shared reference foods whose values or English link were wrong: each row of the fixes file names a food by its
     /// Bulgarian name and the energy it was seeded with, and gives the English name and values to use (an empty English
     /// name for a product, which then goes by its Bulgarian one). Only a row still at its old energy is changed, so a
-    /// food corrected by hand since is left alone, and a start after the fix writes nothing. Logged entries keep the
-    /// totals they were saved with.
+    /// food corrected by hand since is left alone, and a start after the fix writes nothing. A row that keeps the energy
+    /// matches on every start, so its blank fiber or saturated fat leaves what the food has. Logged entries keep the totals
+    /// they were saved with.
     /// </summary>
     private static async Task<int> FixReferenceFoodsAsync(AppDbContext db, string path, CancellationToken ct)
     {
@@ -155,7 +250,6 @@ public static class DataFixups
             return 0;
         }
 
-        static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
         static decimal? Optional(string s) => s.Length == 0 ? null : D(s);
         foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
         {
@@ -167,16 +261,19 @@ public static class DataFixups
                 .ToListAsync(ct);
             foreach (var food in rows)
             {
+                var sameEnergy = D(f[3]) == oldKcal;
                 food.Name = f[2].Length == 0 ? nameBg : f[2];
                 food.KcalPer100g = D(f[3]);
                 food.ProteinPer100g = D(f[4]);
                 food.CarbsPer100g = D(f[5]);
                 food.FatPer100g = D(f[6]);
-                food.FiberPer100g = Optional(f.ElementAtOrDefault(7) ?? "");
-                food.SaturatedFatPer100g = Optional(f.ElementAtOrDefault(8) ?? "");
+                food.FiberPer100g = Optional(f.ElementAtOrDefault(7) ?? "") ?? (sameEnergy ? food.FiberPer100g : null);
+                food.SaturatedFatPer100g = Optional(f.ElementAtOrDefault(8) ?? "") ?? (sameEnergy ? food.SaturatedFatPer100g : null);
             }
         }
 
         return await db.SaveChangesAsync(ct);
     }
+
+    private static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
 }

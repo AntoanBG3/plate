@@ -26,6 +26,15 @@ test("the seed carries every reference fix", { skip }, async () => {
     }
 });
 
+test("every food on the reference fiber list is a reference food with no fiber value of its own", { skip }, async () => {
+    const { readCsv } = await import(pathToFileURL(path.join(repo, "tools/foods/lib.mjs")).href);
+    const seed = readCsv(dishes);
+    const listed = readCsv(path.join(repo, "src/Plate.Web/Data/Seed/reference-fiber.csv")).map((r) => r.name_bg);
+
+    assert.ok(listed.length >= 60);
+    assert.deepEqual(listed.filter((name) => !seed.some((r) => r.kind === "generic" && r.name_bg === name && r.fiber === "")), []);
+});
+
 test("no new reference food disagrees with its USDA twin", { skip }, async () => {
     const { conflicts } = await import(pathToFileURL(path.join(repo, "tools/foods/audit-reference.mjs")).href);
     const known = new Set(fs.readFileSync(path.join(repo, "tools/foods/reference-conflicts.known.txt"), "utf8")

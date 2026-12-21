@@ -101,13 +101,15 @@ public static class UsdaSeed
     }
 
     /// <summary>
-    /// Databases seeded before the CSV had fiber and saturated fat get them once, matched by English name.
-    /// Once any USDA row has either value this has run, so later starts skip it.
+    /// Fiber and saturated fat that a database seeded from an older CSV doesn't have yet, matched by English name. Only an
+    /// unknown value is filled, so a start with nothing new writes nothing.
     /// </summary>
     private static async Task AddFiberAndSaturatedFatAsync(AppDbContext db, string path, CancellationToken ct)
     {
-        var usda = db.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.Usda);
-        if (await usda.AnyAsync(f => f.FiberPer100g != null || f.SaturatedFatPer100g != null, ct))
+        var unknown = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.Source == FoodSource.Usda && f.OwnerUserId == null && (f.FiberPer100g == null || f.SaturatedFatPer100g == null))
+            .ToListAsync(ct);
+        if (unknown.Count == 0)
         {
             return;
         }
@@ -122,16 +124,12 @@ public static class UsdaSeed
             }
         }
 
-        if (values.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var item in await usda.ToListAsync(ct))
+        foreach (var item in unknown)
         {
             if (values.TryGetValue(item.Name, out var v))
             {
-                (item.FiberPer100g, item.SaturatedFatPer100g) = v;
+                item.FiberPer100g ??= v.Fiber;
+                item.SaturatedFatPer100g ??= v.Saturated;
             }
         }
 
