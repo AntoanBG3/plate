@@ -76,6 +76,7 @@ public class ExternalCallLogTests
     [InlineData("weekly")]
     [InlineData("label")]
     [InlineData("transcriber")]
+    [InlineData("estimator")]
     public async Task A_server_error_logs_the_retry_and_then_the_failure(string task)
     {
         using var logs = new LogCapture();
@@ -89,7 +90,6 @@ public class ExternalCallLogTests
     }
 
     [Theory]
-    [InlineData("estimator")]
     [InlineData("namer")]
     [InlineData("matcher")]
     public async Task A_task_without_a_retry_logs_one_failure(string task)

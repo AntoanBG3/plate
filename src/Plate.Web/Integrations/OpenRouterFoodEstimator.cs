@@ -11,12 +11,13 @@ namespace Plate.Web.Integrations;
 /// <summary>
 /// Estimates values per 100 g for the foods no database food matched, with a model of its own (SPEC 6.1 step 6). Unlike
 /// the parser, which guesses every food's values before matching, it sees the closest database foods and reasons about
-/// one food at a time. One call per parse, no retry: on any failure the parser's own guesses stand, and the answer has no
-/// values, so the rows can say so (<see cref="Plate.Web.Features.Food.FoodEstimation"/>).
+/// one food at a time. One retry on 5xx or connection failure within the shared timeout; a timeout or unreadable answer
+/// is not retried. On any failure the parser's own guesses stand, and the answer has no values, so the rows can say so
+/// (<see cref="Plate.Web.Features.Food.FoodEstimation"/>).
 /// </summary>
 public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterFoodEstimator> log)
 {
-    /// <summary>Per call; settable so tests don't wait 12 seconds.</summary>
+    /// <summary>For the whole estimate call (including any retry); settable so tests don't wait 12 seconds.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(12);
 
     private const string Instructions = """
@@ -85,49 +86,73 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
         var clock = Stopwatch.StartNew();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(AttemptTimeout);
-        var call = new AiAttempt(log, "estimator", model);
-        try
+        JsonObject? body = null;
+        for (var attempt = 1; attempt <= 2; attempt++)
         {
-            var body = await BodyAsync(text, items, model, effort, timeout.Token);
-            using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(body) };
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            using var response = await http.SendAsync(request, timeout.Token);
-            call.Answered(response.StatusCode);
-            if (!response.IsSuccessStatusCode)
+            var call = new AiAttempt(log, "estimator", model, attempt);
+            try
             {
-                call.Failed(AiAttempt.ErrorStatus);
-                log.LogWarning("Food estimator: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
+                body ??= await BodyAsync(text, items, model, effort, timeout.Token);
+                using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions") { Content = JsonContent.Create(body) };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                using var response = await http.SendAsync(request, timeout.Token);
+                call.Answered(response.StatusCode);
+                if ((int)response.StatusCode >= 500 && attempt == 1 && !timeout.IsCancellationRequested)
+                {
+                    call.Retrying(AiAttempt.ErrorStatus);
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    call.Failed(AiAttempt.ErrorStatus);
+                    log.LogWarning("Food estimator: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
+                    return failed;
+                }
+
+                var node = await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token);
+                var usage = node?["usage"] as JsonObject;
+                log.LogInformation("Food estimator {Model} estimated {Count} items in {Ms} ms, {Input} input and {Output} output tokens, ${Cost}",
+                    model, items.Count, clock.ElapsedMilliseconds, usage?["prompt_tokens"]?.ToString(), usage?["completion_tokens"]?.ToString(), usage?["cost"]?.ToString());
+                if (Read(node, items.Count) is { } values)
+                {
+                    return new FoodEstimates(values, model);
+                }
+
+                call.Failed(AiAttempt.Unreadable);
                 return failed;
             }
-
-            var node = await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token);
-            var usage = node?["usage"] as JsonObject;
-            log.LogInformation("Food estimator {Model} estimated {Count} items in {Ms} ms, {Input} input and {Output} output tokens, ${Cost}",
-                model, items.Count, clock.ElapsedMilliseconds, usage?["prompt_tokens"]?.ToString(), usage?["completion_tokens"]?.ToString(), usage?["cost"]?.ToString());
-            if (Read(node, items.Count) is { } values)
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                return new FoodEstimates(values, model);
+                // A timeout is not retried: the whole call shares one 12 s budget (SPEC 6.1 step 6).
+                log.LogWarning("Food estimator: {Model} took longer than {Seconds} s", model, AttemptTimeout.TotalSeconds);
+                call.Failed(AiAttempt.TimedOut);
+                return failed;
             }
+            catch (HttpRequestException ex)
+            {
+                log.LogWarning(ex, "Food estimator request failed");
+                if (attempt == 2 || timeout.IsCancellationRequested)
+                {
+                    call.Failed(AiAttempt.Reason(ex));
+                    return failed;
+                }
 
-            call.Failed(AiAttempt.Unreadable);
-            return failed;
+                call.Retrying(AiAttempt.Reason(ex));
+            }
+            catch (JsonException ex)
+            {
+                log.LogWarning(ex, "Food estimator request failed");
+                call.Failed(AiAttempt.Unreadable);
+                return failed;
+            }
+            catch (Exception ex) when (call.Unhandled(ex, ct))
+            {
+                throw;
+            }
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            log.LogWarning("Food estimator: {Model} took longer than {Seconds} s", model, AttemptTimeout.TotalSeconds);
-            call.Failed(AiAttempt.TimedOut);
-            return failed;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException)
-        {
-            log.LogWarning(ex, "Food estimator request failed");
-            call.Failed(ex is HttpRequestException http ? AiAttempt.Reason(http) : AiAttempt.Unreadable);
-            return failed;
-        }
-        catch (Exception ex) when (call.Unhandled(ex, ct))
-        {
-            throw;
-        }
+
+        return failed;
     }
 
     private async Task<JsonObject> BodyAsync(string text, IReadOnlyList<EstimateRequest> items, string model, string? effort, CancellationToken ct)
