@@ -993,6 +993,9 @@
   "Enter a cooked weight above zero, or leave it empty.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Enter a valid email address.": [
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
@@ -2370,7 +2373,9 @@
   ],
   "Saved meals": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
-    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Saved meals and recipes": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Saved on this phone. It will send when you're back online.": [
