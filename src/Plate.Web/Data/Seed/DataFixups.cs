@@ -1,13 +1,14 @@
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Core.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ZeroFiber)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ZeroFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ZeroFiber;
+    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ZeroFiber + RecipeValues;
 }
 
 /// <summary>
@@ -84,8 +85,10 @@ public static class DataFixups
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
 
+        // Recipes last: they take what the seeds and the steps above found out about their ingredients.
         var zero = await SetZeroFiberAsync(db, zeroFiber ?? ZeroFiberPath, ct);
-        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, zero);
+        var recipes = await CompleteRecipesAsync(db, ct);
+        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, zero, recipes);
     }
 
     /// <summary>
@@ -162,6 +165,47 @@ public static class DataFixups
         return await db.FoodItems.IgnoreQueryFilters()
             .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, 0m), ct);
+    }
+
+    /// <summary>
+    /// Saved recipes keep a copy of their ingredients' values (SPEC 5.12), so a food that got its fiber or saturated fat
+    /// later doesn't reach them by itself. An ingredient's unknown value is taken from its food, as long as the food still
+    /// has the energy and macros the ingredient was saved with; then the recipe's own unknown fiber and saturated fat are
+    /// worked out again. Known values, energy and macros stay as they are, and so do entries logged from the recipe.
+    /// </summary>
+    private static async Task<int> CompleteRecipesAsync(AppDbContext db, CancellationToken ct)
+    {
+        var found = await (
+            from i in db.RecipeIngredients.IgnoreQueryFilters()
+            join f in db.FoodItems on i.FoodItemId equals f.Id
+            where (i.FiberPer100g == null && f.FiberPer100g != null) || (i.SaturatedFatPer100g == null && f.SaturatedFatPer100g != null)
+            where i.KcalPer100g == f.KcalPer100g && i.ProteinPer100g == f.ProteinPer100g && i.CarbsPer100g == f.CarbsPer100g && i.FatPer100g == f.FatPer100g
+            select new { i.Id, i.RecipeFoodItemId, f.FiberPer100g, f.SaturatedFatPer100g }).ToDictionaryAsync(x => x.Id, ct);
+        if (found.Count == 0)
+        {
+            return 0;
+        }
+
+        var ids = found.Values.Select(x => x.RecipeFoodItemId).Distinct().ToList();
+        var recipes = await db.Recipes.IgnoreQueryFilters().Include(r => r.FoodItem).Include(r => r.Ingredients).Where(r => ids.Contains(r.FoodItemId)).ToListAsync(ct);
+        foreach (var recipe in recipes)
+        {
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                if (found.TryGetValue(ingredient.Id, out var food))
+                {
+                    ingredient.FiberPer100g ??= food.FiberPer100g;
+                    ingredient.SaturatedFatPer100g ??= food.SaturatedFatPer100g;
+                }
+            }
+
+            var values = RecipeMath.Calculate(recipe.Ingredients.Select(i => new RecipePart(i.Grams,
+                new Per100g(i.KcalPer100g, i.ProteinPer100g, i.CarbsPer100g, i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g))).ToList(), recipe.YieldGrams).Per100;
+            recipe.FoodItem.FiberPer100g ??= values.Fiber;
+            recipe.FoodItem.SaturatedFatPer100g ??= values.SaturatedFat;
+        }
+
+        return await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
