@@ -42,8 +42,8 @@ public static class StartupData
 
         var (fixups, fixupMs) = await StepAsync("fixups", log, () => DataFixups.RunAsync(db, ct));
         log.LogInformation(
-            "Startup fixups: {Total} rows changed in {Ms} ms (reference foods {ReferenceFoods}, retired products {RetiredProducts}, piece weights {PieceWeights}, quick names {QuickNames}, mixed-script names {MixedScriptNames}, USDA names {UsdaNames})",
-            fixups.Total, fixupMs, fixups.ReferenceFoods, fixups.RetiredProducts, fixups.PieceWeights, fixups.QuickNames, fixups.MixedScriptNames, fixups.UsdaNames);
+            "Startup fixups: {Total} rows changed in {Ms} ms (reference foods {ReferenceFoods}, retired products {RetiredProducts}, piece weights {PieceWeights}, quick names {QuickNames}, mixed-script names {MixedScriptNames}, USDA names {UsdaNames}, zero fiber {ZeroFiber})",
+            fixups.Total, fixupMs, fixups.ReferenceFoods, fixups.RetiredProducts, fixups.PieceWeights, fixups.QuickNames, fixups.MixedScriptNames, fixups.UsdaNames, fixups.ZeroFiber);
     }
 
     /// <summary>

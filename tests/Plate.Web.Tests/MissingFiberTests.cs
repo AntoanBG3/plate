@@ -88,4 +88,63 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         (await Usda(check, lettuce).SingleAsync()).FiberPer100g.Should().BeNull();
         (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).Should().Match<FoodItem>(f => f.FiberPer100g == null && f.SaturatedFatPer100g == null);
     }
+
+    private static FoodItem Reference(string nameBg, decimal kcal, decimal carbs = 0, decimal? fiber = null) =>
+        new() { Name = nameBg, NameBg = nameBg, Source = FoodSource.Reference, KcalPer100g = kcal, CarbsPer100g = carbs, FiberPer100g = fiber };
+
+    [Fact]
+    public async Task Listed_reference_foods_get_no_fiber_and_the_rest_stay_unknown()
+    {
+        var userId = await fixture.CreateUserAsync();
+        var own = Reference("Извара", 154);
+        (own.OwnerUserId, own.Source) = (userId, FoodSource.Manual);
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.FoodItems.AddRange(Reference(Sirene, 299, 3), Reference("Телешка кайма", 332), Reference("Скариди", 106, 1), Reference("Кашкавал краве", 358, 2, fiber: 0.4m),
+                Reference("Хуск", 0), Reference("Инулин", 0), Reference("Кебапче", 274, 1.3m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = fixture.CreateContext(null))
+        {
+            (await DataFixups.RunAsync(db, default)).ZeroFiber.Should().Be(3);
+            (await DataFixups.RunAsync(db, default)).Total.Should().Be(0, "a second start finds nothing to change");
+        }
+
+        await using var check = fixture.CreateContext(null);
+        var fiber = await check.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.Reference && f.OwnerUserId == null && f.Barcode == null && f.Brand == null)
+            .ToDictionaryAsync(f => f.NameBg!, f => f.FiberPer100g);
+        fiber.Should().Contain(new Dictionary<string, decimal?>
+        {
+            [Sirene] = 0, ["Телешка кайма"] = 0, ["Скариди"] = 0, ["Кашкавал краве"] = 0.4m,
+            ["Хуск"] = null, ["Инулин"] = null, ["Кебапче"] = null, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
+        });
+        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).FiberPer100g.Should().BeNull("a user's own food is theirs to fill in");
+    }
+
+    [Fact]
+    public void The_zero_fiber_list_has_no_supplement_plant_or_repeated_food()
+    {
+        var rows = File.ReadLines(DataFixups.ZeroFiberPath).Skip(1).Select(UsdaSeed.ParseCsvLine).ToList();
+
+        rows.Should().OnlyContain(f => f.Count == 3 && f[0].Length > 0 && f[1].Length > 0 && new[] { "meat", "fish", "shellfish", "dairy" }.Contains(f[2]));
+        rows.Select(f => f[0]).Should().OnlyHaveUniqueItems().And.NotContain(["Хуск", "Инулин", "Хлорела (Спермидин)"]);
+    }
+
+    [Fact]
+    public async Task A_correction_that_keeps_the_energy_does_not_forget_known_fiber()
+    {
+        await using (var db = fixture.CreateContext(null))
+        {
+            var mustard = Reference("Ретро Горчица - Deroni", 148, 11.7m, fiber: 3.1m);
+            mustard.SaturatedFatPer100g = 0.4m;
+            db.FoodItems.Add(mustard);
+            await db.SaveChangesAsync();
+            await DataFixups.RunAsync(db, default);
+        }
+
+        await using var check = fixture.CreateContext(null);
+        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.NameBg == "Ретро Горчица - Deroni"))
+            .Should().Match<FoodItem>(f => f.FiberPer100g == 3.1m && f.SaturatedFatPer100g == 0.4m);
+    }
 }

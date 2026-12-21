@@ -5,9 +5,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ZeroFiber)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames;
+    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ZeroFiber;
 }
 
 /// <summary>
@@ -39,7 +39,10 @@ public static class DataFixups
     /// <summary>Piece weights for shared USDA foods and products that had none (2026-11-24 QA, L5).</summary>
     public static readonly string PieceWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "piece-weights.csv");
 
-    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null)
+    /// <summary>Bulgarian reference foods that hold no fiber by what they are: plain meat, fish, shellfish and dairy.</summary>
+    public static readonly string ZeroFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "zero-fiber.csv");
+
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null, string? zeroFiber = null)
     {
         var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
         var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
@@ -81,7 +84,8 @@ public static class DataFixups
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
 
-        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames);
+        var zero = await SetZeroFiberAsync(db, zeroFiber ?? ZeroFiberPath, ct);
+        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, zero);
     }
 
     /// <summary>
@@ -142,11 +146,31 @@ public static class DataFixups
     }
 
     /// <summary>
+    /// Fiber 0 for the shared reference foods listed by Bulgarian name in zero-fiber.csv, where it is still unknown. The
+    /// tables they come from have no fiber column. Only foods on the list: no carbohydrate proves nothing here, since
+    /// psyllium husk and inulin are stored with none and are nearly all fiber.
+    /// </summary>
+    private static async Task<int> SetZeroFiberAsync(AppDbContext db, string path, CancellationToken ct)
+    {
+        if (!File.Exists(path))
+        {
+            return 0;
+        }
+
+        // name_bg,name_en,kind
+        var names = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(l => UsdaSeed.ParseCsvLine(l)[0]).ToList();
+        return await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, 0m), ct);
+    }
+
+    /// <summary>
     /// Shared reference foods whose values or English link were wrong: each row of the fixes file names a food by its
     /// Bulgarian name and the energy it was seeded with, and gives the English name and values to use (an empty English
     /// name for a product, which then goes by its Bulgarian one). Only a row still at its old energy is changed, so a
-    /// food corrected by hand since is left alone, and a start after the fix writes nothing. Logged entries keep the
-    /// totals they were saved with.
+    /// food corrected by hand since is left alone, and a start after the fix writes nothing. A row that keeps the energy
+    /// matches on every start, so its blank fiber or saturated fat leaves what the food has. Logged entries keep the totals
+    /// they were saved with.
     /// </summary>
     private static async Task<int> FixReferenceFoodsAsync(AppDbContext db, string path, CancellationToken ct)
     {
@@ -167,13 +191,14 @@ public static class DataFixups
                 .ToListAsync(ct);
             foreach (var food in rows)
             {
+                var sameEnergy = D(f[3]) == oldKcal;
                 food.Name = f[2].Length == 0 ? nameBg : f[2];
                 food.KcalPer100g = D(f[3]);
                 food.ProteinPer100g = D(f[4]);
                 food.CarbsPer100g = D(f[5]);
                 food.FatPer100g = D(f[6]);
-                food.FiberPer100g = Optional(f.ElementAtOrDefault(7) ?? "");
-                food.SaturatedFatPer100g = Optional(f.ElementAtOrDefault(8) ?? "");
+                food.FiberPer100g = Optional(f.ElementAtOrDefault(7) ?? "") ?? (sameEnergy ? food.FiberPer100g : null);
+                food.SaturatedFatPer100g = Optional(f.ElementAtOrDefault(8) ?? "") ?? (sameEnergy ? food.SaturatedFatPer100g : null);
             }
         }
 
