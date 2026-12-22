@@ -34,6 +34,8 @@ The practical defence is ten minutes in all: a demonstration, and a small task t
 
 ## What the assignment asks for, and where it stands
 
+The first yes-or-no criterion for being admitted to the defence is that the work matches the points of the assignment (НИП), so one missing point can stop everything. "Интелигентен анализ" here means formulas, statistics and rules. It has to work without a language model and without internet; the app's AI features are an extra.
+
 Checked against the code on 22 December 2026. Paths are under `src/`. Update the table when something is finished; it is also the map for the defence.
 
 | Requirement | Now | Still to do, and where to start |
