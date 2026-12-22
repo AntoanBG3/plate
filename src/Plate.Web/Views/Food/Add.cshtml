@@ -20,7 +20,7 @@
 
 @* data-replace: choosing another mode is not a step to go back through; Back leaves the page. *@
 <nav class="mode-tabs" data-replace aria-label="@L["How to add"]">
-    @foreach (var (tab, label) in new[] { ("text", L["Type"]), ("barcode", L["Scan"]), ("search", L["Search"]), ("recent", L["Recent"]), ("manual", L["Manual"]) })
+    @foreach (var (tab, label) in new[] { ("text", L["Type"]), ("barcode", L["Barcode"]), ("manual", L["Label"]), ("search", L["Search"]), ("recent", L["Recent"]) })
     {
         <a class="@TabClass(tab)" href="@TabUrl(tab)" aria-current="@Current(tab)"><span>@label@if (tab == Model.Tab) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
     }
@@ -76,33 +76,7 @@
         break;
 
     case "barcode":
-        @* One label module holds the photo button and the slot the filled form opens in, with "Add more photos" (SPEC 6.6). *@
-        <div data-module="label">
-        <div class="btn-stack fa-scan-actions">
-            <button type="button" class="btn btn-primary fa-cta" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
-            @if (Model.LabelAvailable)
-            {
-                <label class="btn btn-secondary fa-cta-secondary" data-label-button>@Ui.Icon("photo")@L["Photograph a label"]
-                    <input type="file" accept="image/*" class="sr-only" data-label-photo data-label-start />
-                </label>
-            }
-        </div>
-        @if (Model.LabelAvailable)
-        {
-            <div class="section-footer info-row fa-scan-info">
-                <span>@L["About label photos"]</span>
-                <span class="info-wrap">
-                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About label photos"]">@Ui.Icon("help", "icon-sm")</button>
-                    <div class="info-popover" role="region">
-                        <p data-label-privacy>@L["The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."]</p>
-                    </div>
-                </span>
-            </div>
-            @* For products without a barcode: the filled manual form opens here. *@
-            <p class="thinking" role="status" data-label-status><i></i><i></i><i></i><span>@L["Reading the label…"]</span></p>
-            <div data-label-slot data-date="@date" data-meal="@Model.Meal" style="margin-top: var(--s-5)"></div>
-        }
-        </div>
+        <button type="button" class="btn btn-primary btn-block fa-cta" data-start>@Ui.Icon("barcode")@L["Scan a barcode"]</button>
         <form method="get" action="/food/barcode" id="barcode-form" class="section fa-section" data-busy>
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />

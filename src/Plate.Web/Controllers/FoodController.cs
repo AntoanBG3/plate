@@ -82,7 +82,7 @@ public class FoodController(
         var recents = tab == "recent" ? await log.RecentsAsync(today, m, ct) : [];
         var saved = tab == "recent" ? await savedMeals.ListAsync(ct) : [];
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
-        var labelAvailable = tab is "manual" or "barcode" && await labels.IsAvailableAsync(ct);
+        var labelAvailable = tab == "manual" && await labels.IsAvailableAsync(ct);
         var voiceAvailable = tab == "text" && await dictation.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
         var initialText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)]
@@ -210,9 +210,9 @@ public class FoodController(
         var digits = Barcodes.Normalize(code);
         if (!Barcodes.IsValid(digits))
         {
-            // Back to the Scan tab with what was typed, so one wrong digit can be fixed (Phase 11).
+            // Back to the Barcode tab with what was typed, so one wrong digit can be fixed (Phase 11).
             return View("Add", new FoodAddViewModel(date, meal, "barcode", new string((code ?? "").Where(char.IsAsciiDigit).ToArray()),
-                "That isn't a valid EAN or UPC barcode.", null, [], null, [], [], await labels.IsAvailableAsync(ct)));
+                "That isn't a valid EAN or UPC barcode.", null, [], null, [], []));
         }
 
         var result = await foods.LookupBarcodeAsync(digits, ct);
@@ -265,7 +265,7 @@ public class FoodController(
         await log.AddAsync([entry], ct);
         if (next == "scan" && source == EntrySource.Barcode)
         {
-            // The Scan tab for the same day and meal; the camera starts on the user's tap, as always (SPEC 7).
+            // The Barcode tab for the same day and meal; the camera starts on the user's tap, as always (SPEC 7).
             TempData.Notice(new LocalText("Added: {0}", entry.Description));
             return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=barcode");
         }

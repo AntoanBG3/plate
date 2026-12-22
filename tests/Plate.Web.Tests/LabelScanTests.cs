@@ -352,15 +352,31 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task The_scan_tab_offers_to_photograph_a_label()
+    public async Task Label_photos_are_on_the_label_tab_and_not_on_the_barcode_tab()
     {
         var (app, _) = NewApp();
         await using var _app = app;
         var a = await SignInAsync(app);
 
-        var html = WebUtility.HtmlDecode(await a.Client.GetStringAsync("/food/add?date=2026-10-05&meal=Lunch&tab=barcode"));
+        var label = WebUtility.HtmlDecode(await a.Client.GetStringAsync(AddPage));
+        label.Should().Contain("data-label-photo").And.Contain(PrivacyLine);
+        label.Should().MatchRegex("tab=manual\"[^>]*aria-current=\"page\"[^>]*><span>Label<");
 
-        html.Should().Contain("Photograph a label").And.Contain("data-label-slot").And.Contain(PrivacyLine);
+        var barcode = WebUtility.HtmlDecode(await a.Client.GetStringAsync("/food/add?date=2026-10-05&meal=Lunch&tab=barcode"));
+        barcode.Should().Contain("Scan a barcode").And.NotContain("data-label-photo").And.NotContain("Photograph a label");
+        barcode.Should().MatchRegex("tab=barcode\"[^>]*aria-current=\"page\"[^>]*><span>Barcode<");
+    }
+
+    [Fact]
+    public async Task Photograph_a_label_in_the_add_sheet_opens_the_label_tab()
+    {
+        var (app, _) = NewApp();
+        await using var _app = app;
+        var a = await SignInAsync(app);
+
+        var html = WebUtility.HtmlDecode(await a.Client.GetStringAsync("/food?date=2026-10-05"));
+
+        html.Should().MatchRegex("<a class=\"fd-tile tap\" href=\"[^\"]*tab=manual\">(?:(?!</a>).)*Photograph a label</a>");
     }
 
     [Fact]
@@ -372,7 +388,6 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var a = await SignInAsync(app);
 
         (await a.Client.GetStringAsync(AddPage)).Should().NotContain("data-label-photo");
-        (await a.Client.GetStringAsync("/food/add?date=2026-10-05&meal=Lunch&tab=barcode")).Should().NotContain("Photograph a label");
     }
 
     [Fact]
@@ -524,11 +539,8 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await using var _app = app;
         var a = await SignInAsync(app);
 
-        foreach (var path in new[] { AddPage, "/food/add?date=2026-10-05&meal=Lunch&tab=barcode" })
-        {
-            var page = WebUtility.HtmlDecode(await a.Client.GetStringAsync(path));
-            page.Should().Contain("data-label-photo").And.NotContain("data-label-more", path).And.NotContain("data-label-slot-photo", path);
-        }
+        var page = WebUtility.HtmlDecode(await a.Client.GetStringAsync(AddPage));
+        page.Should().Contain("data-label-photo").And.NotContain("data-label-more").And.NotContain("data-label-slot-photo");
 
         var html = WebUtility.HtmlDecode(await (await ReadAsync(a, Jpeg(100))).Content.ReadAsStringAsync());
         html.Should().Contain("data-label-more").And.Contain("Add more photos").And.Contain("Nutrition table");

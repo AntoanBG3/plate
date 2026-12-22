@@ -20,9 +20,9 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     /// <summary>Taps the scan button and answers the sheet with a photo of the code, as the "Take a photo instead" fallback does.</summary>
-    internal static async Task ScanIntoFieldAsync(Phone phone, string code, string scope = "")
+    internal static async Task ScanIntoFieldAsync(Phone phone, string code)
     {
-        await phone.Page.Locator($"{scope} [data-scan-into]".Trim()).First.TapAsync();
+        await phone.Page.Locator("[data-scan-into]").First.TapAsync();
         await phone.Page.Locator("#scanner:not([hidden])").WaitForAsync();
         await phone.Page.Locator("#scanner [data-photo]").SetInputFilesAsync(new FilePayload
         {
@@ -52,15 +52,15 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task The_scan_button_works_in_the_form_from_photograph_a_label()
+    public async Task The_scan_button_works_in_the_form_filled_from_a_label_photo()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=barcode");
-        await phone.Page.Locator("input[data-label-start]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator("[data-label-slot] .banner").WaitForAsync();
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
+        await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
+        await phone.Page.Locator("[data-label-form] .banner").WaitForAsync();
         var code = NewEan();
 
-        await ScanIntoFieldAsync(phone, code, "[data-label-slot]");
+        await ScanIntoFieldAsync(phone, code);
 
         new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food/add");
         phone.ShouldHaveNoErrors();

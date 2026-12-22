@@ -187,7 +187,7 @@ window.gymModule("scanner", (root) => {
     let stream = null;
     let timer = null;
     let generation = 0;
-    // The field a found code goes into; null means look it up (the Scan tab's main button).
+    // The field a found code goes into; null means look it up (the Barcode tab's main button).
     let target = null;
 
     function say(text) {

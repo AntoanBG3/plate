@@ -9,7 +9,7 @@
     ViewData["BackUrl"] = Model.SearchQuery is { } query
         ? $"/food/add?date={date}&meal={Model.Meal}&tab=search&q={Uri.EscapeDataString(query)}&off=true"
         : $"/food/add?date={date}&meal={Model.Meal}&tab=barcode";
-    ViewData["BackLabel"] = Model.SearchQuery is null ? L["Scan"] : L["Search"];
+    ViewData["BackLabel"] = Model.SearchQuery is null ? L["Barcode"] : L["Search"];
 }
 @if (item is not null)
 {

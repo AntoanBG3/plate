@@ -10,6 +10,7 @@ public class ModeTabsTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     [Theory]
     [InlineData(E2EFixture.WebKit, 320, true)]
+    [InlineData(E2EFixture.WebKit, 320, false)]
     public async Task Every_mode_fits_on_one_line_and_is_easy_to_tap(string browser, int width, bool bulgarian)
     {
         await using var phone = await app.SignedInPhoneAsync(browser, width);

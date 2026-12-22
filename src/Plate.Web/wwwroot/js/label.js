@@ -149,11 +149,10 @@ window.gymModule("label", (root) => {
 
     // items: Files from the single photo button, or photos the slots already shrank. trigger: what started the read.
     async function read(items, trigger) {
-        // From the Scan tab the filled form opens in the slot; otherwise it replaces the form the trigger sits in.
-        const slot = trigger.matches("[data-label-start]") ? root.querySelector("[data-label-slot]") : null;
-        const host = slot ? null : trigger.closest("[data-label-form]");
-        const form = host && host.querySelector("form");
-        const busy = slot ? root : host.querySelector("[data-label]");
+        // The filled form replaces the one the trigger sits in.
+        const host = trigger.closest("[data-label-form]");
+        const form = host.querySelector("form");
+        const busy = host.querySelector("[data-label]");
 
         pending?.abort();
         pendingBusy?.classList.remove("is-busy");
@@ -180,27 +179,27 @@ window.gymModule("label", (root) => {
                 data.append("width", String(shot.width));
                 data.append("height", String(shot.height));
             });
-            data.set("date", form ? form.elements.date.value : slot.dataset.date);
-            data.set("meal", form ? form.elements.meal.value : slot.dataset.meal);
-            const typedName = typed(form && form.elements.name);
+            data.set("date", form.elements.date.value);
+            data.set("meal", form.elements.meal.value);
+            const typedName = typed(form.elements.name);
             if (typedName) {
                 data.set("name", typedName);
             }
-            const barcodeField = !form || !!form.querySelector("[data-barcode-input]");
-            const knownBarcode = form && form.elements.barcode ? form.elements.barcode.value.trim() : "";
+            const barcodeField = !!form.querySelector("[data-barcode-input]");
+            const knownBarcode = form.elements.barcode ? form.elements.barcode.value.trim() : "";
             data.set("barcodeField", String(barcodeField));
             // Amounts typed before the photo stay; the label's serving only fills an empty "You ate".
             for (const field of ["grams", "servingGrams"]) {
-                const value = typed(form && form.elements[field]);
+                const value = typed(form.elements[field]);
                 if (value) {
                     data.set(field, value.replace(",", "."));
                 }
             }
-            const share = form && form.querySelector("input[type=checkbox][name=share]");
+            const share = form.querySelector("input[type=checkbox][name=share]");
             if (share) {
                 data.set("share", String(share.checked));
             }
-            const declinedField = form && form.querySelector("[data-known-declined] input[name=declinedBarcode]");
+            const declinedField = form.querySelector("[data-known-declined] input[name=declinedBarcode]");
             if (declinedField) {
                 data.set("declinedBarcode", declinedField.value);
             }
@@ -243,16 +242,11 @@ window.gymModule("label", (root) => {
             // "No, it's different" may have been tapped while the photo was read, after the request went out: take the
             // barcode field and the decline as they stand now into the new form. Rejecting the user's own food cleared
             // the field; scanner.js keeps a declined shared code private.
-            const declinedNow = form && form.querySelector("[data-known-declined]");
-            const fieldNow = form && form.querySelector("[data-barcode-input]");
+            const declinedNow = form.querySelector("[data-known-declined]");
+            const fieldNow = form.querySelector("[data-barcode-input]");
             const placed = document.importNode(fresh, true);
-            (slot || host).querySelectorAll("[data-label-panel]").forEach(forget);
-            if (slot) {
-                trigger.closest(".label-pick")?.setAttribute("hidden", "");
-                slot.replaceChildren(placed);
-            } else {
-                host.replaceWith(placed);
-            }
+            host.querySelectorAll("[data-label-panel]").forEach(forget);
+            host.replaceWith(placed);
             // The new form's slots start with the photos it was filled from, so "Add more photos" adds to them.
             const panel = placed.querySelector("[data-label-panel]");
             if (panel) {

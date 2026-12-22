@@ -80,16 +80,16 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task Photograph_a_label_on_the_scan_tab_opens_the_filled_form_with_the_barcode_from_the_photo()
+    public async Task A_barcode_in_the_label_photo_fills_the_barcode_field()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
-        await phone.GoAsync("/food/add?meal=Lunch&tab=barcode");
+        await phone.GoAsync(Manual);
 
-        await PickAsync(phone, "label-with-barcode.jpg", "[data-label-start]");
+        await PickAsync(phone, "label-with-barcode.jpg");
         await FilledAsync(phone);
 
-        (await phone.Page.InputValueAsync("[data-label-slot] #m-barcode")).Should().Be("5901234123457");
-        (await phone.Page.Locator("[data-label-slot] .list[data-share]").IsVisibleAsync()).Should().BeTrue();
+        (await phone.Page.InputValueAsync("#m-barcode")).Should().Be("5901234123457");
+        (await phone.Page.Locator("[data-label-form] .list[data-share]").IsVisibleAsync()).Should().BeTrue();
         phone.ShouldHaveNoErrors();
     }
 
@@ -173,7 +173,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
     private static Task ThumbAsync(Phone phone, int slot, string scope = "[data-label-form]") =>
         phone.Page.Locator($"{scope} [data-label-slot-index=\"{slot}\"] [data-label-thumb] img").WaitForAsync();
 
-    /// <summary>Reads label.jpg alone on the Manual tab, which fills the form that offers "Add more photos".</summary>
+    /// <summary>Reads label.jpg alone on the Label tab, which fills the form that offers "Add more photos".</summary>
     private static async Task ReadOneAsync(Phone phone)
     {
         await phone.GoAsync(Manual);
