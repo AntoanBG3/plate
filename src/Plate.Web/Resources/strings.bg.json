@@ -911,7 +911,7 @@
   "Last time": "Последно",
   "Your usual": "Обичайно",
   "Your usual amount, {0} g": "Обичайното ти количество, {0} г",
-  "This review was already saved.": "Вече запази тези храни.",
+  "These foods were already saved.": "Вече запази тези храни.",
   "This food form is out of date. Check whether it was saved, then reload before trying again.": "Тази форма за храна е остаряла. Провери дали храната е добавена, после презареди страницата и опитай отново.",
   "1 ingredient": "1 съставка",
   "{0} ingredients": "{0} съставки",
@@ -1109,5 +1109,9 @@
   "Stop and check the text": "Спри и провери текста",
   "Stop and read it": "Спри и разпознай",
   "Saved meals and recipes": "Запазени ястия и рецепти",
-  "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": "Въведи съставките на домашно ястие веднъж и после го записвай по тегло като всяка храна."
+  "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": "Въведи съставките на домашно ястие веднъж и после го записвай по тегло като всяка храна.",
+  "Selected foods": "Избрани храни",
+  "Remove {0}": "Премахни {0}",
+  "The foods you selected in Search aren't saved yet.": "Храните, които избра в Търсене, още не са запазени.",
+  "Pick 1 to {0} foods to save together.": "Избери от 1 до {0} храни, които да запазиш заедно."
 }

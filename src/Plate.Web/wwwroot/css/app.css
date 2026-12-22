@@ -1551,6 +1551,31 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-barcode-row input { text-align: left; flex: 1; color: var(--label); }
 .fa-barcode-row .btn-plain { white-space: nowrap; }
 
+/* Search tab: picked foods under the field, and Check foods' Save bar for them in this page's tokens. The column is as
+   tall as the space between the bars, so with few results the bar still sits on the tab bar. */
+.fa-search {
+    --rv-bg: var(--bg); --rv-bar-line: var(--separator); --rv-text-2: var(--label-2); --rv-accent: var(--accent); --rv-on-accent: var(--on-accent);
+    flex: 1; display: flex; flex-direction: column; overflow-anchor: none;
+}
+.page:has(.fa-search) { padding-bottom: calc(env(safe-area-inset-bottom) + 49px); }
+.food-add:has(> .fa-search) {
+    display: flex; flex-direction: column;
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
+}
+.fa-search > .review-bar {
+    margin-inline: calc(-1 * max(var(--gutter), env(safe-area-inset-left))) calc(-1 * max(var(--gutter), env(safe-area-inset-right)));
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+.fa-search > .review-bar[hidden] { display: none; }
+.fa-picks { margin-top: var(--s-5); }
+.fa-pick { gap: var(--s-2); padding-block: var(--s-2); padding-right: var(--s-1); }
+.fa-pick .grams { flex: none; display: flex; align-items: center; gap: 4px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: 10px; background: var(--fill); }
+.fa-pick .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
+.fa-pick-btn .icon { display: none; }
+.fa-pick-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.fa-pick-btn[aria-pressed="true"] .icon { display: block; position: absolute; }
+.fa-pick-btn[aria-pressed="true"] span { visibility: hidden; }
+
 /* Shared polish across Search, Recent and Manual tabs */
 .food-add .section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); color: var(--label-2); }
 .food-add .section-footer { margin: var(--s-2) 0 0; }

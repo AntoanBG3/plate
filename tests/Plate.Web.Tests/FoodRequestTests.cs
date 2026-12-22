@@ -16,6 +16,7 @@ public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Theory]
     [InlineData("quick")]
     [InlineData("log-item")]
+    [InlineData("log-items")]
     [InlineData("log-recent")]
     [InlineData("items")]
     [InlineData("confirm")]
@@ -40,6 +41,11 @@ public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresF
             case "log-item":
                 fields["foodItemId"] = foodId.ToString();
                 fields["source"] = "Search";
+                break;
+            case "log-items":
+                fields["items[0].FoodItemId"] = foodId.ToString();
+                fields["items[0].Grams"] = "100";
+                fields["items[0].Source"] = "Search";
                 break;
             case "items":
                 fields["name"] = "Private request food";
@@ -82,10 +88,10 @@ public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresF
         first.StatusCode.Should().Be(HttpStatusCode.Redirect);
         second.StatusCode.Should().Be(first.StatusCode);
         second.Headers.Location.Should().Be(first.Headers.Location);
-        if (kind == "confirm")
+        if (kind is "confirm" or "log-items")
         {
             var page = await client.GetStringAsync(second.Headers.Location!);
-            page.Should().Contain("This review was already saved.");
+            page.Should().Contain("These foods were already saved.");
         }
         var meal = Enum.Parse<Meal>(fields["meal"]);
         (await db.FoodLog.IgnoreQueryFilters().CountAsync(x => x.UserId == userId && x.Date == Today && x.Meal == meal))
@@ -94,6 +100,74 @@ public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresF
             (await db.FoodItems.IgnoreQueryFilters().CountAsync(f => f.OwnerUserId == userId && f.Name == "Private request food")).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Picked_foods_are_logged_together_in_order_and_counted_once()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/food");
+        await using var db = fixture.CreateContext(null);
+        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var unnamed = new FoodItem { Name = "Unnamed", Unnamed = true, Barcode = Guid.NewGuid().ToString("N")[..13], KcalPer100g = 200, Source = FoodSource.OpenFoodFacts };
+        db.FoodItems.Add(unnamed);
+        await db.SaveChangesAsync();
+        var shared = await db.FoodItems.IgnoreQueryFilters().Where(f => f.OwnerUserId == null && f.Source == FoodSource.Usda).OrderBy(f => f.Id).FirstAsync();
+        db.ChangeTracker.Clear();
+
+        var saved = await AppFactory.PostAsync(client, "/food/log-items", token, Picks((shared.Id, "120.5", "Search", null), (unnamed.Id, "40", "Barcode", "Corner shop wafer")));
+
+        saved.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        saved.Headers.Location!.ToString().Should().Be($"/food?date={Today:yyyy-MM-dd}");
+        var entries = await db.FoodLog.IgnoreQueryFilters().Where(e => e.UserId == userId).OrderBy(e => e.Id).ToListAsync();
+        entries.Select(e => (e.FoodItemId, e.Grams, e.Source, e.Meal)).Should().Equal(
+            (shared.Id, 120.5m, EntrySource.Search, Meal.Dinner), (unnamed.Id, 40m, EntrySource.Barcode, Meal.Dinner));
+        entries[1].Description.Should().Contain("Corner shop wafer");
+        entries[1].Kcal.Should().Be(80);
+    }
+
+    [Theory]
+    [InlineData("another account's food")]
+    [InlineData("no grams")]
+    [InlineData("nothing picked")]
+    public async Task Picked_foods_are_saved_all_or_none(string problem)
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        var (_, otherEmail) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/food");
+        await using var db = fixture.CreateContext(null);
+        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var otherId = await db.Users.Where(u => u.Email == otherEmail).Select(u => u.Id).SingleAsync();
+        var theirs = new FoodItem { Name = "Someone else's soup", KcalPer100g = 50, OwnerUserId = otherId, Source = FoodSource.Manual };
+        db.FoodItems.Add(theirs);
+        await db.SaveChangesAsync();
+        var shared = await db.FoodItems.IgnoreQueryFilters().Where(f => f.OwnerUserId == null).Select(f => f.Id).FirstAsync();
+
+        var refused = await AppFactory.PostAsync(client, "/food/log-items", token, problem switch
+        {
+            "another account's food" => Picks((shared, "100", "Search", null), (theirs.Id, "100", "Search", null)),
+            "no grams" => Picks((shared, "100", "Search", null), (shared, "0", "Search", null)),
+            _ => Picks(),
+        });
+
+        refused.StatusCode.Should().Be(problem == "another account's food" ? HttpStatusCode.NotFound : HttpStatusCode.BadRequest);
+        (await db.FoodLog.IgnoreQueryFilters().CountAsync(e => e.UserId == userId)).Should().Be(0);
+    }
+
+    private static Dictionary<string, string> Picks(params (int Id, string Grams, string Source, string? Name)[] items)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["date"] = Today.ToString("yyyy-MM-dd"), ["meal"] = "Dinner", ["requestId"] = Guid.NewGuid().ToString(),
+        };
+        foreach (var (item, i) in items.Select((item, i) => (item, i)))
+        {
+            fields[$"items[{i}].FoodItemId"] = item.Id.ToString();
+            fields[$"items[{i}].Grams"] = item.Grams;
+            fields[$"items[{i}].Source"] = item.Source;
+            fields[$"items[{i}].Name"] = item.Name ?? "";
+        }
+
+        return fields;
+    }
 
     [Fact]
     public async Task Simultaneous_resends_commit_one_food_and_one_receipt()

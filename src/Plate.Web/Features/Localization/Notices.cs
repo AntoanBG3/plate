@@ -26,7 +26,7 @@ public static class Notices
     public static void SavedReview(this ITempDataDictionary temp, Guid id, bool alreadySaved)
     {
         temp[SavedReviewKey] = id.ToString();
-        if (alreadySaved) temp.Info(new LocalText("This review was already saved."));
+        if (alreadySaved) temp.Info(new LocalText("These foods were already saved."));
     }
 
     public const string FocusKey = "Focus";

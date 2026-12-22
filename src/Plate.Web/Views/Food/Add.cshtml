@@ -123,6 +123,9 @@
         break;
 
     case "search":
+        @* Add picks a food; the picked ones are listed under the field and saved together from the bar (site.js). Without
+           scripts, Add logs the one food. *@
+        <div class="fa-search" data-module="food-picks" data-date="@date" data-meal="@Model.Meal">
         <form method="get" action="/food/add">
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
@@ -133,6 +136,20 @@
                        hx-get="/food/add" hx-include="closest form" hx-trigger="input changed delay:300ms, search" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML" hx-replace-url="true" />
             </div>
         </form>
+        <section class="fa-picks" data-picks hidden>
+            <h2 class="section-header">@L["Selected foods"]</h2>
+            <div class="list" data-picks-list></div>
+            <template data-pick-row>
+                <div class="row fa-pick" data-pick data-per100="">
+                    <input type="hidden" data-field="FoodItemId" form="food-picks-form" />
+                    <input type="hidden" data-field="Source" form="food-picks-form" />
+                    <input type="hidden" data-field="Name" form="food-picks-form" />
+                    <div class="row-main"><div class="row-title" data-pick-name></div><div class="row-sub num" data-totals></div></div>
+                    <label class="grams"><input type="text" data-field="Grams" form="food-picks-form" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote" data-pick-unit></span></label>
+                    <button type="button" class="icon-btn" data-unpick>@Ui.Icon("close", "icon-sm")</button>
+                </div>
+            </template>
+        </section>
         @* Results follow the field as it is typed in (htmx swaps this block); Enter still sends the form. *@
         <div id="search-results">
         @if (!string.IsNullOrWhiteSpace(Model.Query))
@@ -144,7 +161,7 @@
                     <div class="list">
                         @foreach (var f in group)
                         {
-                            <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="portion" data-per100="@f.KcalPer100g.Kg(),@f.ProteinPer100g.Kg()">
+                            <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="portion" data-per100="@f.KcalPer100g.Kg(),@f.ProteinPer100g.Kg()" data-name="@Plate.Web.Features.Food.FoodItemService.EntryDescription(f.DisplayName, f.Brand)" data-unit="@L.Unit(f.Unit)">
                                 <input type="hidden" name="date" value="@date" />
                                 <input type="hidden" name="meal" value="@Model.Meal" />
                                 <input type="hidden" name="foodItemId" value="@f.Id" />
@@ -158,7 +175,7 @@
                                 <div class="portion-line">
                                     <label class="grams"><input type="text" name="grams" value="@serving.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(f.Unit)</span></label>
                                     <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(f.KcalPer100g * serving / 100), (f.ProteinPer100g * serving / 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</span>
-                                    <button type="submit" class="btn btn-tinted btn-small">@L["Add"]</button>
+                                    <button type="submit" class="btn btn-tinted btn-small fa-pick-btn" data-pick-toggle aria-label="@L["Add {0}", f.DisplayName]"><span>@L["Add"]</span>@Ui.Icon("check", "icon-sm")</button>
                                 </div>
                             </form>
                         }
@@ -217,6 +234,14 @@
                 </section>
             }
         }
+        </div>
+        <div class="review-bar-gap"></div>
+        <form id="food-picks-form" asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-items" class="review-bar" data-picks-bar hidden>
+            <input type="hidden" name="date" value="@date" />
+            <input type="hidden" name="meal" value="@Model.Meal" />
+            <p class="review-bar-line" role="status"><span data-review-count></span><span class="review-bar-kcal" data-review-kcal></span></p>
+            <button type="submit" class="review-save">@L[SaveTo[Model.Meal]]</button>
+        </form>
         </div>
         break;
 
@@ -333,5 +358,13 @@
         [Meal.Lunch] = "Add to lunch",
         [Meal.Dinner] = "Add to dinner",
         [Meal.Snack] = "Add a snack",
+    };
+
+    private static readonly Dictionary<Meal, string> SaveTo = new()
+    {
+        [Meal.Breakfast] = "Save to breakfast",
+        [Meal.Lunch] = "Save to lunch",
+        [Meal.Dinner] = "Save to dinner",
+        [Meal.Snack] = "Save as a snack",
     };
 }

@@ -812,8 +812,181 @@
         return "plate.food-reviews." + document.documentElement.dataset.userId;
     }
 
+    // ---- Foods picked on the Search tab (SPEC 7), saved together ----
+    // They are kept in this browser tab per account, one set per day and meal ({ "2026-12-22|Lunch": { id, items } }), so
+    // they last through new searches and a product's own page. A set's id is the requestId it is saved with: sent twice,
+    // it is logged once, and the Food day drops the set it says was saved.
+    let picksUnstored = null; // when the browser refuses storage, the picks last as long as the page's scripts
+    const picksKey = () => "plate.food-picks." + document.documentElement.dataset.userId;
+
+    function readPicks() {
+        if (picksUnstored) return picksUnstored;
+        try { return JSON.parse(sessionStorage.getItem(picksKey())) || {}; } catch { return {}; }
+    }
+
+    function writePicks(all) {
+        const kept = Object.fromEntries(Object.entries(all).filter(([, set]) => set.items.length > 0).slice(-8));
+        try {
+            sessionStorage.setItem(picksKey(), JSON.stringify(kept));
+            picksUnstored = null;
+        } catch {
+            picksUnstored = kept;
+        }
+    }
+
+    // A result row's or a product page's form as a pick; a food already picked takes the new amount.
+    function pickFood(form, when, id) {
+        const all = readPicks();
+        const set = all[when] ||= { id, items: [] };
+        const food = form.elements.foodItemId.value;
+        const grams = form.elements.grams.value;
+        const known = set.items.find((item) => item.food === food);
+        if (known) {
+            known.grams = grams;
+        } else {
+            set.items.push({ food, grams, source: form.elements.source.value, given: form.elements.name?.value || "",
+                name: form.elements.name?.value || form.dataset.name, unit: form.dataset.unit, per100: form.dataset.per100 });
+        }
+        delete set.told;
+        writePicks(all);
+    }
+
+    // On the Food day: the saved set goes, and one left unsaved is mentioned once.
+    function settlePicks(savedId) {
+        const all = readPicks();
+        const left = Object.entries(all).filter(([, set]) => set.id !== savedId);
+        const waiting = left.filter(([, set]) => !set.told);
+        if (left.length === Object.keys(all).length && waiting.length === 0) return;
+        waiting.forEach(([, set]) => { set.told = true; });
+        writePicks(Object.fromEntries(left));
+        if (waiting.length > 0) window.gymToast(t("The foods you selected in Search aren't saved yet."));
+    }
+
+    window.gymModule("food-picks", (root) => {
+        const when = `${root.dataset.date}|${root.dataset.meal}`;
+        const section = root.querySelector("[data-picks]");
+        const list = root.querySelector("[data-picks-list]");
+        const template = root.querySelector("[data-pick-row]");
+        const bar = root.querySelector("[data-picks-bar]");
+        const freshId = bar.elements.requestId.value;
+        const resultForms = () => Array.from(root.querySelectorAll('form[action="/food/log-item"]'));
+        const picks = () => readPicks()[when]?.items || [];
+        const follow = (input) => input.dispatchEvent(new Event("input", { bubbles: true })); // its kcal and limits
+
+        function change(edit) {
+            const all = readPicks();
+            if (!all[when]) return;
+            edit(all[when]);
+            writePicks(all);
+        }
+
+        function renderBar() {
+            const items = picks();
+            const kcal = items.reduce((sum, item) => sum + (Number(item.per100.split(",")[0]) || 0) * Math.max(0, decimal(item.grams) || 0) / 100, 0);
+            bar.querySelector("[data-review-count]").textContent = foodCount(items.length);
+            bar.querySelector("[data-review-kcal]").textContent = t("{0} kcal", String(Math.round(kcal)));
+        }
+
+        function renderResults() {
+            const items = picks();
+            resultForms().forEach((form) => {
+                const item = items.find((i) => i.food === form.elements.foodItemId.value);
+                form.querySelector("[data-pick-toggle]").setAttribute("aria-pressed", String(!!item));
+                if (item && form.elements.grams.value !== item.grams) {
+                    form.elements.grams.value = item.grams;
+                    follow(form.elements.grams);
+                }
+            });
+        }
+
+        function render() {
+            const items = picks();
+            bar.elements.requestId.value = readPicks()[when]?.id || freshId;
+            list.replaceChildren(...items.map((item, n) => {
+                const row = template.content.firstElementChild.cloneNode(true);
+                row.dataset.pick = item.food;
+                row.dataset.per100 = item.per100;
+                const values = { FoodItemId: item.food, Source: item.source, Name: item.given, Grams: item.grams };
+                row.querySelectorAll("[data-field]").forEach((field) => {
+                    field.name = `items[${n}].${field.dataset.field}`;
+                    field.value = values[field.dataset.field];
+                });
+                row.querySelector("[data-pick-name]").textContent = item.name;
+                row.querySelector("[data-pick-unit]").textContent = item.unit;
+                row.querySelector("[data-unpick]").setAttribute("aria-label", t("Remove {0}", item.name));
+                return row;
+            }));
+            section.hidden = bar.hidden = items.length === 0;
+            list.querySelectorAll('[data-field="Grams"]').forEach(follow);
+            renderResults();
+            renderBar();
+        }
+
+        // The list above the results grows and shrinks; what was tapped stays under the finger.
+        function renderAround(element) {
+            const before = element.getBoundingClientRect().top;
+            render();
+            if (element.isConnected) window.scrollBy({ top: element.getBoundingClientRect().top - before, behavior: "instant" });
+        }
+
+        const unpick = (food) => change((set) => { set.items = set.items.filter((item) => item.food !== food); });
+
+        root.addEventListener("submit", (event) => {
+            if (!event.target.matches('form[action="/food/log-item"]')) return;
+            event.preventDefault();
+            pickFood(event.target, when, freshId);
+            renderAround(event.target);
+        });
+        root.addEventListener("click", (event) => {
+            const toggle = event.target.closest('[data-pick-toggle][aria-pressed="true"]');
+            const remove = event.target.closest("[data-unpick]");
+            if (toggle) {
+                event.preventDefault();
+                // Enter in the amount presses the button too; the amount already follows, so the food stays.
+                if (event.detail === 0 && document.activeElement === toggle.form.elements.grams) return;
+                unpick(toggle.form.elements.foodItemId.value);
+                renderAround(toggle);
+            } else if (remove) {
+                unpick(remove.closest("[data-pick]").dataset.pick);
+                render();
+                if (event.detail === 0) (list.querySelector("[data-unpick]") || root.querySelector('input[name="q"]')).focus();
+            }
+        });
+        // An amount changed in the list or on the result is the same amount.
+        root.addEventListener("input", (event) => {
+            const row = event.target.closest("[data-pick]");
+            const form = !row && event.target.name === "grams" ? event.target.form : null;
+            if (!row && !form) return;
+            const food = row ? row.dataset.pick : form.elements.foodItemId.value;
+            const item = picks().find((i) => i.food === food);
+            if (!item || item.grams === event.target.value) return;
+            change((set) => { set.items.find((i) => i.food === food).grams = event.target.value; });
+            if (row) {
+                renderResults();
+            } else {
+                const field = list.querySelector(`[data-pick="${food}"] [data-field="Grams"]`);
+                field.value = event.target.value;
+                follow(field);
+            }
+            renderBar();
+        });
+        const onLoad = () => renderResults(); // new results as the search is typed
+        document.addEventListener("htmx:load", onLoad);
+        render();
+        return () => document.removeEventListener("htmx:load", onLoad);
+    });
+
+    window.gymModule("food-pick-product", (form) => {
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            pickFood(form, `${form.elements.date.value}|${form.elements.meal.value}`, form.elements.requestId.value);
+            window.gymNav(form.dataset.back, { push: false });
+        });
+    });
+
     window.gymModule("food-review-saved", root => {
         const id = root.dataset.savedReview;
+        settlePicks(id);
         if (!id) return;
         try {
             const key = reviewStorageKey();
@@ -896,9 +1069,9 @@
         };
     });
 
-    // Native Back can restore an old document without asking the server whether this review was saved.
+    // Native Back can restore an old document without asking the server whether this review, or these picks, were saved.
     window.addEventListener("pageshow", event => {
-        if (event.persisted && document.querySelector('[data-module="food-review"]')) location.reload();
+        if (event.persisted && document.querySelector('[data-module="food-review"], [data-module="food-picks"]')) location.reload();
     });
 
     window.gymModule("food-review", (root) => {

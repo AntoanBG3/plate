@@ -1,4 +1,8 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Playwright;
+using Plate.Core.Domain;
+using Plate.Core.Time;
 
 namespace Plate.E2E.Tests;
 
@@ -17,5 +21,135 @@ public class FoodSearchTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await first.TextContentAsync())!.Trim().Should().Be("Bananas, raw");
         phone.Page.Url.Should().Contain("q=banana", "the address follows, so Back returns to the same results");
         phone.ShouldHaveNoErrors();
+    }
+
+    private static string Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
+
+    private static ILocator Result(Phone phone, string name) =>
+        phone.Page.Locator("#search-results form.portion").Filter(new() { Has = phone.Page.GetByText(name, new() { Exact = true }) }).First;
+
+    private static ILocator Picked(Phone phone, string name) => phone.Page.Locator("[data-picks-list] [data-pick]", new() { HasText = name });
+
+    private async Task<List<FoodLogEntry>> LoggedAsync(string email)
+    {
+        await using var db = app.Db.CreateContext(null);
+        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        return await db.FoodLog.IgnoreQueryFilters().Where(e => e.UserId == userId).OrderBy(e => e.Id).ToListAsync();
+    }
+
+    /// <summary>Three foods named so that one search finds two of them and another the third.</summary>
+    private async Task<(string Tag, string Soup, string Bread, string Product, string Code)> FoodsAsync()
+    {
+        var tag = "Zq" + Guid.NewGuid().ToString("N")[..6];
+        var code = BarcodeFieldTests.NewEan();
+        await using var db = app.Db.CreateContext(null);
+        FoodItem Food(string name, decimal kcal, string? barcode = null) => new()
+        {
+            Name = name, Barcode = barcode, KcalPer100g = kcal, ProteinPer100g = 10, CarbsPer100g = 5, FatPer100g = 2, Source = FoodSource.OpenFoodFacts,
+        };
+        db.FoodItems.AddRange(Food($"{tag} soup", 50), Food($"{tag} bread", 250), Food($"Wafer {tag}", 400, code));
+        await db.SaveChangesAsync();
+        return (tag, $"{tag} soup", $"{tag} bread", $"Wafer {tag}", code);
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Foods_picked_from_different_searches_are_saved_together(string browser)
+    {
+        var (tag, soup, bread, product, code) = await FoodsAsync();
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=search&q={tag}");
+        var bar = phone.Page.Locator("[data-picks-bar]");
+        (await bar.IsVisibleAsync()).Should().BeFalse("nothing is picked yet");
+
+        // The list appears above the results, and the result tapped stays where it was.
+        await Result(phone, soup).Locator("input[name=grams]").FillAsync("300");
+        var toggle = Result(phone, soup).Locator("[data-pick-toggle]");
+        await toggle.TapAsync();
+        await Picked(phone, soup).WaitForAsync();
+        (await toggle.GetAttributeAsync("aria-pressed")).Should().Be("true");
+        (await bar.Locator("[data-review-count]").TextContentAsync()).Should().Be("1 food");
+        (await bar.Locator("[data-review-kcal]").TextContentAsync()).Should().Be("150 kcal");
+        (await LoggedAsync(phone.Email)).Should().BeEmpty("Add only picks");
+
+        // Out again with a second tap, and in with Enter in the amount; Enter again doesn't take it out.
+        await toggle.TapAsync();
+        await Picked(phone, soup).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+        (await bar.IsVisibleAsync()).Should().BeFalse();
+        await Result(phone, soup).Locator("input[name=grams]").PressAsync("Enter");
+        await Picked(phone, soup).WaitForAsync();
+        await Result(phone, soup).Locator("input[name=grams]").PressAsync("Enter");
+        (await Picked(phone, soup).CountAsync()).Should().Be(1);
+        await Result(phone, bread).Locator("[data-pick-toggle]").TapAsync();
+        await Picked(phone, bread).WaitForAsync();
+
+        // Another search keeps the picks, and a product's own page adds to them.
+        var search = phone.Page.Locator("input[name=q]");
+        await phone.Page.RunAndWaitForResponseAsync(() => search.FillAsync(product), r => r.Url.Contains("q=Wafer"));
+        await Result(phone, product).WaitForAsync();
+        (await phone.Page.Locator("[data-pick]").CountAsync()).Should().Be(2);
+        await phone.GoAsync($"/food/barcode?date={Today}&meal=Lunch&code={code}&from=search&q={tag}");
+        await phone.Page.Locator("#grams").FillAsync("40");
+        var add = phone.Page.Locator("form[action='/food/log-item'] button[type=submit]");
+        (await add.TextContentAsync()).Should().Be("Add", "it picks the product; Save to lunch logs it");
+        await phone.NavigateByAsync(() => add.TapAsync(), "/food/add");
+        phone.Page.Url.Should().Contain("tab=search");
+        (await phone.Page.Locator("[data-pick]").CountAsync()).Should().Be(3);
+
+        // The amount is the same one in the list and on the result.
+        await Picked(phone, bread).Locator("[data-field=Grams]").FillAsync("60");
+        (await Result(phone, bread).Locator("input[name=grams]").InputValueAsync()).Should().Be("60");
+        (await Picked(phone, bread).Locator("[data-totals]").TextContentAsync()).Should().Contain("150 kcal");
+        (await bar.Locator("[data-review-count]").TextContentAsync()).Should().Be("3 foods");
+        (await bar.Locator("[data-review-kcal]").TextContentAsync()).Should().Be("460 kcal");
+
+        await phone.NavigateByAsync(() => bar.Locator("button[type=submit]").TapAsync(), "/food");
+        (await LoggedAsync(phone.Email)).Select(e => (e.Description, e.Grams, e.Meal, e.Source)).Should().Equal(
+            (soup, 300m, Meal.Lunch, EntrySource.Search), (bread, 60m, Meal.Lunch, EntrySource.Search), (product, 40m, Meal.Lunch, EntrySource.Barcode));
+
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=search&q={tag}");
+        (await phone.Page.Locator("[data-pick]").CountAsync()).Should().Be(0, "saved foods are no longer picked");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task Picks_left_unsaved_are_mentioned_once_and_stay_with_their_meal()
+    {
+        var (tag, soup, bread, _, _) = await FoodsAsync();
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=search&q={tag}");
+        await Result(phone, soup).Locator("[data-pick-toggle]").TapAsync();
+        await Result(phone, bread).Locator("[data-pick-toggle]").TapAsync();
+        await Picked(phone, bread).WaitForAsync();
+
+        await phone.GoAsync("/food");
+        var notice = phone.Page.GetByText("The foods you selected in Search aren't saved yet.");
+        await notice.WaitForAsync();
+        await phone.GoAsync("/food");
+        (await notice.CountAsync()).Should().Be(0);
+
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=search&q={tag}");
+        (await phone.Page.Locator("[data-pick]").CountAsync()).Should().Be(0, "they were picked for lunch");
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=search&q={tag}");
+        (await phone.Page.Locator("[data-pick]").CountAsync()).Should().Be(2);
+        await phone.Page.GetByRole(AriaRole.Button, new() { Name = $"Remove {soup}" }).TapAsync();
+        (await phone.Page.Locator("[data-pick]").AllInnerTextsAsync()).Should().ContainSingle().Which.Should().Contain(bread);
+        (await Result(phone, soup).Locator("[data-pick-toggle]").GetAttributeAsync("aria-pressed")).Should().Be("false");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task Picking_a_result_further_down_does_not_move_it()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=search&q=banana");
+        var toggle = phone.Page.Locator("#search-results [data-pick-toggle]").Nth(4);
+        await toggle.ScrollIntoViewIfNeededAsync();
+        await phone.Page.EvaluateAsync("() => window.scrollBy(0, 150)");
+        var before = (await Phone.BoxAsync(toggle)).Y;
+        await toggle.TapAsync();
+        await phone.Page.Locator("[data-pick]").WaitForAsync();
+        (await Phone.BoxAsync(toggle)).Y.Should().BeApproximately(before, 2);
     }
 }
