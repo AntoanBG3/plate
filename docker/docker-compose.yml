@@ -25,6 +25,10 @@ services:
       timeout: 5s
       retries: 10
     mem_limit: 256m
+    # Test and build containers on wizard run beside this one: win CPU over them, and keep this much memory out of swap.
+    # wizard protects 512 MB for all containers together, so Plate's and Kino's reservations must add up to less.
+    mem_reservation: 64m
+    cpu_shares: 8192
     security_opt: ["no-new-privileges:true"]
     pids_limit: 200
     restart: unless-stopped
@@ -66,6 +70,8 @@ services:
       - default
       - tunnel
     mem_limit: 256m
+    mem_reservation: 192m
+    cpu_shares: 8192
     cpus: "1.0"
     # Nothing in the image is written at runtime; /tmp and the keys mount are the only writable paths.
     read_only: true
