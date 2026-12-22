@@ -336,7 +336,7 @@ PostgreSQL uses the floating `postgres:18` tag so wizard's nightly `~/bin/contai
 
 ### Memory limits
 
-Both containers start with `mem_limit: 256m`, and `plate-app` runs with `cpus: "1.0"` and workstation non-concurrent GC (one heap, avoiding ~200 MB server-GC overhead on 4 cores). Check `docker logs plate-app | grep "GC:"` to confirm the runtime GC mode, monitor peaks in Beszel, and adjust `mem_limit` in `docker/docker-compose.yml` to roughly twice peak usage.
+Both containers start with `mem_limit: 256m`, and `plate-app` runs with `cpus: "1.0"` and workstation non-concurrent GC (one heap, avoiding ~200 MB server-GC overhead on 4 cores). Check `docker logs plate-app | grep "GC:"` to confirm the runtime GC mode, monitor peaks in Beszel, and adjust `mem_limit` in `docker/docker-compose.yml` to roughly twice peak usage. `cpu_shares: 8192` lets both containers win CPU over test and build containers on the same server, and `mem_reservation` (192 MB for the app, 64 MB for the database) keeps that much of their memory out of swap. The reservations only hold while those of all containers add up to less than the 512 MB `MemoryLow` of `system.slice` on wizard.
 
 ### Host and disk checks
 
