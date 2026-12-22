@@ -287,30 +287,36 @@ public record FoodAddViewModel(
     bool VoiceAvailable = false);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
-public record RecipeEditorModel(DateOnly Date, Meal Meal, Plate.Web.Features.Food.RecipeDraft Draft,
-    Plate.Core.Text.LocalText? Error = null, IReadOnlyList<string>? PostedKeys = null, IReadOnlyList<bool>? Included = null);
+/// <param name="Rows">The draft's ingredients as cards.</param>
+public record RecipeEditorModel(DateOnly Date, Meal Meal, Plate.Web.Features.Food.RecipeDraft Draft, IReadOnlyList<ReviewCardModel> Rows,
+    Plate.Core.Text.LocalText? Error = null);
 
-/// <summary>One food row on Check foods or in the recipe editor (_ReviewRow).</summary>
-/// <param name="Key">The row's index in the posted list: its position on Check foods, a random key in the recipe editor.</param>
-/// <param name="Rated">The row has its own thumbs down (a recorded parse).</param>
-/// <param name="IndexField">Write items.Index, so rows added and removed in any order still bind.</param>
-/// <param name="Millilitres">The row's food counts in ml (SPEC 4): its amount shows ml.</param>
-/// <param name="Estimating">The detailed AI estimate is loading in the background for this unmatched row.</param>
-public record ReviewRowModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, bool Rated, bool IndexField = false, bool Millilitres = false, bool Included = true, bool Estimating = false);
-
-/// <summary>One food on Check foods (_ReviewCard): the row with what the card needs to show its amount and source.</summary>
-/// <param name="Unit">Grams or ml (SPEC 4): a database food's own unit, or ml for an estimate read as a drink.</param>
+/// <summary>One food on Check foods or in the recipe editor (_ReviewCard): the row with what the card needs to show its amount and source.</summary>
+/// <param name="Key">The row's index in the posted list: its position on Check foods, a random key for a row added in the recipe editor.</param>
+/// <param name="Unit">Grams or ml (SPEC 4): a database food's own unit, or ml for an estimate read as a drink. Always grams in a recipe (5.12).</param>
 /// <param name="Source">Where the values come from: ai, usda, mine (the account's own food), off (Open Food Facts) or db.</param>
 /// <param name="UnitGrams">The weight of one piece, pack or serving (<paramref name="Of"/>), when known; the count is derived from it.</param>
 /// <param name="InUnits">The amount starts counted (the text gave a count) rather than in grams.</param>
 /// <param name="Estimating">The detailed AI estimate is loading in the background for this unmatched row.</param>
+/// <param name="Ingredient">A recipe's ingredient: it writes items.Index, so rows added in any order still bind, and a database
+/// food's values can't be edited, since saving takes the food's own.</param>
+/// <param name="Included">Ticked; a refused save gives unticked rows back unticked.</param>
 public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string Key, int Position, FoodUnit Unit, string Source,
-    decimal? UnitGrams, Plate.Core.Nutrition.CountUnit Of, bool InUnits, bool Estimating)
+    decimal? UnitGrams, Plate.Core.Nutrition.CountUnit Of, bool InUnits, bool Estimating = false, bool Ingredient = false, bool Included = true)
 {
     public static ReviewCardModel For(ConfirmViewModel model, int index)
     {
         var item = model.Items[index];
-        var food = model.FoodOf(item);
+        var estimating = model.PendingEstimate && item.FoodItemId is null && item.Confidence == Plate.Web.Features.Food.Confidence.Low;
+        return Create(item, model.FoodOf(item), index.ToString(System.Globalization.CultureInfo.InvariantCulture), index, model.UnitOf(item)) with { Estimating = estimating };
+    }
+
+    /// <summary>An ingredient in the recipe editor. 1 ml counts as 1 g there, so its amount always shows g.</summary>
+    public static ReviewCardModel ForIngredient(Plate.Web.Features.Food.ConfirmItem item, Plate.Web.Features.Food.ReviewFood? food, string key, int position, bool included = true) =>
+        Create(item, food, key, position, FoodUnit.Grams) with { Ingredient = true, Included = included };
+
+    private static ReviewCardModel Create(Plate.Web.Features.Food.ConfirmItem item, Plate.Web.Features.Food.ReviewFood? food, string key, int position, FoodUnit unit)
+    {
         var of = item.Count?.Of ?? Plate.Core.Nutrition.CountUnit.Piece;
         var weights = food?.Weights;
         var weight = of switch
@@ -323,9 +329,8 @@ public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string K
         var unitGrams = weight is > 0 ? weight
             : item.Count is { Units: > 0 } count && item.Grams > 0 ? Math.Round(item.Grams / count.Units, 1, MidpointRounding.AwayFromZero)
             : null;
-        var estimating = model.PendingEstimate && item.FoodItemId is null && item.Confidence == Plate.Web.Features.Food.Confidence.Low;
-        return new ReviewCardModel(item, index.ToString(System.Globalization.CultureInfo.InvariantCulture), index, model.UnitOf(item),
-            item.FoodItemId is null ? "ai" : SourceKey(food?.Source, food?.Own == true), unitGrams, of, item.Count is not null && unitGrams is not null, estimating);
+        return new ReviewCardModel(item, key, position, unit, item.FoodItemId is null ? "ai" : SourceKey(food?.Source, food?.Own == true),
+            unitGrams, of, item.Count is not null && unitGrams is not null);
     }
 
     /// <summary>The card's source for a database food; the Change food sheet gives its candidates the same keys.</summary>

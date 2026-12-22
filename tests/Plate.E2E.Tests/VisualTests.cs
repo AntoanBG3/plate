@@ -125,7 +125,8 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
     private static List<string> Problems(string name, Page p, int width)
     {
         var found = new List<string>();
-        if (p.ScrollWidth > p.Width + 1) found.Add($"{name}: scrolls sideways ({p.ScrollWidth} > {p.Width})");
+        // Against the phone's width: a mobile browser's innerWidth grows with a page that is too wide.
+        if (p.ScrollWidth > width + 1) found.Add($"{name}: scrolls sideways ({p.ScrollWidth} > {width})");
         foreach (var b in p.Buttons)
         {
             var label = $"{name}: \"{b.Text}\" ({b.Path.Split(" > ")[^1]})";
@@ -189,6 +190,14 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
             await phone.GoAsync(path);
             await Check(phone, name);
         }
+
+        // Ingredients are the same cards as on Check foods; lentils ask when they were weighed, eggs are counted.
+        await phone.GoAsync($"/food/recipes/new?date={Today}&meal=Lunch");
+        await phone.Page.Locator("#r-text").FillAsync("300 g lentils, 2 eggs");
+        await phone.Page.Locator("[data-recipe-parse]").ClickAsync();
+        await phone.Page.Locator("#recipe-rows [data-state-choice]").WaitForAsync();
+        await phone.Page.Locator("#recipe-rows [data-per100-toggle]").First.ClickAsync();
+        await Check(phone, "recipe-ingredients");
 
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=text");
         await Check(phone, "add-text");

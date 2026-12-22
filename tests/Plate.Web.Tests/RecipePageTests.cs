@@ -130,6 +130,8 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         var keys = System.Text.RegularExpressions.Regex.Matches(html, "name=\"items.Index\" value=\"([0-9a-f]{8})\"").Select(m => m.Groups[1].Value).ToList();
         keys.Should().HaveCount(2).And.OnlyHaveUniqueItems();
         html.Should().Contain($"name=\"items[{keys[0]}].Grams\"");
+        System.Text.RegularExpressions.Regex.Matches(html, "class=\"result food-card\"").Should().HaveCount(2, "ingredients are Check foods cards");
+        html.Should().MatchRegex($"name=\"items\\[{keys[0]}\\]\\.Kcal\"[^>]*readonly", "saving takes a database food's own values");
         (await AppFactory.PostAsync(client, "/food/recipes/parse", token, new() { ["text"] = "" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

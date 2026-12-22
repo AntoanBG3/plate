@@ -9,28 +9,17 @@ public static class ScriptText
     public static readonly string[] Keys =
     [
         // site.js
-        "{0} kcal and {1} g protein per 100 g, {2} kcal in all",
         "Something went wrong ({0}). Try again.",
         "Couldn't load the page. That change may have been saved. Check before trying again.",
         "{0} kcal · {1} g protein",
         "Couldn't load the page.",
         "Enter {0} or more.",
         "Enter {0} or less.",
-        "{0} × a piece of {1} ml",
-        "{0} × a pack of {1} ml",
-        "{0} × a serving of {1} ml",
-        "Check the amount in ml.",
         "OK",
         "Add",
         "Add {0}",
         "Database: {0}",
         "Database",
-        "{0} × a piece of {1} g",
-        "{0} × a pack of {1} g",
-        "{0} × a serving of {1} g",
-        "No weight per piece for this food, so check the grams.",
-        "The pack size isn't known, so check the grams.",
-        "No serving size for this food, so check the grams.",
         "These values are estimated from the recipe, not read from a label.",
         "Counted as weighed after cooking.",
         "Counted as weighed before cooking.",
@@ -41,7 +30,7 @@ public static class ScriptText
         "{0} packs",
         "1 srv",
         "{0} srvs",
-        // site.js, Check foods cards
+        // site.js, food cards
         "{0} ml",
         "pcs",
         "packs",
@@ -61,6 +50,8 @@ public static class ScriptText
         "Nothing selected",
         "1 food",
         "{0} foods",
+        "1 ingredient",
+        "{0} ingredients",
         // session.js
         "This browser can't save pending changes. Keep this page open until they are sent.",
         "Your sign-in changed. Reload this page before sending pending changes.",
