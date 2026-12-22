@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
 
   app:
-    image: ghcr.io/peychev-uk/plate:main
+    image: ghcr.io/antoanbg3/plate:main
     container_name: plate-app
     # antoan, so the bind-mounted keys directory is writable without sudo.
     user: "1000:1000"

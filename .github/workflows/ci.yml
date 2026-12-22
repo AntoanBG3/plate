@@ -140,10 +140,10 @@ jobs:
         id: push
         if: github.ref == 'refs/heads/main'
         run: |
-          docker tag plate:ci ghcr.io/peychev-uk/plate:candidate
-          docker push ghcr.io/peychev-uk/plate:candidate
-          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' ghcr.io/peychev-uk/plate:candidate \
-            | sed -n 's|^ghcr\.io/peychev-uk/plate@||p')
+          docker tag plate:ci ghcr.io/antoanbg3/plate:candidate
+          docker push ghcr.io/antoanbg3/plate:candidate
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' ghcr.io/antoanbg3/plate:candidate \
+            | sed -n 's|^ghcr\.io/antoanbg3/plate@||p')
           [ -n "$digest" ] || { echo "The pushed image has no digest." >&2; exit 1; }
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
 
@@ -186,8 +186,8 @@ jobs:
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "No image digest from the Docker image job." >&2; exit 1; }
           docker buildx imagetools create --prefer-index=false \
-            --tag "ghcr.io/peychev-uk/plate:main" --tag "ghcr.io/peychev-uk/plate:${IMAGE_TAG}" \
-            "ghcr.io/peychev-uk/plate@${DIGEST}"
+            --tag "ghcr.io/antoanbg3/plate:main" --tag "ghcr.io/antoanbg3/plate:${IMAGE_TAG}" \
+            "ghcr.io/antoanbg3/plate@${DIGEST}"
 
   deploy:
     name: Deploy to wizard
@@ -227,8 +227,8 @@ jobs:
             exit 1
           fi
 
-          IMAGE_REF="ghcr.io/peychev-uk/plate:${IMAGE_TAG}"
-          LIVE_REF="ghcr.io/peychev-uk/plate:main"
+          IMAGE_REF="ghcr.io/antoanbg3/plate:${IMAGE_TAG}"
+          LIVE_REF="ghcr.io/antoanbg3/plate:main"
           STACK_DIR="$HOME/docker/plate"
           mkdir -p "$STACK_DIR/docker" "$STACK_DIR/tools" "$STACK_DIR/db" "$STACK_DIR/keys" "$STACK_DIR/data"
 
@@ -282,7 +282,8 @@ jobs:
             if [ -x /usr/local/bin/homeserver-notify ]; then
               /usr/local/bin/homeserver-notify "Plate deploy FAILED ($IMAGE_TAG)" "Health check failed; rolled back to previous image." || true
             fi
-            docker logs --tail 40 plate-app || true
+            # Only pointed to, not printed: anyone can read this run's log, and the app's log is private.
+            echo "The app's log is on wizard: journalctl CONTAINER_NAME=plate-app --since '15 minutes ago' --no-pager -o cat" >&2
             exit 1
           fi
 
