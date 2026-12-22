@@ -2,25 +2,18 @@
 
 ## 1. Стартиране на локалната среда (без интернет, без OpenRouter ключ)
 
-От репото `homeserver-gym`:
+От папката на проекта, на клона `diploma`:
 
 ```sh
-# Вариант А (бърз, за разработка и скрийншоти):
-docker compose -f docker/docker-compose.dev.yml up -d db
-dotnet run --project src/Plate.Web
-# Втори терминал (от plate-diploma):
-bash demo/seed-demo.sh
-
-# Вариант Б (пълният продукционен Docker образ локално на http://localhost:8088):
-# В homeserver-gym:
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.local.yml up -d --build
-# В plate-diploma:
-bash demo/seed-demo.sh --local
+bash tools/demo/run.sh            # с --reset започва с празна база
 ```
 
-Демо акаунти (създават се автоматично от скрипта):
-- **Основен акаунт:** `demo@plate.local` / `DemoPlate2026!` (Александър — 4 седмици тренировки, тегло, храна, рецепта и запазени ястия)
-- **Втори акаунт (за демонстрация на изолация):** `student2@plate.local` / `DemoPlate2026!` (Георги — празен акаунт)
+Скриптът пуска базата, създава акаунтите, зарежда четири седмици данни до днес и стартира приложението на http://localhost:5130. Направените промени в кода се виждат след презареждане на страницата. Ctrl+C го спира.
+
+Демо акаунти (паролата и за трите е `DemoPlate2026!`):
+- **Основен акаунт:** `demo@plate.local` (Александър — 4 седмици тренировки, тегло, храна, рецепта и запазени ястия)
+- **Втори акаунт (за демонстрация на изолация):** `student2@plate.local` (Георги — празен акаунт)
+- **Администратор:** `admin@plate.local`
 
 ## 2. План за 5-минутна демонстрация пред комисията
 

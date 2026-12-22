@@ -1,22 +1,15 @@
--- Idempotent realistic 4-week demo dataset for Plate diploma defense & screenshots.
--- Expects the demo user (default: demo@plate.local) to already exist via `create-user`
--- and the shared ExerciseSeed library to already be seeded (first app startup).
--- Safe to re-run at any date: all dates are computed relative to CURRENT_DATE.
-
-\if :{?demo_email}
-\else
-\set demo_email 'demo@plate.local'
-\endif
+-- Four weeks of demo data for demo@plate.local: workouts, weigh-ins, meals, a recipe and saved meals.
+-- tools/demo/run.sh loads it into the local database on every start. DemoSeedTests loads it into the current schema, so
+-- a renamed or removed column fails there first. It can run again on any day: it replaces only this account's data, dated
+-- up to today. Create the account with create-user before running it.
 
 BEGIN;
 
-SELECT set_config('plate.demo_email', :'demo_email', true);
-
 DO $$
 DECLARE
-    v_email      text := current_setting('plate.demo_email');
+    v_email      text := 'demo@plate.local';
     v_uid        text;
-    v_today      date := CURRENT_DATE;
+    v_today      date := (now() AT TIME ZONE 'Europe/Sofia')::date;
 
     -- Templates
     v_tpl_ua     int;
@@ -156,14 +149,19 @@ BEGIN
     SELECT "Id" INTO v_ex_hleg    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Hanging leg raise';
 
     IF v_ex_bench IS NULL OR v_ex_squat IS NULL OR v_ex_dead IS NULL THEN
-        RAISE EXCEPTION 'Shared exercises are not seeded yet. Start Plate.Web once before running seed-demo.';
+        RAISE EXCEPTION 'Shared exercises are not seeded yet. Start the app once first.';
     END IF;
 
-    -- 4. Per-exercise notes and custom bar weight (demonstrates plate calculator override on Leg press)
-    INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg") VALUES
-        (v_uid, v_ex_bench, 'Среден хват, кратка пауза на гърдите', NULL),
-        (v_uid, v_ex_squat, 'Стойка на дупка 5, равни обувки', NULL),
-        (v_uid, v_ex_legp,  'Платформата тежи 30 кг, стъпала ниско', 30.00);
+    -- 4. Per-exercise notes, a bar weight for the plate calculator (leg press) and weight steps other than the default 2.5 kg
+    INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg", "WeightIncrementKg") VALUES
+        (v_uid, v_ex_bench,   'Среден хват, кратка пауза на гърдите',  NULL,  NULL),
+        (v_uid, v_ex_squat,   'Стойка на дупка 5, равни обувки',       NULL,  NULL),
+        (v_uid, v_ex_legp,    'Платформата тежи 30 кг, стъпала ниско', 30.00, 5.00),
+        (v_uid, v_ex_incdb,   NULL,                                    NULL,  2.00),
+        (v_uid, v_ex_dbbench, NULL,                                    NULL,  2.00),
+        (v_uid, v_ex_bss,     NULL,                                    NULL,  2.00),
+        (v_uid, v_ex_latr,    NULL,                                    NULL,  1.00),
+        (v_uid, v_ex_curl,    NULL,                                    NULL,  1.00);
 
     -- 5. Workout templates (4-day Upper/Lower)
     INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
@@ -175,34 +173,34 @@ BEGIN
     INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
     VALUES (v_uid, 'Долна част B', 3, false) RETURNING "Id" INTO v_tpl_lb;
 
-    INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "WeightIncrementKg", "RestSeconds") VALUES
-        (v_tpl_ua, v_ex_bench,   0, 3,  6,  8, 2.50, 150),
-        (v_tpl_ua, v_ex_row,     1, 3,  8, 10, 2.50, 120),
-        (v_tpl_ua, v_ex_incdb,   2, 3,  8, 12, 2.00, 120),
-        (v_tpl_ua, v_ex_lat,     3, 3,  8, 12, 2.50,  90),
-        (v_tpl_ua, v_ex_latr,    4, 3, 12, 15, 1.00,  60),
-        (v_tpl_ua, v_ex_tri,     5, 3, 10, 12, 2.50,  60),
+    INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds") VALUES
+        (v_tpl_ua, v_ex_bench,   0, 3,  6,  8, 150),
+        (v_tpl_ua, v_ex_row,     1, 3,  8, 10, 120),
+        (v_tpl_ua, v_ex_incdb,   2, 3,  8, 12, 120),
+        (v_tpl_ua, v_ex_lat,     3, 3,  8, 12,  90),
+        (v_tpl_ua, v_ex_latr,    4, 3, 12, 15,  60),
+        (v_tpl_ua, v_ex_tri,     5, 3, 10, 12,  60),
 
-        (v_tpl_la, v_ex_squat,   0, 3,  5,  8, 2.50, 180),
-        (v_tpl_la, v_ex_rdl,     1, 3,  8, 10, 2.50, 150),
-        (v_tpl_la, v_ex_legp,    2, 3, 10, 12, 5.00, 120),
-        (v_tpl_la, v_ex_lcurl,   3, 3, 10, 12, 2.50,  90),
-        (v_tpl_la, v_ex_scalf,   4, 3, 12, 15, 2.50,  60),
-        (v_tpl_la, v_ex_crunch,  5, 3, 12, 15, 2.50,  60),
+        (v_tpl_la, v_ex_squat,   0, 3,  5,  8, 180),
+        (v_tpl_la, v_ex_rdl,     1, 3,  8, 10, 150),
+        (v_tpl_la, v_ex_legp,    2, 3, 10, 12, 120),
+        (v_tpl_la, v_ex_lcurl,   3, 3, 10, 12,  90),
+        (v_tpl_la, v_ex_scalf,   4, 3, 12, 15,  60),
+        (v_tpl_la, v_ex_crunch,  5, 3, 12, 15,  60),
 
-        (v_tpl_ub, v_ex_ohp,     0, 3,  6,  8, 2.50, 150),
-        (v_tpl_ub, v_ex_pullup,  1, 3,  6, 10, 2.50, 120),
-        (v_tpl_ub, v_ex_dbbench, 2, 3,  8, 12, 2.00, 120),
-        (v_tpl_ub, v_ex_crow,    3, 3, 10, 12, 2.50,  90),
-        (v_tpl_ub, v_ex_face,    4, 3, 12, 15, 2.50,  60),
-        (v_tpl_ub, v_ex_curl,    5, 3, 10, 12, 1.00,  60),
+        (v_tpl_ub, v_ex_ohp,     0, 3,  6,  8, 150),
+        (v_tpl_ub, v_ex_pullup,  1, 3,  6, 10, 120),
+        (v_tpl_ub, v_ex_dbbench, 2, 3,  8, 12, 120),
+        (v_tpl_ub, v_ex_crow,    3, 3, 10, 12,  90),
+        (v_tpl_ub, v_ex_face,    4, 3, 12, 15,  60),
+        (v_tpl_ub, v_ex_curl,    5, 3, 10, 12,  60),
 
-        (v_tpl_lb, v_ex_dead,    0, 3,  5,  6, 2.50, 180),
-        (v_tpl_lb, v_ex_bss,     1, 3,  8, 10, 2.00, 120),
-        (v_tpl_lb, v_ex_legext,  2, 3, 10, 12, 2.50,  90),
-        (v_tpl_lb, v_ex_scurl,   3, 3, 10, 12, 2.50,  90),
-        (v_tpl_lb, v_ex_seatc,   4, 3, 12, 15, 2.50,  60),
-        (v_tpl_lb, v_ex_hleg,    5, 3, 10, 15, 0.00,  60);
+        (v_tpl_lb, v_ex_dead,    0, 3,  5,  6, 180),
+        (v_tpl_lb, v_ex_bss,     1, 3,  8, 10, 120),
+        (v_tpl_lb, v_ex_legext,  2, 3, 10, 12,  90),
+        (v_tpl_lb, v_ex_scurl,   3, 3, 10, 12,  90),
+        (v_tpl_lb, v_ex_seatc,   4, 3, 12, 15,  60),
+        (v_tpl_lb, v_ex_hleg,    5, 3, 10, 15,  60);
 
     -- 6. 4 weeks of completed sessions (16 workouts) with real double-progression history.
     -- Last completed session is Lower B (v_today - 1), so NextWorkout suggests Upper A today,
@@ -432,7 +430,7 @@ BEGIN
 
         -- Hanging leg raise
         INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
-        VALUES (v_sess_id, v_ex_hleg, 5, 10, 15, 3, 0, 0.00, 60) RETURNING "Id" INTO v_se_id;
+        VALUES (v_sess_id, v_ex_hleg, 5, 10, 15, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
         INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
             (v_se_id, 1, 0.00, 11 + v_w, 8.0, false, v_start + INTERVAL '57 minutes', gen_random_uuid()),
             (v_se_id, 2, 0.00, 11 + v_w, 8.5, false, v_start + INTERVAL '58 minutes', gen_random_uuid()),
@@ -615,7 +613,10 @@ BEGIN
         (v_uid, v_today - 14, 2710, 2260, 163, 81.68, 14, 1.000, 'Adaptive', false),
         (v_uid, v_today -  7, 2680, 2235, 162, 81.20, 21, 1.000, 'Adaptive', false);
 
-    RAISE NOTICE 'Demo data seeded for % (%). Open /today to trigger today''s live AdaptiveMaintenance calculation.', v_email, v_uid;
+    -- 12. The other demo accounts have no history; they only skip the first-run setup.
+    UPDATE "Profiles"
+    SET "Theme" = 'Light', "Language" = 'Bulgarian', "OnboardedAt" = NOW(), "ChangelogSeenAt" = NOW()
+    WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'admin@plate.local'));
 END $$;
 
 COMMIT;
