@@ -121,6 +121,34 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return results;
     }
 
+    /// <summary>
+    /// The shared USDA and reference foods with exactly these names (<see cref="EverydayFoods"/>); names this install
+    /// doesn't have are left out. A name stored twice gives its first row.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<SharedFoodName, FoodMatch>> SharedByNameAsync(IEnumerable<SharedFoodName> names, CancellationToken ct)
+    {
+        var wanted = names.ToLookup(n => n.Source, n => n.Name);
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<SharedFoodName, FoodMatch>();
+        }
+
+        var usda = wanted[FoodSource.Usda].Distinct().ToArray();
+        var reference = wanted[FoodSource.Reference].Distinct().ToArray();
+        var rows = await db.Database.SqlQuery<FoodMatch>($"""
+            SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                   f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", FALSE AS "Own", FALSE AS "ByOther", 1::float8 AS "Score",
+                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
+            FROM "FoodItems" f
+            WHERE f."OwnerUserId" IS NULL
+              AND ((f."Source" = 'Usda' AND f."Name" = ANY ({usda})) OR (f."Source" = 'Reference' AND f."NameBg" = ANY ({reference})))
+            ORDER BY f."Id"
+            """).ToListAsync(ct);
+        return rows
+            .GroupBy(f => f.Source == nameof(FoodSource.Usda) ? new SharedFoodName(FoodSource.Usda, f.Name) : new SharedFoodName(FoodSource.Reference, f.NameBg!))
+            .ToDictionary(g => g.Key, g => g.First());
+    }
+
     /// <summary>The food's name as shown (Bulgarian when the reader uses it), or null when it isn't visible to this user.</summary>
     public async Task<string?> DisplayNameOrNullAsync(int id, CancellationToken ct) =>
         await FindVisibleAsync(id, ct) is { } item ? Localization.FoodNames.DisplayName(item) : null;

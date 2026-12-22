@@ -69,8 +69,10 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         item.Confidence.Should().Be(Confidence.High);
         item.MatchModel.Should().Be(StubMatchDecider.Model);
         s.MatchDecider.LastText.Should().Be("200g chicken breast");
-        var expected = FoodMatcher.Shortlist(await s.Foods.SearchAsync("chicken breast", 50, 0.3, default));
-        shortlist.Select(c => c.Id).Should().Equal(expected.Select(c => c.Id), "the options are the plain trigram top 50, in that order");
+        var closest = FoodMatcher.Shortlist(await s.Foods.SearchAsync("chicken breast", 50, 0.3, default)).Select(c => c.Id).Where(id => id != rankPick).ToList();
+        shortlist[0].Id.Should().Be(rankPick, "the everyday food leads");
+        shortlist.Skip(1).Select(c => c.Id).Where(closest.Contains).Should().Equal(closest.Where(id => shortlist.Any(c => c.Id == id)), "then the plain trigram matches, in that order");
+        shortlist.Count(c => closest.Contains(c.Id)).Should().BeGreaterThanOrEqualTo(38, "only the last places go to the ranking's best foods");
         shortlist.Should().HaveCountLessThanOrEqualTo(50);
     }
 
@@ -638,8 +640,18 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         }
     }
 
+    [Fact]
+    public async Task Sliced_red_pepper_is_the_vegetable_not_cayenne()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var item = new ParsedFoodItem("sliced red pepper", "sliced red pepper", 150, FoodState.Raw, null, null, new Per100g(200, 15, 10, 8));
+
+        (await s.Matcher.ResolveAsync("sliced red pepper", [item], default)).Single().MatchedName.Should().Be("Peppers, sweet, red, raw");
+    }
+
     [Theory]
-    [InlineData("sliced sausage", "рязана наденица", "sliced")] // as written: a sliced sausage
+    [InlineData("sliced sausage", "рязана наденица", "pork sausage")] // as written: only a liver sausage sold sliced
     [InlineData("chopped sausage", "кълцана наденица", "sausage")] // the retry on "sausage": any plain sausage, as for "наденица"
     public async Task Cut_sausage_matches_a_sausage(string nameEn, string nameOriginal, string mustContain)
     {
@@ -657,15 +669,22 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("shredded wheat")]
     [InlineData("chopped ham")]
     [InlineData("grated parmesan")]
-    public async Task Shortlist_is_unchanged_when_the_name_as_written_has_a_supported_match(string query)
+    public async Task Shortlist_keeps_its_order_when_the_name_as_written_has_a_supported_match(string query)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var item = new ParsedFoodItem(query, query, 100, FoodState.NotApplicable, null, null, new Per100g(200, 10, 20, 5));
 
         await s.Matcher.ResolveAsync(query, [item], default);
 
-        var expected = FoodMatcher.Shortlist(await s.Foods.SearchAsync(query, 50, 0.3, default), $"{query} {query}");
-        s.MatchDecider.Calls.Single()[0].Candidates.Select(c => c.Id).Should().Equal(expected.Select(c => c.Id));
+        var closest = FoodMatcher.Shortlist(await s.Foods.SearchAsync(query, 50, 0.3, default), $"{query} {query}");
+        ShouldKeepTheClosestNames(s.MatchDecider.Calls.Single()[0].Candidates, closest);
+    }
+
+    /// <summary>The options are the closest names in order, but for the last places, which the ranking's best foods may take.</summary>
+    private static void ShouldKeepTheClosestNames(IReadOnlyList<MatchCandidate> options, IReadOnlyList<FoodMatch> closest)
+    {
+        options.Should().HaveCountLessThanOrEqualTo(50);
+        options.Take(38).Select(c => c.Id).Should().Equal(closest.Take(38).Select(c => c.Id));
     }
 
     [Theory]
@@ -678,7 +697,6 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("sliced chicken breast", "sliced chicken breast", FoodState.Cooked)]
     [InlineData("diced vegetables", "diced vegetables", FoodState.Raw)] // soy oil "for popcorn and flavoring vegetables"
     [InlineData("diced vegetables", "нарязани зеленчуци", FoodState.Raw)]
-    [InlineData("sliced red pepper", "sliced red pepper", FoodState.Raw)] // "Spices, pepper, red or cayenne"
     [InlineData("sliced smoked cheese", "sliced smoked cheese", FoodState.NotApplicable)] // smoked sausage with cheese
     [InlineData("sliced bread and butter", "sliced bread and butter", FoodState.NotApplicable)] // cucumber pickles
     [InlineData("grated halloumi", "grated halloumi", FoodState.NotApplicable)]
@@ -758,7 +776,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         s.MatchDecider.Enabled = false;
         var rankedRow = (await s.Matcher.ResolveAsync($"400 g {nameOriginal}", [item], default, inspectRanking: inspection)).Single();
         rankedRow.FoodItemId.Should().NotBeNull();
-        inspection.Single().Reason.Should().Be("food identity matched");
+        inspection.Single().Reason.Should().Be("everyday default");
         var matched = await s.Db.FoodItems.SingleAsync(f => f.Id == rankedRow.FoodItemId);
         (matched.Name + " " + matched.NameBg).ToLowerInvariant().Should().ContainAny("kashkaval", "кашкавал");
 
@@ -799,7 +817,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task Chopped_onion_keeps_its_as_written_match_and_unchanged_shortlist()
+    public async Task Chopped_onion_keeps_its_as_written_match_and_shortlist()
     {
         // "Onions, frozen, chopped, unprepared" already satisfies main's as-written identity check for "chopped onion".
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -814,8 +832,8 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.56m);
         var withDecider = (await s.Matcher.ResolveAsync("150 g chopped onion", [item], default)).Single();
         withDecider.FoodItemId.Should().Be(ranked.FoodItemId);
-        var expected = FoodMatcher.Shortlist(await s.Foods.SearchAsync("chopped onion", 50, 0.3, default), "chopped onion chopped onion");
-        s.MatchDecider.Calls.Single()[0].Candidates.Select(c => c.Id).Should().Equal(expected.Select(c => c.Id));
+        var closest = FoodMatcher.Shortlist(await s.Foods.SearchAsync("chopped onion", 50, 0.3, default), "chopped onion chopped onion");
+        ShouldKeepTheClosestNames(s.MatchDecider.Calls.Single()[0].Candidates, closest);
     }
 
     [Fact]
@@ -878,7 +896,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("grated coconut oil", "олио", "Oil, coconut")]
     [InlineData("olive oil", "нарязано олио", "Oil, olive")]
     [InlineData("oil", "grated kashkaval", "Cheese, kashkaval")]
-    [InlineData("oil", "настърган кашкавал", "кашкавал")]
+    [InlineData("oil", "настърган кашкавал", "Cheese, kashkaval")]
     public async Task A_cut_specific_food_beside_a_generic_oil_name_is_looked_up_without_the_cut_word(string nameEn, string nameOriginal, string expected)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -895,7 +913,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         }
 
         var question = s.MatchDecider.Calls.Single().Single();
-        question.Item.NameEn.Should().Be(nameEn, "a specific name is not rewritten to sunflower oil");
+        question.Item.NameEn.Should().Be(expected.Contains("kashkaval") ? "Cheese, kashkaval, cow's milk" : nameEn, "a specific name is not rewritten to sunflower oil");
         question.Candidates.First().Name.Should().ContainEquivalentOf(expected);
     }
 
@@ -944,7 +962,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         s.MatchDecider.Enabled = true;
         await s.Matcher.ResolveAsync("нарязан кашкавал", [item], default);
 
-        if (shared) row.MatchedName.Should().Be("Кашкавал");
+        if (shared) row.MatchedName.Should().BeOneOf("Кашкавал", "Cheese, kashkaval, cow's milk"); // the second once another test has added it
         else
         {
             row.FoodItemId.Should().BeNull("the shared food must not take the place of the user's own");
@@ -1048,7 +1066,9 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
             if (withDecider)
             {
                 var questions = s.MatchDecider.Calls.Single();
-                questions.Select(q => q.Item.NameEn).Should().Equal(items.Select((item, n) => n == 0 ? "sunflower oil" : item.NameEn));
+                questions[0].Item.NameEn.Should().Be("sunflower oil");
+                questions[13].Item.NameEn.Should().Be("crushed tomatoes", "it is not an everyday word");
+                questions[22].Item.NameEn.Should().Be("Sugars, granulated");
                 questions[1].Candidates.First().Name.Should().Contain("kashkaval");
             }
 

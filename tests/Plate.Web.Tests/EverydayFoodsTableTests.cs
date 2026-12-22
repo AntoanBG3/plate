@@ -1,0 +1,126 @@
+using FluentAssertions;
+using Plate.Core.Domain;
+using Plate.Core.Nutrition;
+using Plate.Web.Data.Seed;
+using Plate.Web.Features.Food;
+
+namespace Plate.Web.Tests;
+
+/// <summary>The everyday words (Data/Seed/everyday-foods.csv, SPEC 6.1) and when an item is just one of them.</summary>
+public class EverydayFoodsTableTests
+{
+    private static ParsedFoodItem Item(string english, string original, FoodState state = FoodState.NotApplicable, string? preparation = null) =>
+        new(english, original, 100, state, preparation, null, new Per100g(999, 0, 0, 0));
+
+    [Fact]
+    public void Every_word_leads_to_its_own_row_and_to_no_other()
+    {
+        EverydayFoods.Rows.Count.Should().BeInRange(150, 220);
+        var owners = EverydayFoods.Rows
+            .SelectMany(row => row.English.Concat(row.Bulgarian).SelectMany(EverydayFoods.Keys).Distinct().Select(key => (key, row)))
+            .GroupBy(x => x.key).Where(g => g.Count() > 1).Select(g => g.Key);
+        owners.Should().BeEmpty("a word means one food");
+        foreach (var row in EverydayFoods.Rows)
+        {
+            row.English.Should().NotBeEmpty();
+            row.English.Concat(row.Bulgarian).Should().OnlyContain(word => EverydayFoods.Find(word) == row);
+        }
+    }
+
+    [Fact]
+    public void Every_USDA_food_is_in_the_seed_and_a_food_from_the_private_reference_list_has_a_stand_in()
+    {
+        var usda = File.ReadLines(UsdaSeed.DefaultPath).Skip(1).Select(l => UsdaSeed.ParseCsvLine(l)[1]).ToHashSet();
+        foreach (var name in EverydayFoods.Rows.SelectMany(r => r.Foods).Where(f => f.Source == FoodSource.Usda))
+        {
+            usda.Should().Contain(name.Name);
+        }
+
+        EverydayFoods.Rows.Select(r => r.Fallback).OfType<SharedFoodName>().Should().OnlyContain(f => f.Source == FoodSource.Usda);
+        // USDA has nothing close to these three, so without the reference list the ranking decides as before.
+        EverydayFoods.Rows.Where(r => r.Food is { Source: FoodSource.Reference } && r.Fallback is null).Select(r => r.Bulgarian[0])
+            .Should().BeEquivalentTo("кашкавал", "айрян", "лютеница");
+    }
+
+    [Fact]
+    public void Cooked_foods_say_so_and_the_others_do_not()
+    {
+        foreach (var row in EverydayFoods.Rows.Where(r => r.Cooked is not null))
+        {
+            FoodStates.FromName(row.Cooked!.Value.Name).Should().Be(FoodState.Cooked, row.English[0]);
+            FoodStates.FromName(row.Food!.Value.Name).Should().NotBe(FoodState.Cooked, "{0} read as raw needs its food", row.English[0]);
+        }
+
+        EverydayFoods.Rows.Where(r => r.Vague).Should().OnlyContain(r => !r.Foods.Any(), "a vague word has no food");
+    }
+
+    [Theory]
+    [InlineData("домати", "tomato")]
+    [InlineData("Домат", "tomato")]
+    [InlineData("яйца", "egg")]
+    [InlineData("пилета", "chicken")]
+    [InlineData("хлебчета", "bread roll")]
+    [InlineData("наденички", "sausage")]
+    [InlineData("potatoes", "potato")]
+    [InlineData("Strawberries", "strawberry")]
+    [InlineData("peaches", "peach")]
+    [InlineData("milk, whole", "milk")]
+    [InlineData("супи", "soup")]
+    [InlineData("chocolate milk", null)] // not milk chocolate
+    [InlineData("пиле с ориз", null)]
+    [InlineData("мляко 1,5%", null)]
+    [InlineData("", null)]
+    public void A_word_is_found_in_any_number_or_ending(string word, string? row) =>
+        (EverydayFoods.Find(word)?.English[0]).Should().Be(row);
+
+    [Theory]
+    // The same row, the reading of Latin letters, or English that only has the food's own words.
+    [InlineData("bread", "хляб", "bread")]
+    [InlineData("bread, white", "хляб", "bread")]
+    [InlineData("yogurt", "kiselo mlyako", "yogurt")]
+    [InlineData("whole cow's milk", "мляко", "milk")]
+    [InlineData("chicken breast, skinless", "пилешки гърди", "chicken breast")]
+    [InlineData("white rice, cooked", "ориз", "rice")]
+    // "tomato puree" is passata to some and concentrate to others, so the other name decides.
+    [InlineData("tomato puree", "доматено пюре", "tomato paste")]
+    [InlineData("tomato puree", "пасирани домати", "passata")]
+    [InlineData("tomato puree", "tomato puree", null)]
+    [InlineData("", "хляб", "bread")]
+    [InlineData("bread", "", "bread")]
+    // A word more in what was typed: a brand, a variety, a cut, a fat level, a state.
+    [InlineData("bread", "хляб добруджа", null)]
+    [InlineData("milk", "мляко верея", null)]
+    [InlineData("milk", "прясно мляко 1.5%", null)]
+    [InlineData("chicken", "пилешко с кожа", null)]
+    [InlineData("boiled eggs", "варени яйца", null)]
+    [InlineData("smoked ham", "smoked ham", null)]
+    // A word more in the English: the parser knows something the word alone doesn't say.
+    [InlineData("soy milk", "мляко", null)]
+    [InlineData("milk, 2% fat", "мляко", null)]
+    [InlineData("milk, whole, 3.6% fat", "мляко", "milk")]
+    [InlineData("yogurt, plain, 3.6% fat", "кисело мляко", "yogurt")]
+    [InlineData("beef fat", "телешко", null)]
+    [InlineData("potato skins", "potatoes", null)]
+    [InlineData("duck, skinless", "патешко", "duck")]
+    [InlineData("veal", "телешко месо", "beef")]
+    [InlineData("noodles", "noodles", null)]
+    [InlineData("chicken wings", "пилешко", null)]
+    [InlineData("fried potatoes", "картофи", null)]
+    [InlineData("tuna salad", "салата", null)]
+    [InlineData("lettuce", "салата", null)]
+    // A generic oil name beside another food leaves that food; an unspecified oil keeps its own rule.
+    [InlineData("vegetable oil", "масло", "butter")]
+    [InlineData("oil", "олио", null)]
+    [InlineData("vegetable oil", "vegetable oil", null)]
+    public void The_two_names_decide_together(string english, string original, string? row) =>
+        (EverydayFoods.For(Item(english, original))?.English[0]).Should().Be(row);
+
+    [Theory]
+    [InlineData("нарязан", true)]
+    [InlineData("finely chopped", true)]
+    [InlineData("пържени", false)]
+    [InlineData("grated, fried", false)]
+    [InlineData("ситно", false)]
+    public void A_preparation_turns_the_default_off_unless_it_is_only_a_cut(string preparation, bool applies) =>
+        (EverydayFoods.For(Item("potato", "картофи", preparation: preparation)) is not null).Should().Be(applies);
+}

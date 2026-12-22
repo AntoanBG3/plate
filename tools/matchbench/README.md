@@ -2,7 +2,7 @@
 
 Input for `feedback matchbench` (SPEC 11). Each line is one entry with its parsed items and which catalogue foods are right for each.
 
-- `cases.jsonl`: the development set, 128 items. Tune against this one.
+- `cases.jsonl`: the development set, 153 items. Tune against this one.
 - `held-out-families.jsonl`: 39 items from food families the development set doesn't use (Bulgarian plurals and inflected forms, transliterated Bulgarian, fat-level and flavour variants, brands, absent dishes). It was written after the identity and variant ranking changes, so nothing has been tuned on it. Keep it that way: don't change the matcher to fix one of its misses. A fix for one of them needs new cases to check against.
 
 ## Run without credit
@@ -27,3 +27,9 @@ Results on the local seed, matcher off, 2026-11-22. Before the identity and vari
 2026-12-21, after unspecified cooking oil defaulted to sunflower oil (c109 to c112 added: "oil", "vegetable oil", "cooking oil" and Bulgarian "олио" parsed as "vegetable oil"), matcher off on the local seed: all four new cases went from wrong (oat oil, palm kernel oil, ENOVA diglyceride oil and palm kernel oil) to sunflower oil at rank 1; c23 ("зехтин") and c24 ("олио") stayed rank 1 right; held-out unchanged at 28 of 31 selections right and 8 of 8 absent declined.
 
 2026-12-21, after a retry without cutting words (c201 to c205 added: grated kashkaval, diced onion, chopped tomatoes, sliced cucumber and grated halloumi, which the catalogue lacks), matcher off, same seed for both, compared with `caca316`, which has neither this nor the sunflower oil default. Development 89 of 103 selections right and 12 required matches declined before, 97 of 107 and 8 after: c109 to c112 and c201 to c204 went from wrong to right, c205 stays declined with the other 10 absent foods, and every other item gave the same answer. Held-out unchanged.
+
+2026-12-21, after the table of everyday words and the shortlist that always holds the ranking's best foods (c301 to c325 added first: bare words and plurals in both languages, "vegetable oil" for "масло", cut everyday foods, a word more that turns the default off, and vague words), matcher off, same seed for both, compared with `f363b62`. Development 101 of 129 selections right, 11 required matches declined and 11 of 16 absent foods declined before; 121 of 127, 8 and 16 of 16 after. Nothing that was right went wrong. Four older cases became right: c15 ("пилешко филе"), c32 ("avocado"), the milk in c92 and the yogurt in c95. Held-out: 28 to 31 of 31 right, 8 of 8 absent declined both times. The three that changed, sour cream, zucchini and bacon, are common words that belong in any such table; they were not used to choose its foods, but they no longer measure anything the table doesn't decide.
+
+The seed lacks the private reference foods, so here "сирене", "извара" and "кисело мляко" are tested through their USDA stand-ins, and "кашкавал" through the ranking.
+
+2026-12-22, the same change with the production decision model, on a copy of the live shared catalogue, three repeats with the same answers each time. Final accuracy at `f363b62` and after: development 81.0 and 94.8%, held-out 97.4 and 100%, nothing worse.
