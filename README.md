@@ -2,7 +2,7 @@
 
 Self-hosted training and nutrition tracker built as an installable mobile web app, with double-progression workout logging, natural-language food parsing, and adaptive calorie targets.
 
-[![Checks](https://github.com/peychev-uk/plate/actions/workflows/ci.yml/badge.svg)](https://github.com/peychev-uk/plate/actions/workflows/ci.yml)
+[![Checks](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml/badge.svg)](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
@@ -91,7 +91,7 @@ mkdir -p keys data
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml -f docker/docker-compose.local.yml up -d --build
 ```
 
-(To run the prebuilt `ghcr.io/peychev-uk/plate:main` image instead of building locally, omit `-f docker/docker-compose.build.yml` and `--build`.)
+(To run the prebuilt `ghcr.io/antoanbg3/plate:main` image instead of building locally, omit `-f docker/docker-compose.build.yml` and `--build`.)
 
 ### Tests and checks
 
@@ -116,7 +116,7 @@ Notes on the test environment:
 - Docker Desktop must be running for `Plate.Web.Tests` and `Plate.E2E.Tests`; each test class gets its own `postgres:18` database via Testcontainers. If Docker Hub pulls fail with "authentication required", run `docker pull testcontainers/ryuk:0.14.0` once.
 - `tests/Plate.E2E.Tests` drives Chromium and WebKit (closest to iOS Safari) at 390 px and 320 px widths with `Auth:HostCookies=false` over plain HTTP. The first run downloads Playwright's browsers.
 - GitHub Actions runs two workflows:
-  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (on three runners: JavaScript, Core and half of the Web tests; the other half; the browser tests), runs `shellcheck` on every tracked `.sh` script, builds the Docker image and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits, publishes that same tested image as `ghcr.io/peychev-uk/plate:main` and `ghcr.io/peychev-uk/plate:sha-<7-char>` on pushes to `main`, and deploys automatically on the self-hosted `wizard` runner (with pre-deploy `pg_dump`, live version verification, and automatic rollback). Supports manual rollback or redeploy via `workflow_dispatch` with `image_tag`.
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (on three runners: JavaScript, Core and half of the Web tests; the other half; the browser tests), runs `shellcheck` on every tracked `.sh` script, builds the Docker image and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits, publishes that same tested image as `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>` on pushes to `main`, and deploys automatically on the self-hosted `wizard` runner (with pre-deploy `pg_dump`, live version verification, and automatic rollback). Supports manual rollback or redeploy via `workflow_dispatch` with `image_tag`.
   - [.github/workflows/dependencies.yml](.github/workflows/dependencies.yml) (`Dependencies`): scans direct and transitive NuGet packages for known advisories every Monday and when project files change. It stays outside the deploy gate so an unrelated advisory does not block a deploy, while standard `dotnet build` and Docker builds fail on high or critical advisories (`NU1903`, `NU1904`).
 - Add a new EF Core migration with:
 
@@ -277,7 +277,7 @@ With `--app`, the script copies Data Protection keys from the same nightly snaps
 
 ### Updating
 
-**Primary path (automated CI/CD):** Pushing to `main` triggers [.github/workflows/ci.yml](.github/workflows/ci.yml), which runs all tests and the image smoke test, pushes `ghcr.io/peychev-uk/plate:main` and `ghcr.io/peychev-uk/plate:sha-<7-char>`, and deploys on the self-hosted `wizard` runner (taking and verifying a pre-deploy `pg_dump`, tagging the previous image for rollback, bringing up the new image, polling `https://plate.peychev.uk/account/login` for `data-version`, automatically rolling back on failure, and pruning old pre-deploy dumps). To roll back to an earlier image, run the workflow via `workflow_dispatch` with `image_tag` (e.g. `sha-abc1234`).
+**Primary path (automated CI/CD):** Pushing to `main` triggers [.github/workflows/ci.yml](.github/workflows/ci.yml), which runs all tests and the image smoke test, pushes `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>`, and deploys on the self-hosted `wizard` runner (taking and verifying a pre-deploy `pg_dump`, tagging the previous image for rollback, bringing up the new image, polling `https://plate.peychev.uk/account/login` for `data-version`, automatically rolling back on failure, and pruning old pre-deploy dumps). To roll back to an earlier image, run the workflow via `workflow_dispatch` with `image_tag` (e.g. `sha-abc1234`).
 
 **Manual fallback (direct from Mac):** If GitHub Actions or GHCR is unavailable, deploy from a clean `main` branch with `tools/deploy.sh`, which builds on wizard using `docker-compose.yml` + `docker-compose.build.yml`:
 
