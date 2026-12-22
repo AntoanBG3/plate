@@ -34,6 +34,37 @@ esac
 # Playwright traces of retried tests; CI uploads it when a job fails.
 results_dir=${CHECK_RESULTS_DIR:-}
 
+# Installs Playwright's browsers and the system packages they need. On CI the packages (222 MB from Ubuntu's mirror)
+# normally take half a minute, but on 2026-12-22 the mirror was so slow that they used up the job's 30 minutes. There
+# each try gets 4 minutes, and after the first one Azure's mirror is dropped for Ubuntu's own; apt keeps what it has
+# already downloaded. The whole installer runs as root because `timeout` can't stop a root apt-get otherwise.
+install_browsers() {
+    local script=tests/Plate.E2E.Tests/bin/Release/net10.0/playwright.ps1 mirrors=/etc/apt/apt-mirrors.txt try
+    if [ "$retry_failed" != true ]; then
+        pwsh "$script" install --with-deps chromium webkit
+        return
+    fi
+    pwsh "$script" install chromium webkit
+    for try in 1 2 3; do
+        if sudo timeout --kill-after=15 240 pwsh "$script" install-deps chromium webkit; then
+            return 0
+        fi
+        echo "Installing the browsers' system packages failed or took over 4 minutes (try $try of 3)." >&2
+        # apt-get can outlive the shell that `timeout` stopped, and would hold the lock the next try needs.
+        sudo pkill -x apt-get || true
+        for _ in {1..20}; do
+            pgrep -x apt-get > /dev/null || break
+            sleep 1
+        done
+        sudo pkill -KILL -x apt-get || true
+        sudo dpkg --configure -a || true
+        if [ -f "$mirrors" ] && grep -q '://archive\.ubuntu\.com' "$mirrors"; then
+            sudo sed -i '/azure\.archive/d' "$mirrors"
+        fi
+    done
+    return 1
+}
+
 # Runs a project's tests. On CI's browser job, up to five failed tests are run once more and count as passed if they
 # then pass: on GitHub's runners WebKit now and then misses a tap or a page's load event (a different test on most
 # runs on 2026-11-15, none of them reproducible here). More failures than that are not a flake and fail at once.
@@ -90,7 +121,7 @@ for project in "$@"; do
     # published for a package doesn't block an unrelated deploy. GitHub's dependency check reports those.
     dotnet build "$project" --configuration Release --no-restore -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
     if [ "$install_browser_deps" = true ] && [ "$project" = tests/Plate.E2E.Tests ]; then
-        pwsh tests/Plate.E2E.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium webkit
+        install_browsers
     fi
     run_tests "$project"
 done

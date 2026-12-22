@@ -53,7 +53,7 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      # Caches Playwright browser binaries across runs; --with-deps in check.sh still installs Ubuntu OS packages.
+      # Caches Playwright browser binaries across runs; check.sh still installs the Ubuntu packages they need.
       # Keyed on ubuntu-24.04 (WebKit builds are distro-specific) with no restore-keys so bumps don't keep old browsers.
       - uses: actions/cache@v6
         if: matrix.mode == '--ci-browser'
