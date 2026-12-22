@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
@@ -15,6 +17,9 @@ internal readonly record struct SharedFoodName(FoodSource Source, string Name);
 internal sealed record EverydayFood(IReadOnlyList<string> English, IReadOnlyList<string> Bulgarian, SharedFoodName? Food, SharedFoodName? Cooked, SharedFoodName? Fallback)
 {
     public bool Vague => Food is null;
+
+    /// <summary>English the parser gives the Bulgarian word that means another food when typed itself: "veal" for "телешко".</summary>
+    public IReadOnlyList<string> Translations { get; init; } = [];
 
     public IEnumerable<SharedFoodName> Foods => new[] { Food, Cooked, Fallback }.OfType<SharedFoodName>();
 
@@ -36,7 +41,7 @@ internal sealed record EverydayFood(IReadOnlyList<string> English, IReadOnlyList
 /// name. The words and their foods are data (Data/Seed/everyday-foods.csv). Unspecified cooking oil is not in it: that
 /// rule reads whole phrases ("oil for frying", "растително масло за готвене"), so it stays in <see cref="ProductVariants"/>.
 /// </summary>
-internal static class EverydayFoods
+internal static partial class EverydayFoods
 {
     public static readonly string DefaultPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "everyday-foods.csv");
 
@@ -69,7 +74,10 @@ internal static class EverydayFoods
         }
 
         return File.ReadLines(path).Skip(1).Where(line => line.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
-            .Select(f => new EverydayFood(List(f[1]), List(f[2]), Name(f[3]), Name(f[4]), Name(f[5])))
+            .Select(f => new EverydayFood(List(f[1]).Where(w => w[0] != '~').ToList(), List(f[2]), Name(f[3]), Name(f[4]), Name(f[5]))
+            {
+                Translations = List(f[1]).Where(w => w[0] == '~').Select(w => w[1..]).ToList(),
+            })
             .ToList();
 
         static string[] List(string words) => words.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -83,7 +91,17 @@ internal static class EverydayFoods
 
     /// <summary>The row whose word this whole name is, in any number or ending; null when it says anything more.</summary>
     public static EverydayFood? Find(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? null : ByWord.Value.GetValueOrDefault(string.Join(' ', Words(name).Select(FoodMatcher.Stem)));
+        string.IsNullOrWhiteSpace(name) ? null : ByWord.Value.GetValueOrDefault(Key(name));
+
+    private static string Key(string name) => string.Join(' ', Words(name).Select(FoodMatcher.Stem));
+
+    /// <summary>One of the row's words is in this name, among others: "Шопска салата" for the row of "салата".</summary>
+    public static bool IsKindOf(EverydayFood row, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var words = Words(name).SelectMany(FoodMatcher.Forms).ToHashSet();
+        return row.English.Concat(row.Bulgarian).Any(w => Words(w).All(part => FoodMatcher.Forms(part).Any(words.Contains)));
+    }
 
     /// <summary>
     /// The row for an item that is just an everyday word, decided once from both names. What the user wrote has to be
@@ -99,6 +117,11 @@ internal static class EverydayFoods
             || (Find(typed) ?? Find(reading)) is not { } row)
         {
             return null;
+        }
+
+        if (typed != english && row.Translations.SelectMany(Keys).Contains(Key(english)))
+        {
+            return row;
         }
 
         return Find(english) is { } other ? (other.Food == row.Food ? row : null)
@@ -127,9 +150,23 @@ internal static class EverydayFoods
 
     private static bool Describes(EverydayFood row, FoodState state, string english)
     {
-        var known = row.English.Concat(row.For(state).Select(f => f.Name)).SelectMany(FoodMatcher.Words).Select(FoodMatcher.Stem).ToHashSet();
+        var foods = row.For(state).Select(f => f.Name).ToList();
+        // The parser is told to name a fat level for dairy and "skinless" for poultry, also when the text gives neither.
+        if (FatLevel().Match(english) is { Success: true } level)
+        {
+            if (!foods.Any(f => FatLevel().Match(f) is { Success: true } own && Math.Abs(Percent(own) - Percent(level)) <= 0.5m)) return false;
+            english = FatLevel().Replace(english, " ");
+        }
+
+        var known = row.English.Concat(foods).SelectMany(FoodMatcher.Words).Select(FoodMatcher.Stem).Except(["fat", "skin"]).ToHashSet();
+        if (foods.Any(f => f.Contains("meat only", StringComparison.Ordinal))) known.UnionWith(FoodMatcher.Words("skinless boneless"));
         return FoodMatcher.Words(english).All(w => StateWords.Contains(w) || known.Contains(FoodMatcher.Stem(w)));
+
+        static decimal Percent(Match m) => decimal.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
     }
+
+    [GeneratedRegex(@"(\d+(?:[.,]\d+)?)\s*%(?:\s*(?:milk\s?)?fat)?", RegexOptions.IgnoreCase)]
+    private static partial Regex FatLevel();
 
     /// <summary>Every key a listed word answers to: one per form its words may meet ("хлебче" also for "хлебчета").</summary>
     internal static IEnumerable<string> Keys(string name) =>
@@ -137,6 +174,11 @@ internal static class EverydayFoods
 
     /// <summary>A name's words in spoken order, so the parser's "milk, whole" is "whole milk".</summary>
     private static IEnumerable<string> Words(string name) =>
-        FoodMatcher.Words(name.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : name)
-            .Select(w => w.Trim('.', ';', ':', '!', '?', '"', '„', '“')).Where(w => w.Length > 0);
+        FoodMatcher.Words(OneSpace(name).Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : OneSpace(name))
+            .Select(w => w.Trim(Punctuation)).Where(w => w.Length > 0);
+
+    private static readonly char[] Punctuation = ['.', ';', ':', '!', '?', '"', '\'', '„', '“', '”', '«', '»', '…', '+', '*', '×', '•'];
+
+    /// <summary>Tabs and non-breaking spaces from pasted text, as plain spaces.</summary>
+    private static string OneSpace(string text) => string.Concat(text.Select(c => char.IsWhiteSpace(c) ? ' ' : c));
 }

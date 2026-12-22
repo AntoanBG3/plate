@@ -640,6 +640,16 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         }
     }
 
+    [Fact]
+    public async Task Sliced_red_pepper_is_the_vegetable_not_cayenne()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var item = new ParsedFoodItem("sliced red pepper", "sliced red pepper", 150, FoodState.Raw, null, null, new Per100g(200, 15, 10, 8));
+
+        (await s.Matcher.ResolveAsync("sliced red pepper", [item], default)).Single().MatchedName.Should().Be("Peppers, sweet, red, raw");
+    }
+
     [Theory]
     [InlineData("sliced sausage", "рязана наденица", "pork sausage")] // as written: only a liver sausage sold sliced
     [InlineData("chopped sausage", "кълцана наденица", "sausage")] // the retry on "sausage": any plain sausage, as for "наденица"

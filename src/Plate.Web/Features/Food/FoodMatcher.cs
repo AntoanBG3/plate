@@ -139,7 +139,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <param name="Reading">The Cyrillic reading of a name typed in Latin letters, when it was searched too (<see cref="BulgarianLatin"/>).</param>
     /// <param name="Stripped">The item without mechanical cutting words, when the as-written ranking had no supported match.</param>
     /// <param name="Default">The food the item's bare everyday word means (<see cref="EverydayFoods"/>), or the account's own of that name; it leads <paramref name="Ranked"/>.</param>
-    /// <param name="Vague">The item is only a word no single food stands for ("салата"): it becomes an estimate.</param>
+    /// <param name="Vague">The item is only a word no single food stands for ("салата"): it becomes an estimate, unless the decider picks one of the account's own dishes of that kind, which are then its whole shortlist.</param>
     private sealed record Candidates(ParsedFoodItem Item, FoodMatch? Usual, List<(FoodMatch Food, double Score)> Ranked, List<FoodMatch> Shortlist,
         string? Reading = null, ParsedFoodItem? Stripped = null, FoodMatch? Default = null, bool Vague = false)
     {
@@ -440,17 +440,26 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// </summary>
     /// <param name="named">The item whose names decide: the item itself, or without its cutting words.</param>
     private async Task<Candidates> WithEverydayAsync(Candidates local, ParsedFoodItem named, int take,
-        IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
+        bool askModel, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
     {
         if (EverydayFoods.For(named) is not { } row || local.Supported && local.Best is { Food.Own: true })
         {
             return local;
         }
 
-        var food = await OwnFoodNamedAsync(named.NameOriginal, ct) ?? await OwnFoodNamedAsync(named.NameEn, ct);
+        var reading = BulgarianLatin.ToCyrillic(named.NameOriginal);
+        var food = await OwnFoodNamedAsync(named.NameOriginal, ct) ?? (reading is null ? null : await OwnFoodNamedAsync(reading, ct))
+            ?? await OwnFoodNamedAsync(named.NameEn, ct);
         if (food is null && row.Vague)
         {
-            return local with { Vague = true };
+            // "Супа" may be the account's "Моята супа". Which one, or none, is for the decider; without it, an estimate.
+            var own = new List<FoodMatch>();
+            foreach (var name in askModel ? new[] { named.NameOriginal, reading, named.NameEn }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase) : [])
+            {
+                own.AddRange((await SearchNamedAsync(name, ct)).Where(f => f.Own && (EverydayFoods.IsKindOf(row, f.Name) || EverydayFoods.IsKindOf(row, f.NameBg))));
+            }
+
+            return local with { Vague = true, Shortlist = own.DistinctBy(f => f.Id).Take(ShortlistBest).ToList() };
         }
 
         food ??= row.Pick(EverydayFoods.State(named), everyday);
@@ -478,7 +487,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
         if (usual is null)
         {
-            local = await WithEverydayAsync(local, item, rankDepth, everyday, ct);
+            local = await WithEverydayAsync(local, item, rankDepth, askModel, everyday, ct);
             if (local.Vague) return local;
         }
 
@@ -495,7 +504,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             // Not for poultry cuts and ground meat: "sliced chicken breast" is as often a deli meat as the plain cut.
             if (FoodStates.Meat(stripped.NameEn) is null && FoodStates.Meat(stripped.NameOriginal) is null)
             {
-                retried = await WithEverydayAsync(retried, stripped, rankDepth, everyday, ct);
+                retried = await WithEverydayAsync(retried, stripped, rankDepth, askModel, everyday, ct);
             }
 
             if (retried.Vague) return retried;
@@ -524,8 +533,10 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private async Task<FoodMatch?> OwnFoodNamedAsync(string typed, CancellationToken ct)
     {
         bool Same(string? name) => string.Equals(name?.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
-        return (await foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg)));
+        return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg)));
     }
+
+    private Task<List<FoodMatch>> SearchNamedAsync(string typed, CancellationToken ct) => foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true);
 
     /// <summary>
     /// The decider's options: the default first, then the closest names, and in the last places the ranking's best foods
@@ -550,8 +561,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             if (!options.Concat(missing).Any(o => SameOption(o, food))) missing.Add(food);
         }
 
-        // A food that would fall off the end is itself wanted when the ranking has it.
-        var kept = wanted.Select(f => f.Id).ToHashSet();
+        // A food that would fall off the end is itself wanted when the ranking has it, or the same product of another maker.
+        var kept = options.Where(o => wanted.Any(w => SameOption(o, w))).Select(o => o.Id).ToHashSet();
         for (var i = options.Count - 1; i > 0 && options.Count + missing.Count > ShortlistSize; i--)
         {
             if (!kept.Contains(options[i].Id)) options.RemoveAt(i);
@@ -722,7 +733,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             return (Matched(item, mine, Portion(item, mine, notes), Confidence.High, notes, null) with { Usual = true }, "usual food");
         }
 
-        if (candidates.Vague)
+        if (candidates.Vague && !(decision is { FoodItemId: { } dish, Confidence: >= PickFloor } && candidates.Shortlist.Any(f => f.Id == dish)))
         {
             return (Estimate(item, notes, null), "estimate: vague word");
         }

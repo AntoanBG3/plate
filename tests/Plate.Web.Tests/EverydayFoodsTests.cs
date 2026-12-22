@@ -27,6 +27,12 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
     [InlineData("passata", "пасата", FoodState.NotApplicable, "Tomato products, canned, puree, without salt added")]
     [InlineData("lasagna sheets", "lasagna sheets", FoodState.NotApplicable, "Pasta, dry, unenriched")]
     [InlineData("vegetable oil", "масло", FoodState.NotApplicable, "Butter, without salt")]
+    [InlineData("polenta", "полента", FoodState.Cooked, "Cereals, corn grits, yellow, regular and quick, enriched, cooked with water, without salt")]
+    [InlineData("polenta", "полента", FoodState.Raw, "Cornmeal, whole-grain, yellow")]
+    [InlineData("veal", "телешко", FoodState.Raw, "Beef, chuck for stew, separable lean and fat, all grades, raw")]
+    [InlineData("veal", "veal", FoodState.Raw, "Veal, composite of trimmed retail cuts, separable lean and fat, raw")]
+    [InlineData("turkey, skinless", "пуешко", FoodState.Raw, "Turkey, whole, meat only, raw")] // was turkey egg
+    [InlineData("milk, 3.6% fat", "мляко", FoodState.NotApplicable, "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D")]
     [InlineData("cooking cream", "сметана за готвене", FoodState.NotApplicable, "Cream, fluid, light (coffee cream or table cream)")]
     public async Task A_bare_word_gets_its_everyday_food_with_and_without_the_model(string english, string original, FoodState state, string expected)
     {
@@ -119,6 +125,8 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
     [InlineData("Sugar", "sugar", "sugar")]
     [InlineData("Захар", "sugar", "захар")]
     [InlineData("Салата", "salad", "салата")]
+    [InlineData("Салата", "salad", "salata")]
+    [InlineData("Egg", "eggs", "eggs")] // not its exact name, but the ranking's supported match
     [InlineData("Sliced sausage", "sliced sausage", "sliced sausage")]
     public async Task The_accounts_own_food_of_that_name_wins(string own, string english, string original)
     {
@@ -180,6 +188,32 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
         s.MatchDecider.Calls.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("Моята супа", "soup", "супа")]
+    [InlineData("Шопска салата", "salad", "салата")]
+    [InlineData("Chicken soup", "soup", "soup")]
+    public async Task A_vague_word_may_be_one_of_the_accounts_own_dishes(string own, string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var food = await s.Foods.CreateManualAsync(own, null, new Per100g(123, 1, 2, 3), null, share: false, default);
+        await s.Foods.CreateManualAsync("Супник " + original[..2], null, new Per100g(1, 0, 0, 0), null, share: false, default); // not of that kind
+
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, food.Id, 0.6m);
+        (await ResolveAsync(s, Item(english, original))).FoodItemId.Should().Be(food.Id);
+        s.MatchDecider.Calls.Single().Single().Candidates.Select(c => c.Id).Should().Equal([food.Id], "no shared food is what a vague word means");
+
+        foreach (var (pick, confidence) in new (int?, decimal)[] { (food.Id, 0.2m), (null, 0.4m) })
+        {
+            s.MatchDecider.Answer = q => StubMatchDecider.First(q, pick, confidence);
+            (await ResolveAsync(s, Item(english, original))).FoodItemId.Should().BeNull();
+        }
+
+        s.MatchDecider.Enabled = false;
+        s.MatchDecider.Calls.Clear();
+        (await ResolveAsync(s, Item(english, original))).FoodItemId.Should().BeNull();
+        s.MatchDecider.Calls.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_vague_word_with_a_word_more_is_matched_as_before()
     {
@@ -231,6 +265,17 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
         (await s.Foods.SharedByNameAsync([new SharedFoodName(FoodSource.Reference, "Айрян")], default)).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task A_name_stored_twice_gives_its_first_row()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await AddReferenceAsync(s, "Дубъл", "Second to none", 1);
+        await AddReferenceAsync(s, "Дубъл", "Second", 2);
+        var name = new SharedFoodName(FoodSource.Reference, "Дубъл");
+
+        (await s.Foods.SharedByNameAsync([name], default))[name].KcalPer100g.Should().Be(1);
+    }
+
     // --- The options the model sees ---
 
     [Theory]
@@ -262,6 +307,10 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
         var options = s.MatchDecider.Calls.Single().Single().Candidates;
         options.Select(c => c.Id).Should().Contain(ranking.Single().Pool.Take(10).Select(f => f.Id));
         options.Should().HaveCountLessThanOrEqualTo(50);
+
+        // As the app asks, without the inspection that ranks everything.
+        await s.Matcher.ResolveAsync(original, [Item(english, original)], default);
+        s.MatchDecider.Calls.Last().Single().Candidates.Select(c => c.Id).Should().Equal(options.Select(c => c.Id));
     }
 
     private static FoodMatch Food(int id, string name, string? nameBg = null) =>
@@ -275,6 +324,15 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
         var options = FoodMatcher.Complete(closest, Food(30, "Food 30"), [Food(50, "Food 50"), Food(60, "Food 60"), Food(61, "Food 61"), Food(2, "Food 2")], "food");
 
         options.Select(f => f.Id).Should().Equal([30, .. Enumerable.Range(1, 29), .. Enumerable.Range(31, 17), 50, 60, 61]);
+    }
+
+    [Fact]
+    public void The_same_product_of_another_maker_is_kept_as_the_wanted_one()
+    {
+        var closest = Enumerable.Range(1, 49).Select(i => Food(i, $"Food {i}")).Append(Food(50, "Лютеница", "Лютеница")).ToList();
+
+        FoodMatcher.Complete(closest, null, [Food(70, "Лютеница", "Лютеница"), Food(71, "Pepper", "Чушка")], "лютеница")
+            .Select(f => f.Id).Should().Equal([.. Enumerable.Range(1, 48), 50, 71]);
     }
 
     [Fact]
