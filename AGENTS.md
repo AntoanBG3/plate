@@ -58,6 +58,7 @@ These came up in reviews; check them before calling a change done.
 ## Workflow
 - Work one phase at a time. Within a phase, finish and test one feature before starting the next.
 - Work on a branch; `main` is what gets deployed.
+- Work for Antoan's diploma exam goes on the long-lived `diploma` branch, never on `main`: read `docs/diploma/README.md` there first. `main` is merged into it, never the other way round.
 - No AI attribution anywhere in this public repository: no co-author or session trailers in commits or pull requests, and no mention of the AI coding tools used to write it in commits, code, docs or file names.
 - Commit as you go: small, focused commits with descriptive messages (what changed and why, no filler), one concern per commit. Don't leave a branch's work uncommitted for review.
 - Run `bash tools/check.sh` (or the affected per-project `dotnet test` runs, one at a time) before saying a task is done, and report the actual results. If tests could not run (no Docker, no network), say so instead of reporting a pass.
