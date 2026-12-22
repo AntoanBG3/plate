@@ -133,7 +133,7 @@ a.section-aside { color: var(--accent-text) !important; }
 .search-field .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
 .search-field .input { padding-left: 36px; }
 .section-header { margin: 0 var(--s-4) var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
-.section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); }
+.section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
 
 /* ---------- surfaces and grouped lists ---------- */
 
@@ -1407,15 +1407,18 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .card-action { height: var(--tap); display: flex; align-items: center; gap: var(--s-1); padding: 0; font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); color: var(--rv-accent-text); white-space: nowrap; }
 .card-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-small) var(--ease-out); }
 .card-action[aria-expanded="true"] .card-chevron { transform: rotate(180deg); }
-/* Under 360 px the four macro columns are too narrow for "протеин" (two rows of two), and the actions take footnote
-   size so Bulgarian labels ("Смени храната" and "На 100 г") stay on one line even in wider Linux fonts. */
+/* Under 360 px the four macro columns are too narrow for "протеин" (two rows of two), the actions take footnote size
+   so Bulgarian labels ("Смени храната" and "На 100 г") stay on one line even in wider Linux fonts, and the cooked-or-dry
+   labels ("Преди готвене", "След готвене") share the card's width, on two lines if they must. */
 @media (max-width: 359px) {
     .card-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); }
     .card-action { font-size: var(--text-footnote); }
+    .card-state .segmented.qty-units { flex: 1 1 100%; }
+    .card-state .segment.qty-seg { flex: 1 1 0; min-width: 0; padding: 0 var(--s-1); line-height: 1.2; white-space: normal; }
 }
 .card-panel { margin-left: 36px; padding-bottom: var(--s-4); }
 .food-card .card-per100 { display: block; margin: 0; }
-.food-card .per100-row { height: 32px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-size: var(--text-subhead); line-height: 1.3333; color: var(--rv-text); }
+.food-card .per100-row { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-size: var(--text-subhead); line-height: 1.3333; color: var(--rv-text); }
 .food-card .per100-row > span:first-child { color: var(--rv-text-2); }
 .per100-value { display: inline-flex; align-items: baseline; gap: 0.25em; white-space: nowrap; }
 .food-card .per100 input {

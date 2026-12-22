@@ -125,7 +125,8 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
     private static List<string> Problems(string name, Page p, int width)
     {
         var found = new List<string>();
-        if (p.ScrollWidth > p.Width + 1) found.Add($"{name}: scrolls sideways ({p.ScrollWidth} > {p.Width})");
+        // Against the phone's width: a mobile browser's innerWidth grows with a page that is too wide.
+        if (p.ScrollWidth > width + 1) found.Add($"{name}: scrolls sideways ({p.ScrollWidth} > {width})");
         foreach (var b in p.Buttons)
         {
             var label = $"{name}: \"{b.Text}\" ({b.Path.Split(" > ")[^1]})";
