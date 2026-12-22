@@ -1,9 +1,8 @@
 @model ReviewCardModel
 @using Plate.Web.Features.Food
 @using Plate.Core.Nutrition
-@* One food on Check foods. The grams field is the amount; the count, macros and totals are read from it (site.js renders
-   them again as they change). The hooks site.js shares with the recipe editor's rows (data-row, data-status, data-using,
-   data-chip, data-change-food, data-state-choice, .result-notes) are kept, so Change food and the estimator work here too. *@
+@* One food on Check foods, and one ingredient in the recipe editor. The grams field is the amount; the count, macros and
+   totals are read from it (site.js renders them again as they change). *@
 @{
     var item = Model.Item;
     var key = Model.Key;
@@ -33,14 +32,20 @@
         _ => (L["Database"], L["Source: the app's food database."]),
     };
     var gramsValue = Value("Grams", item.Grams.Kg());
+    var gramsMinimum = Model.Ingredient ? "1" : "0.1";
+    var fixedValues = Model.Ingredient && item.FoodItemId is not null;
     string? Value(string field, string? fallback) => ViewData.ModelState[$"items[{key}].{field}"]?.AttemptedValue ?? fallback;
 }
 <section class="result food-card@(ml ? " in-millilitres" : "")" data-row="@key" data-card data-per100="@item.Per100.Kcal.Kg(),@item.Per100.Protein.Kg()"
          data-source="@Model.Source" data-unit-grams="@Model.UnitGrams?.ToString("0.#", inv)" data-amount-of="@Model.Of.ToString().ToLowerInvariant()"
          data-mode="@(inUnits ? "units" : "grams")" data-liquid="@(item.Liquid ? "true" : "false")" style="animation-delay: @(Model.Position * 70)ms">
+    @if (Model.Ingredient)
+    {
+        <input type="hidden" name="items.Index" value="@key" />
+    }
     <div class="card-head">
         <label class="card-check">
-            <input type="checkbox" class="card-check-input" name="items[@key].Include" value="true" checked aria-label="@L["Include {0}", item.Description]" />
+            <input type="checkbox" class="card-check-input" name="items[@key].Include" value="true" checked="@Model.Included" aria-label="@L["Include {0}", item.Description]" />
             <span class="card-check-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
         </label>
         <div class="card-title">
@@ -65,7 +70,7 @@
                 <div class="qty-value">
                     <span class="qty-main">
                         <span data-qty-count @(inUnits ? null : "hidden")>@(inUnits ? Count(units!.Value) : "")</span>
-                        <label class="qty-grams" data-qty-grams @(inUnits ? "hidden" : null)><input type="text" class="qty-input" name="items[@key].Grams" value="@gramsValue" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" style="width: @(Math.Max(1, gramsValue?.Length ?? 1) + 0.5m)ch" required /> @Ui.UnitWords(L, "qty-unit")</label>
+                        <label class="qty-grams" data-qty-grams @(inUnits ? "hidden" : null)><input type="text" class="qty-input" name="items[@key].Grams" value="@gramsValue" min="@gramsMinimum" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" style="width: @(Math.Max(1, gramsValue?.Length ?? 1) + 0.5m)ch" required /> @Ui.UnitWords(L, "qty-unit")</label>
                     </span>
                     <span class="qty-sub" data-qty-sub>@sub</span>
                 </div>
@@ -109,12 +114,17 @@
         </button>
     </div>
     <div class="card-panel" id="per100-@key" hidden>
-        @* The values are fields, as they were on the old rows: an estimate's can be corrected from the label. *@
+        @* The values are fields: an estimate's can be corrected from the label. A recipe takes a database food's own on saving. *@
         <div class="per100 card-per100">
-            <label class="per100-row"><span>@L["Energy"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Kcal" value="@Value("Kcal", item.Per100.Kcal.Kg())" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["kcal"]</span></label>
-            <label class="per100-row"><span>@L["Protein"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Protein" value="@Value("Protein", item.Per100.Protein.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
-            <label class="per100-row"><span>@L["Carbs"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Carbs" value="@Value("Carbs", item.Per100.Carbs.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
-            <label class="per100-row"><span>@L["Fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fat" value="@Value("Fat", item.Per100.Fat.Kg())" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Energy"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Kcal" value="@Value("Kcal", item.Per100.Kcal.Kg())" readonly="@fixedValues" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["kcal"]</span></label>
+            <label class="per100-row"><span>@L["Protein"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Protein" value="@Value("Protein", item.Per100.Protein.Kg())" readonly="@fixedValues" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Carbs"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Carbs" value="@Value("Carbs", item.Per100.Carbs.Kg())" readonly="@fixedValues" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            <label class="per100-row"><span>@L["Fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fat" value="@Value("Fat", item.Per100.Fat.Kg())" readonly="@fixedValues" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            @if (Model.Ingredient)
+            {
+                <label class="per100-row"><span>@L["Fiber"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].Fiber" value="@Value("Fiber", item.Per100.Fiber?.Kg())" readonly="@fixedValues" placeholder="—" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+                <label class="per100-row"><span>@L["Saturated fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].SaturatedFat" value="@Value("SaturatedFat", item.Per100.SaturatedFat?.Kg())" readonly="@fixedValues" placeholder="—" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> @L["g"]</span></label>
+            }
         </div>
         <p class="card-source-note" data-source-note>@sourceNote</p>
         <div class="result-notes card-notes">
@@ -128,8 +138,11 @@
             <span data-notes-anchor hidden></span>
         </div>
     </div>
-    <input type="hidden" name="items[@key].Fiber" value="@Value("Fiber", item.Per100.Fiber?.Kg())" />
-    <input type="hidden" name="items[@key].SaturatedFat" value="@Value("SaturatedFat", item.Per100.SaturatedFat?.Kg())" />
+    @if (!Model.Ingredient)
+    {
+        <input type="hidden" name="items[@key].Fiber" value="@Value("Fiber", item.Per100.Fiber?.Kg())" />
+        <input type="hidden" name="items[@key].SaturatedFat" value="@Value("SaturatedFat", item.Per100.SaturatedFat?.Kg())" />
+    }
     <input type="hidden" name="items[@key].FoodItemId" value="@item.FoodItemId" />
     <input type="hidden" name="items[@key].MatchModel" value="@item.MatchModel" />
     <input type="hidden" name="items[@key].Status" value="@status" />

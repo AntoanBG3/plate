@@ -22,7 +22,9 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("a[href^='/food/recipes/new']").TapAsync());
         await phone.Page.Locator("#r-name").FillAsync(name);
 
-        // Typed ingredients become Check foods rows.
+        (await phone.Page.Locator("[data-review-save]").IsDisabledAsync()).Should().BeTrue("a recipe needs an ingredient");
+
+        // Typed ingredients become Check foods cards.
         await phone.Page.Locator("#r-text").FillAsync("300 g lentils, 200 g carrots");
         await phone.Page.RunAndWaitForResponseAsync(() => phone.Page.Locator("[data-recipe-parse]").TapAsync(), r => r.Url.Contains("/food/recipes/parse"));
         var rows = phone.Page.Locator("#recipe-rows .result");
@@ -40,15 +42,15 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await rows.Nth(2).Locator("input[name$='.Grams']").FillAsync("20");
 
         await phone.Page.Locator("#r-yield").FillAsync("1200");
-        var summary = await phone.Page.Locator("[data-recipe-summary]").TextContentAsync();
-        summary.Should().MatchRegex(T(@"^\d+ kcal and [\d.]+ g protein per 100 g, \d+ kcal in all$", @"^\d+ ккал и [\d.]+ г протеин на 100 г, общо \d+ ккал$"));
+        var kcalPer100 = int.Parse((await phone.Page.Locator("[data-dish=kcal]").TextContentAsync())!);
+        kcalPer100.Should().BePositive();
+        (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be(T("3 ingredients", "3 съставки"));
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth")).Should().BeTrue("nothing scrolls sideways at 390 px");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("button[type=submit]", new() { HasText = T("Save recipe", "Запази рецептата") }).TapAsync());
         new Uri(phone.Page.Url).Query.Should().Contain("tab=recent");
         var recipe = phone.Page.Locator("[data-recipes] form.portion", new() { HasText = name });
         (await recipe.TextContentAsync()).Should().Contain(T("3 ingredients", "3 съставки"));
-        var kcalPer100 = int.Parse(System.Text.RegularExpressions.Regex.Match(summary!, @"^\d+").Value);
         // The Bulgarian text keeps the number and unit together with a non-breaking space; the row defaults to 300 g.
         (await recipe.TextContentAsync()).Should().MatchRegex($@"\b{kcalPer100 * 3}\s{T("kcal", "ккал")}", "the saved values are those previewed");
 
@@ -64,6 +66,56 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
         (await phone.Page.Locator(".result [data-using]").First.TextContentAsync()).Should().Contain(name);
         (await phone.Page.Locator(".result [data-state-choice]").CountAsync()).Should().Be(0);
+
+        // Opened again, it has its cards and values; Delete asks first.
+        await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=recent");
+        await phone.NavigateByAsync(() => recipe.Locator("a[href^='/food/recipes/']").TapAsync());
+        (await rows.CountAsync()).Should().Be(3);
+        (await phone.Page.Locator("[data-dish=kcal]").TextContentAsync()).Should().Be(kcalPer100.ToString());
+        await phone.Page.Locator("button[form=recipe-delete]").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("#confirm-sheet [data-confirm-yes]").TapAsync());
+        new Uri(phone.Page.Url).Query.Should().Contain("tab=recent");
+        (await recipe.CountAsync()).Should().Be(0);
+        phone.ShouldHaveNoErrors();
+    }
+
+    /// <summary>An ingredient works as a card on Check foods does: the stepper, leaving it out, another food.</summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task An_ingredient_card_steps_its_amount_is_left_out_and_changes_food(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync($"/food/recipes/new?date={Today}&meal=Dinner");
+        await phone.Page.Locator("#r-text").FillAsync("300 g lentils, 200 g carrots");
+        await phone.Page.Locator("[data-recipe-parse]").TapAsync();
+        var cards = phone.Page.Locator("#recipe-rows [data-card]");
+        await cards.Nth(1).WaitForAsync();
+        var lentils = cards.First;
+        var kcal = phone.Page.Locator("[data-review-kcal]");
+        var before = await kcal.TextContentAsync();
+
+        await lentils.Locator("[data-qty-step='1']").TapAsync();
+        (await lentils.Locator("input[name$='.Grams']").InputValueAsync()).Should().Be("310");
+        (await kcal.TextContentAsync()).Should().NotBe(before, "the bar follows the amounts");
+
+        await lentils.Locator(".card-check-input").UncheckAsync();
+        (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be("1 ingredient");
+        await lentils.Locator(".card-check-input").CheckAsync();
+        (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be("2 ingredients");
+
+        // A food counted in ml shows ml on Check foods, but a recipe is weighed: the card keeps g. A database food's values are fixed.
+        await lentils.Locator("[data-change-food]").TapAsync();
+        await phone.Page.Locator("[data-change-search]").FillAsync("olive oil");
+        var pick = phone.Page.Locator("#change-food-results [data-candidate]", new() { HasText = "Oil, olive" }).First;
+        await pick.WaitForAsync();
+        await pick.EvaluateAsync("b => { b.dataset.unit = 'ml'; }");
+        await pick.TapAsync();
+        (await lentils.Locator("[name$='.Description']").InputValueAsync()).Should().StartWith("Oil, olive");
+        (await lentils.GetAttributeAsync("class")).Should().NotContain("in-millilitres");
+        (await lentils.Locator("[data-state-choice]").CountAsync()).Should().Be(0);
+        (await lentils.Locator("input[name$='.Kcal']").GetAttributeAsync("readonly")).Should().NotBeNull();
+        (await lentils.Locator("[data-macro=kcal]").TextContentAsync()).Should().Be("2740", "310 g of oil at 884 kcal per 100 g");
         phone.ShouldHaveNoErrors();
     }
 

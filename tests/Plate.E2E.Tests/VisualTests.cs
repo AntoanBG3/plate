@@ -191,6 +191,14 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
             await Check(phone, name);
         }
 
+        // Ingredients are the same cards as on Check foods; lentils ask when they were weighed, eggs are counted.
+        await phone.GoAsync($"/food/recipes/new?date={Today}&meal=Lunch");
+        await phone.Page.Locator("#r-text").FillAsync("300 g lentils, 2 eggs");
+        await phone.Page.Locator("[data-recipe-parse]").ClickAsync();
+        await phone.Page.Locator("#recipe-rows [data-state-choice]").WaitForAsync();
+        await phone.Page.Locator("#recipe-rows [data-per100-toggle]").First.ClickAsync();
+        await Check(phone, "recipe-ingredients");
+
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=text");
         await Check(phone, "add-text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("150 g cooked rice, 1 banana");

@@ -691,43 +691,17 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .setup-preview-main small { font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2); }
 .setup-preview .footnote { margin: 0; }
 
-.result { padding: var(--s-3) var(--s-4) var(--s-2); animation: appear var(--dur-medium) var(--ease-out) backwards; }
-.result-head { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-3); }
-.result-head .input.name-input { flex: 1 1 auto; min-width: 0; }
-.result-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-left: 36px; margin-top: 2px; }
-.result-meta .status-chip { margin-left: 0; }
-.result-meta:not(:has(> :not([hidden]))) { display: none; }
+.result { animation: appear var(--dur-medium) var(--ease-out) backwards; }
 .food-inline-action { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-2); color: var(--accent-text); }
-.result-head .input { flex: 1; min-width: 0; background: none; padding: 0; min-height: 32px; font-weight: var(--weight-semibold); }
-.result-head .input:focus { box-shadow: none; background: none; }
-.result-head .name-input { resize: none; overflow: hidden; line-height: 1.3; padding: 6px 0; field-sizing: content; }
 .entry-title { display: block; }
 .status-chip { margin-left: var(--s-2); vertical-align: 1px; }
-.result-amount { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); padding-left: 36px; }
-.result-amount .grams { display: flex; align-items: baseline; gap: 4px; padding: 6px var(--s-3); border-radius: var(--r-sm); background: var(--fill); }
-.result-amount .grams.is-guess { background: color-mix(in srgb, var(--warning) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning) 45%, transparent); }
-.result-amount .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
-.count-stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--fill); }
-.count-step { position: relative; min-width: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 6px; background: var(--surface); color: var(--label); font-size: var(--text-body); font-weight: var(--weight-semibold); line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.count-step::before { content: ""; position: absolute; inset: -7px; }
-.count-step:disabled { opacity: 0.35; cursor: default; }
-.count-value { min-width: 4ch; padding: 0 var(--s-2); text-align: center; font-size: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--label); white-space: nowrap; }
-.amount-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); padding-left: 36px; margin-top: 4px; }
-.amount-guess-label { color: var(--warning); font-weight: var(--weight-semibold); }
-.result-notes { padding-left: 36px; margin-top: var(--s-2); display: grid; gap: 2px; }
-.estimating-note { color: var(--accent-text); }
+.result-notes { display: grid; gap: 2px; }
 /* A side question about the grams, so a small control as wide as its words, not a full-width bar. Each segment
    is 30 px to see and 44 px to tap: ::before reaches 7 px above and below. */
 .state-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-3); margin-top: var(--s-3); padding-left: 36px; }
 .state-choice .segmented { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; border-radius: 8px; }
 .state-choice .segment { flex: none; min-height: 30px; padding: 0 var(--s-3); border-radius: 6px; white-space: normal; }
 .state-choice .segment::before { inset: -7px -1px; }
-.result details { padding-left: 36px; margin-top: 0; }
-.result summary { font-size: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--accent-text); cursor: pointer; list-style: none; min-height: var(--tap); display: flex; align-items: center; }
-.result summary::-webkit-details-marker { display: none; }
-.per100 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
-.per100 label { display: grid; overflow-wrap: anywhere; gap: 4px; font-size: var(--text-caption); color: var(--label-2); }
-.per100 input { min-width: 0; min-height: var(--tap); padding: 6px var(--s-2); }
 
 .portion { padding: var(--s-3) var(--s-4); position: relative; }
 .portion + .portion::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
@@ -977,10 +951,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .drag-handle { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-left: calc(var(--s-2) * -1); color: var(--label-3); touch-action: none; cursor: grab; }
 .drag-handle .icon { width: 20px; height: 20px; }
 .reorder-item:first-child [data-move="-1"], .reorder-item:last-child [data-move="1"] { visibility: hidden; }
-/* Change food on the confirmation list. */
-.result-notes .change-food { justify-self: start; padding: 0; min-height: var(--tap); font-size: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--accent-text); }
-/* An unticked row is left out when saving, so it fades back; its checkbox stays clear to tick again. */
-.result:has(.check-input:not(:checked)) > :not(.result-head), .result:has(.check-input:not(:checked)) .result-head > :not(.check-input) { opacity: 0.45; transition: opacity var(--dur-small) var(--ease-out); }
+/* Change food on a food card. */
 .change-food-results { max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; }
 /* Faded edges on scroll areas, as apple.com's scroll masks: motion.js sets --fade-start and --fade-end to transparent
    while there is more to scroll that way, so an edge fades only when content continues past it. */
@@ -1226,10 +1197,10 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
 }
 
 /* Compact controls get a 44 px hit area without changing how they look. */
-.set-row.warmup .set-field, .result-amount .grams, .portion-line .grams, .send-btn { position: relative; }
-.set-row.warmup .set-field::before, .result-amount .grams::before, .portion-line .grams::before { content: ""; position: absolute; inset: -4px 0; }
+.set-row.warmup .set-field, .portion-line .grams, .send-btn { position: relative; }
+.set-row.warmup .set-field::before, .portion-line .grams::before { content: ""; position: absolute; inset: -4px 0; }
 /* The field sits above the larger area, so a tap on it places the caret there instead of focusing it through the label. */
-.set-row.warmup .set-field input, .result-amount .grams input, .portion-line .grams input { position: relative; z-index: 1; }
+.set-row.warmup .set-field input, .portion-line .grams input { position: relative; z-index: 1; }
 .send-btn::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .section-title .section-aside { padding: 12px 10px; margin: 0 -10px; }
 
@@ -1246,18 +1217,6 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 
 /* ---------- feedback (SPEC 11) ---------- */
 
-.rate-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-1); margin-top: var(--s-2); color: var(--label-2); }
-.rate-row > .footnote { margin-right: var(--s-1); }
-.rate-btn { display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); flex: none; border-radius: 50%; color: var(--label-2); transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out), transform var(--dur-page) var(--ease-snappy); }
-.rate-btn .icon { width: 20px; height: 20px; }
-.rate-btn:active { transform: scale(0.9); }
-.rate-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
-.rate-btn[aria-pressed="true"] .icon { stroke-width: 2.2; }
-.result-head .rate-btn { margin-left: auto; margin-right: -10px; }
-.result summary .only-ml, .result.in-millilitres summary .only-g { display: none; }
-.result.in-millilitres summary .only-ml { display: inline; }
-.result-head .check-input { position: relative; }
-.result-head .check-input::before { content: ""; position: absolute; inset: -10px; }
 .thinking.htmx-indicator:not(.htmx-request) { display: none; }
 .thinking.htmx-indicator.htmx-request { display: flex; }
 .choice-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -1463,6 +1422,14 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold);
 }
 .review-save:disabled { background: var(--rv-control); color: var(--rv-muted); }
+
+/* The recipe editor: Add food's text card and search over Check foods' cards and Save bar. */
+.recipe-parse { margin-top: var(--s-3); }
+.recipe-search { margin-top: var(--s-4); }
+.recipe-values { position: relative; padding: var(--s-3) var(--s-4) var(--s-4); }
+.recipe-values::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: var(--s-4); border-top: 1px solid var(--rv-hairline); }
+.recipe-values .card-macros { margin-top: var(--s-2); }
+.recipe-delete { margin-top: var(--s-5); }
 
 /* ---------- Add food (SPEC 7) ----------
    Shares the Food day / Check foods dark palette, 20 px margins on 360+ px phones, 28 px bold title and 16 px cards;

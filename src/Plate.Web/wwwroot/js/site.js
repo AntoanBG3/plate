@@ -407,39 +407,16 @@
         if (!pick || !changeRow) {
             return;
         }
-        if (changeRow.matches("[data-card]")) cardFoodPicked(changeRow, pick.dataset);
+        cardFoodPicked(changeRow, pick.dataset);
         setRowFood(changeRow, pick.dataset.candidate, pick.dataset);
         // Another food entirely: the cooked-or-dry question was about the old one.
         changeRow.querySelector("[data-state-choice]")?.remove();
         const notes = [];
-        // A counted amount ("две закуски") follows the new food's piece, pack or serving weight, unless the grams were edited.
-        const gramsInput = changeRow.querySelector('input[name$="Grams"]');
-        const count = Number(changeRow.dataset.amountCount);
-        if (count > 0 && Number(gramsInput.value.replace(",", ".")) === Number(changeRow.dataset.amountGrams)) {
-            const of = changeRow.dataset.amountOf || "piece";
-            const weight = Number(pick.dataset[of] || 0);
-            const millilitres = pick.dataset.unit === "ml" && !changeRow.closest('[data-module="recipe-editor"]');
-            if (weight > 0) {
-                const grams = String(Math.round(count * weight * 10) / 10);
-                gramsInput.value = grams;
-                changeRow.dataset.amountGrams = grams;
-                changeRow.dataset.unitGrams = String(weight);
-                syncCountStepper(changeRow);
-                clearAmountGuess(changeRow);
-                const formats = millilitres
-                    ? { pack: "{0} × a pack of {1} ml", serving: "{0} × a serving of {1} ml", piece: "{0} × a piece of {1} ml" }
-                    : { pack: "{0} × a pack of {1} g", serving: "{0} × a serving of {1} g", piece: "{0} × a piece of {1} g" };
-                notes.push(t(formats[of] || formats.piece, String(count), String(weight)));
-            } else {
-                notes.push(t(millilitres ? "Check the amount in ml." : of === "pack" ? "The pack size isn't known, so check the grams."
-                    : of === "serving" ? "No serving size for this food, so check the grams." : "No weight per piece for this food, so check the grams."));
-            }
-        }
         if (pick.dataset.estimated === "true") {
             notes.push(t("These values are estimated from the recipe, not read from a label."));
         }
-        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, unit: pick.dataset.unit, amountGrams: changeRow.dataset.amountGrams, source: pick.dataset.source });
-        // The live totals beside the grams follow (the input handler above).
+        showChosenFood(changeRow, { name: pick.dataset.name, status: pick.dataset.status, kcal: pick.dataset.kcal, protein: pick.dataset.protein, notes, unit: pick.dataset.unit, source: pick.dataset.source });
+        // The totals of the page the card is on follow.
         changeRow.querySelector('input[name$="Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
         window.gymSheet.hide();
         changeRow = null;
@@ -560,20 +537,14 @@
         event.detail.target.querySelectorAll?.(".result").forEach(syncIncluded);
     });
 
-    // Live per-row totals on the food confirmation list and portion forms.
+    // Live totals beside the amount on portion forms.
     document.addEventListener("input", (event) => {
         const row = event.target.closest("[data-per100]");
         if (!row) {
             return;
         }
-        // Clear the guessed-amount highlight once the user edits the grams directly.
-        if (event.isTrusted && event.target.matches('input[name$=".Grams"]')) {
-            clearAmountGuess(row);
-        }
         const grams = parseFloat(((row.querySelector('input[name$="Grams"], input[name="grams"]') || {}).value || "").replace(",", ".")) || 0;
-        const per = row.matches("[data-row]")
-            ? ["Kcal", "Protein"].map(name => Number(row.querySelector(`[name$=".${name}"]`).value.replace(",", ".")) || 0)
-            : row.dataset.per100.split(",").map(Number);
+        const per = row.dataset.per100.split(",").map(Number);
         const out = row.querySelector("[data-totals]");
         if (out) {
             const f = grams / 100;
@@ -612,65 +583,12 @@
         });
     });
 
-    function clearAmountGuess(row) {
-        row.dataset.amountConfirmed = "1";
-        row.querySelector("[data-grams-wrap]")?.classList.remove("is-guess");
-        const guess = row.querySelector("[data-amount-guess]");
-        if (guess) guess.hidden = true;
-    }
-
     function formatCount(units, of) {
         const n = String(units);
         if (of === "pack") return units === 1 ? t("1 pack") : t("{0} packs", n);
         if (of === "serving") return units === 1 ? t("1 srv") : t("{0} srvs", n);
         return units === 1 ? t("1 pc") : t("{0} pcs", n);
     }
-
-    function syncCountStepper(row) {
-        const stepper = row.querySelector("[data-count-stepper]");
-        if (!stepper) return;
-        const count = Number(row.dataset.amountCount);
-        const unitGrams = Number(row.dataset.unitGrams);
-        if (!(count > 0 && unitGrams > 0)) return;
-        const step = Number.isInteger(count) ? 1 : 0.5;
-        const label = stepper.querySelector("[data-count-label]");
-        if (label) label.textContent = formatCount(count, row.dataset.amountOf || "piece");
-        const down = stepper.querySelector('[data-step="-1"]');
-        const up = stepper.querySelector('[data-step="1"]');
-        if (down) down.disabled = count <= step;
-        if (up) up.disabled = count >= 100 || Math.round((count + step) * unitGrams * 10) / 10 > 3000;
-    }
-
-    // Counted-row piece/pack/serving stepper: adjusts count and grams in one tap.
-    document.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-count-stepper] [data-step]");
-        if (!button || button.disabled) return;
-        const row = button.closest(".result");
-        if (!row) return;
-        const count = Number(row.dataset.amountCount);
-        const unitGrams = Number(row.dataset.unitGrams);
-        const dir = Number(button.dataset.step);
-        if (!(count > 0 && unitGrams > 0 && (dir === 1 || dir === -1))) return;
-        const step = Number.isInteger(count) ? 1 : 0.5;
-        const nextCount = Math.round((count + dir * step) * 10) / 10;
-        if (nextCount < step || nextCount > 100) return;
-        const nextGrams = Math.round(nextCount * unitGrams * 10) / 10;
-        if (!(nextGrams > 0 && nextGrams <= 3000)) return;
-        const gramsInput = row.querySelector('input[name$=".Grams"]');
-        if (!gramsInput || gramsInput.readOnly) return;
-        const oldPrefix = `${count} × `;
-        row.querySelectorAll(".result-notes [data-note]").forEach((note) => {
-            if (note.textContent.startsWith(oldPrefix)) {
-                note.textContent = `${nextCount} × ` + note.textContent.slice(oldPrefix.length);
-            }
-        });
-        gramsInput.value = String(nextGrams);
-        row.dataset.amountCount = String(nextCount);
-        row.dataset.amountGrams = String(nextGrams);
-        syncCountStepper(row);
-        clearAmountGuess(row);
-        gramsInput.dispatchEvent(new Event("input", { bubbles: true }));
-    });
 
     // Puts a food's id, values, name and state into a confirmation row's fields.
     function setRowFood(row, id, d) {
@@ -708,7 +626,7 @@
         const d = button.dataset;
         setRowFood(row, d.choiceFood, d);
         showChosenFood(row, {
-            name: d.name, status: d.status, kcal: d.kcal, protein: d.protein, amountGrams: row.dataset.amountGrams, state: d.state, source: row.dataset.source,
+            name: d.name, status: d.status, kcal: d.kcal, protein: d.protein, state: d.state, source: row.dataset.source,
             notes: [t(d.state === "cooked" ? "Counted as weighed after cooking." : "Counted as weighed before cooking.")],
         });
         row.querySelector('input[name$="Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
@@ -716,14 +634,9 @@
 
     function showChosenFood(row, match) {
         row.dataset.chosenFood = JSON.stringify(match);
-        if (match.amountGrams) row.dataset.amountGrams = match.amountGrams;
-        if (match.unit && !row.closest('[data-module="recipe-editor"]')) {
-            row.classList.toggle("in-millilitres", match.unit === "ml");
-        }
         // A restored review shows the cooked-or-dry answer it was left on; another food picked has no such question.
         if (!match.state) {
             row.querySelector("[data-state-choice]")?.remove();
-            row.querySelector("[data-amount-hint]")?.remove();
         }
         row.querySelectorAll("[data-state-choice] [data-choice-food]").forEach((b) => {
             const on = b.dataset.state === match.state;
@@ -739,32 +652,26 @@
         using.hidden = false;
         row.querySelectorAll("[data-note], [data-estimating]").forEach((note) => note.remove());
         // Notes about the new food (its counted amount, estimated values), kept with it so a restored review shows them too.
-        const anchor = row.querySelector("[data-notes-anchor]") || row.querySelector("[data-change-food]");
+        const anchor = row.querySelector("[data-notes-anchor]");
         for (const text of match.notes || []) {
             const span = document.createElement("span");
             span.dataset.note = "";
             span.textContent = text;
             anchor.before(span);
         }
-        const chip = row.querySelector("[data-chip]");
-        if (row.matches("[data-card]")) {
-            // A card names where the food is from; "Your usual" or "Check match" were about the old food.
-            chip.hidden = true;
-            if (match.source) row.dataset.source = match.source;
-            // A drink stays in ml on any food, 1 ml taken as 1 g; otherwise the food's own unit.
-            if (match.unit) {
-                const ml = match.unit === "ml" || row.dataset.liquid === "true";
-                row.classList.toggle("in-millilitres", ml);
-                row.querySelector("[data-unit-field]").value = ml ? "Millilitres" : "Grams";
-            }
-            renderCard(row);
-            return;
+        // A card names where the food is from; "Your usual" or "Check match" were about the old food.
+        row.querySelector("[data-chip]").hidden = true;
+        if (match.source) row.dataset.source = match.source;
+        // A drink stays in ml on any food, 1 ml taken as 1 g; otherwise the food's own unit. A recipe counts in g (5.12).
+        if (match.unit && !row.closest('[data-module="recipe-editor"]')) {
+            const ml = match.unit === "ml" || row.dataset.liquid === "true";
+            row.classList.toggle("in-millilitres", ml);
+            row.querySelector("[data-unit-field]").value = ml ? "Millilitres" : "Grams";
         }
-        chip.className = "chip good";
-        chip.textContent = t("Database");
+        renderCard(row);
     }
 
-    // ---- Check foods cards (SPEC 7). The grams field is the amount; the count is read from it and the weight of one
+    // ---- Food cards on Check foods and in the recipe editor (SPEC 7). The grams field is the amount; the count is read from it and the weight of one
     // piece, pack or serving (ReviewQuantity in Plate.Core, which this mirrors), so the two never disagree. ----
 
     const decimal = (value) => Number(String(value ?? "").trim().replace(",", "."));
@@ -840,8 +747,11 @@
         row.querySelector("[data-source-note]").textContent = t(sourceNote);
     }
 
+    const foodCount = (n) => (n === 0 ? t("Nothing selected") : n === 1 ? t("1 food") : t("{0} foods", String(n)));
+    const ingredientCount = (n) => (n === 1 ? t("1 ingredient") : t("{0} ingredients", String(n)));
+
     // The bar under the list: how many foods will be saved and their calories; Save waits for at least one.
-    function renderReviewTotals(form) {
+    function renderReviewTotals(form, countText) {
         let foods = 0;
         let kcal = 0;
         form.querySelectorAll("[data-card]").forEach((row) => {
@@ -850,7 +760,7 @@
             const grams = decimal(cardGramsInput(row).value);
             kcal += (decimal(row.querySelector('[name$=".Kcal"]').value) || 0) * (grams > 0 ? grams : 0) / 100;
         });
-        form.querySelector("[data-review-count]").textContent = foods === 0 ? t("Nothing selected") : foods === 1 ? t("1 food") : t("{0} foods", String(foods));
+        form.querySelector("[data-review-count]").textContent = countText(foods);
         form.querySelector("[data-review-kcal]").textContent = t("{0} kcal", String(Math.round(kcal)));
         form.querySelector("[data-review-save]").disabled = foods === 0;
     }
@@ -893,7 +803,6 @@
         if (!(grams > 0)) return;
         const next = stepAmount(grams, decimal(row.dataset.unitGrams) || 0, row.dataset.mode === "units", Number(step.dataset.qtyStep));
         input.value = String(next);
-        clearAmountGuess(row);
         input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
@@ -916,33 +825,41 @@
         } catch {}
     });
 
-    // The recipe editor (SPEC 7 Food): its rows are Check foods rows, so Change food and the cooked-or-dry choice work
-    // as there. Here: the dish's values per 100 g as the rows and the cooked weight change, the typed ingredients
-    // cleared once they are rows, and Enter in the food search searching rather than saving the recipe.
+    // The recipe editor (SPEC 7 Food): its ingredients are Check foods cards, so amounts, Change food and the
+    // cooked-or-dry choice work as there. Here: the bar, the dish's values per 100 g as the cards and the cooked weight
+    // change, the typed ingredients cleared once they are cards, and Enter in the food search searching rather than
+    // saving the recipe.
     window.gymModule("recipe-editor", (form) => {
         const rows = form.querySelector("#recipe-rows");
-        const summary = form.querySelector("[data-recipe-summary]");
+        const values = form.querySelector("[data-recipe-values]");
         const empty = form.querySelector("[data-recipe-empty]");
-        const number = (value) => Number(String(value || "").replace(",", "."));
         function update() {
-            let grams = 0;
-            let kcal = 0;
-            let protein = 0;
-            rows.querySelectorAll(".result").forEach((row) => {
-                if (!row.querySelector('input[name$=".Include"]').checked) return;
-                const g = number(row.querySelector('input[name$=".Grams"]').value);
-                const [k, p] = ["Kcal", "Protein"].map(name => number(row.querySelector(`[name$=".${name}"]`).value) || 0);
-                if (!(g > 0)) return;
-                grams += g;
-                kcal += k * g / 100;
-                protein += p * g / 100;
+            const total = { grams: 0, Kcal: 0, Protein: 0, Carbs: 0, Fat: 0 };
+            const cards = rows.querySelectorAll("[data-card]");
+            cards.forEach((row) => {
+                renderCard(row);
+                const g = decimal(cardGramsInput(row).value);
+                if (!(g > 0) || !row.querySelector('input[name$=".Include"]').checked) return;
+                total.grams += g;
+                for (const name of ["Kcal", "Protein", "Carbs", "Fat"]) {
+                    total[name] += (decimal(row.querySelector(`[name$=".${name}"]`).value) || 0) * g / 100;
+                }
             });
-            empty.hidden = rows.querySelector(".result") !== null;
-            const cooked = number(form.elements.yieldGrams.value);
-            const weight = cooked > 0 ? cooked : grams;
-            summary.textContent = grams > 0
-                ? t("{0} kcal and {1} g protein per 100 g, {2} kcal in all", String(Math.round(kcal * 100 / weight)), (protein * 100 / weight).toFixed(1), String(Math.round(kcal)))
-                : "";
+            empty.hidden = cards.length > 0;
+            renderReviewTotals(form, ingredientCount);
+            // Rounded as saving rounds them (RecipeMath): kcal whole, the rest to 0.1.
+            const cooked = decimal(form.elements.yieldGrams.value);
+            const weight = cooked > 0 ? cooked : total.grams;
+            values.hidden = !(total.grams > 0);
+            const set = (name, text) => {
+                const el = values.querySelector(`[data-dish="${name}"]`);
+                if (el.textContent !== text) el.textContent = text;
+            };
+            const per100 = (x) => (weight > 0 ? x * 100 / weight : 0);
+            set("kcal", String(Math.round(per100(total.Kcal))));
+            set("protein", t("{0} g", String(tenth(per100(total.Protein)))));
+            set("carbs", t("{0} g", String(tenth(per100(total.Carbs)))));
+            set("fat", t("{0} g", String(tenth(per100(total.Fat)))));
         }
         const onInput = () => update();
         rows.querySelectorAll(".result").forEach(syncIncluded);
@@ -1003,18 +920,9 @@
                     else field.value = draft.fields[field.name];
                 }
                 if (draft.editedNutrition) row.dataset.userEditedNutrition = "1";
-                if (draft.amountConfirmed) clearAmountGuess(row);
-                if (draft.count) {
-                    row.dataset.amountCount = draft.count;
-                    if (draft.unitGrams) row.dataset.unitGrams = draft.unitGrams;
-                    if (draft.amountGrams) row.dataset.amountGrams = draft.amountGrams;
-                    syncCountStepper(row);
-                }
                 if (draft.match) showChosenFood(row, draft.match);
-                if (row.matches("[data-card]")) {
-                    if ("unitGrams" in draft) row.dataset.unitGrams = draft.unitGrams || "";
-                    if (draft.mode) row.dataset.mode = draft.mode;
-                }
+                if ("unitGrams" in draft) row.dataset.unitGrams = draft.unitGrams || "";
+                if (draft.mode) row.dataset.mode = draft.mode;
                 syncIncluded(row);
                 row.querySelector('[name$=".Grams"]').dispatchEvent(new Event("input", { bubbles: true }));
             });
@@ -1026,17 +934,14 @@
                 fields: Object.fromEntries(fields(row).map(f => [f.name, f.type === "checkbox" ? f.checked : f.value])),
                 match: row.dataset.chosenFood ? JSON.parse(row.dataset.chosenFood) : null,
                 editedNutrition: row.dataset.userEditedNutrition === "1",
-                amountConfirmed: row.dataset.amountConfirmed === "1",
-                count: row.dataset.amountCount || null,
                 unitGrams: row.dataset.unitGrams || null,
-                amountGrams: row.dataset.amountGrams || null,
                 mode: row.dataset.mode || null,
             }));
             try { sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(drafts).slice(-8)))); } catch {}
         }
         const render = () => {
-            rows.forEach(row => { if (row.matches("[data-card]")) renderCard(row); });
-            renderReviewTotals(form);
+            rows.forEach(renderCard);
+            renderReviewTotals(form, foodCount);
         };
         render();
         const onInput = (event) => {
@@ -1064,10 +969,10 @@
                 const container = row.querySelector(".result-notes");
                 const amountNotes = new Set(Array.from(row.querySelectorAll("[data-amount-note]")).map(n => n.textContent));
                 container.querySelectorAll("[data-note]:not([data-amount-note])").forEach(n => n.remove());
-                const anchor = container.querySelector("[data-notes-anchor], [data-change-food]");
+                const anchor = container.querySelector("[data-notes-anchor]");
                 for (const text of notes || []) {
                     // On a card the source note already says the numbers are the AI's.
-                    if (amountNotes.has(text) || (row.matches("[data-card]") && text === root.dataset.aiNote)) continue;
+                    if (amountNotes.has(text) || text === root.dataset.aiNote) continue;
                     const span = document.createElement("span");
                     span.dataset.note = "";
                     span.textContent = text;

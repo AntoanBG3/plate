@@ -14,11 +14,14 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
 {
     [HttpGet("new")]
     public IActionResult New(DateOnly date, Meal meal) =>
-        View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(null, "", null, [])));
+        View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(null, "", null, []), []));
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Edit(int id, DateOnly date, Meal meal, CancellationToken ct) =>
-        View("Recipe", new RecipeEditorModel(date, meal, await recipes.GetAsync(id, ct)));
+    public async Task<IActionResult> Edit(int id, DateOnly date, Meal meal, CancellationToken ct)
+    {
+        var draft = await recipes.GetAsync(id, ct);
+        return View("Recipe", new RecipeEditorModel(date, meal, draft, await CardsAsync(draft.Items, ct)));
+    }
 
     /// <summary>Ingredients typed as text become rows, through the parser and matcher; the same limit as a meal's parse.</summary>
     [HttpPost("parse")]
@@ -37,7 +40,7 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
             throw new ValidationException(error ?? "Couldn't read that.");
         }
 
-        return PartialView("_RecipeRows", items);
+        return PartialView("_RecipeRows", await CardsAsync(items, ct));
     }
 
     /// <summary>Foods to add as ingredients; recipes are left out, since one can't be an ingredient of another.</summary>
@@ -52,7 +55,7 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
     public async Task<IActionResult> Ingredient(int foodItemId, CancellationToken ct)
     {
         var food = await foods.GetAsync(foodItemId, ct);
-        return PartialView("_RecipeRows", new List<ConfirmItem> { await recipes.IngredientAsync(foodItemId, food.DefaultServingGrams ?? 100, ct) });
+        return PartialView("_RecipeRows", await CardsAsync([await recipes.IngredientAsync(foodItemId, food.DefaultServingGrams ?? 100, ct)], ct));
     }
 
     [HttpPost("")]
@@ -92,11 +95,22 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
         {
             var rows = items.Select(i => new ConfirmItem(i.Description ?? "", i.Grams, i.Per100, i.FoodItemId,
                 i.FoodItemId is null ? null : i.Description, i.FoodItemId is null ? Confidence.Low : Confidence.High, [], Status: i.Status)).ToList();
-            return View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(id, name ?? "", yieldGrams, rows), ex.Text,
-                keys, items.Select(i => i.Include).ToArray()));
+            var cards = await CardsAsync(rows, ct, keys, items.Select(i => i.Include).ToArray());
+            return View("Recipe", new RecipeEditorModel(date, meal, new RecipeDraft(id, name ?? "", yieldGrams, rows), cards, ex.Text));
         }
 
         TempData.Notice("Recipe saved.");
         return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=recent");
+    }
+
+    /// <summary>Ingredients as the editor's cards. Each gets its own key, so rows added in any order still bind, except those
+    /// a refused save sends back under the keys they were posted with.</summary>
+    private async Task<IReadOnlyList<ReviewCardModel>> CardsAsync(IReadOnlyList<ConfirmItem> items, CancellationToken ct,
+        IReadOnlyList<string>? keys = null, IReadOnlyList<bool>? included = null)
+    {
+        var known = await foods.ReviewFoodsAsync(items.Select(i => i.FoodItemId).OfType<int>(), ct);
+        return items.Select((item, n) => ReviewCardModel.ForIngredient(item,
+            item.FoodItemId is { } id ? known.GetValueOrDefault(id) : null,
+            keys?.ElementAtOrDefault(n) ?? Guid.NewGuid().ToString("N")[..8], n, included?[n] ?? true)).ToList();
     }
 }

@@ -8,8 +8,12 @@
     ViewData["Title"] = isNew ? L["New recipe"] : draft.Name;
     ViewData["BackUrl"] = $"/food/add?date={date}&meal={Model.Meal}&tab=recent";
     ViewData["BackLabel"] = L["Recent"];
+    var included = Model.Rows.Where(r => r.Included).ToList();
+    var totalKcal = Math.Round(included.Sum(r => r.Item.Per100.Kcal * r.Item.Grams / 100), MidpointRounding.AwayFromZero);
 }
-<header class="page-head">
+@* The Add food and Check foods look (SPEC 7): their palette, the text card, the food cards and the Save bar. *@
+<div class="food-add food-review">
+<header class="fa-head">
     <h1 class="large-title">@(isNew ? L["New recipe"] : L["Edit recipe"])</h1>
 </header>
 
@@ -25,26 +29,23 @@
         <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Chicken stew"]" autocomplete="off" /></div>
     </div>
 
-    <section class="section">
-        <h2 class="section-title">@L["Ingredients (raw)"]</h2>
-        <p class="section-footer" data-recipe-empty hidden="@(draft.Items.Count > 0)">@L["No ingredients yet."]</p>
-        <div class="list" id="recipe-rows">
-            @for (var i = 0; i < draft.Items.Count; i++)
-            {
-                <partial name="~/Views/Food/_ReviewRow.cshtml" model="new ReviewRowModel(draft.Items[i], Model.PostedKeys?.ElementAtOrDefault(i) ?? i.ToString(inv), i, Rated: false, IndexField: true, Included: Model.Included?[i] ?? true)" />
-            }
+    <section class="section fa-section">
+        <h2 class="section-header">@L["Ingredients (raw)"]</h2>
+        <p class="section-footer" data-recipe-empty hidden="@(Model.Rows.Count > 0)">@L["No ingredients yet."]</p>
+        <div class="review-cards" id="recipe-rows">
+            <partial name="_RecipeRows" model="Model.Rows" />
         </div>
     </section>
 
-    <section class="section">
-        <h2 class="section-title">@L["Add ingredients"]</h2>
-        <div class="list">
-            <div class="field-row stacked"><label for="r-text" class="sr-only">@L["Ingredients as text"]</label><textarea id="r-text" class="textarea" name="text" rows="2" maxlength="1000" style="background: none; padding: 0; box-shadow: none" placeholder="@L["e.g. 500 g potatoes, 400 g minced beef, 2 eggs"]"></textarea></div>
+    <section class="section fa-section">
+        <div class="fa-type-card">
+            <label for="r-text" class="fa-type-label">@L["Add ingredients"]</label>
+            <textarea id="r-text" name="text" rows="3" maxlength="1000" placeholder="@L["e.g. 500 g potatoes, 400 g minced beef, 2 eggs"]"></textarea>
         </div>
-        <button type="button" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)" data-recipe-parse
-                hx-post="/food/recipes/parse" hx-target="#recipe-rows" hx-swap="beforeend" hx-disabled-elt="this" hx-indicator="#recipe-thinking">@Ui.Icon("text")@L["Add these"]</button>
+        <button type="button" class="btn btn-secondary btn-block fa-cta-secondary recipe-parse" data-recipe-parse
+                hx-post="/food/recipes/parse" hx-target="#recipe-rows" hx-swap="beforeend" hx-disabled-elt="this" hx-indicator="#recipe-thinking">@L["Add these"]</button>
         <p class="thinking htmx-indicator" id="recipe-thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
-        <div class="search-field" style="margin-top: var(--s-4)">
+        <div class="search-field recipe-search">
             @Ui.Icon("search")
             <input type="search" class="input" name="q" aria-label="@L["Find a food to add"]" placeholder="@L["Find a food to add"]" autocomplete="off" enterkeyhint="search"
                    hx-get="/food/recipes/search" hx-trigger="input changed delay:300ms, search" hx-target="#recipe-search-results" hx-swap="innerHTML" hx-include="this" />
@@ -52,8 +53,8 @@
         <div id="recipe-search-results"></div>
     </section>
 
-    <section class="section">
-        <h2 class="section-title">@L["The dish"]</h2>
+    <section class="section fa-section">
+        <h2 class="section-header">@L["The dish"]</h2>
         <div class="list">
             <div class="field-row is-optional">
                 <label for="r-yield" class="info-row">
@@ -67,19 +68,37 @@
                 </label>
                 <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
             </div>
+            @* What saving gives the recipe, worked out as the cards and the cooked weight change (site.js). *@
+            <div class="recipe-values" data-recipe-values aria-live="polite" aria-atomic="true" hidden>
+                <p class="macro-label">@L["Per 100 g"]</p>
+                <div class="card-macros">
+                    <div><span class="macro-value" data-dish="kcal"></span><span class="macro-label">@L["kcal"]</span></div>
+                    <div><span class="macro-value" data-dish="protein"></span><span class="macro-label">@L["protein"]</span></div>
+                    <div><span class="macro-value" data-dish="carbs"></span><span class="macro-label">@L["carb."]</span></div>
+                    <div><span class="macro-value" data-dish="fat"></span><span class="macro-label">@L["fat."]</span></div>
+                </div>
+            </div>
         </div>
-        <p class="footnote num" data-recipe-summary aria-live="polite" style="margin: var(--s-3) var(--s-4) 0"></p>
     </section>
 
-    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Save recipe"]</button>
+    @if (!isNew)
+    {
+        <button type="submit" form="recipe-delete" class="btn btn-plain btn-block destructive recipe-delete">@L["Delete recipe"]</button>
+    }
+    <div class="review-bar-gap"></div>
+    <div class="review-bar">
+        <p class="review-bar-line"><span data-review-count>@L.Count(included.Count, "1 ingredient", "{0} ingredients")</span><span class="review-bar-kcal" data-review-kcal>@L["{0} kcal", totalKcal.Kg()]</span></p>
+        <button type="submit" class="review-save" data-review-save>@L["Save recipe"]</button>
+    </div>
 </form>
+</div>
 
 @if (!isNew)
 {
-    <form method="post" asp-antiforgery="true" action="/food/recipes/@draft.Id/delete" data-confirm="@L["Delete this recipe? Food you logged from it stays."]" style="margin-top: var(--s-3)">
+    @* Its button is above the Save bar, inside the other form. *@
+    <form id="recipe-delete" method="post" asp-antiforgery="true" action="/food/recipes/@draft.Id/delete" data-confirm="@L["Delete this recipe? Food you logged from it stays."]">
         <input type="hidden" name="date" value="@date" />
         <input type="hidden" name="meal" value="@Model.Meal" />
-        <button type="submit" class="btn btn-plain btn-block destructive">@L["Delete recipe"]</button>
     </form>
 }
 

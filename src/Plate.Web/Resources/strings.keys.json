@@ -21,7 +21,9 @@
     "wwwroot/js"
   ],
   "1 ingredient": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
+    "wwwroot/js"
   ],
   "1 item": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -31,7 +33,6 @@
   ],
   "1 pack": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "1 passkey": [
@@ -40,7 +41,6 @@
   "1 pc": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "1 planned set isn't logged. Finish anyway?": [
@@ -59,7 +59,6 @@
   ],
   "1 srv": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "10–20 sets": [
@@ -118,7 +117,6 @@
   ],
   "AI estimate": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "AI summary of last week on Today": [
@@ -335,8 +333,7 @@
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "After cooking": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Aim": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -365,8 +362,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_RecentRow.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "An account with this email already exists.": [
     "src/Plate.Web/Features/Users/UserCreator.cs"
@@ -503,8 +499,7 @@
     "exercise"
   ],
   "Before cooking": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Bench dip": [
     "exercise"
@@ -606,7 +601,6 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -619,8 +613,7 @@
   "Change food": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Change password": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
@@ -632,11 +625,7 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Check match": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
-  ],
-  "Check the amount in ml.": [
-    "wwwroot/js"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Check the details and change anything that's off. Nothing is saved until you tap Save.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
@@ -743,9 +732,6 @@
     "src/Plate.Core/Speech/Dictation.cs",
     "wwwroot/js"
   ],
-  "Count": [
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
-  ],
   "Counted as weighed after cooking.": [
     "extra",
     "wwwroot/js"
@@ -810,12 +796,10 @@
   ],
   "Database": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "Database: {0}": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "Day": [
@@ -866,8 +850,7 @@
   ],
   "Description": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Description must be 1 to 200 characters.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -1044,9 +1027,6 @@
   "Estimated 1RM, was {0} kg": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
-  "Estimated amount": [
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
-  ],
   "Estimated one-rep max from your best working set each session (Epley formula).": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -1078,7 +1058,6 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1090,15 +1069,14 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Fewer": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Fiber": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1348,16 +1326,12 @@
     "exercise"
   ],
   "Include {0}": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Ingredients (raw)": [
-    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
-  ],
-  "Ingredients as text": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Install": [
@@ -1619,8 +1593,7 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "More": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1747,8 +1720,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "No serving size for this food, so check the grams.": [
-    "extra",
-    "wwwroot/js"
+    "extra"
   ],
   "No sets": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
@@ -1769,8 +1741,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "No weight per piece for this food, so check the grams.": [
-    "extra",
-    "wwwroot/js"
+    "extra"
   ],
   "No working sets in the last two weeks.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1978,18 +1949,13 @@
   "Per 100 g": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
-  ],
-  "Per 100 g values": [
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Per 100 ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
-  ],
-  "Per 100 ml values": [
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
   ],
   "Per meal: about 0.3 g of protein per kg at breakfast, lunch and dinner; 0.4 g and at least 25 g from 65. Morton 2018.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -2079,7 +2045,6 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
@@ -2208,8 +2173,7 @@
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
   "Refining estimate...": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Region": [
     "src/Plate.Web/Views/Settings/General.cshtml"
@@ -2314,7 +2278,7 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
   "Saturated fat is more than fat. Check both.": [
@@ -2943,8 +2907,7 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "The pack size isn't known, so check the grams.": [
-    "extra",
-    "wwwroot/js"
+    "extra"
   ],
   "The password needs at least 12 characters.": [
     "src/Plate.Web/Features/Users/PasswordResetService.cs",
@@ -3298,8 +3261,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "When did you weigh it?": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "With this cooked weight the dish would have impossible values per 100 g. Check the weights.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs"
@@ -3445,8 +3407,7 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
   "Your usual": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Your usual amount, {0} g": [
     "src/Plate.Web/Features/Food/FoodMatcher.cs"
@@ -3468,7 +3429,8 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "carb.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "carbs": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -3493,7 +3455,8 @@
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "fat.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "finished": [
     "src/Plate.Web/Views/Train/Session.cshtml"
@@ -3523,9 +3486,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "kcal a day": [
@@ -3576,7 +3539,8 @@
   "protein": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "protein left": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -3642,10 +3606,9 @@
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
   "{0} ingredients": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
-  ],
-  "{0} is wrong": [
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
+    "wwwroot/js"
   ],
   "{0} items": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3655,10 +3618,8 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
-    "wwwroot/js"
-  ],
-  "{0} kcal and {1} g protein per 100 g, {2} kcal in all": [
     "wwwroot/js"
   ],
   "{0} kcal eaten": [
@@ -3675,7 +3636,6 @@
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml",
     "src/Plate.Web/Views/Food/_RecentRow.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "wwwroot/js"
   ],
@@ -3738,7 +3698,6 @@
   ],
   "{0} packs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "{0} passkeys": [
@@ -3747,7 +3706,6 @@
   "{0} pcs": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "{0} planned sets aren't logged. Finish anyway?": [
@@ -3766,29 +3724,16 @@
   ],
   "{0} srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewRow.cshtml",
     "wwwroot/js"
   ],
   "{0} × a pack of {1} g": [
-    "extra",
-    "wwwroot/js"
-  ],
-  "{0} × a pack of {1} ml": [
-    "wwwroot/js"
+    "extra"
   ],
   "{0} × a piece of {1} g": [
-    "extra",
-    "wwwroot/js"
-  ],
-  "{0} × a piece of {1} ml": [
-    "wwwroot/js"
+    "extra"
   ],
   "{0} × a serving of {1} g": [
-    "extra",
-    "wwwroot/js"
-  ],
-  "{0} × a serving of {1} ml": [
-    "wwwroot/js"
+    "extra"
   ],
   "{0}% a week": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
