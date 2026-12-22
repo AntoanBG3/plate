@@ -68,7 +68,7 @@ builder.Services.AddDbContext<AppDbContext>((sp, o) => o
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton(Localizer.Load(builder.Environment.ContentRootPath));
+builder.Services.AddSingleton(Localizer.Load(builder.Environment.ContentRootPath, reload: builder.Environment.IsDevelopment()));
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ProfileLookup>();
 builder.Services.AddScoped<BodyweightService>();

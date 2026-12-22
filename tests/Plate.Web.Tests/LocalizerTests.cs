@@ -33,6 +33,30 @@ public class LocalizerTests
     }
 
     [Fact]
+    public void An_edited_catalogue_shows_without_a_restart_only_in_development()
+    {
+        var root = Directory.CreateTempSubdirectory("plate-texts-").FullName;
+        try
+        {
+            var file = Path.Combine(root, Localizer.CatalogueFile);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, """{"Today":"Днес"}""");
+            var development = Localizer.Load(root, reload: true);
+            var live = Localizer.Load(root);
+
+            File.WriteAllText(file, """{"Today":"Сега"}""");
+            File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddSeconds(5));
+
+            InCulture("bg", () => development["Today"]).Should().Be("Сега");
+            InCulture("bg", () => live["Today"]).Should().Be("Днес");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void English_returns_the_key_itself() =>
         InCulture("en", () => L["Today"]).Should().Be("Today");
 
