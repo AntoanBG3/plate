@@ -68,7 +68,7 @@
         const to = { depth: Number(root.dataset.depth || 0), tab: root.dataset.tab };
         let nav = "tab";
         if (from && from.page && from.page === root.dataset.page) {
-            // The same page at another address (the Scan tab back with wrong digits): it changes in place.
+            // The same page at another address (the Barcode tab back with wrong digits): it changes in place.
             nav = "swap";
         } else if (from && from.tab === to.tab && Number(from.depth) !== to.depth) {
             nav = to.depth > Number(from.depth) ? "forward" : "back";

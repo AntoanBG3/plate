@@ -145,7 +145,6 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "About label photos": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "About maintenance calories": [
@@ -212,6 +211,7 @@
   ],
   "Add": [
     "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_RecentRow.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
@@ -478,6 +478,7 @@
     "exercise"
   ],
   "Barcode": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -1374,6 +1375,9 @@
   "Kind": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
+  "Label": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Language": [
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
@@ -1567,9 +1571,6 @@
   "Male": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
-  ],
-  "Manual": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Match phone": [
     "extra"
@@ -1965,7 +1966,6 @@
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Photograph a label": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Pick 1 to {0} foods to save together.": [
@@ -2137,7 +2137,6 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Reading the label…": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Reading the photo…": [
@@ -2361,10 +2360,6 @@
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
-  ],
-  "Scan": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
   "Scan a barcode": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -2931,7 +2926,6 @@
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "The recording stopped. Try again.": [
