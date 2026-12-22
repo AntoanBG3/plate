@@ -1,0 +1,621 @@
+-- Idempotent realistic 4-week demo dataset for Plate diploma defense & screenshots.
+-- Expects the demo user (default: demo@plate.local) to already exist via `create-user`
+-- and the shared ExerciseSeed library to already be seeded (first app startup).
+-- Safe to re-run at any date: all dates are computed relative to CURRENT_DATE.
+
+\if :{?demo_email}
+\else
+\set demo_email 'demo@plate.local'
+\endif
+
+BEGIN;
+
+SELECT set_config('plate.demo_email', :'demo_email', true);
+
+DO $$
+DECLARE
+    v_email      text := current_setting('plate.demo_email');
+    v_uid        text;
+    v_today      date := CURRENT_DATE;
+
+    -- Templates
+    v_tpl_ua     int;
+    v_tpl_la     int;
+    v_tpl_ub     int;
+    v_tpl_lb     int;
+
+    -- Exercise IDs (from ExerciseSeed.cs)
+    v_ex_bench   int;
+    v_ex_row     int;
+    v_ex_incdb   int;
+    v_ex_lat     int;
+    v_ex_latr    int;
+    v_ex_tri     int;
+
+    v_ex_squat   int;
+    v_ex_rdl     int;
+    v_ex_legp    int;
+    v_ex_lcurl   int;
+    v_ex_scalf   int;
+    v_ex_crunch  int;
+
+    v_ex_ohp     int;
+    v_ex_pullup  int;
+    v_ex_dbbench int;
+    v_ex_crow    int;
+    v_ex_face    int;
+    v_ex_curl    int;
+
+    v_ex_dead    int;
+    v_ex_bss     int;
+    v_ex_legext  int;
+    v_ex_scurl   int;
+    v_ex_seatc   int;
+    v_ex_hleg    int;
+
+    -- Loop helpers
+    v_w          int;
+    v_sess_id    int;
+    v_se_id      int;
+    v_start      timestamptz;
+    v_d          int;
+    v_day        date;
+    v_wt         numeric(6,2);
+    v_weights    numeric(6,2)[] := ARRAY[
+        82.40, 82.55, 82.20, 82.10, 82.30, 81.95, 81.90,
+        82.05, 81.80, 81.75, 81.90, 81.60, 81.50, 81.65,
+        81.45, 81.35, 81.50, 81.25, 81.15, 81.30, 81.10,
+        81.05, 80.95, 81.10, 80.85, 80.80, 80.90, 80.75,
+        80.70
+    ];
+
+    -- Saved meals & Recipe
+    v_sm1        int;
+    v_sm2        int;
+    v_recipe_fi  int;
+
+    -- Food variation helpers
+    v_kcal_var   numeric(7,1);
+    v_prot_var   numeric(6,1);
+    v_carb_var   numeric(6,1);
+    v_fat_var    numeric(6,1);
+BEGIN
+    SELECT "Id" INTO v_uid
+    FROM "AspNetUsers"
+    WHERE lower("Email") = lower(v_email)
+    LIMIT 1;
+
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION 'User % not found in AspNetUsers. Create it first with create-user.', v_email;
+    END IF;
+
+    -- 1. Clean existing demo data for this user only (idempotent re-seed)
+    DELETE FROM "Sessions"            WHERE "UserId" = v_uid;
+    DELETE FROM "Templates"           WHERE "UserId" = v_uid;
+    DELETE FROM "ExerciseSettings"    WHERE "UserId" = v_uid;
+    DELETE FROM "Bodyweights"         WHERE "UserId" = v_uid;
+    DELETE FROM "FoodLog"             WHERE "UserId" = v_uid;
+    DELETE FROM "SavedMeals"          WHERE "UserId" = v_uid;
+    DELETE FROM "MaintenanceEstimates" WHERE "UserId" = v_uid;
+    DELETE FROM "NutritionTargetDays" WHERE "UserId" = v_uid;
+    DELETE FROM "FoodItems"           WHERE "OwnerUserId" = v_uid;
+
+    -- 2. Configure realistic Bulgarian profile (Cut -0.5%/week, 4 weeks in)
+    UPDATE "Profiles"
+    SET "DisplayName"              = 'Александър',
+        "TimeZoneId"               = 'Europe/Sofia',
+        "HeightCm"                 = 180,
+        "Sex"                      = 'Male',
+        "BirthYear"                = 2006,
+        "ActivityLevel"            = 'Active',
+        "InitialMaintenanceKcal"   = NULL,
+        "Goal"                     = 'Cut',
+        "TargetRatePercentPerWeek" = 0.50,
+        "ProteinGramsPerKg"        = NULL,
+        "WeeklySummaryEnabled"     = false,
+        "CutStartedOn"             = v_today - 28,
+        "DietBreakUntil"           = NULL,
+        "LastDietBreakStartedOn"   = NULL,
+        "LastDietBreakEndedOn"     = NULL,
+        "CutCheckDismissedUntil"   = NULL,
+        "DefaultWeightIncrementKg" = 2.50,
+        "BarWeightKg"              = 20.00,
+        "Theme"                    = 'Light',
+        "Language"                 = 'Bulgarian',
+        "OnboardedAt"              = NOW() - INTERVAL '28 days',
+        "ChangelogSeenAt"          = NOW()
+    WHERE "UserId" = v_uid;
+
+    -- 3. Resolve shared exercise IDs (seeded by ExerciseSeed.cs)
+    SELECT "Id" INTO v_ex_bench   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Bench press';
+    SELECT "Id" INTO v_ex_row     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Barbell row';
+    SELECT "Id" INTO v_ex_incdb   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Incline dumbbell press';
+    SELECT "Id" INTO v_ex_lat     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lat pulldown';
+    SELECT "Id" INTO v_ex_latr    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lateral raise';
+    SELECT "Id" INTO v_ex_tri     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Triceps pushdown';
+
+    SELECT "Id" INTO v_ex_squat   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Squat';
+    SELECT "Id" INTO v_ex_rdl     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Romanian deadlift';
+    SELECT "Id" INTO v_ex_legp    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Leg press';
+    SELECT "Id" INTO v_ex_lcurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lying leg curl';
+    SELECT "Id" INTO v_ex_scalf   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Standing calf raise';
+    SELECT "Id" INTO v_ex_crunch  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Cable crunch';
+
+    SELECT "Id" INTO v_ex_ohp     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Overhead press';
+    SELECT "Id" INTO v_ex_pullup  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Pull-up';
+    SELECT "Id" INTO v_ex_dbbench FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Dumbbell bench press';
+    SELECT "Id" INTO v_ex_crow    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated cable row';
+    SELECT "Id" INTO v_ex_face    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Face pull';
+    SELECT "Id" INTO v_ex_curl    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Dumbbell curl';
+
+    SELECT "Id" INTO v_ex_dead    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Deadlift';
+    SELECT "Id" INTO v_ex_bss     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Bulgarian split squat';
+    SELECT "Id" INTO v_ex_legext  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Leg extension';
+    SELECT "Id" INTO v_ex_scurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated leg curl';
+    SELECT "Id" INTO v_ex_seatc   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated calf raise';
+    SELECT "Id" INTO v_ex_hleg    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Hanging leg raise';
+
+    IF v_ex_bench IS NULL OR v_ex_squat IS NULL OR v_ex_dead IS NULL THEN
+        RAISE EXCEPTION 'Shared exercises are not seeded yet. Start Plate.Web once before running seed-demo.';
+    END IF;
+
+    -- 4. Per-exercise notes and custom bar weight (demonstrates plate calculator override on Leg press)
+    INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg") VALUES
+        (v_uid, v_ex_bench, 'Среден хват, кратка пауза на гърдите', NULL),
+        (v_uid, v_ex_squat, 'Стойка на дупка 5, равни обувки', NULL),
+        (v_uid, v_ex_legp,  'Платформата тежи 30 кг, стъпала ниско', 30.00);
+
+    -- 5. Workout templates (4-day Upper/Lower)
+    INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
+    VALUES (v_uid, 'Горна част A', 0, false) RETURNING "Id" INTO v_tpl_ua;
+    INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
+    VALUES (v_uid, 'Долна част A', 1, false) RETURNING "Id" INTO v_tpl_la;
+    INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
+    VALUES (v_uid, 'Горна част B', 2, false) RETURNING "Id" INTO v_tpl_ub;
+    INSERT INTO "Templates" ("UserId", "Name", "SortOrder", "IsArchived")
+    VALUES (v_uid, 'Долна част B', 3, false) RETURNING "Id" INTO v_tpl_lb;
+
+    INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "WeightIncrementKg", "RestSeconds") VALUES
+        (v_tpl_ua, v_ex_bench,   0, 3,  6,  8, 2.50, 150),
+        (v_tpl_ua, v_ex_row,     1, 3,  8, 10, 2.50, 120),
+        (v_tpl_ua, v_ex_incdb,   2, 3,  8, 12, 2.00, 120),
+        (v_tpl_ua, v_ex_lat,     3, 3,  8, 12, 2.50,  90),
+        (v_tpl_ua, v_ex_latr,    4, 3, 12, 15, 1.00,  60),
+        (v_tpl_ua, v_ex_tri,     5, 3, 10, 12, 2.50,  60),
+
+        (v_tpl_la, v_ex_squat,   0, 3,  5,  8, 2.50, 180),
+        (v_tpl_la, v_ex_rdl,     1, 3,  8, 10, 2.50, 150),
+        (v_tpl_la, v_ex_legp,    2, 3, 10, 12, 5.00, 120),
+        (v_tpl_la, v_ex_lcurl,   3, 3, 10, 12, 2.50,  90),
+        (v_tpl_la, v_ex_scalf,   4, 3, 12, 15, 2.50,  60),
+        (v_tpl_la, v_ex_crunch,  5, 3, 12, 15, 2.50,  60),
+
+        (v_tpl_ub, v_ex_ohp,     0, 3,  6,  8, 2.50, 150),
+        (v_tpl_ub, v_ex_pullup,  1, 3,  6, 10, 2.50, 120),
+        (v_tpl_ub, v_ex_dbbench, 2, 3,  8, 12, 2.00, 120),
+        (v_tpl_ub, v_ex_crow,    3, 3, 10, 12, 2.50,  90),
+        (v_tpl_ub, v_ex_face,    4, 3, 12, 15, 2.50,  60),
+        (v_tpl_ub, v_ex_curl,    5, 3, 10, 12, 1.00,  60),
+
+        (v_tpl_lb, v_ex_dead,    0, 3,  5,  6, 2.50, 180),
+        (v_tpl_lb, v_ex_bss,     1, 3,  8, 10, 2.00, 120),
+        (v_tpl_lb, v_ex_legext,  2, 3, 10, 12, 2.50,  90),
+        (v_tpl_lb, v_ex_scurl,   3, 3, 10, 12, 2.50,  90),
+        (v_tpl_lb, v_ex_seatc,   4, 3, 12, 15, 2.50,  60),
+        (v_tpl_lb, v_ex_hleg,    5, 3, 10, 15, 0.00,  60);
+
+    -- 6. 4 weeks of completed sessions (16 workouts) with real double-progression history.
+    -- Last completed session is Lower B (v_today - 1), so NextWorkout suggests Upper A today,
+    -- and Upper A's last bench press hit 72.5 kg x 8,8,8 -> today's live demo suggests +2.5 kg (75 kg)!
+    FOR v_w IN 0..3 LOOP
+        -- === Upper A (27, 20, 13, 6 days ago) ===
+        v_start := ((v_today - (27 - v_w * 7))::timestamp + TIME '17:30:00') AT TIME ZONE 'Europe/Sofia';
+        INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt", "Notes")
+        VALUES (
+            v_uid, v_tpl_ua, v_start, v_start + INTERVAL '58 minutes',
+            CASE v_w
+                WHEN 3 THEN 'Стабилен лежанка на 72.5 кг — готов за 75 кг следващия път.'
+                WHEN 2 THEN 'Добро темпо, кратки почивки на рамото.'
+                ELSE NULL
+            END
+        ) RETURNING "Id" INTO v_sess_id;
+
+        -- Bench press: W0 70x7,7,6 -> W1 70x8,8,8 -> W2 72.5x6,6,6 -> W3 72.5x8,8,8
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_bench, 0, 6, 8, 3, 1, 2.50, 150) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 40.00, 10, NULL, true,  v_start + INTERVAL '4 minutes',  gen_random_uuid()),
+            (v_se_id, 2, CASE WHEN v_w < 2 THEN 70.00 ELSE 72.50 END, CASE v_w WHEN 0 THEN 7 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 8 END, 8.0, false, v_start + INTERVAL '8 minutes',  gen_random_uuid()),
+            (v_se_id, 3, CASE WHEN v_w < 2 THEN 70.00 ELSE 72.50 END, CASE v_w WHEN 0 THEN 7 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 8 END, 8.5, false, v_start + INTERVAL '11 minutes', gen_random_uuid()),
+            (v_se_id, 4, CASE WHEN v_w < 2 THEN 70.00 ELSE 72.50 END, CASE v_w WHEN 0 THEN 6 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 8 END, 9.0, false, v_start + INTERVAL '14 minutes', gen_random_uuid());
+
+        -- Barbell row: W0 60x9,9,8 -> W1 60x10,10,10 -> W2 62.5x8,8,8 -> W3 62.5x9,9,9
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_row, 1, 8, 10, 3, 0, 2.50, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, CASE WHEN v_w < 2 THEN 60.00 ELSE 62.50 END, CASE v_w WHEN 0 THEN 9 WHEN 1 THEN 10 WHEN 2 THEN 8 ELSE 9 END, 8.0, false, v_start + INTERVAL '19 minutes', gen_random_uuid()),
+            (v_se_id, 2, CASE WHEN v_w < 2 THEN 60.00 ELSE 62.50 END, CASE v_w WHEN 0 THEN 9 WHEN 1 THEN 10 WHEN 2 THEN 8 ELSE 9 END, 8.5, false, v_start + INTERVAL '22 minutes', gen_random_uuid()),
+            (v_se_id, 3, CASE WHEN v_w < 2 THEN 60.00 ELSE 62.50 END, CASE v_w WHEN 0 THEN 8 WHEN 1 THEN 10 WHEN 2 THEN 8 ELSE 9 END, 8.5, false, v_start + INTERVAL '25 minutes', gen_random_uuid());
+
+        -- Incline DB press
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_incdb, 2, 8, 12, 3, 0, 2.00, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, CASE WHEN v_w < 3 THEN 22.00 ELSE 24.00 END, CASE v_w WHEN 0 THEN 10 WHEN 1 THEN 11 WHEN 2 THEN 12 ELSE 9 END, 8.0, false, v_start + INTERVAL '30 minutes', gen_random_uuid()),
+            (v_se_id, 2, CASE WHEN v_w < 3 THEN 22.00 ELSE 24.00 END, CASE v_w WHEN 0 THEN 10 WHEN 1 THEN 11 WHEN 2 THEN 12 ELSE 9 END, 8.5, false, v_start + INTERVAL '33 minutes', gen_random_uuid()),
+            (v_se_id, 3, CASE WHEN v_w < 3 THEN 22.00 ELSE 24.00 END, CASE v_w WHEN 0 THEN  9 WHEN 1 THEN 10 WHEN 2 THEN 12 ELSE 8 END, 9.0, false, v_start + INTERVAL '36 minutes', gen_random_uuid());
+
+        -- Lat pulldown
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_lat, 3, 8, 12, 3, 0, 2.50, 90) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 55.00 + (v_w / 2) * 2.50, 10 + (v_w % 2) * 2, 8.0, false, v_start + INTERVAL '41 minutes', gen_random_uuid()),
+            (v_se_id, 2, 55.00 + (v_w / 2) * 2.50, 10 + (v_w % 2) * 2, 8.5, false, v_start + INTERVAL '43 minutes', gen_random_uuid()),
+            (v_se_id, 3, 55.00 + (v_w / 2) * 2.50, 10 + (v_w % 2) * 2, 8.5, false, v_start + INTERVAL '45 minutes', gen_random_uuid());
+
+        -- Lateral raise
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_latr, 4, 12, 15, 3, 0, 1.00, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 9.00 + (v_w / 2), 13 + (v_w % 2) * 2, 8.0, false, v_start + INTERVAL '49 minutes', gen_random_uuid()),
+            (v_se_id, 2, 9.00 + (v_w / 2), 13 + (v_w % 2) * 2, 8.5, false, v_start + INTERVAL '51 minutes', gen_random_uuid()),
+            (v_se_id, 3, 9.00 + (v_w / 2), 12 + (v_w % 2) * 2, 9.0, false, v_start + INTERVAL '53 minutes', gen_random_uuid());
+
+        -- Triceps pushdown
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_tri, 5, 10, 12, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 25.00 + (v_w / 2) * 2.50, 11 + (v_w % 2), 8.0, false, v_start + INTERVAL '55 minutes', gen_random_uuid()),
+            (v_se_id, 2, 25.00 + (v_w / 2) * 2.50, 11 + (v_w % 2), 8.5, false, v_start + INTERVAL '56 minutes', gen_random_uuid()),
+            (v_se_id, 3, 25.00 + (v_w / 2) * 2.50, 10 + (v_w % 2), 9.0, false, v_start + INTERVAL '57 minutes', gen_random_uuid());
+
+        -- === Lower A (25, 18, 11, 4 days ago) ===
+        v_start := ((v_today - (25 - v_w * 7))::timestamp + TIME '18:00:00') AT TIME ZONE 'Europe/Sofia';
+        INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt", "Notes")
+        VALUES (
+            v_uid, v_tpl_la, v_start, v_start + INTERVAL '62 minutes',
+            CASE v_w WHEN 3 THEN 'Клекът на 95 кг мина чисто, без загуба на техника.' ELSE NULL END
+        ) RETURNING "Id" INTO v_sess_id;
+
+        -- Squat: W0 90x6,6,5 -> W1 90x8,8,8 -> W2 92.5x8,8,8 -> W3 95x7,7,6
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_squat, 0, 5, 8, 3, 1, 2.50, 180) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 60.00, 8, NULL, true,  v_start + INTERVAL '5 minutes',  gen_random_uuid()),
+            (v_se_id, 2, CASE v_w WHEN 0 THEN 90.00 WHEN 1 THEN 90.00 WHEN 2 THEN 92.50 ELSE 95.00 END, CASE v_w WHEN 0 THEN 6 WHEN 1 THEN 8 WHEN 2 THEN 8 ELSE 7 END, 8.0, false, v_start + INTERVAL '10 minutes', gen_random_uuid()),
+            (v_se_id, 3, CASE v_w WHEN 0 THEN 90.00 WHEN 1 THEN 90.00 WHEN 2 THEN 92.50 ELSE 95.00 END, CASE v_w WHEN 0 THEN 6 WHEN 1 THEN 8 WHEN 2 THEN 8 ELSE 7 END, 8.5, false, v_start + INTERVAL '14 minutes', gen_random_uuid()),
+            (v_se_id, 4, CASE v_w WHEN 0 THEN 90.00 WHEN 1 THEN 90.00 WHEN 2 THEN 92.50 ELSE 95.00 END, CASE v_w WHEN 0 THEN 5 WHEN 1 THEN 8 WHEN 2 THEN 8 ELSE 6 END, 9.0, false, v_start + INTERVAL '18 minutes', gen_random_uuid());
+
+        -- Romanian deadlift
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_rdl, 1, 8, 10, 3, 0, 2.50, 150) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 75.00 + (v_w / 2) * 2.50, 9 + (v_w % 2), 8.0, false, v_start + INTERVAL '24 minutes', gen_random_uuid()),
+            (v_se_id, 2, 75.00 + (v_w / 2) * 2.50, 9 + (v_w % 2), 8.0, false, v_start + INTERVAL '27 minutes', gen_random_uuid()),
+            (v_se_id, 3, 75.00 + (v_w / 2) * 2.50, 8 + (v_w % 2), 8.5, false, v_start + INTERVAL '30 minutes', gen_random_uuid());
+
+        -- Leg press
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_legp, 2, 10, 12, 3, 0, 5.00, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 140.00 + v_w * 5.00, 11, 8.0, false, v_start + INTERVAL '36 minutes', gen_random_uuid()),
+            (v_se_id, 2, 140.00 + v_w * 5.00, 11, 8.5, false, v_start + INTERVAL '39 minutes', gen_random_uuid()),
+            (v_se_id, 3, 140.00 + v_w * 5.00, 10, 8.5, false, v_start + INTERVAL '42 minutes', gen_random_uuid());
+
+        -- Lying leg curl
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_lcurl, 3, 10, 12, 3, 0, 2.50, 90) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 40.00 + (v_w / 2) * 2.50, 11 + (v_w % 2), 8.0, false, v_start + INTERVAL '46 minutes', gen_random_uuid()),
+            (v_se_id, 2, 40.00 + (v_w / 2) * 2.50, 11 + (v_w % 2), 8.5, false, v_start + INTERVAL '48 minutes', gen_random_uuid()),
+            (v_se_id, 3, 40.00 + (v_w / 2) * 2.50, 10 + (v_w % 2), 9.0, false, v_start + INTERVAL '50 minutes', gen_random_uuid());
+
+        -- Standing calf raise
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_scalf, 4, 12, 15, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 50.00 + (v_w / 2) * 2.50, 14, 8.0, false, v_start + INTERVAL '53 minutes', gen_random_uuid()),
+            (v_se_id, 2, 50.00 + (v_w / 2) * 2.50, 14, 8.5, false, v_start + INTERVAL '55 minutes', gen_random_uuid()),
+            (v_se_id, 3, 50.00 + (v_w / 2) * 2.50, 13, 8.5, false, v_start + INTERVAL '57 minutes', gen_random_uuid());
+
+        -- Cable crunch
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_crunch, 5, 12, 15, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 35.00 + (v_w / 2) * 2.50, 14, 8.0, false, v_start + INTERVAL '59 minutes', gen_random_uuid()),
+            (v_se_id, 2, 35.00 + (v_w / 2) * 2.50, 14, 8.5, false, v_start + INTERVAL '60 minutes', gen_random_uuid()),
+            (v_se_id, 3, 35.00 + (v_w / 2) * 2.50, 13, 8.5, false, v_start + INTERVAL '61 minutes', gen_random_uuid());
+
+        -- === Upper B (24, 17, 10, 3 days ago) ===
+        v_start := ((v_today - (24 - v_w * 7))::timestamp + TIME '17:45:00') AT TIME ZONE 'Europe/Sofia';
+        INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt", "Notes")
+        VALUES (v_uid, v_tpl_ub, v_start, v_start + INTERVAL '54 minutes', NULL)
+        RETURNING "Id" INTO v_sess_id;
+
+        -- Overhead press
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_ohp, 0, 6, 8, 3, 1, 2.50, 150) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 25.00, 10, NULL, true,  v_start + INTERVAL '4 minutes',  gen_random_uuid()),
+            (v_se_id, 2, CASE WHEN v_w < 2 THEN 42.50 ELSE 45.00 END, CASE v_w WHEN 0 THEN 7 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 7 END, 8.0, false, v_start + INTERVAL '8 minutes',  gen_random_uuid()),
+            (v_se_id, 3, CASE WHEN v_w < 2 THEN 42.50 ELSE 45.00 END, CASE v_w WHEN 0 THEN 7 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 7 END, 8.5, false, v_start + INTERVAL '11 minutes', gen_random_uuid()),
+            (v_se_id, 4, CASE WHEN v_w < 2 THEN 42.50 ELSE 45.00 END, CASE v_w WHEN 0 THEN 6 WHEN 1 THEN 8 WHEN 2 THEN 6 ELSE 7 END, 9.0, false, v_start + INTERVAL '14 minutes', gen_random_uuid());
+
+        -- Pull-up (bodyweight: WeightKg = 0)
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_pullup, 1, 6, 10, 3, 0, 2.50, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 0.00, 7 + v_w, 8.0, false, v_start + INTERVAL '19 minutes', gen_random_uuid()),
+            (v_se_id, 2, 0.00, 7 + v_w, 8.5, false, v_start + INTERVAL '22 minutes', gen_random_uuid()),
+            (v_se_id, 3, 0.00, 6 + v_w, 9.0, false, v_start + INTERVAL '25 minutes', gen_random_uuid());
+
+        -- Dumbbell bench press
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_dbbench, 2, 8, 12, 3, 0, 2.00, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 26.00 + (v_w / 2) * 2.00, 10 + (v_w % 2), 8.0, false, v_start + INTERVAL '30 minutes', gen_random_uuid()),
+            (v_se_id, 2, 26.00 + (v_w / 2) * 2.00, 10 + (v_w % 2), 8.5, false, v_start + INTERVAL '33 minutes', gen_random_uuid()),
+            (v_se_id, 3, 26.00 + (v_w / 2) * 2.00,  9 + (v_w % 2), 8.5, false, v_start + INTERVAL '36 minutes', gen_random_uuid());
+
+        -- Seated cable row
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_crow, 3, 10, 12, 3, 0, 2.50, 90) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 52.50 + (v_w / 2) * 2.50, 11, 8.0, false, v_start + INTERVAL '40 minutes', gen_random_uuid()),
+            (v_se_id, 2, 52.50 + (v_w / 2) * 2.50, 11, 8.5, false, v_start + INTERVAL '42 minutes', gen_random_uuid()),
+            (v_se_id, 3, 52.50 + (v_w / 2) * 2.50, 10, 8.5, false, v_start + INTERVAL '44 minutes', gen_random_uuid());
+
+        -- Face pull
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_face, 4, 12, 15, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 20.00, 14, 7.5, false, v_start + INTERVAL '47 minutes', gen_random_uuid()),
+            (v_se_id, 2, 20.00, 14, 8.0, false, v_start + INTERVAL '48 minutes', gen_random_uuid()),
+            (v_se_id, 3, 20.00, 14, 8.0, false, v_start + INTERVAL '49 minutes', gen_random_uuid());
+
+        -- Dumbbell curl
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_curl, 5, 10, 12, 3, 0, 1.00, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 13.00 + (v_w / 2), 11 + (v_w % 2), 8.0, false, v_start + INTERVAL '51 minutes', gen_random_uuid()),
+            (v_se_id, 2, 13.00 + (v_w / 2), 11 + (v_w % 2), 8.5, false, v_start + INTERVAL '52 minutes', gen_random_uuid()),
+            (v_se_id, 3, 13.00 + (v_w / 2), 10 + (v_w % 2), 9.0, false, v_start + INTERVAL '53 minutes', gen_random_uuid());
+
+        -- === Lower B (22, 15, 8, 1 days ago) ===
+        v_start := ((v_today - (22 - v_w * 7))::timestamp + TIME '18:10:00') AT TIME ZONE 'Europe/Sofia';
+        INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt", "Notes")
+        VALUES (
+            v_uid, v_tpl_lb, v_start, v_start + INTERVAL '60 minutes',
+            CASE v_w WHEN 3 THEN 'Нов личен рекорд на тягата — 115 кг x 6.' ELSE NULL END
+        ) RETURNING "Id" INTO v_sess_id;
+
+        -- Deadlift: W0 110x5,5,5 -> W1 110x6,6,6 -> W2 112.5x6,6,6 -> W3 115x6,5,5
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_dead, 0, 5, 6, 3, 1, 2.50, 180) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 70.00, 6, NULL, true,  v_start + INTERVAL '5 minutes',  gen_random_uuid()),
+            (v_se_id, 2, CASE v_w WHEN 0 THEN 110.00 WHEN 1 THEN 110.00 WHEN 2 THEN 112.50 ELSE 115.00 END, CASE v_w WHEN 0 THEN 5 ELSE 6 END, 8.0, false, v_start + INTERVAL '10 minutes', gen_random_uuid()),
+            (v_se_id, 3, CASE v_w WHEN 0 THEN 110.00 WHEN 1 THEN 110.00 WHEN 2 THEN 112.50 ELSE 115.00 END, CASE v_w WHEN 0 THEN 5 WHEN 3 THEN 5 ELSE 6 END, 8.5, false, v_start + INTERVAL '14 minutes', gen_random_uuid()),
+            (v_se_id, 4, CASE v_w WHEN 0 THEN 110.00 WHEN 1 THEN 110.00 WHEN 2 THEN 112.50 ELSE 115.00 END, CASE v_w WHEN 0 THEN 5 WHEN 3 THEN 5 ELSE 6 END, 9.0, false, v_start + INTERVAL '18 minutes', gen_random_uuid());
+
+        -- Bulgarian split squat
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_bss, 1, 8, 10, 3, 0, 2.00, 120) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 16.00 + (v_w / 2) * 2.00, 9 + (v_w % 2), 8.0, false, v_start + INTERVAL '24 minutes', gen_random_uuid()),
+            (v_se_id, 2, 16.00 + (v_w / 2) * 2.00, 9 + (v_w % 2), 8.5, false, v_start + INTERVAL '27 minutes', gen_random_uuid()),
+            (v_se_id, 3, 16.00 + (v_w / 2) * 2.00, 8 + (v_w % 2), 9.0, false, v_start + INTERVAL '30 minutes', gen_random_uuid());
+
+        -- Leg extension
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_legext, 2, 10, 12, 3, 0, 2.50, 90) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 50.00 + (v_w / 2) * 2.50, 11, 8.0, false, v_start + INTERVAL '35 minutes', gen_random_uuid()),
+            (v_se_id, 2, 50.00 + (v_w / 2) * 2.50, 11, 8.5, false, v_start + INTERVAL '37 minutes', gen_random_uuid()),
+            (v_se_id, 3, 50.00 + (v_w / 2) * 2.50, 11, 8.5, false, v_start + INTERVAL '39 minutes', gen_random_uuid());
+
+        -- Seated leg curl
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_scurl, 3, 10, 12, 3, 0, 2.50, 90) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 45.00 + (v_w / 2) * 2.50, 11, 8.0, false, v_start + INTERVAL '43 minutes', gen_random_uuid()),
+            (v_se_id, 2, 45.00 + (v_w / 2) * 2.50, 11, 8.5, false, v_start + INTERVAL '45 minutes', gen_random_uuid()),
+            (v_se_id, 3, 45.00 + (v_w / 2) * 2.50, 10, 8.5, false, v_start + INTERVAL '47 minutes', gen_random_uuid());
+
+        -- Seated calf raise
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_seatc, 4, 12, 15, 3, 0, 2.50, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 40.00, 14, 8.0, false, v_start + INTERVAL '51 minutes', gen_random_uuid()),
+            (v_se_id, 2, 40.00, 14, 8.5, false, v_start + INTERVAL '53 minutes', gen_random_uuid()),
+            (v_se_id, 3, 40.00, 13, 8.5, false, v_start + INTERVAL '55 minutes', gen_random_uuid());
+
+        -- Hanging leg raise
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds")
+        VALUES (v_sess_id, v_ex_hleg, 5, 10, 15, 3, 0, 0.00, 60) RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId") VALUES
+            (v_se_id, 1, 0.00, 11 + v_w, 8.0, false, v_start + INTERVAL '57 minutes', gen_random_uuid()),
+            (v_se_id, 2, 0.00, 11 + v_w, 8.5, false, v_start + INTERVAL '58 minutes', gen_random_uuid()),
+            (v_se_id, 3, 0.00, 10 + v_w, 9.0, false, v_start + INTERVAL '59 minutes', gen_random_uuid());
+    END LOOP;
+
+    -- 7. 29 daily weigh-ins (v_today - 28 .. v_today) trending smoothly from 82.4 -> 80.7 kg
+    FOR v_d IN 0..28 LOOP
+        v_day := v_today - (28 - v_d);
+        v_wt  := v_weights[v_d + 1];
+        INSERT INTO "Bodyweights" ("UserId", "Date", "WeightKg")
+        VALUES (v_uid, v_day, v_wt);
+    END LOOP;
+
+    -- 8. Private Recipe: "Домашна мусака с пуешка кайма" (1670 g raw -> 1350 g cooked)
+    INSERT INTO "FoodItems" (
+        "OwnerUserId", "AddedByUserId", "Name", "NameBg", "Brand", "Barcode",
+        "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g",
+        "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams",
+        "PieceGrams", "PackGrams", "ValuesEstimated", "Unit", "Source", "Unnamed"
+    ) VALUES (
+        v_uid, v_uid, 'Домашна мусака с пуешка кайма', 'Домашна мусака с пуешка кайма', NULL, NULL,
+        122.04, 10.31, 11.23, 4.05,
+        1.30, 1.33, 350.0,
+        NULL, NULL, false, 'Grams', 'Recipe', false
+    ) RETURNING "Id" INTO v_recipe_fi;
+
+    INSERT INTO "Recipes" ("FoodItemId", "YieldGrams", "UpdatedAt")
+    VALUES (v_recipe_fi, 1350.0, NOW() - INTERVAL '10 days');
+
+    INSERT INTO "RecipeIngredients" (
+        "RecipeFoodItemId", "SortOrder", "Description", "Grams", "FoodItemId",
+        "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g", "FiberPer100g", "SaturatedFatPer100g"
+    ) VALUES
+        (v_recipe_fi, 0, 'Картофи',                  800.0, NULL,  77.00,  2.00, 17.50, 0.10, 2.20, 0.03),
+        (v_recipe_fi, 1, 'Пуешка кайма',             500.0, NULL, 148.00, 20.00,  0.00, 7.50, 0.00, 2.10),
+        (v_recipe_fi, 2, 'Кисело мляко 2%',          250.0, NULL,  48.00,  3.20,  4.30, 2.00, 0.00, 1.40),
+        (v_recipe_fi, 3, 'Яйца (2 бр.)',             120.0, NULL, 143.00, 12.60,  0.70, 9.50, 0.00, 3.10);
+
+    -- 9. Saved meals (2 Bulgarian meals for one-tap logging)
+    INSERT INTO "SavedMeals" ("UserId", "Name", "CreatedAt")
+    VALUES (v_uid, 'Закуска с овес и протеин', NOW() - INTERVAL '20 days') RETURNING "Id" INTO v_sm1;
+    INSERT INTO "SavedMealItems" (
+        "SavedMealId", "SortOrder", "Description", "Grams", "Unit",
+        "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG", "FoodItemId", "Source"
+    ) VALUES
+        (v_sm1, 0, 'Овесени ядки',            80.0, 'Grams', 303.2, 10.6, 53.0, 5.5, 8.5, 1.0, NULL, 'Search'),
+        (v_sm1, 1, 'Суроватъчен протеин',     30.0, 'Grams', 117.0, 24.0,  2.1, 1.5, 0.0, 0.6, NULL, 'Search'),
+        (v_sm1, 2, 'Банан',                  120.0, 'Grams', 106.8,  1.3, 27.4, 0.4, 3.1, 0.1, NULL, 'Search'),
+        (v_sm1, 3, 'Кисело мляко 2%',        200.0, 'Grams',  96.0,  6.4,  8.6, 4.0, 0.0, 2.8, NULL, 'Barcode');
+
+    INSERT INTO "SavedMeals" ("UserId", "Name", "CreatedAt")
+    VALUES (v_uid, 'Пиле с ориз и салата', NOW() - INTERVAL '18 days') RETURNING "Id" INTO v_sm2;
+    INSERT INTO "SavedMealItems" (
+        "SavedMealId", "SortOrder", "Description", "Grams", "Unit",
+        "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG", "FoodItemId", "Source"
+    ) VALUES
+        (v_sm2, 0, 'Пилешко филе на скара',  200.0, 'Grams', 330.0, 62.0,  0.0, 7.2, 0.0, 2.0, NULL, 'Search'),
+        (v_sm2, 1, 'Варен бял ориз',         220.0, 'Grams', 286.0,  5.9, 61.6, 0.7, 0.9, 0.2, NULL, 'Search'),
+        (v_sm2, 2, 'Шопска салата',          200.0, 'Grams', 164.0,  6.2,  8.4, 11.8, 2.8, 4.6, NULL, 'Manual');
+
+    -- 10. 28 full past days of FoodLog (averaging ~2210 kcal, ~165 g protein)
+    FOR v_d IN 1..28 LOOP
+        v_day := v_today - v_d;
+        v_kcal_var := ((v_d % 5) - 2) * 35.0;  -- -70 .. +70 kcal natural day-to-day variation
+        v_prot_var := ((v_d % 3) - 1) * 4.0;
+        v_carb_var := ((v_d % 5) - 2) * 7.0;
+        v_fat_var  := ((v_d % 3) - 1) * 2.0;
+
+        -- Breakfast (~623 kcal)
+        INSERT INTO "FoodLog" (
+            "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+            "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+            "FoodItemId", "Source", "CreatedAt"
+        ) VALUES
+            (v_uid, v_day, 'Breakfast', 'Овесени ядки', 80.0, 'Grams',
+             303.2, 10.6, 53.0, 5.5, 8.5, 1.0, NULL, 'Search',
+             (v_day::timestamp + TIME '08:15:00') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Breakfast', 'Суроватъчен протеин', 30.0, 'Grams',
+             117.0, 24.0, 2.1, 1.5, 0.0, 0.6, NULL, 'Search',
+             (v_day::timestamp + TIME '08:15:30') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Breakfast', 'Банан', 120.0, 'Grams',
+             106.8, 1.3, 27.4, 0.4, 3.1, 0.1, NULL, 'Search',
+             (v_day::timestamp + TIME '08:16:00') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Breakfast', 'Кисело мляко 2%', 200.0, 'Grams',
+             96.0, 6.4, 8.6, 4.0, 0.0, 2.8, NULL, 'Barcode',
+             (v_day::timestamp + TIME '08:16:30') AT TIME ZONE 'Europe/Sofia');
+
+        -- Lunch (~780 kcal)
+        INSERT INTO "FoodLog" (
+            "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+            "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+            "FoodItemId", "Source", "CreatedAt"
+        ) VALUES
+            (v_uid, v_day, 'Lunch', 'Пилешко филе на скара', 200.0, 'Grams',
+             330.0, 62.0, 0.0, 7.2, 0.0, 2.0, NULL, 'Search',
+             (v_day::timestamp + TIME '13:10:00') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Lunch', 'Варен бял ориз', 220.0, 'Grams',
+             286.0 + v_kcal_var, 5.9, 61.6 + v_carb_var, 0.7, 0.9, 0.2, NULL, 'Search',
+             (v_day::timestamp + TIME '13:10:30') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Lunch', 'Шопска салата', 200.0, 'Grams',
+             164.0, 6.2, 8.4, 11.8, 2.8, 4.6, NULL, 'Manual',
+             (v_day::timestamp + TIME '13:11:00') AT TIME ZONE 'Europe/Sofia');
+
+        -- Snack (~260 kcal)
+        INSERT INTO "FoodLog" (
+            "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+            "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+            "FoodItemId", "Source", "CreatedAt"
+        ) VALUES
+            (v_uid, v_day, 'Snack', 'Извара нискомаслена', 150.0, 'Grams',
+             126.0, 18.0 + v_prot_var, 4.5, 3.0, 0.0, 1.8, NULL, 'Barcode',
+             (v_day::timestamp + TIME '16:30:00') AT TIME ZONE 'Europe/Sofia'),
+            (v_uid, v_day, 'Snack', 'Ябълка и сурови бадеми', 150.0, 'Grams',
+             135.0, 3.2, 18.5, 6.0 + v_fat_var, 4.4, 0.5, NULL, 'Ai',
+             (v_day::timestamp + TIME '16:31:00') AT TIME ZONE 'Europe/Sofia');
+
+        -- Dinner (~550 kcal; alternate with homemade recipe on even days)
+        IF v_d % 2 = 0 THEN
+            INSERT INTO "FoodLog" (
+                "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+                "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+                "FoodItemId", "Source", "CreatedAt"
+            ) VALUES
+                (v_uid, v_day, 'Dinner', 'Домашна мусака с пуешка кайма', 400.0, 'Grams',
+                 488.2, 41.2, 44.9, 16.2, 5.2, 5.3, v_recipe_fi, 'Search',
+                 (v_day::timestamp + TIME '20:00:00') AT TIME ZONE 'Europe/Sofia'),
+                (v_uid, v_day, 'Dinner', 'Зелена салата с краставици', 180.0, 'Grams',
+                 62.0, 2.0, 6.2, 3.4, 3.1, 0.5, NULL, 'Manual',
+                 (v_day::timestamp + TIME '20:01:00') AT TIME ZONE 'Europe/Sofia');
+        ELSE
+            INSERT INTO "FoodLog" (
+                "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+                "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+                "FoodItemId", "Source", "CreatedAt"
+            ) VALUES
+                (v_uid, v_day, 'Dinner', 'Сьомга на фурна с картофи', 350.0, 'Grams',
+                 545.0, 38.5, 36.0, 26.5, 4.5, 4.8, NULL, 'Ai',
+                 (v_day::timestamp + TIME '20:05:00') AT TIME ZONE 'Europe/Sofia');
+        END IF;
+    END LOOP;
+
+    -- Today: Breakfast + Lunch already logged (~1403 kcal), leaving room for live Dinner demo!
+    INSERT INTO "FoodLog" (
+        "UserId", "Date", "Meal", "Description", "Grams", "Unit",
+        "Kcal", "ProteinG", "CarbsG", "FatG", "FiberG", "SaturatedFatG",
+        "FoodItemId", "Source", "CreatedAt"
+    ) VALUES
+        (v_uid, v_today, 'Breakfast', 'Овесени ядки', 80.0, 'Grams',
+         303.2, 10.6, 53.0, 5.5, 8.5, 1.0, NULL, 'Search',
+         (v_today::timestamp + TIME '08:10:00') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Breakfast', 'Суроватъчен протеин', 30.0, 'Grams',
+         117.0, 24.0, 2.1, 1.5, 0.0, 0.6, NULL, 'Search',
+         (v_today::timestamp + TIME '08:10:30') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Breakfast', 'Банан', 120.0, 'Grams',
+         106.8, 1.3, 27.4, 0.4, 3.1, 0.1, NULL, 'Search',
+         (v_today::timestamp + TIME '08:11:00') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Breakfast', 'Кисело мляко 2%', 200.0, 'Grams',
+         96.0, 6.4, 8.6, 4.0, 0.0, 2.8, NULL, 'Barcode',
+         (v_today::timestamp + TIME '08:11:30') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Lunch', 'Пилешко филе на скара', 200.0, 'Grams',
+         330.0, 62.0, 0.0, 7.2, 0.0, 2.0, NULL, 'Search',
+         (v_today::timestamp + TIME '13:05:00') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Lunch', 'Варен бял ориз', 220.0, 'Grams',
+         286.0, 5.9, 61.6, 0.7, 0.9, 0.2, NULL, 'Search',
+         (v_today::timestamp + TIME '13:05:30') AT TIME ZONE 'Europe/Sofia'),
+        (v_uid, v_today, 'Lunch', 'Шопска салата', 200.0, 'Grams',
+         164.0, 6.2, 8.4, 11.8, 2.8, 4.6, NULL, 'Manual',
+         (v_today::timestamp + TIME '13:06:00') AT TIME ZONE 'Europe/Sofia');
+
+    -- 11. Historical weekly MaintenanceEstimates (weeks 1-4).
+    -- Leaving today uncalculated means the very first visit to /today runs Plate's real
+    -- AdaptiveMaintenance.Calculate engine and automatically snapshots NutritionTargetDays!
+    INSERT INTO "MaintenanceEstimates" (
+        "UserId", "CalculatedOn", "EstimatedTdeeKcal", "TargetKcal", "TargetProteinG",
+        "TrendWeightKg", "DaysOfData", "LoggingCompleteness", "Method", "LowConfidence"
+    ) VALUES
+        (v_uid, v_today - 28, 2760, 2310, 165, 82.40,  1, 1.000, 'Initial',  false),
+        (v_uid, v_today - 21, 2760, 2310, 164, 82.12,  7, 1.000, 'Initial',  false),
+        (v_uid, v_today - 14, 2710, 2260, 163, 81.68, 14, 1.000, 'Adaptive', false),
+        (v_uid, v_today -  7, 2680, 2235, 162, 81.20, 21, 1.000, 'Adaptive', false);
+
+    RAISE NOTICE 'Demo data seeded for % (%). Open /today to trigger today''s live AdaptiveMaintenance calculation.', v_email, v_uid;
+END $$;
+
+COMMIT;

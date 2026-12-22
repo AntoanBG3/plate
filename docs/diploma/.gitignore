@@ -1,0 +1,17 @@
+.DS_Store
+Thumbs.db
+
+# Office temporary lock files
+~$*.docx
+~$*.pptx
+~$*.xlsx
+*.tmp
+
+# Heavy demo recordings (keep out of git)
+*.mp4
+*.mov
+*.mkv
+
+# Build / export artifacts
+dist/
+build/
