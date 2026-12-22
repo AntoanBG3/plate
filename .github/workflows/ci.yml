@@ -2,7 +2,8 @@ name: Checks
 
 on:
   push:
-    branches: [main]
+    # Only main is published and deployed (the publish and deploy jobs check for it); diploma just gets the checks.
+    branches: [main, diploma]
   pull_request:
   workflow_dispatch:
     inputs:
