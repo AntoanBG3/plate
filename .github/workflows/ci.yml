@@ -282,7 +282,8 @@ jobs:
             if [ -x /usr/local/bin/homeserver-notify ]; then
               /usr/local/bin/homeserver-notify "Plate deploy FAILED ($IMAGE_TAG)" "Health check failed; rolled back to previous image." || true
             fi
-            docker logs --tail 40 plate-app || true
+            # Only pointed to, not printed: anyone can read this run's log, and the app's log is private.
+            echo "The app's log is on wizard: journalctl CONTAINER_NAME=plate-app --since '15 minutes ago' --no-pager -o cat" >&2
             exit 1
           fi
 
