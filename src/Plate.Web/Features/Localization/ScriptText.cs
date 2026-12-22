@@ -50,6 +50,8 @@ public static class ScriptText
         "Nothing selected",
         "1 food",
         "{0} foods",
+        "Remove {0}",
+        "The foods you selected in Search aren't saved yet.",
         "1 ingredient",
         "{0} ingredients",
         // session.js

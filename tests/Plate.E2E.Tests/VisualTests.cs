@@ -189,6 +189,16 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         {
             await phone.GoAsync(path);
             await Check(phone, name);
+            if (name == "add-search")
+            {
+                foreach (var i in new[] { 0, 1 })
+                {
+                    await phone.Page.Locator("#search-results [data-pick-toggle]").Nth(i).TapAsync();
+                }
+
+                await phone.Page.Locator("[data-picks] [data-pick]").Nth(1).WaitForAsync();
+                await Check(phone, "add-search-picked");
+            }
         }
 
         // Ingredients are the same cards as on Check foods; lentils ask when they were weighed, eggs are counted.

@@ -125,7 +125,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<bool>("id => !!JSON.parse(sessionStorage.getItem('plate.food-reviews.' + document.documentElement.dataset.userId) || '{}')[id]", id)).Should().BeFalse();
         await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("history.back()"));
         (await phone.Page.Locator("form[action='/food/confirm']").CountAsync()).Should().Be(0);
-        (await phone.Page.ContentAsync()).Should().Contain("This review was already saved.");
+        (await phone.Page.ContentAsync()).Should().Contain("These foods were already saved.");
     }
 
     [Fact]

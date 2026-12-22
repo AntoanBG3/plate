@@ -261,23 +261,56 @@ public class FoodController(
     [IdempotentFoodPost]
     public async Task<IActionResult> LogItem(DateOnly date, Meal meal, int foodItemId, decimal grams, EntrySource source, string? name, string? next, CancellationToken ct)
     {
+        var entry = await FoodEntryAsync(date, meal, foodItemId, grams, source, name, ct);
+        await log.AddAsync([entry], ct);
+        if (next == "scan" && source == EntrySource.Barcode)
+        {
+            // The Scan tab for the same day and meal; the camera starts on the user's tap, as always (SPEC 7).
+            TempData.Notice(new LocalText("Added: {0}", entry.Description));
+            return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=barcode");
+        }
+
+        FocusMeal(meal);
+        return Redirect($"/food?date={date:yyyy-MM-dd}");
+    }
+
+    /// <summary>The foods picked on the Search tab, saved together in the order they were picked (SPEC 7).</summary>
+    [HttpPost("log-items")]
+    [IdempotentFoodPost(review: true)]
+    public async Task<IActionResult> LogItems(DateOnly date, Meal meal, List<PickedFood> items, CancellationToken ct)
+    {
+        if (items.Count is 0 or > MaxPicked)
+        {
+            throw new ValidationException(new LocalText("Pick 1 to {0} foods to save together.", MaxPicked));
+        }
+
+        var entries = new List<NewEntry>();
+        foreach (var picked in items)
+        {
+            var source = picked.Source == EntrySource.Barcode ? EntrySource.Barcode : EntrySource.Search;
+            entries.Add(await FoodEntryAsync(date, meal, picked.FoodItemId, picked.Grams, source, picked.Name, ct));
+        }
+
+        await log.AddAsync(entries, ct);
+        FocusMeal(meal);
+        return Redirect($"/food?date={date:yyyy-MM-dd}");
+    }
+
+    private const int MaxPicked = 50;
+
+    /// <param name="Name">The name given to a product Open Food Facts has none for.</param>
+    public record PickedFood(int FoodItemId, decimal Grams, EntrySource Source, string? Name);
+
+    /// <summary>A food of this account or a shared one as a log entry, with its own values.</summary>
+    private async Task<NewEntry> FoodEntryAsync(DateOnly date, Meal meal, int foodItemId, decimal grams, EntrySource source, string? name, CancellationToken ct)
+    {
         var item = await foods.GetAsync(foodItemId, ct);
         if (item.Unnamed && name is not null)
         {
             item = await foods.NameUnnamedAsync(item, name, ct);
         }
 
-        var description = FoodItemService.EntryDescription(item.DisplayName(), item.Brand);
-        await log.AddAsync([new NewEntry(date, meal, description, grams, item.Per100(), item.Id, source)], ct);
-        if (next == "scan" && source == EntrySource.Barcode)
-        {
-            // The Scan tab for the same day and meal; the camera starts on the user's tap, as always (SPEC 7).
-            TempData.Notice(new LocalText("Added: {0}", description));
-            return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=barcode");
-        }
-
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return new NewEntry(date, meal, FoodItemService.EntryDescription(item.DisplayName(), item.Brand), grams, item.Per100(), item.Id, source);
     }
 
     [HttpPost("items")]

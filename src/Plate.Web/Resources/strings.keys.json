@@ -292,6 +292,7 @@
     "src/Plate.Web/Controllers/TemplatesController.cs"
   ],
   "Add {0}": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "wwwroot/js"
   ],
   "Added": [
@@ -1967,6 +1968,9 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
+  "Pick 1 to {0} foods to save together.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
   "Pick a starting plan": [
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml"
@@ -2197,6 +2201,9 @@
   "Remove this passkey? You can still sign in with your password.": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "Remove {0}": [
+    "wwwroot/js"
+  ],
   "Rename": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
@@ -2302,6 +2309,7 @@
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml"
   ],
   "Save as a snack": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -2318,12 +2326,15 @@
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Save to breakfast": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Save to dinner": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Save to lunch": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Saved": [
@@ -2407,6 +2418,9 @@
   ],
   "Seen": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Selected foods": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Send": [
     "src/Plate.Web/Views/Feedback/New.cshtml",
@@ -2873,6 +2887,9 @@
   "The food parser took too long. Try again, or enter the food by hand.": [
     "src/Plate.Web/Integrations/OpenRouterFoodParser.cs"
   ],
+  "The foods you selected in Search aren't saved yet.": [
+    "wwwroot/js"
+  ],
   "The label gives values per 100 ml, so amounts of this food are in ml.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
@@ -2942,6 +2959,9 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "These foods were already saved.": [
+    "src/Plate.Web/Features/Localization/Notices.cs"
+  ],
   "These values are estimated from the recipe, not read from a label.": [
     "extra",
     "wwwroot/js"
@@ -2987,9 +3007,6 @@
   ],
   "This reset link is no longer valid. Ask Antoan for a new one.": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
-  ],
-  "This review was already saved.": [
-    "src/Plate.Web/Features/Localization/Notices.cs"
   ],
   "This session expired. Sign in again in another tab, then return here to send pending changes.": [
     "wwwroot/js"
