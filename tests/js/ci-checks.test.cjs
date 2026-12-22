@@ -39,6 +39,37 @@ if [ "$name $1" = "sudo timeout" ] && [ "$(grep -c '^sudo timeout' "$TRACE")" -l
     }
 }
 
+const filterOf = (result) => result.calls.find((c) => c.includes(" --filter "))?.split(" --filter ")[1];
+
+test("the two Web halves cover every class exactly once", () => {
+    const classes = ["AdminTests", "FoodTests", "FoodTestsMore", "JoinTests", "ZTests"];
+    const first = check("--ci-core-web", { classes });
+    const second = check("--ci-web-rest", { classes });
+    assert.equal(first.status, 0, first.stderr);
+    assert.equal(second.status, 0, second.stderr);
+
+    const taken = filterOf(first).split("|");
+    assert.deepEqual(taken, ["AdminTests", "FoodTestsMore", "ZTests"].map((c) => `FullyQualifiedName~Plate.Web.Tests.${c}.`));
+    // The rest is the exact opposite, so a class the list missed still runs.
+    assert.deepEqual(filterOf(second).split("&"), taken.map((term) => term.replace("~", "!~")));
+});
+
+test("only the first half's runner runs the JavaScript and Core tests", () => {
+    const ran = (result, what) => result.calls.some((c) => c.startsWith(what));
+    const first = check("--ci-core-web", { classes: ["AdminTests"] });
+    const second = check("--ci-web-rest", { classes: ["AdminTests"] });
+    assert.ok(ran(first, "node --test") && ran(first, "dotnet test tests/Plate.Core.Tests"));
+    assert.ok(!ran(second, "node --test") && !ran(second, "dotnet test tests/Plate.Core.Tests"));
+});
+
+test("an unreadable class list fails the job instead of running everything or nothing", () => {
+    for (const mode of ["--ci-core-web", "--ci-web-rest"]) {
+        const result = check(mode);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /Couldn't list the Web test classes/);
+    }
+});
+
 test("a slow package mirror is given up on and tried again before the browser tests", () => {
     const result = check("--ci-browser", { slow: 2 });
     assert.equal(result.status, 0, result.stderr);

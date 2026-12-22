@@ -3,11 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# CI puts the two slower suites on separate runners. Without arguments, run the entire deployment gate: every test
-# project, one after another. Through the solution, the Web and browser suites ran at once, and their per-class
-# databases together filled Docker Desktop's disk ("No space left on device", 2026-11-14 and 2026-11-15).
+# CI puts the browser suite and each half of the Web suite on runners of their own. Without arguments, run the entire
+# deployment gate: every test project, one after another. Through the solution, the Web and browser suites ran at once,
+# and their per-class databases together filled Docker Desktop's disk ("No space left on device", 2026-11-14 and
+# 2026-11-15).
 run_js=true
 install_browser_deps=false
+web_half=""
 test_settings=""
 retry_failed=false
 all=(tests/Plate.Core.Tests tests/Plate.Web.Tests tests/Plate.E2E.Tests)
@@ -17,7 +19,15 @@ case "${1:-}" in
         install_browser_deps=true
         set -- "${all[@]}"
         ;;
-    --ci-core-web) set -- tests/Plate.Core.Tests tests/Plate.Web.Tests ;;
+    --ci-core-web)
+        web_half=first
+        set -- tests/Plate.Core.Tests tests/Plate.Web.Tests
+        ;;
+    --ci-web-rest)
+        run_js=false
+        web_half=second
+        set -- tests/Plate.Web.Tests
+        ;;
     --ci-browser)
         run_js=false
         install_browser_deps=true
@@ -27,12 +37,23 @@ case "${1:-}" in
         retry_failed=true
         set -- tests/Plate.E2E.Tests
         ;;
-    *) echo "Usage: $0 [--browser-deps | --ci-core-web | --ci-browser]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--browser-deps | --ci-core-web | --ci-web-rest | --ci-browser]" >&2; exit 2 ;;
 esac
 
 # CHECK_RESULTS_DIR, when set (CI sets it), receives a .trx result file per test run, and on the browser job the
 # Playwright traces of retried tests; CI uploads it when a job fails.
 results_dir=${CHECK_RESULTS_DIR:-}
+
+# Prints the filter for one half of the Web tests: every other test class by name, or all the rest. The second half is
+# "not in the first" rather than a list of its own, so no test can fall between the two. Taking every other class splits
+# the time almost evenly (341 s and 313 s of test time on 2026-12-22).
+web_filter() {
+    local listed classes op=$1 join=$2
+    listed=$(dotnet test tests/Plate.Web.Tests --configuration Release --no-build --no-restore --list-tests) || return 1
+    classes=$(sed -nE 's/^ +(Plate\.Web\.Tests\.[A-Za-z0-9_]+)\..*/\1/p' <<< "$listed" | LC_ALL=C sort -u | awk 'NR % 2 == 1')
+    [ -n "$classes" ] || { echo "Couldn't list the Web test classes to split them." >&2; return 1; }
+    awk -v op="$op" -v join="$join" '{ printf "%sFullyQualifiedName%s%s.", (NR > 1 ? join : ""), op, $0 }' <<< "$classes"
+}
 
 # Installs Playwright's browsers and the system packages they need. On CI the packages (222 MB from Ubuntu's mirror)
 # normally take half a minute, but on 2026-12-22 the mirror was so slow that they used up the job's 30 minutes. There
@@ -72,14 +93,18 @@ install_browsers() {
 # (PLATE_E2E_TRACE_DIR): only there, since tracing every test would slow the whole suite on runners already short of
 # cores.
 run_tests() {
-    local project=$1 results filter
+    local project=$1 results filter=""
+    if [ "$project" = tests/Plate.Web.Tests ] && [ -n "$web_half" ]; then
+        if [ "$web_half" = first ]; then filter=$(web_filter '~' '|'); else filter=$(web_filter '!~' '&'); fi || return 1
+    fi
     if [ "$retry_failed" != true ]; then
         if [ -n "$results_dir" ]; then
             dotnet test "$project" --configuration Release --no-build --no-restore \
                 --logger "trx;LogFileName=$(basename "$project").trx" --results-directory "$results_dir" \
-                ${test_settings:+-- $test_settings}
+                ${filter:+--filter "$filter"} ${test_settings:+-- $test_settings}
         else
-            dotnet test "$project" --configuration Release --no-build --no-restore ${test_settings:+-- $test_settings}
+            dotnet test "$project" --configuration Release --no-build --no-restore \
+                ${filter:+--filter "$filter"} ${test_settings:+-- $test_settings}
         fi
         return
     fi

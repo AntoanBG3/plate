@@ -33,9 +33,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: JavaScript, Core and Web
+          - name: JavaScript, Core and Web, first half
             mode: --ci-core-web
             artifact: core-web
+          - name: Web, second half
+            mode: --ci-web-rest
+            artifact: web-rest
           - name: Browser (Chromium and WebKit)
             mode: --ci-browser
             artifact: browser
