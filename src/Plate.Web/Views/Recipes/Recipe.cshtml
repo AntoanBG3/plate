@@ -31,7 +31,7 @@
 
     <section class="section fa-section">
         <h2 class="section-header">@L["Ingredients (raw)"]</h2>
-        <p class="section-footer" data-recipe-empty hidden="@(Model.Rows.Count > 0)">@L["No ingredients yet."]</p>
+        <div class="card card-pad" data-recipe-empty hidden="@(Model.Rows.Count > 0)"><p class="subhead">@L["No ingredients yet."]</p></div>
         <div class="review-cards" id="recipe-rows">
             <partial name="_RecipeRows" model="Model.Rows" />
         </div>
