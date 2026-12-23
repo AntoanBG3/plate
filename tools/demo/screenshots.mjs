@@ -27,6 +27,14 @@ const screens = {
         await page.locator("#plates-result [data-total]").waitFor();
     }],
     "food": ["demo", (page) => page.goto("/food")],
+    "new-food": ["demo", async (page) => {
+        await page.goto("/food/add?tab=manual&meal=Breakfast");
+        await page.fill("#m-name", "Домашно сладко от ягоди");
+        await page.locator("#m-category").selectOption({ label: "Сладости и снаксове" });
+        for (const [field, value] of Object.entries({ kcal: "248", protein: "0.5", carbs: "61", fat: "0.1", grams: "30" })) {
+            await page.fill(`#m-${field}`, value);
+        }
+    }],
     "recipe": ["demo", async (page) => {
         await page.goto("/food/add?tab=recent&meal=Dinner");
         await page.locator("a[href^='/food/recipes/']:not([href*='/new'])").first().tap();

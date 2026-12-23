@@ -194,7 +194,7 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
     text-align: right; color: var(--label); font-size: var(--text-body);
 }
 .field-row input::placeholder { color: var(--label-3); }
-.field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; cursor: pointer; }
+.field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; text-overflow: ellipsis; cursor: pointer; }
 /* A date is as wide as its text: Safari starts it at the left of its box, which left it in the middle of the row. */
 .field-row input[type="date"] { flex: 0 0 auto; -webkit-appearance: none; appearance: none; }
 /* Numbers, whole (type=number) or decimal (text with a decimal keypad, so a value shows with a dot as stored). */
@@ -202,7 +202,7 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 /* Room for the "Optional" placeholder, "По желание" in Bulgarian; a typed value stays right-aligned, so nothing moves. */
 .field-row.is-optional input:is([type="number"], [inputmode="decimal"]) { flex-basis: 11ch; }
 .field-row.is-wide > label { flex: 0 0 auto; }
-.field-row.is-wide input { flex: 1 1 auto; }
+.field-row.is-wide :is(input, select) { flex: 1 1 auto; }
 .field-row .btn-plain { margin: -10px calc(-1 * var(--s-2)) -10px 0; }
 .row > .btn-plain:last-child { margin-right: calc(-1 * var(--s-2)); }
 .field-row .unit { color: var(--label-2); flex: none; margin-left: -8px; }

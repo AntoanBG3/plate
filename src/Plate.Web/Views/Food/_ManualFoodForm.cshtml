@@ -69,6 +69,16 @@
             {
                 <div class="field-row"><label for="m-barcode">@L["Barcode"]</label><input id="m-barcode" class="num" type="text" name="barcode" value="@Model.BarcodeValue" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" data-barcode-input /><button type="button" class="icon-btn" data-scan-into aria-label="@L["Scan the barcode"]">@Ui.Icon("barcode")</button></div>
             }
+            <div class="field-row is-wide">
+                <label for="m-category">@L["Category"]</label>
+                <select id="m-category" name="category">
+                    <option value="">@L["Optional"]</option>
+                    @foreach (var category in Enum.GetValues<Plate.Core.Domain.FoodCategory>())
+                    {
+                        <option value="@category" selected="@(category == Model.Category)">@L.Enum(category)</option>
+                    }
+                </select>
+            </div>
         </div>
         @if (Model.BarcodeField)
         {

@@ -566,6 +566,9 @@
     "enum",
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Bread and grains": [
+    "enum"
+  ],
   "Breakfast": [
     "enum"
   ],
@@ -648,6 +651,9 @@
   ],
   "Carbs: whatever calories are left after protein and fat.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "Category": [
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Change a quick entry's calories instead of its amount.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -839,6 +845,9 @@
   "Daily protein against the aim and minimum for the last 4 weeks": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Dairy and eggs": [
+    "enum"
+  ],
   "Dark": [
     "extra"
   ],
@@ -955,6 +964,9 @@
   "Dip": [
     "exercise"
   ],
+  "Dishes": [
+    "enum"
+  ],
   "Dismiss for a week": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -966,6 +978,9 @@
   ],
   "Done today: {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Drinks": [
+    "enum"
   ],
   "Dumbbell": [
     "enum"
@@ -1141,6 +1156,9 @@
   "Fat: at least 20% of calories and 0.5 g per kg, up to 35%. Very low fat lowers testosterone. Whittaker 2021, ACSM.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Fats and oils": [
+    "enum"
+  ],
   "Female": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -1186,6 +1204,9 @@
   ],
   "First time: pick a weight you could lift 2 or 3 more times.": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "Fish and seafood": [
+    "enum"
   ],
   "Fixed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -1258,6 +1279,9 @@
   ],
   "Front squat": [
     "exercise"
+  ],
+  "Fruit": [
+    "enum"
   ],
   "Full body A": [
     "starter-plan"
@@ -1536,6 +1560,9 @@
   "Leg press calf raise": [
     "exercise"
   ],
+  "Legumes": [
+    "enum"
+  ],
   "Let's set you up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -1688,6 +1715,9 @@
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Meat": [
+    "enum"
   ],
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
@@ -1961,6 +1991,9 @@
   ],
   "Nutrition values can't be negative.": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
+  ],
+  "Nuts and seeds": [
+    "enum"
   ],
   "OK": [
     "wwwroot/js"
@@ -2466,6 +2499,9 @@
   "Saturated fat is more than fat. Check both.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
+  "Sauces and spices": [
+    "enum"
+  ],
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
@@ -2825,6 +2861,9 @@
   ],
   "Swap {0}": [
     "src/Plate.Web/Controllers/TrainController.cs"
+  ],
+  "Sweets and snacks": [
+    "enum"
   ],
   "T-bar row": [
     "exercise"
@@ -3371,6 +3410,9 @@
   ],
   "Values per 100 g are impossible (over 900 kcal or over 100 g of macros).": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
+  ],
+  "Vegetables": [
+    "enum"
   ],
   "Very active": [
     "enum"

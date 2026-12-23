@@ -1,0 +1,156 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using FluentAssertions;
+using Plate.Core.Domain;
+using Plate.Core.Nutrition;
+using Plate.Web.Data;
+using Plate.Web.Data.Seed;
+using Plate.Web.Features.Export;
+using Plate.Web.Features.Food;
+using Plate.Web.Integrations;
+using Microsoft.EntityFrameworkCore;
+
+namespace Plate.Web.Tests;
+
+/// <summary>Where a food's category comes from: the seed files, Open Food Facts, the food form and recipes (SPEC 14.4).</summary>
+public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+{
+    private const string AddPage = "/food/add?date=2026-10-05&meal=Lunch&tab=manual";
+
+    private static string TempCsv(params string[] lines)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"gym-seed-{Guid.NewGuid():N}.csv");
+        File.WriteAllLines(path, lines);
+        return path;
+    }
+
+    private static string NewBarcode() => "38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999);
+
+    [Fact]
+    public async Task The_shipped_foods_have_categories_and_a_database_seeded_before_them_gets_them()
+    {
+        await using var db = fixture.CreateContext(null);
+        var foods = db.FoodItems.IgnoreQueryFilters().Where(f => f.OwnerUserId == null);
+        async Task CheckAsync()
+        {
+            (await foods.Where(f => f.Name == "Bananas, raw").Select(f => f.Category).SingleAsync()).Should().Be(FoodCategory.Fruit);
+            (await foods.Where(f => f.Barcode == "3800102751490").Select(f => f.Category).SingleAsync()).Should().Be(FoodCategory.SweetsAndSnacks);
+            (await foods.Where(f => f.NameBg == "Бял хляб, Пекарна Лидл").Select(f => f.Category).SingleAsync()).Should().Be(FoodCategory.BreadAndGrains);
+        }
+
+        await CheckAsync();
+        await foods.ExecuteUpdateAsync(u => u.SetProperty(f => f.Category, (FoodCategory?)null));
+
+        await UsdaSeed.SeedAsync(db, UsdaSeed.DefaultPath, default);
+        await BgFoodSeed.SeedAsync(db, BgFoodSeed.DefaultPath, default);
+
+        await CheckAsync();
+    }
+
+    [Fact]
+    public async Task A_category_that_is_already_there_and_a_private_food_are_left_alone()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var (chosen, shared) = (NewBarcode(), NewBarcode());
+        var userId = await fixture.CreateUserAsync();
+        await using (var db = fixture.CreateContext(userId))
+        {
+            db.FoodItems.AddRange(
+                new FoodItem { Name = $"Chosen {tag}", Barcode = chosen, Source = FoodSource.Manual, Category = FoodCategory.Drinks },
+                new FoodItem { Name = $"Private {tag}", Barcode = shared, OwnerUserId = userId, Source = FoodSource.Manual });
+            await db.SaveChangesAsync();
+        }
+
+        var csv = TempCsv(
+            "kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category",
+            $"product,{chosen},Айрян {tag},,,38,1.8,2.6,2.2,,https://example.test,,,,,DairyAndEggs",
+            $"product,{shared},Сирене {tag},,,260,17,1,21,,https://example.test,,,,,DairyAndEggs",
+            $"generic,,Нещо {tag},Something {tag},,100,1,1,1,,https://example.test,,,,,");
+        await using (var db = fixture.CreateContext(null))
+        {
+            await BgFoodSeed.SeedAsync(db, csv, default);
+        }
+
+        await using var check = fixture.CreateContext(null);
+        var foods = check.FoodItems.IgnoreQueryFilters();
+        (await foods.SingleAsync(f => f.Barcode == chosen)).Category.Should().Be(FoodCategory.Drinks);
+        (await foods.SingleAsync(f => f.Barcode == shared && f.OwnerUserId == userId)).Category.Should().BeNull();
+        (await foods.SingleAsync(f => f.Barcode == shared && f.OwnerUserId == null)).Category.Should().Be(FoodCategory.DairyAndEggs);
+        (await foods.SingleAsync(f => f.Name == $"Something {tag}")).Category.Should().BeNull();
+    }
+
+    /// <summary>New rows get their category by hand, so an import that forgets the column fails here.</summary>
+    [Theory]
+    [InlineData("usda-foods.csv", 9, 0.93)] // baby foods and the foods of indigenous peoples have none
+    [InlineData("bg-foods.csv", 15, 0.99)]
+    public void Almost_every_shipped_food_has_a_category(string file, int column, double share)
+    {
+        var categories = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Data", "Seed", file)).Skip(1)
+            .Select(line => UsdaSeed.Category(UsdaSeed.ParseCsvLine(line), column)).ToList();
+
+        categories.Count(c => c is not null).Should().BeGreaterThan((int)(categories.Count * share));
+        categories.OfType<FoodCategory>().Distinct().Should().BeEquivalentTo(Enum.GetValues<FoodCategory>());
+    }
+
+    [Fact]
+    public async Task A_scanned_product_gets_its_category_from_Open_Food_Facts()
+    {
+        const string barcode = "5901234123457";
+        ProductInfo Read(string tags) => OpenFoodFactsClient.ReadProduct(JsonNode.Parse(
+            $"{{\"product_name\":\"x\",{tags}\"nutriments\":{{\"energy-kcal_100g\":60,\"proteins_100g\":3,\"carbohydrates_100g\":5,\"fat_100g\":3}}}}")!, barcode)!;
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        void Answer(string tags) => s.FoodDatabase.Products[barcode] = new ProductLookup(LookupStatus.Found, Read(tags));
+
+        Answer("\"categories_tags\":[\"en:dairies\",\"en:kefir\"],");
+        var kefir = (await s.Foods.LookupBarcodeAsync(barcode, default)).Item!;
+        kefir.Category.Should().Be(FoodCategory.DairyAndEggs);
+
+        // Read again later: the category it has stays, since those of the shipped foods were checked by hand.
+        Answer("\"categories_tags\":[\"en:beverages\"],");
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Category.Should().Be(FoodCategory.DairyAndEggs);
+        kefir.Category = null;
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Category.Should().Be(FoodCategory.Drinks);
+
+        Read("").Category.Should().BeNull("the product has no tags");
+        Read("\"categories_tags\":null,").Category.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_food_form_saves_the_chosen_category_and_it_is_exported()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, AddPage);
+        Task<HttpResponseMessage> SaveAsync(string name, string? category, string grams = "150") =>
+            client.PostAsync("/food/items", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["date"] = "2026-10-05", ["meal"] = "Lunch", ["name"] = name, ["kcal"] = "45", ["protein"] = "0.7", ["carbs"] = "10", ["fat"] = "0.2",
+                ["grams"] = grams, ["category"] = category ?? "", ["requestId"] = Guid.NewGuid().ToString(), ["__RequestVerificationToken"] = token,
+            }));
+
+        (await SaveAsync("Juice of the day", "Drinks")).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await SaveAsync("Mystery", null)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        await SaveAsync("Forged", "99"); // refused, so it isn't among the foods below
+        var refused = WebUtility.HtmlDecode(await (await SaveAsync("Too much", "Fruit", grams: "3001")).Content.ReadAsStringAsync());
+
+        refused.Should().MatchRegex("<option value=\"Fruit\" selected=\"selected\">", "the choice is kept with an error");
+        await using var find = fixture.CreateContext(null);
+        var userId = await find.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var db = fixture.CreateContext(userId);
+        (await db.FoodItems.Where(f => f.OwnerUserId == userId).OrderBy(f => f.Id).Select(f => new { f.Name, f.Category }).ToListAsync())
+            .Should().BeEquivalentTo([new { Name = "Juice of the day", Category = (FoodCategory?)FoodCategory.Drinks }, new { Name = "Mystery", Category = (FoodCategory?)null }]);
+        var files = ExportTests.Unzip(await new DataExport(db).ZipAsync(default));
+        files["private_foods.csv"].Should().Contain(",Manual,g,Drinks\r\n").And.Contain(",Manual,g,\r\n");
+    }
+
+    [Fact]
+    public async Task A_new_recipe_is_a_dish()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var recipes = new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods);
+
+        var recipe = await recipes.SaveAsync(null, "Мусака", null, [new("Картофи", 500, null, new Per100g(77, 2, 17, 0.1m))], default);
+
+        recipe.Category.Should().Be(FoodCategory.Dishes);
+    }
+}

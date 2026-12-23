@@ -24,7 +24,7 @@ public static class UsdaSeed
         if (await db.FoodItems.IgnoreQueryFilters().AnyAsync(f => f.Source == FoodSource.Usda, ct))
         {
             await AddBulgarianNamesAsync(db, path, ct);
-            await AddFiberAndSaturatedFatAsync(db, path, ct);
+            await AddMissingValuesAsync(db, path, ct);
             return;
         }
 
@@ -47,6 +47,7 @@ public static class UsdaSeed
                 NameBg = f.Count > 6 && f[6].Length > 0 ? Cut(MixedScript.Normalize(f[6])) : null,
                 FiberPer100g = Optional(f, 7),
                 SaturatedFatPer100g = Optional(f, 8),
+                Category = Category(f, 9),
                 Source = FoodSource.Usda,
             });
         }
@@ -101,26 +102,26 @@ public static class UsdaSeed
     }
 
     /// <summary>
-    /// Fiber and saturated fat that a database seeded from an older CSV doesn't have yet, matched by English name. Only an
-    /// unknown value is filled, so a start with nothing new writes nothing.
+    /// Fiber, saturated fat and categories that a database seeded from an older CSV doesn't have yet, matched by English
+    /// name. Only an unknown value is filled, so a start with nothing new writes nothing.
     /// </summary>
-    private static async Task AddFiberAndSaturatedFatAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task AddMissingValuesAsync(AppDbContext db, string path, CancellationToken ct)
     {
         var unknown = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.Source == FoodSource.Usda && f.OwnerUserId == null && (f.FiberPer100g == null || f.SaturatedFatPer100g == null))
+            .Where(f => f.Source == FoodSource.Usda && f.OwnerUserId == null && (f.FiberPer100g == null || f.SaturatedFatPer100g == null || f.Category == null))
             .ToListAsync(ct);
         if (unknown.Count == 0)
         {
             return;
         }
 
-        var values = new Dictionary<string, (decimal? Fiber, decimal? Saturated)>(StringComparer.Ordinal);
+        var values = new Dictionary<string, (decimal? Fiber, decimal? Saturated, FoodCategory? Category)>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(path).Skip(1))
         {
             var f = ParseCsvLine(line);
-            if (Optional(f, 7) is not null || Optional(f, 8) is not null)
+            if (Optional(f, 7) is not null || Optional(f, 8) is not null || Category(f, 9) is not null)
             {
-                values.TryAdd(Cut(f[1]), (Optional(f, 7), Optional(f, 8)));
+                values.TryAdd(Cut(f[1]), (Optional(f, 7), Optional(f, 8), Category(f, 9)));
             }
         }
 
@@ -130,6 +131,7 @@ public static class UsdaSeed
             {
                 item.FiberPer100g ??= v.Fiber;
                 item.SaturatedFatPer100g ??= v.Saturated;
+                item.Category ??= v.Category;
             }
         }
 
@@ -138,6 +140,10 @@ public static class UsdaSeed
 
     private static decimal? Optional(List<string> fields, int index) =>
         fields.Count > index && fields[index].Length > 0 ? D(fields[index]) : null;
+
+    /// <summary>The food's category, or null for an empty field or a file without the column. A name that isn't one stops the start.</summary>
+    internal static FoodCategory? Category(List<string> fields, int index) =>
+        fields.Count > index && fields[index].Length > 0 ? Enum.Parse<FoodCategory>(fields[index]) : null;
 
     private static string Cut(string s) => s.Length > 200 ? s[..200] : s;
 

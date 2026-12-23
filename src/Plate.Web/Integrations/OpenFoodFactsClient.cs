@@ -12,7 +12,7 @@ namespace Plate.Web.Integrations;
 /// </summary>
 public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> log) : IFoodDatabase
 {
-    private const string Fields = "code,product_name,product_name_en,product_name_bg,generic_name,generic_name_en,generic_name_bg,brands,quantity,nutriments,serving_quantity,serving_size,product_quantity,product_quantity_unit";
+    private const string Fields = "code,product_name,product_name_en,product_name_bg,generic_name,generic_name_en,generic_name_bg,brands,quantity,nutriments,serving_quantity,serving_size,product_quantity,product_quantity_unit,categories_tags";
 
     public async Task<ProductLookup> GetByBarcodeAsync(string barcode, CancellationToken ct)
     {
@@ -145,7 +145,8 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
             Unnamed: name is null,
             PieceGrams: UnitWeightText.PieceGrams(product["serving_size"]?.ToString(), serving),
             PackGrams: UnitWeightText.PackGrams(Num(product["product_quantity"]), product["product_quantity_unit"]?.ToString(), product["quantity"]?.ToString()),
-            NameBg: nameBg);
+            NameBg: nameBg,
+            Category: FoodCategories.FromTags((product["categories_tags"] as JsonArray ?? []).Select(tag => tag?.ToString() ?? "")));
     }
 
     /// <summary>A value that is not required to log the product; dropped when it is negative or above <paramref name="max"/>.</summary>
