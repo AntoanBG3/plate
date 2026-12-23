@@ -207,6 +207,32 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     }
 
     [Fact]
+    public async Task A_second_tap_on_assign_is_told_that_the_person_has_the_program()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+
+        // The first tap has saved its row and not committed yet, so the second one doesn't see it and waits to save its own.
+        await using var first = Next(trainer);
+        await using var transaction = await first.Db.Database.BeginTransactionAsync();
+        await first.Programs.AssignAsync(program, EmailOf(person), default);
+        await using var next = Next(trainer);
+        var second = next.Invoking(s => s.Programs.AssignAsync(program, EmailOf(person), default)).Should().ThrowAsync<ValidationException>();
+        await using var watcher = Next(trainer);
+        while (!second.IsCompleted && !await watcher.Db.Database.SqlQueryRaw<bool>(
+            """SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock') AS "Value" """).SingleAsync())
+        {
+            await Task.Delay(20);
+        }
+
+        await transaction.CommitAsync();
+        (await second).WithMessage("*already has this program*");
+        await using var after = Next(person);
+        (await after.AssignedPrograms.ListAsync(default)).Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task A_custom_exercise_of_the_trainers_becomes_one_of_the_persons()
     {
         static Exercise Custom(UserScope owner, string name, Muscle muscle) =>
