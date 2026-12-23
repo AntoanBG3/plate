@@ -1,6 +1,6 @@
 // Takes the screenshots for the written part of the diploma from the running demo and saves them in diploma/screenshots:
-// a phone of 390 x 844 px, the light theme, Bulgarian. A new screen is added to the list below, and all of them can be
-// taken again after a change in how the app looks.
+// the light theme, Bulgarian, on a phone of 390 x 844 px unless the screen says otherwise. A new screen is added to the
+// list below, and all of them can be taken again after a change in how the app looks.
 //
 // Usage: bash tools/demo/run.sh, then in a second terminal: node tools/demo/screenshots.mjs [name...]
 //   node tools/demo/screenshots.mjs               every screen
@@ -16,8 +16,15 @@ const site = "http://localhost:5130";
 const password = "DemoPlate2026!"; // of the demo accounts, as in run.sh
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const folder = join(root, "diploma", "screenshots");
+let addedPasskey = null; // the admin's, removed at the end
 
-// Each screen: the account it is taken in, and the steps to it.
+const sizes = {
+    phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    tablet: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    computer: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
+};
+
+// Each screen: the account it is taken in, the steps to it, and the size when it isn't a phone.
 const screens = {
     "today": ["demo", (page) => page.goto("/today")],
     "workout": ["demo", startWorkout],
@@ -54,6 +61,32 @@ const screens = {
         await page.waitForURL(/\/measurements\/\d+/);
     }],
     "goal": ["demo", (page) => page.goto("/settings/goal")],
+    "analysis": ["demo", (page) => page.goto("/progress/analysis")],
+    "recommendations": ["demo", async (page) => {
+        await page.goto("/progress/analysis");
+        await scrollTo(page, "[data-recommendations]");
+    }],
+    "report": ["demo", (page) => page.goto("/progress/report")],
+    "report-weight": ["demo", async (page) => {
+        await page.goto("/progress/report");
+        await scrollTo(page, "#report-weight-chart");
+    }],
+    "report-balance": ["demo", async (page) => {
+        await page.goto("/progress/report");
+        await scrollTo(page, "#balance-chart");
+    }],
+    "menu": ["demo", (page) => page.goto("/food/menu")],
+    "food-category": ["demo", (page) => page.goto("/food/add?tab=search&meal=Dinner&category=Legumes")],
+    "own-foods": ["demo", (page) => page.goto("/settings/foods")],
+    "exercises": ["demo", (page) => page.goto("/settings/exercises")],
+    "exercise-filter": ["demo", async (page) => {
+        await page.goto("/train/templates");
+        await page.locator("a[href^='/train/templates/']").first().tap();
+        await page.waitForURL(/\/train\/templates\/\d+/);
+        await page.goto(`${new URL(page.url()).pathname}/add-exercise`);
+        await page.locator("[data-filter-by=muscle]").selectOption({ label: "Гръб" });
+        await page.locator("[data-filter-by=equipment]").selectOption({ label: "Дъмбел" });
+    }],
     "new-program": ["demo", async (page) => {
         await page.goto("/today");
         await page.locator("[data-new-program]").tap();
@@ -64,6 +97,21 @@ const screens = {
         await openProgram(page);
         await scrollTo(page, "input[type=email]");
     }],
+    "users": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/users");
+    }],
+    "user": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/users");
+        await page.locator(".feedback-item", { hasText: "student2@plate.local" }).locator("a").click();
+        await page.waitForURL(/\/admin\/users\/.+/);
+    }],
+    "today-tablet": ["demo", (page) => page.goto("/today"), "tablet"],
+    "progress-tablet": ["demo", (page) => page.goto("/progress"), "tablet"],
+    "today-computer": ["demo", (page) => page.goto("/today"), "computer"],
+    "food-computer": ["demo", (page) => page.goto("/food"), "computer"],
+    "report-computer": ["demo", (page) => page.goto("/progress/report"), "computer"],
 };
 
 async function startWorkout(page) {
@@ -77,6 +125,32 @@ async function openProgram(page) {
     await page.locator("a[href^='/train/programs/']").first().tap();
     await page.waitForURL(/\/train\/programs\/\d+/);
 }
+
+/** The admin area opens only with a passkey: a virtual one is added to the account and removed after the pictures. */
+async function unlockAdmin(page) {
+    await page.goto("/admin");
+    if (!page.url().includes("/admin/unlock")) {
+        return;
+    }
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("WebAuthn.enable");
+    await devtools.send("WebAuthn.addVirtualAuthenticator", {
+        options: {
+            protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true,
+            automaticPresenceSimulation: true,
+        },
+    });
+    await page.goto("/settings/security");
+    const before = await passkeys(page);
+    await page.locator("[data-module=passkey-add]").click();
+    await page.locator("#passkeys form").nth(before.length).waitFor();
+    addedPasskey = (await passkeys(page)).find((path) => !before.includes(path));
+    await page.goto("/admin/unlock");
+    await page.locator("[data-module=passkey-unlock]").click();
+    await page.waitForURL((url) => url.pathname.startsWith("/admin") && url.pathname !== "/admin/unlock");
+}
+
+const passkeys = (page) => page.locator("#passkeys form").evaluateAll((forms) => forms.map((form) => form.getAttribute("action")));
 
 /** Scrolls to the section an element is in, clear of the bar at the top. */
 async function scrollTo(page, selector) {
@@ -104,11 +178,11 @@ const { chromium } = createRequire(import.meta.url)(playwright);
 const browser = await chromium.launch({ args: ["--lang=bg"], env: { ...process.env, LANGUAGE: "bg" } });
 mkdirSync(folder, { recursive: true });
 const pages = {};
-for (const [name, [account, open]] of Object.entries(screens)) {
+for (const [name, [account, open, size = "phone"]] of Object.entries(screens)) {
     if (names.length > 0 && !names.includes(name)) {
         continue;
     }
-    const page = pages[account] ??= await signIn(account);
+    const page = pages[`${account} ${size}`] ??= await signIn(account, sizes[size]);
     await open(page);
     await page.evaluate(async () => {
         await document.fonts.ready;
@@ -119,12 +193,14 @@ for (const [name, [account, open]] of Object.entries(screens)) {
     console.log(`diploma/screenshots/${name}.png`);
     await discardWorkout(page);
 }
+if (addedPasskey) {
+    await post(pages["admin phone"], addedPasskey);
+}
 await browser.close();
 
-async function signIn(account) {
+async function signIn(account, size) {
     const context = await browser.newContext({
-        baseURL: site, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-        locale: "bg-BG", colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block",
+        ...size, baseURL: site, locale: "bg-BG", colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block",
     });
     // The app's own font instead of the computer's, so that the pictures look the same wherever they are taken.
     await context.route("**/css/tokens.css*", async (route) => {
@@ -132,6 +208,11 @@ async function signIn(account) {
         await route.fulfill({ response, body: `${await response.text()}\n:root { --font: "Fira Sans", sans-serif; --font-num: "Fira Sans", sans-serif; }` });
     });
     const page = await context.newPage();
+    page.on("response", (response) => {
+        if (response.request().isNavigationRequest() && response.status() >= 400) {
+            fail(`${response.url()} answered ${response.status()}`); // rather than a picture of the error
+        }
+    });
     await page.goto("/account/login");
     await page.fill("#email", `${account}@plate.local`);
     await page.fill("#password", password);
@@ -143,8 +224,12 @@ async function signIn(account) {
 async function discardWorkout(page) {
     const workout = page.url().match(/\/train\/sessions\/\d+/)?.[0];
     if (workout) {
-        await page.evaluate((path) => fetch(`${path}/delete`, { method: "POST", headers: { RequestVerificationToken: window.gymToken() } }), workout);
+        await post(page, `${workout}/delete`);
     }
+}
+
+async function post(page, path) {
+    await page.evaluate((to) => fetch(to, { method: "POST", headers: { RequestVerificationToken: window.gymToken() } }), path);
 }
 
 function fail(message) {

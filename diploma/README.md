@@ -119,6 +119,7 @@ bash tools/demo/run.sh           # с --reset започва отначало с
 | Изчисление | `src/Plate.Core/`, тестът му е в `tests/Plate.Core.Tests` | след по-малко от секунда |
 | Екран | `src/Plate.Web/Views/` | след 1 до 2 секунди |
 | Константа (`public const`) | най-вече в `src/Plate.Core/` | след около 20 секунди, приложението се рестартира само |
+| Име, параметри или тип на резултата на метод | където е методът и навсякъде, където се извиква | след рестартиране: Ctrl+R в терминала. Без него страницата може да покаже `HotReloadException`, въпреки че кодът е верен |
 | Нова колона | класът в `src/Plate.Core/Domain`, после `dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations` | след рестартиране |
 
 Отделен тестов клас се пуска с `dotnet test tests/Plate.Core.Tests --filter "FullyQualifiedName~PlateMathTests"`.
@@ -170,4 +171,4 @@ git diff $(git merge-base HEAD origin/main) origin/main -- $F   # редовет
 
 Структурата ѝ е в [02-struktura-na-zapiskata.md](02-struktura-na-zapiskata.md). Там са и задачите на разработката, на които отговарят приносите, и един пример с числа, който се повтаря в текста, в демонстрационния акаунт и в тестовете. Ако `tools/demo/seed.sql` или формула от примера се промени, таблицата с него се преизчислява.
 
-Диаграмите са към 23 декември 2026 г. и се отпечатват на A4, вж. [diagrams/README.md](diagrams/README.md). Класовете за анализа се добавят към тях, когато бъдат написани.
+Диаграмите са към 23 декември 2026 г. и се отпечатват на A4, вж. [diagrams/README.md](diagrams/README.md).
