@@ -7,7 +7,7 @@ flowchart LR
     subgraph System["Уеб приложение Plate"]
         subgraph Auth["Достъп и профил"]
             UC_Join(["Регистрация с еднократна покана"])
-            UC_Login(["Вход с парола или WebAuthn passkey"])
+            UC_Login(["Вход с парола или ключ за достъп"])
             UC_Profile(["Настройка на профил, цел и език"])
             UC_Export(["Експорт на личните данни (ZIP/CSV)"])
             UC_Feedback(["Подаване на обратна връзка"])
@@ -33,7 +33,7 @@ flowchart LR
 
         subgraph Analysis["Интелигентен анализ"]
             UC_Progress(["Графики на теглото и тренировките"])
-            UC_Analysis(["BMI, нужда, прогноза и препоръки"])
+            UC_Analysis(["BMI, дневна нужда, прогноза и препоръки"])
             UC_Report(["Справка за избран период"])
             UC_Menu(["Примерно меню според целта"])
         end
