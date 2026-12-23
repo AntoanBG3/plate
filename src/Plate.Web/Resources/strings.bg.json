@@ -1134,5 +1134,16 @@
   "Waist": "Талия",
   "Waist must be between {0} and {1} cm.": "Талията трябва да е между {0} и {1} см.",
   "Waist {0} cm": "Талия {0} см",
-  "Weight and waist": "Тегло и талия"
+  "Weight and waist": "Тегло и талия",
+  "A change applies from the next time you log it. What you have already logged stays as it is.": "Промяната важи от следващия път, когато запишеш храната. Вече записаното остава, каквото е.",
+  "Add a food the database doesn't have. Only you see it.": "Добави храна, която липсва в базата. Виждаш я само ти.",
+  "Delete food": "Изтрий храната",
+  "Delete this food? Days you logged it on keep it. This can't be undone.": "Да се изтрие ли храната? Остава в дните, в които вече е записана. Това не може да се отмени.",
+  "Enter the energy, protein, carbs and fat.": "Въведи енергията, протеина, въглехидратите и мазнините.",
+  "Food deleted.": "Храната е изтрита.",
+  "Food saved.": "Храната е запазена.",
+  "Foods you share with other users aren't listed here, because others log them too.": "Храните, които споделяш с другите, ги няма тук, защото и те ги записват.",
+  "New food": "Нова храна",
+  "No food matches.": "Няма такава храна.",
+  "No foods of your own yet": "Още нямаш свои храни"
 }

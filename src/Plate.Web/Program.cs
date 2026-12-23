@@ -80,6 +80,7 @@ builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
 builder.Services.AddScoped<FoodItemService>();
+builder.Services.AddScoped<OwnFoodService>();
 builder.Services.AddScoped<FoodShortNameWarmer>();
 builder.Services.AddScoped<FoodMatcher>();
 builder.Services.AddScoped<RepeatLoggingService>();
