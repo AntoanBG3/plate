@@ -18,7 +18,7 @@ public class RecommendationsTests
 
     /// <summary>Someone who logs, trains and is in the normal range, so that only the rule under test can speak.</summary>
     private static RecommendationInput Person(Goal goal, decimal rate, decimal changePercent) => new(goal, rate, Today,
-        CutDays: goal == Goal.Cut ? 60 : null, Bmi: 23, Line: Changing(changePercent), WeighIns: 28, LoggedDays: 7,
+        PlanDays: 60, Bmi: 23, Line: Changing(changePercent), WeighIns: 28, LoggedDays: 7,
         Kcal: 2500, TargetKcal: 2500, ProteinG: 150, ProteinMinG: 130, Workouts: 12);
 
     private static RecommendationKind[] Kinds(RecommendationInput input) => Recommendations.For(input).Select(r => r.Kind).ToArray();
@@ -61,11 +61,39 @@ public class RecommendationsTests
     [Fact]
     public void A_new_cut_is_not_judged_by_the_weeks_before_it_and_a_diet_break_not_at_all()
     {
-        Kinds(Person(Goal.Cut, 0.5m, -1.5m) with { CutDays = 13 }).Should().BeEmpty();
-        Kinds(Person(Goal.Cut, 0.5m, -1.5m) with { CutDays = 14 }).Should().Equal(RecommendationKind.LosingTooFast);
-        Kinds(Person(Goal.Cut, 0.5m, 0) with { CutDays = 27 }).Should().BeEmpty();
-        Kinds(Person(Goal.Cut, 0.5m, 0) with { CutDays = 28 }).Should().Equal(RecommendationKind.LosingTooSlowly);
+        Kinds(Person(Goal.Cut, 0.5m, -1.5m) with { PlanDays = 13 }).Should().BeEmpty();
+        Kinds(Person(Goal.Cut, 0.5m, -1.5m) with { PlanDays = 14 }).Should().Equal(RecommendationKind.LosingTooFast);
+        Kinds(Person(Goal.Cut, 0.5m, 0) with { PlanDays = 27 }).Should().BeEmpty();
+        Kinds(Person(Goal.Cut, 0.5m, 0) with { PlanDays = 28 }).Should().Equal(RecommendationKind.LosingTooSlowly);
         Kinds(Person(Goal.Cut, 0.5m, 0) with { OnDietBreak = true }).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(Goal.Maintain, 0, -0.5, RecommendationKind.NotSteady)] // still losing from the cut before it
+    [InlineData(Goal.Bulk, 0.25, -0.5, RecommendationKind.GainingTooSlowly)]
+    [InlineData(Goal.Bulk, 0.25, 0.75, RecommendationKind.GainingTooFast)]
+    [InlineData(Goal.Cut, 1.0, -0.25, RecommendationKind.LosingTooSlowly)] // a cut that was made faster
+    [InlineData(Goal.Cut, 0.5, -0.7, RecommendationKind.OnTrack)] // nor praised for them
+    [InlineData(Goal.Maintain, 0, -0.2, RecommendationKind.OnTrack)]
+    public void A_new_goal_or_pace_is_not_judged_by_the_weeks_before_it(Goal goal, double rate, double change, RecommendationKind later)
+    {
+        var person = Person(goal, (decimal)rate, (decimal)change);
+        Kinds(person with { PlanDays = 27 }).Should().BeEmpty();
+        Kinds(person with { PlanDays = 28 }).Should().Equal(later);
+        Kinds(person with { PlanDays = null }).Should().Equal([later], "the goal has never changed");
+    }
+
+    [Fact]
+    public void Averages_over_too_few_days_give_no_advice()
+    {
+        // 4 days: the averages are called unreliable, so neither the protein nor the calories are judged by them.
+        var few = Person(Goal.Cut, 0.5m, 0) with { LoggedDays = 4, ProteinG = 80, Kcal = 2800 };
+        var list = Recommendations.For(few);
+        list.Select(r => r.Kind).Should().Equal(RecommendationKind.LogMoreDays, RecommendationKind.LosingTooSlowly);
+        list[1].Advice.ToString().Should().StartWith("Check what isn't logged");
+
+        Kinds(few with { LoggedDays = 5 }).Should().Equal(RecommendationKind.LosingTooSlowly, RecommendationKind.ProteinLow);
+        Recommendations.For(few with { LoggedDays = 5 })[0].Advice.ToString().Should().Be("Eat to your target: about 300 kcal less a day.");
     }
 
     [Fact]
@@ -138,7 +166,7 @@ public class RecommendationsTests
     [Fact]
     public void A_new_account_is_told_what_to_record_and_nothing_about_its_weight()
     {
-        var list = Recommendations.For(new RecommendationInput(Goal.Cut, 0.5m, Today, CutDays: 0));
+        var list = Recommendations.For(new RecommendationInput(Goal.Cut, 0.5m, Today, PlanDays: 0));
 
         list.Select(r => r.Kind).Should().Equal(RecommendationKind.WeighMoreOften, RecommendationKind.LogMoreDays, RecommendationKind.TrainMoreOften);
         list.Should().OnlyContain(r => r.Reason.ToString().Contains('0'));

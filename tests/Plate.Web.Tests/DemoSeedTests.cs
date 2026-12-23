@@ -20,11 +20,13 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     {
         var user = await AddAccountAsync("demo@plate.local");
         var trainer = await AddAccountAsync("trainer@plate.local");
+        var empty = await AddAccountAsync("student2@plate.local");
         await using var db = fixture.CreateContext(user);
         var seed = await File.ReadAllTextAsync(Path.Combine(RepoPaths.Root, "tools", "demo", "seed.sql"));
 
         await db.Database.ExecuteSqlRawAsync(seed);
         await UseTheAppAsync(user, trainer);
+        await UseTheEmptyAccountAsync(empty);
         await db.Database.ExecuteSqlRawAsync(seed);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Sofia")).DateTime);
@@ -43,6 +45,10 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.FoodItems.CountAsync(f => f.OwnerUserId == user && f.Source == FoodSource.Manual && f.Category != null)).Should().Be(2);
         (await db.Exercises.CountAsync(e => e.OwnerUserId == user)).Should().Be(1);
         await EstimatesAreTheOnesTheAppWouldCalculateAsync(db);
+
+        await using var second = fixture.CreateContext(empty);
+        (await second.FoodLog.AnyAsync() || await second.Bodyweights.AnyAsync() || await second.FoodItems.AnyAsync(f => f.OwnerUserId == empty)).Should().BeFalse("the second account is shown empty");
+        (await second.Profiles.SingleAsync()).Should().Match<UserProfile>(p => p.HeightCm == null && p.Goal == Goal.Maintain && p.GoalChangedOn == null);
 
         // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.
         await using var demo = new UserScope(fixture, user);
@@ -90,6 +96,17 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         demo.Db.Roles.Add(new IdentityRole { Id = "trainer", Name = AppRoles.Trainer, NormalizedName = AppRoles.Trainer.ToUpperInvariant() });
         demo.Db.UserRoles.AddRange(new() { UserId = user, RoleId = "trainer" }, new() { UserId = trainer, RoleId = "trainer" });
         await demo.Db.SaveChangesAsync();
+    }
+
+    private async Task UseTheEmptyAccountAsync(string userId)
+    {
+        await using var db = fixture.CreateContext(userId);
+        var profile = await db.Profiles.SingleAsync();
+        (profile.HeightCm, profile.Goal, profile.GoalChangedOn) = (170, Goal.Cut, new DateOnly(2026, 1, 1));
+        db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = new DateOnly(2026, 1, 1), WeightKg = 70 });
+        db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = new DateOnly(2026, 1, 1), Meal = Meal.Lunch, Description = "Супа", Grams = 300, Kcal = 200 });
+        db.FoodItems.Add(new FoodItem { OwnerUserId = userId, Name = "Супа", Source = FoodSource.Manual });
+        await db.SaveChangesAsync();
     }
 
     private async Task<string> AddAccountAsync(string email)

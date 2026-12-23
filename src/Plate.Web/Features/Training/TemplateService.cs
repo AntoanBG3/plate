@@ -18,8 +18,14 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             .AsSplitQuery()
             .ToListAsync(ct);
 
+    /// <summary>
+    /// The templates the user can open and change. Those of a program need the trainer role, like the program's own page:
+    /// without it they can't be reached by their address either (SPEC 14.1).
+    /// </summary>
+    private IQueryable<WorkoutTemplate> Editable => db.Templates.Where(t => t.ProgramId == null || currentUser.IsTrainer);
+
     public async Task<WorkoutTemplate> GetAsync(int id, CancellationToken ct) =>
-        await db.Templates
+        await Editable
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             .SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct)
         ?? throw new NotFoundException();
@@ -148,7 +154,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
 
     public async Task<(int? FirstId, Exercise? Duplicate)> AddExercisesAsync(int templateId, IReadOnlyList<int> exerciseIds, CancellationToken ct)
     {
-        var template = await db.Templates.Include(t => t.Exercises).SingleOrDefaultAsync(t => t.Id == templateId && !t.IsArchived, ct)
+        var template = await Editable.Include(t => t.Exercises).SingleOrDefaultAsync(t => t.Id == templateId && !t.IsArchived, ct)
             ?? throw new NotFoundException();
         if (exerciseIds.Count == 0)
         {
@@ -281,10 +287,10 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         (await FindExerciseAsync(templateExerciseId, ct)).TemplateId;
 
     private async Task<WorkoutTemplate> FindAsync(int id, CancellationToken ct) =>
-        await db.Templates.SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct) ?? throw new NotFoundException();
+        await Editable.SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct) ?? throw new NotFoundException();
 
     private async Task<TemplateExercise> FindExerciseAsync(int id, CancellationToken ct) =>
-        await db.TemplateExercises.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
+        await db.TemplateExercises.SingleOrDefaultAsync(e => e.Id == id && (e.Template.ProgramId == null || currentUser.IsTrainer), ct) ?? throw new NotFoundException();
 
     internal static string CleanName(string? name)
     {

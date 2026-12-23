@@ -517,7 +517,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.UserId).HasMaxLength(450);
             e.Property(x => x.Via).HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Action).HasMaxLength(40);
-            e.Property(x => x.Target).HasMaxLength(100);
+            e.Property(x => x.Target).HasMaxLength(Data.AdminAudit.MaxTargetLength);
             e.Property(x => x.Ip).HasMaxLength(64);
             e.Property(x => x.Detail).HasMaxLength(Data.AdminAudit.MaxDetailLength);
             e.HasIndex(x => x.At);

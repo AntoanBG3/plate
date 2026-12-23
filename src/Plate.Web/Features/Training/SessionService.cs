@@ -78,7 +78,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         {
             var template = await db.Templates
                 .Include(t => t.Exercises).ThenInclude(e => e.Exercise)
-                .SingleOrDefaultAsync(t => t.Id == id && !t.IsArchived, ct)
+                // A trainer's program is for other people; its workouts aren't started from it (SPEC 14.1).
+                .SingleOrDefaultAsync(t => t.Id == id && t.ProgramId == null && !t.IsArchived, ct)
                 ?? throw new NotFoundException("Template not found.");
 
             var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);

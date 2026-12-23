@@ -54,7 +54,7 @@ public record Menu(IReadOnlyList<MenuMeal> Meals)
 public static class MenuPlanner
 {
     /// <summary>How many menus are made to choose from.</summary>
-    public const int Attempts = 20;
+    public const int Attempts = 40;
     /// <summary>How many foods of each category are offered for one meal; which ones depends on the menu's number.</summary>
     public const int FoodsPerCategory = 3;
     /// <summary>How many different foods of a category a meal can have, such as rice and bread. The main dish and the fat are always one.</summary>

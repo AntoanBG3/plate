@@ -28,7 +28,7 @@ public enum RecommendationKind
 public record Recommendation(RecommendationKind Kind, LocalText Advice, LocalText Reason);
 
 /// <summary>What the rules look at. Null is a figure that isn't known, and a rule that needs it says nothing.</summary>
-/// <param name="CutDays">Days since the cut started; the weigh-ins from before it say nothing about it.</param>
+/// <param name="PlanDays">Days since the goal or its pace last changed, or since the last diet break; null when never. The weigh-ins from before say nothing about the plan.</param>
 /// <param name="OnDietBreak">A planned break at maintenance, when the weight isn't meant to move.</param>
 /// <param name="Bmi">Null for people under 20, whom the categories don't fit.</param>
 /// <param name="Line">The regression line of the last four weeks (<see cref="GoalForecast.RecentLine"/>).</param>
@@ -41,7 +41,7 @@ public record RecommendationInput(
     decimal TargetRatePercent,
     DateOnly Today,
     decimal? GoalKg = null,
-    int? CutDays = null,
+    int? PlanDays = null,
     bool OnDietBreak = false,
     decimal? Bmi = null,
     TrendLine? Line = null,
@@ -76,9 +76,11 @@ public static class Recommendations
     /// <summary>Eating within 5% of the target counts as eating to it.</summary>
     public const decimal TargetTolerance = 0.05m;
 
-    /// <summary>A cut has to have lasted this long before its pace is judged: water goes first, and quickly.</summary>
-    public const int MinCutDaysForFast = 14;
-    public const int MinCutDaysForSlow = GoalForecast.WindowDays;
+    /// <summary>A plan is judged once the regression line has only its own days: before that the line still shows the old one.</summary>
+    public const int MinPlanDays = GoalForecast.WindowDays;
+
+    /// <summary>Losing too fast is said earlier. The first two weeks don't count, because water goes first, and quickly.</summary>
+    public const int MinPlanDaysForFastLoss = 14;
 
     /// <summary>Goes through the rules in order and returns those that apply, the most important first.</summary>
     public static IReadOnlyList<Recommendation> For(RecommendationInput x)
@@ -112,6 +114,12 @@ public static class Recommendations
         {
             Add(RecommendationKind.LogMoreDays, new LocalText("Log everything you eat, every day."),
                 new LocalText("Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.", x.LoggedDays, MinLoggedDays));
+        }
+
+        // With fewer logged days the averages don't show how the person eats, as the advice above says, so nothing follows from them.
+        if (x.LoggedDays < MinLoggedDays)
+        {
+            x = x with { Kcal = null, ProteinG = null };
         }
 
         if (!wrongGoal && WeightRule(x) is { } weight)
@@ -156,15 +164,21 @@ public static class Recommendations
         var kcal = Math.Max(50, RoundTo(Math.Abs(GoalTargets.DailyAdjustment(now, planned - change)), 50));
         var overTarget = x.Kcal is { } eaten && x.TargetKcal is { } target && Math.Abs(eaten - target) > target * TargetTolerance ? eaten - target : 0m;
 
+        var losingTooFast = x.Goal == Goal.Cut && -change > CutCheck.FastLossPercentPerWeek && -change > FastTimesTarget * x.TargetRatePercent;
+        if (x.PlanDays < (losingTooFast ? MinPlanDaysForFastLoss : MinPlanDays))
+        {
+            return null;
+        }
+
         switch (x.Goal)
         {
-            case Goal.Cut when -change > CutCheck.FastLossPercentPerWeek && -change > FastTimesTarget * x.TargetRatePercent:
-                return x.CutDays < MinCutDaysForFast ? null : new Recommendation(RecommendationKind.LosingTooFast,
+            case Goal.Cut when losingTooFast:
+                return new Recommendation(RecommendationKind.LosingTooFast,
                     new LocalText("Eat about {0} kcal more a day.", kcal),
                     new LocalText("Your weight changes by {0}% a week, and the plan is {1}%. Losing over 1% a week costs muscle too.", Signed(change), Signed(planned)));
 
             case Goal.Cut when -change < SlowTimesTarget * x.TargetRatePercent:
-                return x.CutDays < MinCutDaysForSlow ? null : new Recommendation(RecommendationKind.LosingTooSlowly,
+                return new Recommendation(RecommendationKind.LosingTooSlowly,
                     overTarget > 0 ? new LocalText("Eat to your target: about {0} kcal less a day.", RoundTo(overTarget, 10)) : new LocalText("Check what isn't logged: oil, drinks, bites between meals."),
                     pace);
 

@@ -14,9 +14,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Features.Analysis;
 
 /// <summary>What was trained in a period.</summary>
+/// <param name="Duration">A workout left open counts as at most <see cref="EnergyBurned.LongestWorkout"/>, as in the calories.</param>
 /// <param name="TonnageKg">Weight × repetitions of the working sets.</param>
 /// <param name="BurnedKcal">Null when no weight was ever measured.</param>
 public record TrainingTotals(int Workouts, TimeSpan Duration, int WorkingSets, decimal TonnageKg, int? BurnedKcal);
+
+/// <summary>The figures over the period's values (SPEC 14.7); null for what wasn't recorded in it.</summary>
+/// <param name="BalanceKcal">The mean of the days that also have a daily need.</param>
+public record PeriodStatistics(SampleSummary? WeightKg, SampleSummary? Kcal, SampleSummary? ProteinG, SampleSummary? CarbsG, SampleSummary? FatG, decimal? BalanceKcal);
 
 /// <summary>The training volume of a week, by its Monday.</summary>
 public record WeekTonnage(DateOnly Monday, decimal Kg);
@@ -38,6 +43,7 @@ public record PeriodReport(
     TrendLine? Line,
     IReadOnlyList<CalorieDay> Days,
     IReadOnlyList<CalorieDay> Logged,
+    PeriodStatistics Statistics,
     TrainingTotals Training,
     IReadOnlyList<WeekTonnage> Weeks)
 {
@@ -65,6 +71,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
         bool InPeriod(DayValue v) => v.Date >= first && v.Date <= last;
         var weighIns = allWeighIns.Where(InPeriod).ToList();
         var days = await body.DaysAsync(first, last, ct);
+        var logged = days.Where(d => d.Kcal >= AdaptiveMaintenance.MinLoggedKcal && d.Date < today).ToList();
         var workouts = await WorkoutsAsync(first, last, profile.TimeZoneId, ct);
 
         return new PeriodReport(
@@ -76,7 +83,8 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
             Statistics.MovingAverage(allWeighIns).Where(InPeriod).ToList(),
             weighIns.Count >= MinForLine ? LinearRegression.Fit(weighIns) : null,
             days,
-            days.Where(d => d.Kcal >= AdaptiveMaintenance.MinLoggedKcal && d.Date < today).ToList(),
+            logged,
+            Describe(weighIns, logged),
             await TotalsAsync(workouts, ct),
             Weeks(workouts, first, last));
     }
@@ -85,12 +93,26 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
     internal static (DateOnly From, DateOnly To, LocalText? Error) Period(DateOnly? from, DateOnly? to, DateOnly today)
     {
         var last = to is { } end && end < today ? end : today;
-        LocalText? error = last < FoodDays.Earliest || from < FoodDays.Earliest ? new LocalText("That day is too far back.")
-            : from > today ? new LocalText("The start can't be a day in the future.")
-            : from > last ? new LocalText("The start has to be before the end.")
-            : last.DayNumber - (from ?? last).DayNumber >= MaxDays ? new LocalText("Choose a period of a year or less.")
+        // An end in the year 1 has no days before it to go back to; it is refused below like any other that is too early.
+        var first = from ?? (last < FoodDays.Earliest ? last : last.AddDays(-DefaultDays));
+        LocalText? error = first < FoodDays.Earliest || last < FoodDays.Earliest ? new LocalText("That day is too far back.")
+            : first > today ? new LocalText("The start can't be a day in the future.")
+            : first > last ? new LocalText("The start has to be before the end.")
+            : last.DayNumber - first.DayNumber >= MaxDays ? new LocalText("Choose a period of a year or less.")
             : null;
-        return error is null ? (from ?? last.AddDays(-DefaultDays), last, null) : (today.AddDays(-DefaultDays), today, error);
+        return error is null ? (first, last, null) : (today.AddDays(-DefaultDays), today, error);
+    }
+
+    private static PeriodStatistics Describe(IReadOnlyList<DayValue> weighIns, IReadOnlyList<CalorieDay> logged)
+    {
+        var balances = logged.Select(PeriodReport.Balance).OfType<decimal>().ToList();
+        return new PeriodStatistics(
+            Statistics.Describe(weighIns.Select(w => w.Value)),
+            Statistics.Describe(logged.Select(d => d.Kcal!.Value)),
+            Statistics.Describe(logged.Select(d => d.ProteinG!.Value)),
+            Statistics.Describe(logged.Select(d => d.CarbsG!.Value)),
+            Statistics.Describe(logged.Select(d => d.FatG!.Value)),
+            balances.Count > 0 ? balances.Average() : null);
     }
 
     private sealed record Workout(DateOnly Date, DateTimeOffset StartedAt, DateTimeOffset EndedAt, List<LoggedSet> Sets);
@@ -126,7 +148,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
 
         return new TrainingTotals(
             workouts.Count,
-            workouts.Aggregate(TimeSpan.Zero, (sum, w) => sum + (w.EndedAt - w.StartedAt)),
+            workouts.Aggregate(TimeSpan.Zero, (sum, w) => sum + EnergyBurned.CountedTime(w.EndedAt - w.StartedAt)),
             workouts.Sum(w => w.Sets.Count(s => !s.IsWarmup)),
             workouts.Sum(w => Tonnage.Of(w.Sets)),
             burned);

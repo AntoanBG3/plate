@@ -41,6 +41,11 @@ public class UserEditor(AppDbContext db, UserManager<AppUser> users, AdminAuditL
             throw new ValidationException(UserCreator.NameLength);
         }
 
+        if (email.Length > UserCreator.MaxEmailLength)
+        {
+            throw new ValidationException(UserCreator.InvalidEmail);
+        }
+
         var before = await GetAsync(id, ct);
         if (before.Name == name && before.Email == email)
         {

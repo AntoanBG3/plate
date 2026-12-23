@@ -26,7 +26,7 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
         profile.Goal = Goal.Cut;
         profile.TargetRatePercentPerWeek = 0.5m;
         profile.GoalWeightKg = 78;
-        profile.CutStartedOn = Today.AddDays(-20);
+        profile.CutStartedOn = Today.AddDays(-28);
         for (var day = 0; day <= 14; day++)
         {
             s.Db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = Today.AddDays(day - 14), WeightKg = 82.4m - 0.1m * day });
@@ -80,6 +80,27 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
 
         html.Should().NotContain("LogMoreDays").And.NotContain("TrainMoreOften");
         html.Should().Contain("data-recommendation=\"ProteinLow\"").And.Contain("You average 90 g");
+    }
+
+    [Fact]
+    public async Task After_a_goal_change_the_new_goal_is_not_judged_by_the_weeks_of_the_old_one()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using (var s = await CuttingAsync(userId)) { }
+        async Task<string> ChangeAsync(string goal, string rate)
+        {
+            await AppFactory.PostAsync(client, "/settings/goal", await AppFactory.TokenAsync(client, "/settings/goal"), new() { ["goal"] = goal, ["targetRatePercentPerWeek"] = rate });
+            return await client.GetStringAsync("/progress/analysis");
+        }
+
+        // The last weeks lose 0.86% a week, which was the plan until today.
+        (await ChangeAsync("Maintain", "0")).Should().NotContain("NotSteady");
+        (await ChangeAsync("Bulk", "0.25")).Should().NotContain("GainingTooSlowly");
+        await using var later = new UserScope(fixture, userId);
+        (await later.Db.Profiles.SingleAsync()).GoalChangedOn.Should().Be(Today);
+        (await later.Db.Profiles.SingleAsync()).GoalChangedOn = Today.AddDays(-28);
+        await later.Db.SaveChangesAsync();
+        (await client.GetStringAsync("/progress/analysis")).Should().Contain("data-recommendation=\"GainingTooSlowly\"");
     }
 
     [Fact]

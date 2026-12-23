@@ -71,7 +71,7 @@ public class AnalysisService(AppDbContext db, ProfileService profiles, Bodyweigh
             profile.TargetRatePercentPerWeek,
             today,
             GoalKg: profile.GoalWeightKg,
-            CutDays: profile.CutStartedOn is { } started ? today.DayNumber - started.DayNumber : null,
+            PlanDays: CutCheck.PlanSince(profile, today) is { } since ? today.DayNumber - since.DayNumber : null,
             OnDietBreak: CutCheck.OnBreak(profile, today),
             Bmi: bmi,
             Line: GoalForecast.RecentLine(weighIns, today),

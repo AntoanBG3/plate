@@ -34,8 +34,9 @@ sequenceDiagram
         AP->>DB: INSERT копията
         AP->>DB: COMMIT
         UC-->>User: Тренировките са в края на шаблоните
-    else 0 реда: второ докосване
+    else 0 реда: вече е приета или я няма
         AP->>DB: ROLLBACK
+        UC-->>User: Шаблоните без промяна или 404
     end
 
     Trainer->>TC: GET /train/programs/{id}

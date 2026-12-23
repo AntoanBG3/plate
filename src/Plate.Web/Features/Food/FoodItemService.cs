@@ -250,7 +250,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             return [];
         }
 
-        var found = q.Length < 2 ? await InCategoryAsync(category!.Value, take, ct) : await PickAsync(q, take, excludeRecipes, category, ct);
+        var found = q.Length < 2 ? await InCategoryAsync(category!.Value, take, excludeRecipes, ct) : await PickAsync(q, take, excludeRecipes, category, ct);
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
@@ -310,18 +310,18 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     }
 
     /// <summary>The first foods of a category: the user's own, then the plain ones before those of a brand, the shortest names (as shown) first.</summary>
-    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, CancellationToken ct)
+    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, bool excludeRecipes, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
         var bulgarian = Localization.Localizer.IsBulgarian;
         return db.FoodItems
-            .Where(f => f.Category == category)
+            .Where(f => f.Category == category && (!excludeRecipes || f.Source != FoodSource.Recipe))
             .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Brand != null).ThenBy(f => (bulgarian ? f.NameBg ?? f.Name : f.Name).Length).ThenBy(f => f.Id)
             .Take(take * 2)
             .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
                 f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,
                 f.Source == FoodSource.Manual && f.OwnerUserId == null && f.AddedByUserId != null && f.AddedByUserId != userId,
-                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, null))
+                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, f.Source.ToString()))
             .ToListAsync(ct);
     }
 

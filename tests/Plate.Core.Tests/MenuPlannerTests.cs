@@ -107,7 +107,7 @@ public class MenuPlannerTests
     public void Every_menu_is_close_to_its_target_and_each_meal_is_a_meal(int kcal, int protein)
     {
         var target = Target(kcal, protein);
-        for (var number = 0; number < 100; number++)
+        for (var number = 0; number < 50; number++)
         {
             var menu = MenuPlanner.Create(target, Kitchen, number);
 

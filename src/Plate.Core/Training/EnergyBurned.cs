@@ -15,10 +15,11 @@ public static class EnergyBurned
     /// <summary>A workout left open is counted as at most this long.</summary>
     public static readonly TimeSpan LongestWorkout = TimeSpan.FromHours(4);
 
+    /// <summary>The time of a workout that counts: up to <see cref="LongestWorkout"/>.</summary>
+    public static TimeSpan CountedTime(TimeSpan duration) =>
+        duration < TimeSpan.Zero ? TimeSpan.Zero : duration > LongestWorkout ? LongestWorkout : duration;
+
     /// <summary>In whole kcal.</summary>
-    public static int Kcal(decimal weightKg, TimeSpan duration, decimal met = ResistanceTrainingMet)
-    {
-        var counted = duration < TimeSpan.Zero ? TimeSpan.Zero : duration > LongestWorkout ? LongestWorkout : duration;
-        return (int)Math.Round(met * weightKg * (decimal)counted.TotalHours, MidpointRounding.AwayFromZero);
-    }
+    public static int Kcal(decimal weightKg, TimeSpan duration, decimal met = ResistanceTrainingMet) =>
+        (int)Math.Round(met * weightKg * (decimal)CountedTime(duration).TotalHours, MidpointRounding.AwayFromZero);
 }

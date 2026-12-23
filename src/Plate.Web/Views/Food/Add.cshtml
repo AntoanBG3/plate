@@ -177,7 +177,7 @@
                     }
                     @if (searched.Length >= 2)
                     {
-                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(searched)&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
+                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
                     }
                 </div>
             }
@@ -207,7 +207,7 @@
                         <div class="list">
                             @foreach (var p in products)
                             {
-                                <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)">
+                                <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category">
                                     <span class="row-main">
                                         <span class="row-title" style="display: block">@p.DisplayName()</span>
                                         <span class="row-sub" style="display: block">@(p.Brand is null ? "" : p.Brand + " · ")@L["{0} kcal per 100 g", Math.Round(p.Per100.Kcal)]</span>

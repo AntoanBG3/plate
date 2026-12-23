@@ -37,7 +37,7 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
         var program = await db.Programs.IgnoreQueryFilters()
             .Where(p => p.Id == assignment.ProgramId)
             .Select(p => new { p.Name, p.Description, Trainer = db.Profiles.Where(x => x.UserId == p.UserId).Select(x => x.DisplayName).First() })
-            .SingleAsync(ct);
+            .SingleOrDefaultAsync(ct) ?? throw new NotFoundException(); // deleted in the meantime
         return new AssignedProgram(id, program.Name, program.Description, program.Trainer, assignment.Status,
             assignment.Status == AssignmentStatus.Pending ? await WorkoutsAsync(assignment.ProgramId, ct) : [],
             await db.Sessions.CountAsync(s => s.EndedAt != null && s.Template!.AssignmentId == id, ct));
@@ -65,6 +65,8 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
                 .SetProperty(a => a.RespondedAt, time.GetUtcNow()), ct);
         if (accepted == 0)
         {
+            // The other tap accepted it; if the trainer took it back meanwhile, there is nothing to accept any more.
+            await FindAsync(id, ct);
             return;
         }
 
@@ -125,7 +127,7 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
         var defaults = await db.Programs.IgnoreQueryFilters()
             .Where(p => p.Id == programId)
             .Join(db.Profiles, p => p.UserId, x => x.UserId, (p, x) => new { x.DefaultWorkingSets, x.DefaultRestSeconds })
-            .SingleAsync(ct);
+            .SingleOrDefaultAsync(ct) ?? throw new NotFoundException(); // deleted in the meantime
         foreach (var exercise in workouts.SelectMany(w => w.Exercises))
         {
             exercise.WorkingSets ??= defaults.DefaultWorkingSets;

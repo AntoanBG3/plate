@@ -10,6 +10,7 @@ public enum AdminVia
 public class AdminAudit
 {
     public const int MaxDetailLength = 300;
+    public const int MaxTargetLength = 100;
 
     public long Id { get; set; }
     public DateTimeOffset At { get; set; }
