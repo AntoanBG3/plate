@@ -11,7 +11,8 @@ namespace Plate.Web.Data.Seed;
 /// hand-curated foods, and then the private bg-dishes.csv when <c>Seed:DishesPath</c> names one: Bulgarian generic foods
 /// and dishes compiled from public tables, which are not published with the code. Runs on every start and only adds what is missing,
 /// so a newer file adds its new rows: products by barcode, generic foods by Bulgarian name. A generic food seeded before
-/// the file had piece weights and a values basis gets them (<see cref="AddPiecesAndBasisAsync"/>).
+/// the file had piece weights and a values basis gets them (<see cref="AddPiecesAndBasisAsync"/>), and so does any food
+/// seeded before it had categories (<see cref="AddCategoriesAsync"/>).
 /// </summary>
 public static class BgFoodSeed
 {
@@ -41,9 +42,10 @@ public static class BgFoodSeed
         var items = new List<FoodItem>();
         var extras = new Dictionary<string, (decimal? Fiber, decimal? Saturated)>(StringComparer.Ordinal);
         var pieces = new Dictionary<string, (decimal? Piece, bool Estimated)>(StringComparer.Ordinal);
+        var categories = new Dictionary<string, FoodCategory>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(path).Skip(1))
         {
-            // kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis
+            // kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category
             // basis: "label" (printed values), "estimate" (computed from a recipe) or empty (a composition table or Open Food Facts).
             var f = UsdaSeed.ParseCsvLine(line);
             if (f.Count < 10 || f[2].Length == 0)
@@ -61,6 +63,11 @@ public static class BgFoodSeed
             if (product && (fiber is not null || saturated is not null))
             {
                 extras.TryAdd(f[1], (fiber, saturated));
+            }
+            var category = UsdaSeed.Category(f, 15);
+            if (category is { } known)
+            {
+                categories.TryAdd(product ? f[1] : MixedScript.Normalize(f[2]), known);
             }
 
             if (product ? !barcodes.Add(f[1]) : !references.Add(MixedScript.Normalize(f[2])))
@@ -84,6 +91,7 @@ public static class BgFoodSeed
                 DefaultServingGrams = f[9].Length == 0 ? null : D(f[9]),
                 PieceGrams = piece,
                 ValuesEstimated = estimated,
+                Category = category,
                 Source = product ? FoodSource.OpenFoodFacts : FoodSource.Reference,
             });
         }
@@ -99,6 +107,31 @@ public static class BgFoodSeed
         db.ChangeTracker.AutoDetectChangesEnabled = true;
         await AddFiberAndSaturatedFatAsync(db, extras, ct);
         await AddPiecesAndBasisAsync(db, pieces, ct);
+        await AddCategoriesAsync(db, categories, ct);
+    }
+
+    /// <summary>
+    /// Shared foods seeded before the CSV had categories get them: products by barcode, generic foods by Bulgarian name.
+    /// </summary>
+    private static async Task AddCategoriesAsync(AppDbContext db, Dictionary<string, FoodCategory> categories, CancellationToken ct)
+    {
+        if (categories.Count == 0)
+        {
+            return; // a dishes file without the column
+        }
+
+        var without = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Category == null && (f.Barcode != null || f.Source == FoodSource.Reference))
+            .ToListAsync(ct);
+        foreach (var item in without)
+        {
+            if (categories.TryGetValue(item.Barcode ?? item.NameBg ?? "", out var category))
+            {
+                item.Category = category;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
