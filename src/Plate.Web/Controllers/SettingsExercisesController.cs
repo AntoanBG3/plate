@@ -22,11 +22,7 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     [HttpPost("")]
     public async Task<IActionResult> Create(string name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, CancellationToken ct)
     {
-        if (!ModelState.IsValid)
-        {
-            throw new ValidationException("Choose a valid muscle and equipment.");
-        }
-
+        CheckForm();
         var exercise = await exercises.CreateAsync(name, primaryMuscle, equipment, secondaryMuscles ?? [], ct);
         switch (AddTo(addTo))
         {
@@ -45,13 +41,23 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var exercise = (await exercises.ListOwnAsync(ct)).FirstOrDefault(e => e.Id == id) ?? throw new NotFoundException();
-        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null));
+        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null, await exercises.IsUsedAsync(id, ct)));
     }
 
-    [HttpPost("{id:int}/rename")]
-    public async Task<IActionResult> Rename(int id, string name, CancellationToken ct)
+    [HttpPost("{id:int}")]
+    public async Task<IActionResult> Update(int id, string name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, CancellationToken ct)
     {
-        await exercises.RenameAsync(id, name, ct);
+        CheckForm();
+        await exercises.UpdateAsync(id, name, primaryMuscle, equipment, secondaryMuscles ?? [], ct);
+        TempData.Notice("Exercise saved.");
+        return Redirect("/settings/exercises");
+    }
+
+    [HttpPost("{id:int}/delete")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await exercises.DeleteAsync(id, ct);
+        TempData.Notice("Exercise deleted.");
         return Redirect("/settings/exercises");
     }
 
@@ -60,6 +66,15 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     {
         await exercises.ArchiveAsync(id, ct);
         return Redirect("/settings/exercises");
+    }
+
+    /// <summary>A muscle or equipment this version doesn't know must not be read as the first one in the list.</summary>
+    private void CheckForm()
+    {
+        if (!ModelState.IsValid)
+        {
+            throw new ValidationException("Choose a valid muscle and equipment.");
+        }
     }
 
     private static (string Kind, int Id)? AddTo(string? value) =>
