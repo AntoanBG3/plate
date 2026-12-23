@@ -164,29 +164,35 @@ public static class Recommendations
         var kcal = Math.Max(50, RoundTo(Math.Abs(GoalTargets.DailyAdjustment(now, planned - change)), 50));
         var overTarget = x.Kcal is { } eaten && x.TargetKcal is { } target && Math.Abs(eaten - target) > target * TargetTolerance ? eaten - target : 0m;
 
+        var losingTooFast = x.Goal == Goal.Cut && -change > CutCheck.FastLossPercentPerWeek && -change > FastTimesTarget * x.TargetRatePercent;
+        if (x.PlanDays < (losingTooFast ? MinPlanDaysForFastLoss : MinPlanDays))
+        {
+            return null;
+        }
+
         switch (x.Goal)
         {
-            case Goal.Cut when -change > CutCheck.FastLossPercentPerWeek && -change > FastTimesTarget * x.TargetRatePercent:
-                return x.PlanDays < MinPlanDaysForFastLoss ? null : new Recommendation(RecommendationKind.LosingTooFast,
+            case Goal.Cut when losingTooFast:
+                return new Recommendation(RecommendationKind.LosingTooFast,
                     new LocalText("Eat about {0} kcal more a day.", kcal),
                     new LocalText("Your weight changes by {0}% a week, and the plan is {1}%. Losing over 1% a week costs muscle too.", Signed(change), Signed(planned)));
 
             case Goal.Cut when -change < SlowTimesTarget * x.TargetRatePercent:
-                return x.PlanDays < MinPlanDays ? null : new Recommendation(RecommendationKind.LosingTooSlowly,
+                return new Recommendation(RecommendationKind.LosingTooSlowly,
                     overTarget > 0 ? new LocalText("Eat to your target: about {0} kcal less a day.", RoundTo(overTarget, 10)) : new LocalText("Check what isn't logged: oil, drinks, bites between meals."),
                     pace);
 
             case Goal.Bulk when change > FastGainPercentPerWeek && change > FastTimesTarget * x.TargetRatePercent:
-                return x.PlanDays < MinPlanDays ? null : new Recommendation(RecommendationKind.GainingTooFast, new LocalText("Eat about {0} kcal less a day.", kcal),
+                return new Recommendation(RecommendationKind.GainingTooFast, new LocalText("Eat about {0} kcal less a day.", kcal),
                     new LocalText("Your weight changes by {0}% a week, and the plan is {1}%. Over 0.5% a week most of the gain is fat.", Signed(change), Signed(planned)));
 
             case Goal.Bulk when change < SlowTimesTarget * x.TargetRatePercent:
-                return x.PlanDays < MinPlanDays ? null : new Recommendation(RecommendationKind.GainingTooSlowly,
+                return new Recommendation(RecommendationKind.GainingTooSlowly,
                     overTarget < 0 ? new LocalText("Eat to your target: about {0} kcal more a day.", RoundTo(-overTarget, 10)) : new LocalText("Eat about {0} kcal more a day.", kcal),
                     pace);
 
             case Goal.Maintain when Math.Abs(change) > SteadyPercentPerWeek:
-                return x.PlanDays < MinPlanDays ? null : new Recommendation(RecommendationKind.NotSteady,
+                return new Recommendation(RecommendationKind.NotSteady,
                     change > 0 ? new LocalText("Eat about {0} kcal less a day.", kcal) : new LocalText("Eat about {0} kcal more a day.", kcal),
                     new LocalText("Your goal is to maintain, and your weight changes by {0}% a week. Up to {1}% is normal.", Signed(change), SteadyPercentPerWeek.ToString(CultureInfo.InvariantCulture)));
 

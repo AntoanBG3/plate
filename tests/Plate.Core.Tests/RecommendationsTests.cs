@@ -73,6 +73,8 @@ public class RecommendationsTests
     [InlineData(Goal.Bulk, 0.25, -0.5, RecommendationKind.GainingTooSlowly)]
     [InlineData(Goal.Bulk, 0.25, 0.75, RecommendationKind.GainingTooFast)]
     [InlineData(Goal.Cut, 1.0, -0.25, RecommendationKind.LosingTooSlowly)] // a cut that was made faster
+    [InlineData(Goal.Cut, 0.5, -0.7, RecommendationKind.OnTrack)] // nor praised for them
+    [InlineData(Goal.Maintain, 0, -0.2, RecommendationKind.OnTrack)]
     public void A_new_goal_or_pace_is_not_judged_by_the_weeks_before_it(Goal goal, double rate, double change, RecommendationKind later)
     {
         var person = Person(goal, (decimal)rate, (decimal)change);

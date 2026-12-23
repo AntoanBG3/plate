@@ -26,7 +26,7 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
         profile.Goal = Goal.Cut;
         profile.TargetRatePercentPerWeek = 0.5m;
         profile.GoalWeightKg = 78;
-        profile.CutStartedOn = Today.AddDays(-20);
+        profile.CutStartedOn = Today.AddDays(-28);
         for (var day = 0; day <= 14; day++)
         {
             s.Db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = Today.AddDays(day - 14), WeightKg = 82.4m - 0.1m * day });

@@ -72,6 +72,17 @@ public static class CutCheck
     }
 
     /// <summary>
+    /// The day since which the plan has been the same: the last change of the goal or its pace, or the start of the cut,
+    /// which begins again after a diet break. <see cref="Sync"/> stores that restart only once Today is opened, so a break
+    /// that has ended is counted here as well. Null when none of these is known.
+    /// </summary>
+    public static DateOnly? PlanSince(UserProfile p, DateOnly today)
+    {
+        var cutSince = p.Goal == Goal.Cut && p.DietBreakUntil is { } until && today > until ? until.AddDays(1) : p.CutStartedOn;
+        return new[] { p.GoalChangedOn, cutSince }.Max();
+    }
+
+    /// <summary>
     /// Keeps the cut dates current: a cut without a start date starts today, and the day after a break ends the cut
     /// restarts. Returns whether anything changed.
     /// </summary>

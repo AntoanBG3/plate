@@ -116,6 +116,22 @@ public class CutCheckTests
     }
 
     [Fact]
+    public void The_plan_counts_from_its_last_change_or_from_the_end_of_the_last_break()
+    {
+        var p = Cut(startedDaysAgo: 100);
+        CutCheck.PlanSince(p, Today).Should().Be(Today.AddDays(-100));
+
+        p.DietBreakUntil = Today;
+        CutCheck.PlanSince(p, Today).Should().Be(Today.AddDays(-100), "still on the break");
+        p.DietBreakUntil = Today.AddDays(-3);
+        CutCheck.PlanSince(p, Today).Should().Be(Today.AddDays(-2), "before Today is opened and stores it");
+
+        p.GoalChangedOn = Today.AddDays(-1);
+        CutCheck.PlanSince(p, Today).Should().Be(Today.AddDays(-1));
+        CutCheck.PlanSince(new UserProfile(), Today).Should().BeNull();
+    }
+
+    [Fact]
     public void Ending_a_break_early_restarts_the_cut_today()
     {
         var p = Cut(startedDaysAgo: 100);
