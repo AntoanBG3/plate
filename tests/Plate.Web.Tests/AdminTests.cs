@@ -426,7 +426,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             return await response.Content.ReadAsStringAsync();
         }
 
-        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"");
+        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
+        // With the list's name the browser would take the list after saving for this same page and keep this address (nav.js).
+        (await admin.GetStringAsync(page)).Should().NotContain("data-page=\"admin-users\"");
         (await RefusedAsync(page, new() { ["name"] = " ", ["email"] = email })).Should().Be("Name must be 1 to 50 characters.");
         (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = taken })).Should().Be("An account with this email already exists.");
         (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = "not an email" })).Should().Be("Enter a valid email address.");
@@ -446,6 +448,23 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var audit = await AuditAsync();
         audit.Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == changed && a.Detail!.Contains(email));
         audit.Should().ContainSingle(a => a.Action == AuditActions.UserDelete && a.Detail == changed);
+    }
+
+    [Fact]
+    public async Task An_email_longer_than_the_audit_column_is_saved_and_recorded_shortened()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var page = $"/admin/users/{id}";
+        var longEmail = $"long@{string.Join('.', Enumerable.Repeat(new string('a', 30), 4))}.test";
+
+        var saved = await AppFactory.PostAsync(admin, page, await AppFactory.TokenAsync(admin, page), new() { ["name"] = "Name", ["email"] = longEmail });
+
+        AppFactory.IsRedirectTo(saved, "/admin/users").Should().BeTrue();
+        (await db.Users.AnyAsync(u => u.Id == id && u.Email == longEmail)).Should().BeTrue();
+        (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == longEmail.Substring(0, 99) + "…");
     }
 
     [Fact]
