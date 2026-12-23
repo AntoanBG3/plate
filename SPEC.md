@@ -99,7 +99,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `OnboardedAt` (nullable; set when the user finishes or skips the setup chat, section 6.4)
 - `Goal` (Cut, Maintain, Bulk)
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
-- `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6)
+- `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
 - `WeeklySummaryEnabled` (default true; 6.5)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
@@ -399,6 +399,46 @@ Test: no cooked weight uses the raw total; 70% concentrates; 250% dilutes; 20% a
 
 ---
 
+### 5.13 Analysis
+What the user's own numbers say (`/progress/analysis`, opened from Progress): indicators, a forecast and recommendations. All of it is formulas and rules in `Plate.Core/Analysis`; `AnalysisService` only reads the data and hands it over. No AI model and no other service takes part.
+
+**Indicators** (`BodyMassIndex`, `BasalMetabolism`), for the last weigh-in:
+- **BMI** = kg / m², rounded to 0.1, with the World Health Organization's categories for adults: under 18.5 underweight, from 18.5 normal, from 25 overweight, from 30, 35 and 40 obesity class 1, 2 and 3. The category is read from the rounded value, so the number and the word never disagree. People under 20 get neither a category nor the normal range, since they are compared with others of their age.
+- **Normal weight range** for the height: 18.5 to 24.9 times the height squared, rounded to 0.1 kg. For 180 cm: 59.9 to 80.7 kg.
+- **Basal metabolism** by the Mifflin-St Jeor equation (1990): `10 * kg + 6.25 * cm - 5 * years`, plus 5 for men or minus 161 for women. It only shows how much of the daily need is spent at rest. The target doesn't come from it (5.5).
+- **Daily need** and **target for the goal**: the values of 5.5 and 5.6, with a note whether the need comes from the logs or from the profile.
+
+**Forecast** (`LinearRegression`, `GoalForecast`): when the goal weight is reached if the weight goes on changing as in the last 28 days.
+- A line `y = a + b * x` goes through the weigh-ins by least squares, where x is the day's number (the first is 1). R² shows how much of the changes the line explains.
+- The date is the day by whose end the line has reached the goal: `ceil(|line today - goal| / pace per day)` days after today.
+- It needs at least 7 weigh-ins, the first and last at least 14 days apart, because water alone moves the weight by about a kilogram in a few days.
+- Instead of a date it says why there is none: too few weigh-ins, the goal is reached, the weight stays or moves the other way, or the goal is over two years (730 days) away. With R² under 0.5 the date is marked as a rough guess.
+- On Maintain and without a goal weight there is no forecast, only a link to the goal.
+
+**Recommendations** (`Recommendations`): each rule compares one figure with a limit and shows both as its reason, in order of importance. A rule whose data is missing says nothing.
+
+| Rule | When | Advice |
+|---|---|---|
+| Underweight | BMI under 18.5 on Cut or Maintain | stop cutting; gain a little |
+| Obesity on a bulk | BMI 30 or more on Bulk | cut or maintain first |
+| Few weigh-ins | not enough for a forecast | at least 3 times a week, in the morning |
+| Gaps in the food log | food logged on fewer than 5 of the last 7 days | log everything |
+| Goal reached | the line is at the goal weight or past it | Maintain |
+| Losing too fast | over 1% a week and over 1.5 times the plan, from day 14 of the plan | as many more kcal as the pace is off |
+| Losing too slowly | under half the plan, from day 28 of the plan | eat to the target, or, when that is already so, check what isn't logged |
+| Gaining too fast | over 0.5% a week and over 1.5 times the plan, from day 28 of the plan | fewer kcal |
+| Gaining too slowly | under half the plan, from day 28 of the plan | to the target, or a little more |
+| Not steady | over 0.25% a week on Maintain, from day 28 of the plan | a little more or less |
+| On track | the weight changes as planned | go on |
+| Low protein | the average is under the minimum in 5.6 | how many grams more |
+| Few workouts | under 2 a week over the last 4 weeks | at least 2 a week (World Health Organization, 2020) |
+
+- There is at most one recommendation about the weight. When the goal itself is wrong (the first two rules), nothing is said about the pace, so the advice doesn't contradict itself. Nor is it during a diet break (5.9).
+- The days of the plan count from the last change of the goal or rate (`GoalChangedOn`) or from the end of the last diet break. The weight before that followed another plan and the line covers 28 days, so a new plan isn't judged by it at once, even when the pace looks right. Only losing too fast is said from day 14, because it matters for health.
+- With fewer than 5 logged days there is no advice from the average calories and protein, since they don't yet show how the person eats.
+- The kcal to add or take away come from the difference in pace, `kg a week * 7700 / 7`, rounded to 50.
+- Under the list: "These are general rules, not medical advice. Talk to a doctor before a big change."
+
 ## 6. External integrations (Plate.Web/Integrations)
 
 ### 6.1 Food parsing via OpenRouter
@@ -642,7 +682,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Deleting a food entry or a set, and removing an exercise from a session or a template, happen at once with an Undo toast for 6 seconds (no confirm). Archiving a template, finishing or deleting a workout, removing a passkey, signing out everywhere and deleting a saved meal still ask first, in the app's own confirmation sheet (never the browser's `confirm`). The Undo toast belongs to the page it was shown on and goes away on another page; its timer pauses while it is pressed, and a failed undo says so.
 
 ### Progress
-- A link to the measurements at the top.
+- Links to the analysis (5.13) and the measurements at the top.
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
 - Weekly volume per muscle group as a bar chart for the current and previous week, with a shaded 10 to 20 sets band (visible in both dark and light themes) and the footnote "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."
@@ -695,7 +735,7 @@ The app is made for a phone first, so the phone layout is the base and a wider s
 
 - Every page is equally wide, overviews and forms alike, so nothing moves sideways when one opens or closes.
 - Today, Progress and Settings stand in two columns. The view puts its sections in `.columns`. Each section takes three shared rows of the grid (a CSS subgrid): its title, its card and the small text under it. So the titles of neighbouring sections are level and their cards begin and end together, however much is in them.
-- `.wide` puts a section across both columns and `.stack` gathers several cards in one section.
+- `.wide` puts a section across both columns, `.tall` makes it as high as the two sections beside it, and `.stack` gathers several cards in one section.
 - Lists go across the page, with their rows in two columns (`.in-two`) or in one row (`.in-a-row`): the foods of a day, search results, the exercise picker, templates, history. The exercise cards of a template or a finished workout and the ingredients of a recipe stand two by two (`.pairs`, `.review-cards`). A workout in progress stays in one column, because it is filled in from top to bottom.
 - The order in the HTML is the phone's, so screen readers read it in that order.
 - On a phone a transition shows the direction: further in, back, or to a neighbouring tab. On a computer the navigation is on the left and there is no direction, so every page, its title included, opens and closes with the same fade (`nav.js`, and `motion.js` for a full load). A title is always drawn at its own size while the page changes.
@@ -1005,7 +1045,8 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 
 ### Phase 23: Goal weight, analysis and food categories
 - `UserProfile.GoalWeightKg`, its field on the Goal & nutrition page and its place in the Settings hub (section 7), and the value in `profile.csv`.
-- **Done when:** at 320 px in Bulgarian a user chooses a cut, enters a rate and a goal weight and sees them in Settings; on Maintain the field disappears and a wrong value left in it doesn't stop the page from saving; and a weight outside the limits is refused.
+- `Plate.Core/Analysis`, `AnalysisService` and the Analysis page (5.13), and `UserProfile.GoalChangedOn`.
+- **Done when:** at 320 px in Bulgarian a user chooses a cut, enters a rate and a goal weight and sees them in Settings; on Maintain the field disappears and a wrong value left in it doesn't stop the page from saving; and a weight outside the limits is refused. Every calculation in 5.13 matches values worked out by hand (`BodyIndicatorsTests`, `LinearRegressionTests`, `GoalForecastTests`, `RecommendationsTests`); at 390 px in Bulgarian the page shows the indicators, the date and the recommendations; a new account is told what to enter; and nobody else's data takes part.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

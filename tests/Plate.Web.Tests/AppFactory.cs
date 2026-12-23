@@ -60,6 +60,14 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
         return (client, email);
     }
 
+    /// <summary>The same with the account's id, for tests that put its data straight into the database.</summary>
+    public async Task<(HttpClient Client, string UserId)> SignedInUserAsync()
+    {
+        var (client, email) = await SignedInClientAsync();
+        await using var context = db.CreateContext(null);
+        return (client, await context.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
+    }
+
     /// <summary>A new account. Unless <paramref name="onboarded"/> is false it has done the setup chat, so pages load directly.</summary>
     public async Task<(string Email, string Password)> CreateUserAsync(bool onboarded = true)
     {

@@ -6,14 +6,15 @@ namespace Plate.E2E.Tests;
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
-        ["/today", "/train", "/food", "/progress", "/settings"];
+        ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis"];
 
     // How many pairs of blocks stand side by side, how many of those don't begin and end on the same lines, where the page
     // begins and ends, whether the navigation is beside it or under it, and how far it scrolls sideways.
+    // A .tall section is as high as the two beside it, so it is left out.
     private const string Measure = """
         () => {
             const shown = (e) => e.offsetParent !== null;
-            const blocks = [...document.querySelectorAll(".columns > .section, .pairs > *")].filter(shown).map((e) => {
+            const blocks = [...document.querySelectorAll(".columns > .section:not(.tall), .pairs > *")].filter(shown).map((e) => {
                 const cards = [...e.querySelectorAll(":scope > .card, :scope > .list, :scope > .fd-card, :scope > .stack > *")].filter(shown);
                 const all = (cards.length ? cards : [e]).map((c) => c.getBoundingClientRect());
                 return { left: all[0].left, right: all[0].right, top: all[0].top, bottom: all.at(-1).bottom };
@@ -60,7 +61,7 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
             if (path is not ("/train" or "/food"))
             {
                 // Those two have lists across the page, with the rows in two columns.
-                (found[0] > 0).Should().Be(columns, $"{path} at {width} px has cards side by side");
+                (found[0] > 0).Should().Be(columns && path != "/progress/analysis", $"{path} at {width} px has cards side by side");
             }
 
             found[1].Should().Be(0, $"the cards side by side in {path} at {width} px begin and end on the same lines");

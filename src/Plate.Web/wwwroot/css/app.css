@@ -1623,7 +1623,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
    Sections side by side share three rows of the grid (a subgrid): the title, the card and the small text under it. So
    their titles are level, and their cards begin and end on the same lines, however much is in them. A section holds at
    most one of each; more cards go in a .stack, whose last one takes the room that is left.
-   .wide goes across both columns. A list across the page puts its rows
+   .wide goes across both columns, .tall is as high as the two sections beside it. A list across the page puts its rows
    in two columns (.in-two) or all in one row (.in-a-row), .even makes the rows of a list equally high, and .pairs puts
    a page's cards two by two. */
 @media (max-width: 767.98px) {
@@ -1644,6 +1644,11 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns > .section > .section-title { grid-row: 1; }
     .columns > .section > :is(.section-footer, .fd-footnote) { grid-row: 3; justify-self: start; }
     .columns > .section.wide { grid-column: 1 / -1; }
+    .columns > .section.tall { grid-row: span 6; }
+    .columns > .section.tall > * { grid-row: 2 / span 4; }
+    .columns > .section.tall > .section-title { grid-row: 1; }
+    .columns > .section.tall > .section-footer { grid-row: 6; }
+    .columns:has(> .tall) { grid-template-rows: repeat(4, auto) 1fr auto; }
     .stack { display: flex; flex-direction: column; }
     .stack > :is(.card, .list):last-child { flex: 1; }
     .wide > .stack { gap: var(--gap); }
