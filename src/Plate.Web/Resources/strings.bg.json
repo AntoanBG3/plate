@@ -1153,5 +1153,8 @@
   "Delete this exercise? This can't be undone.": "Да се изтрие ли упражнението? Това не може да се отмени.",
   "Exercise deleted.": "Упражнението е изтрито.",
   "Exercise saved.": "Упражнението е запазено.",
-  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие."
+  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие.",
+  "Goal weight": "Целево тегло",
+  "Goal weight must be between {0} and {1} kg.": "Целевото тегло трябва да е между {0} и {1} кг.",
+  "to {0} kg": "до {0} кг"
 }

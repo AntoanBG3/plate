@@ -429,15 +429,16 @@
         document.title = name + " · Plate";
     });
 
-    // The weekly rate only applies to a cut or bulk (SPEC 10): for Maintain the row is hidden (app.css) and the field
-    // disabled, so it is neither required nor sent; otherwise it is required, with a typical rate as the hint.
+    // The weekly rate and the goal weight only apply to a cut or bulk (SPEC 7, 10): for Maintain the rows are hidden
+    // (app.css) and the fields disabled, so they are neither checked nor sent. Otherwise the rate, which is the first of
+    // the two, is required, with a typical one as the hint.
     const syncRate = (form) => {
         const rate = form.querySelector("[data-rate-row] input");
         const goal = form.elements.goal && form.elements.goal.value;
         if (!rate || !goal) {
             return;
         }
-        rate.disabled = goal === "Maintain";
+        form.querySelectorAll("[data-rate-row] input").forEach((input) => { input.disabled = goal === "Maintain"; });
         rate.max = goal === "Bulk" ? "0.5" : "1";
         if (rate.disabled) rate.setCustomValidity("");
         else validateDecimal(rate);

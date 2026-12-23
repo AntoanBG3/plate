@@ -62,14 +62,14 @@ public class DataExport(AppDbContext db)
             "goal", "target_rate_percent_per_week", "protein_g_per_kg", "default_weight_increment_kg", "default_working_sets", "default_rest_seconds",
             "activity_level", "language", "theme", "weekly_summary_enabled", "cut_started_on", "diet_break_until",
             "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc",
-            "last_diet_break_started_on", "last_diet_break_ended_on");
+            "last_diet_break_started_on", "last_diet_break_ended_on", "goal_weight_kg");
         foreach (var p in await db.Profiles.AsNoTracking().ToListAsync(ct))
         {
             csv.Row(p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
                 p.Goal.ToString(), p.TargetRatePercentPerWeek, p.ProteinGramsPerKg, p.DefaultWeightIncrementKg, p.DefaultWorkingSets, p.DefaultRestSeconds,
                 p.ActivityLevel, p.Language, p.Theme, p.WeeklySummaryEnabled, p.CutStartedOn, p.DietBreakUntil,
                 p.CutCheckDismissedUntil, p.BarWeightKg, string.Join(";", p.PlatesKg.Select(kg => kg.ToString("G29", System.Globalization.CultureInfo.InvariantCulture))),
-                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn);
+                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg);
         }
 
         return csv;

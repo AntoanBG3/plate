@@ -22,6 +22,7 @@ public static class ProfileRules
             ?? BirthYearError(p.BirthYear, currentYear)
             ?? MaintenanceError(p.InitialMaintenanceKcal)
             ?? RateError(p.Goal, p.TargetRatePercentPerWeek)
+            ?? GoalWeightError(p.GoalWeightKg)
             ?? ProteinError(p.ProteinGramsPerKg)
             ?? IncrementError(p.DefaultWeightIncrementKg)
             ?? WorkingSetsError(p.DefaultWorkingSets)
@@ -76,6 +77,15 @@ public static class ProfileRules
             _ => null,
         };
     }
+
+    /// <summary>
+    /// The same limits as a weigh-in. Which side of today's weight it is on isn't checked: once the goal is reached that
+    /// changes from day to day, and every other setting would be refused with it.
+    /// </summary>
+    public static LocalText? GoalWeightError(decimal? goalWeightKg) =>
+        goalWeightKg is { } w && (w < ProfileLimits.MinWeightKg || w > ProfileLimits.MaxWeightKg)
+            ? new LocalText("Goal weight must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightKg), Number(ProfileLimits.MaxWeightKg))
+            : null;
 
     public static LocalText? ProteinError(decimal? gramsPerKg) =>
         gramsPerKg is { } g && (g < ProfileLimits.MinProteinGramsPerKg || g > ProfileLimits.MaxProteinGramsPerKg)

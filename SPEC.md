@@ -99,6 +99,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `OnboardedAt` (nullable; set when the user finishes or skips the setup chat, section 6.4)
 - `Goal` (Cut, Maintain, Bulk)
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
+- `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
 - `WeeklySummaryEnabled` (default true; 6.5)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
@@ -304,7 +305,7 @@ Test with synthetic data: stable weight at known intake returns that intake; ste
 ### 5.6 Daily targets
 
 - **Maintain:** `TargetKcal = TDEE`.
-- **Cut / Bulk:** daily adjustment = `TrendWeight * TargetRatePercentPerWeek / 100 * 7700 / 7`, subtracted for Cut, added for Bulk.
+- **Cut / Bulk:** daily adjustment = `TrendWeight * TargetRatePercentPerWeek / 100 * 7700 / 7`, subtracted for Cut, added for Bulk. The goal weight doesn't change the target: the pace alone sets it.
 - **Safety limits:** `TargetRatePercentPerWeek` is capped at 1.0 for Cut and 0.5 for Bulk in profile validation. `TargetKcal` is never below 1,800 for men or 1,500 for women; if the limit applies, show a short note on the Today page.
 - **Diet break:** while today is on or before `DietBreakUntil`, a Cut uses `TargetKcal = TDEE` and keeps its protein aim (5.9).
 
@@ -336,6 +337,7 @@ One set of limits in Core (`ProfileLimits`), used by profile validation, the wei
 | `InitialMaintenanceKcal` | 1,200 to 6,000 |
 | `Sex`, `Goal`, `ActivityLevel` | a defined value (a posted number outside the enum is refused) |
 | `TargetRatePercentPerWeek` | 0 to 1.0 for Cut, 0 to 0.5 for Bulk (5.6) |
+| `GoalWeightKg` | empty or 30 to 300 kg, as for a weigh-in |
 | `ProteinGramsPerKg` | empty (Auto) or 0.8 to 3.5; at 65 and over, a value under 1.2 shows a warning but saves |
 | `DefaultWeightIncrementKg` | 0.25 to 20 |
 | `BarWeightKg` | 0 to 50 |
@@ -658,10 +660,11 @@ The history of bodyweight and waist (`/progress/measurements`, opened from Today
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the editors of a custom exercise and of an own food.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises, Your foods; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · to 78 kg · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises, Your foods; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
-- Goal & nutrition page: goal, weekly rate, protein, starting maintenance, then activity level.
+- Goal & nutrition page: goal, weekly rate, goal weight, protein, starting maintenance, then activity level.
+  - Goal weight: optional. On Maintain the field is hidden and not sent, but the last value is kept for the next cut or bulk. Whether it is under today's weight on a cut, or over it on a bulk, isn't checked: once the goal is reached that changes from day to day, and every other change on the page would be refused with it. The setup chat doesn't ask for it.
   - Protein: Auto (by goal) or a custom g/kg. Under it, the current aim in grams, and when the reference weight applies, "Based on {0} kg, a healthy weight for your height." A "How your targets are set" sheet gives each 5.6 rule in one line with its source.
   - Activity level, one line of explanation per choice. The levels follow NASEM 2023 table 7-1, which defines them as activity on top of daily living (about 30 minutes of walking): low active adds 60 to 80 minutes of brisk walking a day, active about two hours including some vigorous activity, very active more than two hours of vigorous activity. The step counts are a rough conversion.
     - Inactive: desk job and everyday errands, up to about 8,000 steps a day.
@@ -999,6 +1002,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 - `OwnFoodService` and Your foods in Settings (section 7).
 - Every field of a custom exercise, deleting an unused one, and the muscle and equipment choices in the exercise picker.
 - **Done when:** at 390 px in Bulgarian a user opens the measurements from Today, adds a weight and waist for a past day, changes and deletes them, and a second one for the same day is refused without losing what was typed; of eight saved at once for a day one is kept; the targets of past days don't change; and nobody else's measurement can be opened, changed or deleted. An own food is added, changed and deleted; what was logged three days ago shows the same after the change and after the deletion; a second food with the same barcode is refused; and someone else's food, a shared food and a recipe can't be opened, changed or deleted from there. A custom exercise is changed in every field; one in a workout or a template, also a removed row that Undo can bring back, can't be deleted; and the picker narrows by muscle, equipment and text together.
+
+### Phase 23: Goal weight, analysis and food categories
+- `UserProfile.GoalWeightKg`, its field on the Goal & nutrition page and its place in the Settings hub (section 7), and the value in `profile.csv`.
+- **Done when:** at 320 px in Bulgarian a user chooses a cut, enters a rate and a goal weight and sees them in Settings; on Maintain the field disappears and a wrong value left in it doesn't stop the page from saving; and a weight outside the limits is refused.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

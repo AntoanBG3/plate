@@ -68,6 +68,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(p => p.Goal).HasConversion<string>().HasMaxLength(10);
             e.Property(p => p.ActivityLevel).HasConversion<string>().HasMaxLength(12);
             e.Property(p => p.TargetRatePercentPerWeek).HasPrecision(4, 2);
+            e.Property(p => p.GoalWeightKg).HasPrecision(6, 2);
             e.Property(p => p.ProteinGramsPerKg).HasPrecision(4, 2);
             e.Property(p => p.DefaultWeightIncrementKg).HasPrecision(6, 2);
             e.Property(p => p.BarWeightKg).HasPrecision(5, 2);

@@ -1299,6 +1299,12 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "Goal weight": [
+    "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "Goal weight must be between {0} and {1} kg.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
+  ],
   "Goblet squat": [
     "exercise"
   ],
@@ -2011,7 +2017,8 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
-    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
+    "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Or type the digits": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3682,6 +3689,7 @@
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
@@ -3739,6 +3747,9 @@
   "srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "to {0} kg": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "{0} (copy)": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
