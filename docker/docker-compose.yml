@@ -15,7 +15,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # jit=off: Postgres JIT only pays off for large analytic queries and costs CPU when it kicks in.
-    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=15", "-c", "jit=off"]
+    # random_page_cost=1.1: the database is small enough to stay cached on SSD, so Postgres shouldn't avoid GIN index scans.
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=15", "-c", "jit=off", "-c", "random_page_cost=1.1"]
     volumes:
       # The postgres 18 image keeps data under /var/lib/postgresql/18/docker; mount the parent.
       - ../db:/var/lib/postgresql
