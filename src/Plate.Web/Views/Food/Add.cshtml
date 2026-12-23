@@ -177,7 +177,7 @@
                     }
                     @if (searched.Length >= 2)
                     {
-                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(searched)&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
+                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
                     }
                 </div>
             }

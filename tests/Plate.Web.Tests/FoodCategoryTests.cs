@@ -74,6 +74,11 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         all[0].OwnerUserId.Should().Be(s.UserId, "own foods come first");
         all.Should().OnlyContain(f => f.Brand == null, "the plain foods come before those of a brand, however short their names are");
         (await FoundAsync("", null)).Should().BeEmpty();
+
+        s.Db.FoodItems.Add(new() { Name = "My soup", OwnerUserId = s.UserId, Source = FoodSource.Recipe, Category = FoodCategory.Dishes, KcalPer100g = 60 });
+        await s.Db.SaveChangesAsync();
+        (await s.Foods.SearchForPickerAsync("", 20, default, category: FoodCategory.Dishes)).Should().Contain(f => f.Name == "My soup");
+        (await s.Foods.SearchForPickerAsync("", 20, default, excludeRecipes: true, category: FoodCategory.Dishes)).Should().NotContain(f => f.Name == "My soup");
     }
 
     [Fact]
@@ -84,6 +89,7 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         var html = WebUtility.HtmlDecode(await client.GetStringAsync("/food/add?meal=Lunch&tab=search&q=&category=Fruit"));
         html.Should().Contain("<option value=\"Fruit\" selected=\"selected\">").And.Contain("class=\"portion\"");
         html.Should().NotContain("off=true", "Open Food Facts needs something to search for");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/food/add?meal=Lunch&tab=search&q=banana&category=Fruit")).Should().Contain("q=banana&category=Fruit&off=true");
         (await client.GetStringAsync("/food/add?meal=Lunch&tab=search")).Should().NotContain("class=\"portion\"").And.NotContain("Nothing saved matches");
     }
 
