@@ -109,6 +109,17 @@
                 <input type="search" class="input" name="q" value="@Model.Query" placeholder="@L["Oats, skyr, cheddar…"]" aria-label="@L["Search foods"]" autofocus enterkeyhint="search" autocomplete="off"
                        hx-get="/food/add" hx-include="closest form" hx-trigger="input changed delay:300ms, search" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML" hx-replace-url="true" />
             </div>
+            <div class="filter-bar">
+                <select class="select" name="category" aria-label="@L["Category"]"
+                        hx-get="/food/add" hx-include="closest form" hx-trigger="change" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML" hx-replace-url="true">
+                    <option value="">@L["All categories"]</option>
+                    @foreach (var category in Enum.GetValues<Plate.Core.Domain.FoodCategory>())
+                    {
+                        <option value="@category" selected="@(category == Model.Category)">@L.Enum(category)</option>
+                    }
+                </select>
+            </div>
+            <noscript><button type="submit" class="btn btn-plain">@L["Search"]</button></noscript>
         </form>
         <section class="fa-picks" data-picks hidden>
             <h2 class="section-header">@L["Selected foods"]</h2>
@@ -126,8 +137,9 @@
         </section>
         @* Results follow the field as it is typed in (htmx swaps this block); Enter still sends the form. *@
         <div id="search-results">
-        @if (!string.IsNullOrWhiteSpace(Model.Query))
+        @if (!string.IsNullOrWhiteSpace(Model.Query) || Model.Category is not null)
         {
+            var searched = Model.Query?.Trim() ?? "";
             @foreach (var (heading, group) in new[] { (L["Your foods"], Model.Local.Where(f => f.Own).ToList()), (L["Food database"], Model.Local.Where(f => !f.Own).ToList()) }.Where(g => g.Item2.Count > 0))
             {
                 <section class="section" style="margin-top: var(--s-5)">
@@ -163,9 +175,9 @@
                     {
                         <p class="subhead" style="margin: 0 var(--s-4) var(--s-3)">@L["Nothing saved matches."]</p>
                     }
-                    @if (Model.Query.Trim().Length >= 2)
+                    @if (searched.Length >= 2)
                     {
-                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(Model.Query)&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
+                        <a class="btn btn-secondary btn-block" href="/food/add?date=@date&amp;meal=@Model.Meal&amp;tab=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category&amp;off=true">@Ui.Icon("search")@L["Search Open Food Facts"]</a>
                     }
                 </div>
             }
@@ -195,7 +207,7 @@
                         <div class="list in-two">
                             @foreach (var p in products)
                             {
-                                <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(Model.Query)">
+                                <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category">
                                     <span class="row-main">
                                         <span class="row-title" style="display: block">@p.DisplayName()</span>
                                         <span class="row-sub" style="display: block">@(p.Brand is null ? "" : p.Brand + " · ")@L["{0} kcal per 100 g", Math.Round(p.Per100.Kcal)]</span>

@@ -20,7 +20,7 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     /// <summary>An empty form.</summary>
     [HttpGet("new")]
     public IActionResult New() =>
-        View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
+        View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
 
     /// <summary>Saves a new food without logging it.</summary>
     [HttpPost("")]
@@ -56,7 +56,7 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
         return Redirect(ListUrl);
     }
 
-    /// <summary>A unit this version doesn't know must not be saved as if grams was chosen.</summary>
+    /// <summary>A category or unit this version doesn't know must not be saved as if none was chosen.</summary>
     private void CheckForm()
     {
         if (!ModelState.IsValid)

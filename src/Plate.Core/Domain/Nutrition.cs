@@ -23,6 +23,24 @@ public enum FoodUnit
     Millilitres,
 }
 
+/// <summary>What kind of food it is, for finding foods by it (SPEC 6.8). Meals ready to eat come first: a soup with beans is a dish.</summary>
+public enum FoodCategory
+{
+    Meat,
+    FishAndSeafood,
+    DairyAndEggs,
+    BreadAndGrains,
+    Legumes,
+    Vegetables,
+    Fruit,
+    NutsAndSeeds,
+    FatsAndOils,
+    SweetsAndSnacks,
+    Drinks,
+    Dishes,
+    SaucesAndSpices,
+}
+
 public enum Meal
 {
     Breakfast,
@@ -91,6 +109,9 @@ public class FoodItem
     public FoodUnit Unit { get; set; }
 
     public FoodSource Source { get; set; }
+
+    /// <summary>Null when it isn't known or none of them fits, such as baby food.</summary>
+    public FoodCategory? Category { get; set; }
 
     /// <summary>
     /// Open Food Facts had no name, so <see cref="Name"/> is the brand and quantity; the first user to log it names it

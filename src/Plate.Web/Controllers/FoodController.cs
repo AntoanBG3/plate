@@ -65,7 +65,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null, FoodCategory? category = null)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -77,7 +77,7 @@ public class FoodController(
         var m = meal ?? await DefaultMealAsync();
         tab = Tabs.Contains(tab) ? tab! : "text";
 
-        var local = tab == "search" && !string.IsNullOrWhiteSpace(q) ? await foods.SearchForPickerAsync(q, 20, ct) : [];
+        var local = tab == "search" ? await foods.SearchForPickerAsync(q ?? "", 20, ct, category: category) : [];
         var offResults = tab == "search" && off && !string.IsNullOrWhiteSpace(q) ? await foods.SearchOpenFoodFactsAsync(q, ct) : null;
         var recents = tab == "recent" ? await log.RecentsAsync(today, m, ct) : [];
         var saved = tab == "recent" ? await savedMeals.ListAsync(ct) : [];
@@ -89,7 +89,7 @@ public class FoodController(
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
-            VoiceAvailable: voiceAvailable));
+            VoiceAvailable: voiceAvailable, Category: category));
     }
 
     /// <summary>
@@ -206,7 +206,7 @@ public class FoodController(
         PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct, excludeRecipes));
 
     [HttpGet("barcode")]
-    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null)
+    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null, FoodCategory? category = null)
     {
         var digits = Barcodes.Normalize(code);
         if (!Barcodes.IsValid(digits))
@@ -232,7 +232,7 @@ public class FoodController(
         return View(new BarcodeViewModel(date, meal, digits, result,
             AddedByAnother: result.Item is { } item && FoodItemService.AddedByAnother(item, currentUser.UserId),
             LabelAvailable: result.Item is null && await labels.IsAvailableAsync(ct),
-            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null));
+            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null, SearchCategory: category));
     }
 
     /// <summary>The food the app already has for a barcode typed or scanned into the manual form (SPEC 7). Local only: no Open Food Facts call.</summary>
@@ -317,7 +317,7 @@ public class FoodController(
     [HttpPost("items")]
     [IdempotentFoodPost]
     [HandlesInvalidNumbers]
-    public async Task<IActionResult> CreateItem(DateOnly date, Meal meal, string? name, string? barcode, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, decimal? servingGrams, decimal grams, bool share, int? labelScanId, bool barcodeField, string? declinedBarcode, CancellationToken ct, FoodUnit unit = FoodUnit.Grams)
+    public async Task<IActionResult> CreateItem(DateOnly date, Meal meal, string? name, string? barcode, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, decimal? servingGrams, decimal grams, bool share, int? labelScanId, bool barcodeField, string? declinedBarcode, FoodCategory? category, CancellationToken ct, FoodUnit unit = FoodUnit.Grams)
     {
         // Hidden routing and scan fields cannot be corrected in the form. Never reuse their binding defaults.
         if (ModelState.Values.Any(field => field.Errors.Any(e => e.ErrorMessage != DecimalModelBinder.InvalidNumber)))
@@ -327,7 +327,7 @@ public class FoodController(
             if (ModelState.FirstOrDefault(pair => pair.Value?.Errors.Count > 0).Key is { } field)
                 throw new ValidationException(DecimalModelBinder.InvalidNumber, field);
 
-            await manualFoods.SaveAndLogAsync(date, meal, name, barcode, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), servingGrams, grams, share, labelScanId, ct, unit, declinedBarcode);
+            await manualFoods.SaveAndLogAsync(date, meal, name, barcode, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), servingGrams, grams, share, labelScanId, ct, unit, declinedBarcode, category);
         }
         catch (ValidationException ex) when (!Request.Headers.ContainsKey("HX-Request")
             && (Request.Headers["X-Gym-Nav"] != "1" || (barcodeField && labelScanId is null)))
@@ -335,7 +335,7 @@ public class FoodController(
             var available = await labels.IsAvailableAsync(ct);
             var manual = new ManualFoodFormModel(date, meal, barcodeField ? null : barcode, name, barcodeField,
                 LabelScanId: labelScanId, LabelAvailable: available, BarcodeValue: barcode, Share: share,
-                InvalidField: ex.Field, Submitted: true, Unit: unit, DeclinedBarcode: declinedBarcode);
+                InvalidField: ex.Field, Submitted: true, Unit: unit, DeclinedBarcode: declinedBarcode, Category: category);
             if (!barcodeField && barcode is not null)
             {
                 return View("Barcode", new BarcodeViewModel(date, meal, barcode, new BarcodeResult(LookupStatus.NotFound, null),
@@ -383,7 +383,7 @@ public class FoodController(
     // Above the 1 MB request limit (SPEC 9): up to three photos the phone shrank to under 2 MB each.
     [RequestSizeLimit(7 * 1024 * 1024)]
     [HandlesInvalidNumbers]
-    public async Task<IActionResult> Label(DateOnly date, Meal meal, string? barcode, bool barcodeField, string? name, bool? share, string? declinedBarcode, decimal? grams, decimal? servingGrams,
+    public async Task<IActionResult> Label(DateOnly date, Meal meal, string? barcode, bool barcodeField, string? name, FoodCategory? category, bool? share, string? declinedBarcode, decimal? grams, decimal? servingGrams,
         List<int> width, List<int> height, List<IFormFile> photo, CancellationToken ct)
     {
         if (!await labels.IsAvailableAsync(ct))
@@ -425,7 +425,7 @@ public class FoodController(
         return PartialView("_ManualFoodForm", new ManualFoodFormModel(date, meal, barcodeField ? null : barcode, string.IsNullOrWhiteSpace(name) ? null : name.Trim(), barcodeField,
             Label: result.Values, LabelScanId: result.ScanId, LabelAvailable: true,
             BarcodeValue: barcodeField ? barcode : null, Share: share ?? true, TypedGrams: grams, TypedServing: servingGrams,
-            DeclinedBarcode: declinedBarcode,
+            DeclinedBarcode: declinedBarcode, Category: category,
             AttemptedGrams: ModelState[nameof(grams)] is { Errors.Count: > 0 } amount ? amount.AttemptedValue : null,
             AttemptedServing: ModelState[nameof(servingGrams)] is { Errors.Count: > 0 } serving ? serving.AttemptedValue : null));
     }

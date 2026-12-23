@@ -8,7 +8,6 @@ import { repo, readCsv, writeCsv } from "./lib.mjs";
 const UA = "Plate/1.0 (personal food-database import)";
 const base = "https://search.openfoodfacts.org/search";
 const file = path.join(repo, "src/Plate.Web/Data/Seed/bg-foods.csv");
-const header = ["kind", "barcode", "name_bg", "name_en", "brand", "kcal", "protein", "carbs", "fat", "serving_g", "source", "fiber", "satfat"];
 
 const rows = readCsv(file);
 const products = rows.filter((r) => r.kind === "product" && r.barcode);
@@ -42,5 +41,5 @@ for (const r of rows) {
     if (r.fiber !== "") fiber++;
     if (r.satfat !== "") satfat++;
 }
-writeCsv(file, header, rows);
+writeCsv(file, Object.keys(rows[0]), rows);
 console.log(`\n${found.size} of ${products.length} products found; fiber on ${fiber}, saturated fat on ${satfat} of ${rows.length} rows`);

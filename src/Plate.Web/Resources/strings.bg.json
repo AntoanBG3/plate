@@ -1226,5 +1226,20 @@
   "Your weight changes by {0}% a week, and the plan is {1}%. Over 0.5% a week most of the gain is fat.": "Теглото ти се променя с {0}% на седмица, а планът е {1}%. При качване на над 0.5% на седмица повечето е мазнини.",
   "Your weight is steady: {0}% a week.": "Теглото ти е стабилно: {0}% на седмица.",
   "Your weight isn't moving towards your goal.": "Теглото ти не върви към целта.",
-  "{0} kg a week over the last four weeks, from {1} weigh-ins.": "{0} кг на седмица през последните четири седмици, по {1} измервания."
+  "{0} kg a week over the last four weeks, from {1} weigh-ins.": "{0} кг на седмица през последните четири седмици, по {1} измервания.",
+  "All categories": "Всички категории",
+  "Bread and grains": "Хляб и зърнени храни",
+  "Category": "Категория",
+  "Dairy and eggs": "Млечни продукти и яйца",
+  "Dishes": "Ястия и салати",
+  "Drinks": "Напитки",
+  "Fats and oils": "Мазнини и масла",
+  "Fish and seafood": "Риба и морски дарове",
+  "Fruit": "Плодове",
+  "Legumes": "Бобови храни",
+  "Meat": "Месо и колбаси",
+  "Nuts and seeds": "Ядки и семена",
+  "Sauces and spices": "Сосове и подправки",
+  "Sweets and snacks": "Сладости и снаксове",
+  "Vegetables": "Зеленчуци"
 }

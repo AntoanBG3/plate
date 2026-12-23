@@ -1,4 +1,4 @@
-// tools/usda/build_usda_subset.py on a few made-up foods: which fiber and saturated fat each row ends up with.
+// tools/usda/build_usda_subset.py on a few made-up foods: which fiber, saturated fat and category each row ends up with.
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const path = require("node:path");
@@ -11,13 +11,14 @@ let next = 1;
 const food = (category, name, values = {}) =>
     [String(next++), category, name, { [KCAL]: 100, [PROTEIN]: 10, [FAT]: 5, [CARBS]: 0, ...values }];
 
-/** Runs build() over the two downloads' foods and gives { name: [fiber, satfat] }, "" for unknown. */
+/** Runs build() over the two downloads' foods and gives { name: [fiber, satfat] } and { name: category }, "" for unknown. */
 function build(foundation, legacy = []) {
     const code = "import json, sys; sys.path.insert(0, sys.argv[1]); from build_usda_subset import build; print(json.dumps(build(json.load(sys.stdin), {})))";
     const r = spawnSync("python3", ["-B", "-c", code, tools], { input: JSON.stringify([foundation, legacy]), encoding: "utf8", timeout: 20000 });
     if (r.status !== 0) throw new Error(r.stderr);
     const [rows, zeroed] = JSON.parse(r.stdout);
-    return { rows, zeroed, values: Object.fromEntries(rows.map((row) => [row[1], row.slice(7)])) };
+    const byName = (value) => Object.fromEntries(rows.map((row) => [row[1], value(row)]));
+    return { rows, zeroed, values: byName((row) => row.slice(7, 9)), categories: byName((row) => row[9]) };
 }
 
 test("a Foundation food keeps its values and takes only the missing ones from its SR Legacy namesake", () => {
@@ -96,4 +97,22 @@ test("saturated fat is 0 only for a food with no fat at all", () => {
     const { values } = build([food("Beverages", "Wine", { [FAT]: 0 }), food("Fruits and Fruit Juices", "Plums", { [FAT]: 0.2 })]);
 
     assert.deepEqual([values.Wine[1], values.Plums[1]], [0, ""]);
+});
+
+test("a food's category comes from its USDA group, except for the foods that belong elsewhere by name", () => {
+    const foods = [
+        ["Poultry Products", "Chicken, breast, raw", "Meat"],
+        ["Dairy and Egg Products", "Cheese, cheddar", "DairyAndEggs"],
+        ["Dairy and Egg Products", "Butter, salted", "FatsAndOils"],
+        ["Baked Products", "Bread, cinnamon rolls", "BreadAndGrains"],
+        ["Baked Products", "Cookies, oatmeal", "SweetsAndSnacks"],
+        ["Fruits and Fruit Juices", "Peaches, canned, juice pack", "Fruit"],
+        ["Fruits and Fruit Juices", "Orange juice, raw", "Drinks"],
+        ["Vegetables and Vegetable Products", "Lentils, sprouted, raw", "Legumes"],
+        ["Soups, Sauces, and Gravies", "Soup, bean with bacon", "Dishes"],
+        ["Baby Foods", "Babyfood, dinner, beef and rice", ""],
+    ];
+    const { categories } = build(foods.map(([group, name]) => food(group, name)));
+
+    assert.deepEqual(categories, Object.fromEntries(foods.map(([, name, category]) => [name, category])));
 });

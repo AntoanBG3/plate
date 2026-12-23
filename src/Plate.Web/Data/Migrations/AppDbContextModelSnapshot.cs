@@ -604,6 +604,10 @@ namespace Plate.Web.Data.Migrations
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<decimal?>("DefaultServingGrams")
                         .HasPrecision(7, 1)
                         .HasColumnType("numeric(7,1)");

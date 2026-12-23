@@ -163,6 +163,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.Brand).HasMaxLength(200);
             e.Property(x => x.Barcode).HasMaxLength(32);
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Unit).HasConversion<string>().HasMaxLength(12);
             e.Property(x => x.KcalPer100g).HasPrecision(7, 2);
             e.Property(x => x.ProteinPer100g).HasPrecision(6, 2);

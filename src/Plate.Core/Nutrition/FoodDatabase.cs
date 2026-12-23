@@ -1,3 +1,5 @@
+using Plate.Core.Domain;
+
 namespace Plate.Core.Nutrition;
 
 /// <summary>A packaged product from an external food database such as Open Food Facts.</summary>
@@ -5,7 +7,8 @@ namespace Plate.Core.Nutrition;
 /// <param name="PieceGrams">One piece, when the serving is given as a count of pieces ("2 biscuits (30 g)").</param>
 /// <param name="PackGrams">The pack's net weight, when given in grams.</param>
 /// <param name="NameBg">Bulgarian name when Open Food Facts provides one.</param>
-public record ProductInfo(string Barcode, string Name, string? Brand, Per100g Per100, decimal? ServingGrams, bool Unnamed = false, decimal? PieceGrams = null, decimal? PackGrams = null, string? NameBg = null);
+/// <param name="Category">From the product's category tags; null when they say nothing the app knows.</param>
+public record ProductInfo(string Barcode, string Name, string? Brand, Per100g Per100, decimal? ServingGrams, bool Unnamed = false, decimal? PieceGrams = null, decimal? PackGrams = null, string? NameBg = null, FoodCategory? Category = null);
 
 public enum LookupStatus
 {

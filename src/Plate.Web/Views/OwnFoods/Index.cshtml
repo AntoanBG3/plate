@@ -29,7 +29,7 @@ else
                 <a class="row row-link" href="/settings/foods/@food.Id" data-filter-item="@food.Name @food.Barcode">
                     <span class="row-main">
                         <span class="row-title" style="display: block">@food.Name</span>
-                        <span class="row-sub" style="display: block">@L.PerHundred(food.Unit)</span>
+                        <span class="row-sub" style="display: block">@(food.Category is { } category ? $"{L.Enum(category)} · " : "")@L.PerHundred(food.Unit)</span>
                     </span>
                     <span class="row-value num">@Math.Round(food.KcalPer100g) @L["kcal"]</span>
                     @Ui.Icon("chevron", "row-chevron")

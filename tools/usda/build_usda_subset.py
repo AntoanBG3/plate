@@ -6,6 +6,7 @@ carbohydrate, fat, fiber and saturated fat per 100 g. The last two are blank whe
 zero. A Foundation food without one of them takes it from a later entry of the same name (Foundation's own newer copy or
 the SR Legacy food), and a food that by its kind holds no fiber (ZERO_FIBER below) gets 0. The script ends by listing
 the foods that rule set to 0, for review.
+The food's category in the app comes from USDA's food group (CATEGORIES and OTHER_CATEGORY below).
 Bulgarian names already in the CSV (added by tools/foods/translate-usda.mjs) are kept by fdc_id.
 Run once when updating the subset:
 
@@ -71,6 +72,61 @@ NOT_PLAIN = re.compile(
     r"mozzarella, nonfat|patty|process|sauce|sausages?|seasoned|stuffed|stuffing|substitute|surimi|vegetables)\b", re.IGNORECASE)
 
 
+# The app's food category (FoodCategory in Plate.Core) for each of USDA's food groups. Baby foods and the foods of
+# indigenous peoples hold everything at once, so they get none.
+CATEGORIES = {
+    "Beef Products": "Meat",
+    "Lamb, Veal, and Game Products": "Meat",
+    "Pork Products": "Meat",
+    "Poultry Products": "Meat",
+    "Sausages and Luncheon Meats": "Meat",
+    "Finfish and Shellfish Products": "FishAndSeafood",
+    "Dairy and Egg Products": "DairyAndEggs",
+    "Baked Products": "BreadAndGrains",
+    "Breakfast Cereals": "BreadAndGrains",
+    "Cereal Grains and Pasta": "BreadAndGrains",
+    "Legumes and Legume Products": "Legumes",
+    "Vegetables and Vegetable Products": "Vegetables",
+    "Fruits and Fruit Juices": "Fruit",
+    "Nut and Seed Products": "NutsAndSeeds",
+    "Fats and Oils": "FatsAndOils",
+    "Snacks": "SweetsAndSnacks",
+    "Sweets": "SweetsAndSnacks",
+    "Beverages": "Drinks",
+    "Fast Foods": "Dishes",
+    "Meals, Entrees, and Side Dishes": "Dishes",
+    "Restaurant Foods": "Dishes",
+    "Soups, Sauces, and Gravies": "SaucesAndSpices",
+    "Spices and Herbs": "SaucesAndSpices",
+}
+
+# Foods that belong elsewhere than the rest of their group, by their name. The first rule that fits decides.
+OTHER_CATEGORY = [
+    ("Baked Products", r"^leavening agents", "SaucesAndSpices"),
+    ("Baked Products", r"^bread,|\b(crispbread|matzo|toast)\b", "BreadAndGrains"),
+    ("Baked Products", r"^(archway|cake|cinnamon buns|cream puff|croissants|danish pastry|doughnuts|muffins?|pan dulce|pastry|pie|strudel|sweet rolls|tart),|"
+                       r"\b(chocolate|cinnamon rolls|cookies?|crackers?|cream (cones|puff)|muffin mix|toaster pastries|wafers)\b", "SweetsAndSnacks"),
+    ("Cereal Grains and Pasta", r"^chia seeds", "NutsAndSeeds"),
+    ("Dairy and Egg Products", r"^butter( oil)?,", "FatsAndOils"),
+    ("Dairy and Egg Products", r"\bice cream\b|^(milk dessert bar|dulce de leche)", "SweetsAndSnacks"),
+    ("Dairy and Egg Products", r"^(beverage|milk shakes)|supplement", "Drinks"),
+    ("Fast Foods", r"\b(cinnamon rolls|frosty|ice cream|mcflurry|parfait|sundae)\b", "SweetsAndSnacks"),
+    ("Fast Foods", r"\b(shake|smoothie)\b", "Drinks"),
+    ("Fats and Oils", r"\bdressing\b|^(mayonnaise|sandwich spread)", "SaucesAndSpices"),
+    ("Fruits and Fruit Juices", r"^[^,]*\b(juice|nectar)\b", "Drinks"),
+    ("Fruits and Fruit Juices", r"^olives", "Vegetables"),
+    ("Legumes and Legume Products", r"^peanut", "NutsAndSeeds"),
+    ("Legumes and Legume Products", r"\bsoy ?milk\b", "Drinks"),
+    ("Legumes and Legume Products", r"^(miso|soy sauce)", "SaucesAndSpices"),
+    ("Nut and Seed Products", r"coconut water", "Drinks"),
+    ("Soups, Sauces, and Gravies", r"\b(chowder|soup)\b", "Dishes"),
+    ("Vegetables and Vegetable Products", r"^[^,]*\bjuice\b", "Drinks"),
+    ("Vegetables and Vegetable Products", r"^(beans|broadbeans|cowpeas|edamame|hyacinth-beans|lentils|lima beans|mung beans|peas|pigeonpeas|soybeans|winged beans|yardlong bean)\b", "Legumes"),
+    ("Vegetables and Vegetable Products", r"^(catsup|ketchup|pickle relish|tomato (products, canned, )?sauce|wasabi|yeast extract)", "SaucesAndSpices"),
+    ("Vegetables and Vegetable Products", r"^(corn pudding|potato pancakes|potato salad|spinach souffle)", "Dishes"),
+]
+
+
 def read_zip(url):
     # curl rather than urllib: python.org builds on macOS ship without CA certificates.
     print(f"downloading {url}", file=sys.stderr)
@@ -92,6 +148,14 @@ def first(values, ids):
 
 def has_no_fiber(category, name):
     return any(name.lower().startswith(start.lower()) for start in ZERO_FIBER.get(category, [])) and not NOT_PLAIN.search(name)
+
+
+def category_of(group, name):
+    """The app's category of a food, or blank when it has none."""
+    for of_group, names, category in OTHER_CATEGORY:
+        if of_group == group and re.search(names, name, re.IGNORECASE):
+            return category
+    return CATEGORIES.get(group, "")
 
 
 def read_foods(archive):
@@ -144,6 +208,7 @@ def build(sources, names_bg):
         rows.append([
             f["fdc_id"], f["name"], round(f["kcal"], 1), round(f["protein"], 2), round(max(f["carbs"] or 0.0, 0.0), 2), round(f["fat"], 2),  # carbs "by difference" can dip below 0
             names_bg.get(f["fdc_id"], ""), "" if f["fiber"] is None else round(f["fiber"], 2), "" if f["saturated"] is None else round(f["saturated"], 2),
+            category_of(f["category"], f["name"]),
         ])
     return rows, zeroed
 
@@ -158,7 +223,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["fdc_id", "name", "kcal", "protein", "carbs", "fat", "name_bg", "fiber", "satfat"])
+        writer.writerow(["fdc_id", "name", "kcal", "protein", "carbs", "fat", "name_bg", "fiber", "satfat", "category"])
         writer.writerows(rows)
     print("no fiber by ZERO_FIBER:", *zeroed, sep="\n  ", file=sys.stderr)
     print(f"wrote {len(rows)} foods to {OUT}, {len(zeroed)} with fiber set to 0 by ZERO_FIBER", file=sys.stderr)

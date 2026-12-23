@@ -167,11 +167,11 @@ public class DataExport(AppDbContext db)
     private async Task<Csv> PrivateFoodsAsync(CancellationToken ct)
     {
         var csv = new Csv("food_item_id", "name", "name_bg", "brand", "barcode", "kcal_per_100g", "protein_per_100g",
-            "carbs_per_100g", "fat_per_100g", "fiber_per_100g", "saturated_fat_per_100g", "default_serving_g", "source", "unit");
+            "carbs_per_100g", "fat_per_100g", "fiber_per_100g", "saturated_fat_per_100g", "default_serving_g", "source", "unit", "category");
         foreach (var f in await db.FoodItems.AsNoTracking().Where(f => f.OwnerUserId != null).OrderBy(f => f.Id).ToListAsync(ct))
         {
             csv.Row(f.Id, f.Name, f.NameBg, f.Brand, f.Barcode, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g,
-                f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g, f.DefaultServingGrams, f.Source, UnitName(f.Unit));
+                f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g, f.DefaultServingGrams, f.Source, UnitName(f.Unit), f.Category);
         }
         return csv;
     }
