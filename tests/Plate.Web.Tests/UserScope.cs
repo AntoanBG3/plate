@@ -17,11 +17,11 @@ public sealed class UserScope : IAsyncDisposable
 
     private readonly MemoryCache cache = new(new MemoryCacheOptions());
 
-    public UserScope(PostgresFixture fixture, string userId)
+    public UserScope(PostgresFixture fixture, string userId, bool isTrainer = false)
     {
         UserId = userId;
         Db = fixture.CreateContext(userId);
-        var currentUser = new FixedCurrentUser(userId);
+        var currentUser = new FixedCurrentUser(userId, isTrainer);
         Templates = new TemplateService(Db, currentUser, TimeProvider.System);
         Sessions = new SessionService(Db, currentUser, new ProfileLookup(Db), TimeProvider.System);
         Bodyweights = new BodyweightService(Db, currentUser);

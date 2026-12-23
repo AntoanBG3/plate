@@ -10,10 +10,10 @@ namespace Plate.Web.Tests;
 /// <summary>Trainers' programs (SPEC 14.1): what the trainer makes and sees, and what accepting gives the other person.</summary>
 public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private async Task<UserScope> NewUserAsync() => new(fixture, await fixture.CreateUserAsync());
+    private async Task<UserScope> NewUserAsync() => new(fixture, await fixture.CreateUserAsync(), isTrainer: true);
 
     /// <summary>The same account with nothing loaded yet, like its next request.</summary>
-    private UserScope Next(UserScope s) => new(fixture, s.UserId);
+    private UserScope Next(UserScope s) => new(fixture, s.UserId, isTrainer: true);
 
     private static string EmailOf(UserScope s) => $"{s.UserId}@test";
 
@@ -207,6 +207,58 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     }
 
     [Fact]
+    public async Task A_program_taken_back_during_the_tap_on_accept_isnt_accepted()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+        var assignment = await AssignAsync(trainer, program, person);
+
+        // The trainer's removal isn't committed yet, so the tap still finds the assignment and waits to change it.
+        await using var remover = Next(trainer);
+        await using var transaction = await remover.Db.Database.BeginTransactionAsync();
+        await remover.Db.ProgramAssignments.IgnoreQueryFilters().Where(a => a.Id == assignment).ExecuteDeleteAsync();
+        await using var next = Next(person);
+        var tap = next.Invoking(s => s.AssignedPrograms.AcceptAsync(assignment, default)).Should().ThrowAsync<NotFoundException>();
+        await WaitForLockAsync(trainer, tap);
+
+        await transaction.CommitAsync();
+        await tap;
+        (await TemplatesOfAsync(person)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_the_trainer_role_a_programs_workouts_are_closed_and_nobody_trains_from_them()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+        var workout = (await trainer.Programs.GetAsync(program, default)).Workouts[0].Id;
+        var exercise = (await trainer.Templates.GetAsync(workout, default)).Exercises[0].Id;
+        await trainer.Invoking(s => s.Sessions.StartAsync(workout, default)).Should().ThrowAsync<NotFoundException>();
+
+        // The role was taken away; the program and its workouts are still this account's.
+        await using var former = new UserScope(fixture, trainer.UserId);
+        await former.Invoking(s => s.Templates.GetAsync(workout, default)).Should().ThrowAsync<NotFoundException>();
+        await former.Invoking(s => s.Templates.RenameAsync(workout, "Changed", default)).Should().ThrowAsync<NotFoundException>();
+        await former.Invoking(s => s.Templates.AddExerciseAsync(workout, 1, default)).Should().ThrowAsync<NotFoundException>();
+        await former.Invoking(s => s.Templates.RemoveExerciseAsync(exercise, default)).Should().ThrowAsync<NotFoundException>();
+        var own = await former.Templates.CreateAsync("My own", default);
+        (await former.Templates.GetAsync(own.Id, default)).Name.Should().Be("My own");
+    }
+
+    /// <summary>Waits until a query stands in line for a row another transaction holds, or the task has ended without that.</summary>
+    private async Task WaitForLockAsync(UserScope anyone, Task task)
+    {
+        await using var watcher = Next(anyone);
+        while (!task.IsCompleted && !await watcher.Db.Database.SqlQueryRaw<bool>(
+            """SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock') AS "Value" """).SingleAsync())
+        {
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
     public async Task A_second_tap_on_assign_is_told_that_the_person_has_the_program()
     {
         await using var trainer = await NewUserAsync();
@@ -219,12 +271,7 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await first.Programs.AssignAsync(program, EmailOf(person), default);
         await using var next = Next(trainer);
         var second = next.Invoking(s => s.Programs.AssignAsync(program, EmailOf(person), default)).Should().ThrowAsync<ValidationException>();
-        await using var watcher = Next(trainer);
-        while (!second.IsCompleted && !await watcher.Db.Database.SqlQueryRaw<bool>(
-            """SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock') AS "Value" """).SingleAsync())
-        {
-            await Task.Delay(20);
-        }
+        await WaitForLockAsync(trainer, second);
 
         await transaction.CommitAsync();
         (await second).WithMessage("*already has this program*");

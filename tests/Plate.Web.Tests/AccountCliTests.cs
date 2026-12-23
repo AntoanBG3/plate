@@ -203,7 +203,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     private async Task<Owned> PopulateAsync(string connection, string userId)
     {
         await using var db = fixture.CreateContext(userId, connection);
-        var user = new FixedCurrentUser(userId);
+        var user = new FixedCurrentUser(userId, isTrainer: true);
         db.NutritionTargetDays.Add(new NutritionTargetDay { UserId = userId, Date = new DateOnly(2026, 10, 1) });
         db.FoodLogRequests.Add(new FoodLogRequest { UserId = userId, RequestId = Guid.NewGuid(), CreatedAt = DateTimeOffset.UtcNow, Location = "/food" });
         var templates = new TemplateService(db, user, TimeProvider.System);

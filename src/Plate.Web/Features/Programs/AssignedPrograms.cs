@@ -65,6 +65,8 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
                 .SetProperty(a => a.RespondedAt, time.GetUtcNow()), ct);
         if (accepted == 0)
         {
+            // The other tap accepted it; if the trainer took it back meanwhile, there is nothing to accept any more.
+            await FindAsync(id, ct);
             return;
         }
 

@@ -220,7 +220,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
     [Fact]
     public async Task A_trainer_exports_the_programs_and_the_other_person_only_the_answer()
     {
-        await using var trainer = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var trainer = new UserScope(fixture, await fixture.CreateUserAsync(), isTrainer: true);
         await using var person = new UserScope(fixture, await fixture.CreateUserAsync());
         await trainer.Templates.CreateAsync("Own template", default);
         var program = await trainer.Programs.CreateAsync("Strength", default);
