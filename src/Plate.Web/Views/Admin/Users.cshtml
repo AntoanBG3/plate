@@ -40,34 +40,32 @@
                     <span class="row-title">@u.Name@(u.Dev ? $" · {L["Dev"]}" : "")@(u.Trainer ? $" · {L["Trainer"]}" : "")</span>
                     <span class="row-sub admin-text" style="display: block">@u.Email · @L.Count(u.Passkeys, "1 passkey", "{0} passkeys")@(u.LastReport is { } last ? " · " + L["last report {0}", Ui.DayMonth((await Time.LocalAsync(last)).DateTime)] : "")@(u.InviteNote is { } note ? " · " + L["invited: {0}", note.Length > 0 ? note : L["(no note)"]] : "")</span>
                 </div>
-                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/trainer" data-confirm="@(u.Trainer ? L["Take the trainer role away from {0}? Their programs and the people who have them stay, but they can't open them.", u.Email] : L["Make {0} a trainer? They will be able to make programs and assign them to other accounts by email.", u.Email])" data-confirm-style="@(u.Trainer ? null : "primary")">
-                    <input type="hidden" name="granted" value="@(u.Trainer ? "false" : "true")" />
-                    <button type="submit" class="btn btn-plain" style="padding: 0">@(u.Trainer ? L["Remove trainer role"] : L["Make trainer"])</button>
-                </form>
-                @if (!u.Dev)
-                {
-                    <div><a class="btn btn-plain" style="padding: 0" href="/admin/users/@u.Id">@L["Edit or delete"]</a></div>
-                    <div class="feedback-head" style="flex-wrap: wrap">
+                <div class="feedback-actions">
+                    <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/trainer" data-confirm="@(u.Trainer ? L["Take the trainer role away from {0}? Their programs and the people who have them stay, but they can't open them.", u.Email] : L["Make {0} a trainer? They will be able to make programs and assign them to other accounts by email.", u.Email])" data-confirm-style="@(u.Trainer ? null : "primary")">
+                        <input type="hidden" name="granted" value="@(u.Trainer ? "false" : "true")" />
+                        <button type="submit" class="btn btn-plain">@(u.Trainer ? L["Remove trainer role"] : L["Make trainer"])</button>
+                    </form>
+                    @if (!u.Dev)
+                    {
+                        <a class="btn btn-plain" href="/admin/users/@u.Id">@L["Edit or delete"]</a>
                         @if (u.OpenReset is { } open)
                         {
+                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="@L["Make a new {0}-hour password reset link for {1}? The open link will stop working.", PasswordResetRules.ExpiryHours, u.Email]">
+                                <button type="submit" class="btn btn-plain">@L["New link"]</button>
+                            </form>
+                            <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="@L["Revoke this reset link? It will stop working at once."]">
+                                <button type="submit" class="btn btn-plain" style="color: var(--destructive)">@L["Revoke"]</button>
+                            </form>
                             <span class="footnote">@L["reset link until {0}", await Day(open.ExpiresAt)]</span>
-                            <div style="display: flex; gap: var(--s-3)">
-                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="@L["Make a new {0}-hour password reset link for {1}? The open link will stop working.", PasswordResetRules.ExpiryHours, u.Email]">
-                                    <button type="submit" class="btn btn-plain" style="padding: 0">@L["New link"]</button>
-                                </form>
-                                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="@L["Revoke this reset link? It will stop working at once."]">
-                                    <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">@L["Revoke"]</button>
-                                </form>
-                            </div>
                         }
                         else
                         {
                             <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="@L["Make a {0}-hour password reset link for {1}?", PasswordResetRules.ExpiryHours, u.Email]">
-                                <button type="submit" class="btn btn-plain" style="padding: 0">@L["Reset link"]</button>
+                                <button type="submit" class="btn btn-plain">@L["Reset link"]</button>
                             </form>
                         }
-                    </div>
-                }
+                    }
+                </div>
             </div>
         }
     </div>

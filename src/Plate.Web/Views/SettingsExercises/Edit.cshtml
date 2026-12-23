@@ -53,14 +53,14 @@
 
 @if (!isNew && Model.Used)
 {
-    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/archive" data-confirm="@L["Archive this exercise? Workouts and templates that use it keep it."]" data-confirm-action="@L["Archive"]" style="margin-top: var(--s-6)">
-        <button type="submit" class="btn btn-plain btn-block" style="color: var(--destructive)">@L["Archive exercise"]</button>
+    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/archive" data-confirm="@L["Archive this exercise? Workouts and templates that use it keep it."]" data-confirm-action="@L["Archive"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Archive exercise"]</button>
         <p class="section-footer">@L["Your workouts or templates use it, so it can be hidden but not deleted."]</p>
     </form>
 }
 else if (!isNew)
 {
-    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/delete" data-confirm="@L["Delete this exercise? This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-6)">
-        <button type="submit" class="btn btn-plain btn-block" style="color: var(--destructive)">@L["Delete exercise"]</button>
+    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/delete" data-confirm="@L["Delete this exercise? This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Delete exercise"]</button>
     </form>
 }

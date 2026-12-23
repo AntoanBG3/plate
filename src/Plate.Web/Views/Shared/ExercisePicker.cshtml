@@ -3,6 +3,7 @@
     ViewData["Title"] = L[Model.Title];
     ViewData["BackUrl"] = Model.BackUrl;
     ViewData["BackLabel"] = L["Cancel"];
+    ViewData["BackPlain"] = true;
     var added = Model.AlreadyIn ?? new HashSet<int>();
 }
 <header class="page-head">
@@ -38,7 +39,7 @@
         {
             <section class="section" data-filter-group style="margin-top: var(--s-5)">
                 <h2 class="section-header">@L.Enum(group.Key)</h2>
-                <div class="list">
+                <div class="list in-two">
                     @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
                     {
                         var exName = L.Exercise(exercise);
@@ -81,7 +82,7 @@ else
         {
             <section class="section" data-filter-group style="margin-top: var(--s-5)">
                 <h2 class="section-header">@L.Enum(group.Key)</h2>
-                <div class="list">
+                <div class="list in-two">
                     @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
                     {
                         var exName = L.Exercise(exercise);

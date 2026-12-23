@@ -79,7 +79,7 @@
 
 @if (!isNew)
 {
-    <form method="post" asp-antiforgery="true" action="/settings/foods/@Model.Id/delete" data-confirm="@L["Delete this food? Days you logged it on keep it. This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-6)">
-        <button type="submit" class="btn btn-plain btn-block" style="color: var(--destructive)">@L["Delete food"]</button>
+    <form method="post" asp-antiforgery="true" action="/settings/foods/@Model.Id/delete" data-confirm="@L["Delete this food? Days you logged it on keep it. This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Delete food"]</button>
     </form>
 }

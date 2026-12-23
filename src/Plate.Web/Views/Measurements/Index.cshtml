@@ -3,6 +3,9 @@
     ViewData["Title"] = L["Measurements"];
     ViewData["BackUrl"] = Model.Before is null ? "/progress" : "/progress/measurements";
     ViewData["BackLabel"] = Model.Before is null ? L["Progress"] : L["Measurements"];
+    // The same number of decimals in every row, so the points are under each other.
+    var decimals = Model.Measurements.Any(m => decimal.Round(m.WeightKg, 1) != m.WeightKg) ? 2
+        : Model.Measurements.Any(m => decimal.Round(m.WeightKg) != m.WeightKg) ? 1 : 0;
 }
 <header class="page-head">
     <h1 class="large-title">@L["Measurements"]</h1>
@@ -14,7 +17,7 @@
 
 @if (Model.Measurements.Count == 0)
 {
-    <div class="card empty" style="margin-top: var(--s-5)">
+    <div class="card empty" style="margin-top: var(--s-4)">
         <div class="empty-icon">@Ui.Icon("scale")</div>
         <h2>@L["No measurements yet"]</h2>
         <p>@L["Add the first one here, or log today's weight on the Today page."]</p>
@@ -25,7 +28,7 @@
 {
     <section class="section">
         <h2 class="section-header">@Ui.MonthYear(month.First().Date)</h2>
-        <div class="list">
+        <div class="list in-two">
             @foreach (var m in month)
             {
                 <a class="row row-link" href="/progress/measurements/@m.Id">
@@ -36,7 +39,7 @@
                             <span class="row-sub" style="display: block">@L["Waist {0} cm", waist.Kg()]</span>
                         }
                     </span>
-                    <span class="row-value num">@m.WeightKg.Kg() @L["kg"]</span>
+                    <span class="row-value num">@m.WeightKg.ToString($"F{decimals}", System.Globalization.CultureInfo.InvariantCulture) @L["kg"]</span>
                     @Ui.Icon("chevron", "row-chevron")
                 </a>
             }
@@ -46,7 +49,7 @@
 
 @if (Model.HasOlder)
 {
-    <div class="btn-stack" style="margin-top: var(--s-5)">
+    <div class="btn-stack" style="margin-top: var(--s-4)">
         <a class="btn btn-secondary" href="/progress/measurements?before=@Model.Measurements[^1].Date.ToString("yyyy-MM-dd")">@L["Older measurements"]</a>
     </div>
 }

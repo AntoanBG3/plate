@@ -23,7 +23,7 @@ else
         <input type="search" class="input" placeholder="@L["Search foods"]" aria-label="@L["Search foods"]" data-filter="#own-foods" autocomplete="off" />
     </div>
     <div id="own-foods" style="margin-top: var(--s-3)">
-        <div class="list" data-filter-group>
+        <div class="list in-two" data-filter-group>
             @foreach (var food in Model)
             {
                 <a class="row row-link" href="/settings/foods/@food.Id" data-filter-item="@food.Name @food.Barcode">
@@ -41,6 +41,6 @@ else
 }
 <p class="section-footer">@L["Foods you share with other users aren't listed here, because others log them too."]</p>
 
-<div class="btn-stack" style="margin-top: var(--s-5)">
+<div class="btn-stack" style="margin-top: var(--s-4)">
     <a class="btn btn-secondary" href="/settings/foods/new">@Ui.Icon("plus")@L["New food"]</a>
 </div>

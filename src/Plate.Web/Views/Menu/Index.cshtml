@@ -19,7 +19,7 @@
         <div class="empty-icon">@Ui.Icon("target")</div>
         <h2>@L["No calorie target yet"]</h2>
         <p>@L["The menu is made for your calorie target. It needs your weight, sex, height and birth year."]</p>
-        <a class="btn btn-tinted" href="/progress/analysis">@L["See what is missing"]</a>
+        <a class="btn btn-tinted btn-block" href="/progress/analysis">@L["See what is missing"]</a>
     </div>
 }
 else
@@ -27,12 +27,12 @@ else
     <div class="columns">
     @foreach (var meal in menu.Meals.Where(m => m.Items.Count > 0))
     {
-        <section class="section" data-menu-meal="@meal.Meal">
+        <section class="section wide" data-menu-meal="@meal.Meal">
             <h2 class="section-title">
                 <span>@L.Enum(meal.Meal)</span>
-                <span class="footnote num">@L["{0} kcal", Math.Round(meal.Totals.Kcal)]</span>
+                <span class="section-aside num">@L["{0} kcal", Math.Round(meal.Totals.Kcal)]</span>
             </h2>
-            <div class="list">
+            <div class="list in-two">
                 @foreach (var item in meal.Items)
                 {
                     <div class="row" data-category="@item.Food.Category">
@@ -49,7 +49,7 @@ else
 
     <section class="section" data-menu-total>
         <h2 class="section-title">@L["Total for the day"]</h2>
-        <div class="list">
+        <div class="list even">
             @{ var total = menu.Totals; }
             @foreach (var (label, value, goal, unit) in new[]
             {
@@ -68,15 +68,15 @@ else
                 </div>
             }
         </div>
-        <div class="btn-stack" style="margin-top: var(--s-3)">
-            <a class="btn btn-secondary" href="/food/menu?number=@(Model.Number + 1)@Html.Raw(without)" data-another-menu>@Ui.Icon("swap")@L["Another menu"]</a>
-        </div>
     </section>
+    <div class="btn-stack" style="margin-top: var(--s-4)">
+        <a class="btn btn-secondary" href="/food/menu?number=@(Model.Number + 1)@Html.Raw(without)" data-another-menu>@Ui.Icon("swap")@L["Another menu"]</a>
+    </div>
 
     <form method="get" action="/food/menu" class="section" data-autosubmit data-soft-get>
         <h2 class="section-title">@L["Leave out"]</h2>
         <input type="hidden" name="number" value="@Model.Number" />
-        <div class="list">
+        <div class="list even">
             @foreach (var category in Plate.Web.Features.Menu.MenuService.Optional)
             {
                 <div class="field-row">
@@ -86,7 +86,7 @@ else
             }
         </div>
         <noscript><button type="submit" class="btn btn-plain">@L["Show"]</button></noscript>
-        <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
     </form>
+    <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
     </div>
 }

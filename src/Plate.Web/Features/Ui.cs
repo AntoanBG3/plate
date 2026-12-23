@@ -23,9 +23,6 @@ public static class Ui
     /// <summary>"Saturday" or "Събота", as a title.</summary>
     public static string Weekday(DateOnly date) => Capitalize(date.ToString("dddd", Localizer.DateCulture));
 
-    /// <summary>"Saturday, 3 October" or "събота, 3 октомври" (lower case, as the line under a title).</summary>
-    public static string DayDate(DateOnly date) => date.ToString("dddd, d MMMM", Localizer.DateCulture);
-
     /// <summary>"3 October" or "3 октомври", with the year when it isn't <paramref name="thisYear"/>.</summary>
     public static string DayMonthLong(DateOnly date, int thisYear) =>
         date.ToString(date.Year == thisYear ? "d MMMM" : "d MMMM yyyy", Localizer.DateCulture);

@@ -13,6 +13,7 @@
         Model.ActivityLevel is { } level ? L.Enum(level) : null,
     }.Where(s => s is not null));
     var training = $"{L["Bar {0} kg", Model.BarWeightKg.Kg()]} · {L["+{0} kg at top reps", Model.DefaultWeightIncrementKg.Kg()]} · {L.Count(Model.DefaultWorkingSets, "1 set", "{0} sets")} · {L["Rest {0}", Format.Rest(Model.DefaultRestSeconds)]}";
+    var isAdmin = User.IsInRole(Plate.Web.Features.Admin.AdminPolicy.Role); // presentation only: the admin policy decides who gets in
     var general = $"{L[Model.Theme == Theme.System ? "Match phone" : Model.Theme.ToString()]} · {(Model.Language == Language.Bulgarian ? "Български" : "English")}";
 }
 <header class="page-head">
@@ -38,7 +39,7 @@
 
 <div class="columns">
 <section class="section">
-    <div class="list">
+    <div class="list even">
         @{ Row("/settings/profile", "person", L["Profile"], profile); }
         @{ Row("/settings/goal", "target", L["Goal & nutrition"], goal); }
         @{ Row("/welcome?restart=true", "text", L["Run the setup chat again"], null); }
@@ -46,7 +47,7 @@
 </section>
 
 <section class="section">
-    <div class="list">
+    <div class="list even">
         @{ Row("/settings/training", "train", L["Training"], training); }
         @{ Row("/settings/exercises", "pencil", L["Custom exercises"], null); }
         @{ Row("/settings/foods", "food", L["Your foods"], null); }
@@ -54,7 +55,7 @@
 </section>
 
 <section class="section">
-    <div class="list">
+    <div class="list even">
         @{ Row("/settings/general", "settings", L["General"], general); }
         @{ Row("/settings/security", "lock", L["Sign-in & security"], passkeys == 0 ? L["Password only"] : L.Count(passkeys, "1 passkey", "{0} passkeys")); }
         @{ Row("/settings/install", "add-home", L["Add to Home Screen"], null); }
@@ -62,7 +63,7 @@
 </section>
 
 <section class="section">
-    <div class="list">
+    <div class="list even">
         <a class="row row-link" href="/feedback/new">
             <span class="row-icon neutral">@Ui.Icon("feedback")</span>
             <span class="row-main">@L["Send feedback"]</span>
@@ -77,32 +78,31 @@
             }
             @Ui.Icon("chevron", "row-chevron")
         </a>
-    </div>
-</section>
-
-<section class="section">
-    <div class="list">
         <a class="row row-link" href="/settings/export" download>
             <span class="row-icon neutral">@Ui.Icon("download")</span>
             <span class="row-main">@L["Export all data"]</span>
             @Ui.Icon("chevron", "row-chevron")
         </a>
-        @if (User.IsInRole(Plate.Web.Features.Admin.AdminPolicy.Role))
-        {
-            @* Presentation only: the admin policy decides who gets in. *@
+    </div>
+</section>
+
+@if (isAdmin)
+{
+    <section class="section">
+        <div class="list even">
             <a class="row row-link" href="/admin">
                 <span class="row-icon neutral">@Ui.Icon("key")</span>
                 <span class="row-main">@L["Admin"]</span>
                 @Ui.Icon("chevron", "row-chevron")
             </a>
-        }
-    </div>
-</section>
+        </div>
+    </section>
+}
 
-<section class="section">
-    <div class="list">
-        <form method="post" asp-antiforgery="true" action="/account/logout" class="row" style="padding-top: 0; padding-bottom: 0">
-            <button type="submit" class="btn btn-plain" style="padding: 0">@Ui.Icon("logout")@L["Log out"]</button>
+<section class="section @(isAdmin ? "" : "wide")">
+    <div class="list even">
+        <form method="post" asp-antiforgery="true" action="/account/logout" class="row">
+            <button type="submit" class="btn btn-plain"><span class="row-icon neutral">@Ui.Icon("logout")</span>@L["Log out"]</button>
         </form>
     </div>
     <p class="section-footer">@L["Account: {0}", ViewData["Email"] ?? ""]</p>

@@ -2,42 +2,97 @@ using FluentAssertions;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>The layout on a tablet and a computer (SPEC 14.11): two columns, and the navigation at the bottom or on the left.</summary>
+/// <summary>The layout on a tablet and a computer (SPEC 14.11): two columns, the navigation at the bottom or on the left, and the page transitions.</summary>
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
         ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis", "/progress/report", "/food/menu"];
 
-    // Where the parts of the page are: how many columns its sections stand in, and whether the navigation is beside it.
+    // How many pairs of blocks stand side by side, how many of those don't begin and end on the same lines, where the page
+    // begins and ends, whether the navigation is beside it or under it, and how far it scrolls sideways.
+    // A .tall section is as high as the two beside it, so it is left out.
     private const string Measure = """
         () => {
-            const lefts = [...document.querySelectorAll(".columns > *")].map((e) => Math.round(e.getBoundingClientRect().left));
+            const shown = (e) => e.offsetParent !== null;
+            const blocks = [...document.querySelectorAll(".columns > .section:not(.tall), .pairs > *")].filter(shown).map((e) => {
+                const cards = [...e.querySelectorAll(":scope > .card, :scope > .list, :scope > .fd-card, :scope > .stack > *")].filter(shown);
+                const all = (cards.length ? cards : [e]).map((c) => c.getBoundingClientRect());
+                return { left: all[0].left, right: all[0].right, top: all[0].top, bottom: all.at(-1).bottom };
+            });
+            let pairs = 0, uneven = 0;
+            for (const a of blocks) {
+                for (const b of blocks) {
+                    if (a.right > b.left || a.top >= b.bottom || b.top >= a.bottom) continue;
+                    pairs++;
+                    if (Math.abs(a.top - b.top) > 1 || Math.abs(a.bottom - b.bottom) > 1) uneven++;
+                }
+            }
             const nav = document.querySelector(".tabbar").getBoundingClientRect();
             const page = document.getElementById("main").getBoundingClientRect();
-            return [new Set(lefts).size, nav.right <= page.left ? 1 : 0, nav.top > 600 ? 1 : 0, document.documentElement.scrollWidth - window.innerWidth];
+            return [pairs, uneven, Math.round(page.left), Math.round(page.right), nav.right <= page.left ? 1 : 0, nav.top > 600 ? 1 : 0,
+                document.documentElement.scrollWidth - window.innerWidth];
         }
         """;
 
+    // Remembers the last page transition: nav.js and motion.js take data-nav away when it ends.
+    private const string RememberTransition = """
+        new MutationObserver(() => {
+            const nav = document.documentElement.dataset.nav;
+            if (nav) sessionStorage.setItem("transition", nav);
+        }).observe(document, { attributes: true, attributeFilter: ["data-nav"], subtree: true });
+        """;
+
     [Theory]
-    [InlineData(E2EFixture.Chromium, 390, 1, false)]
-    [InlineData(E2EFixture.WebKit, 768, 2, false)]
-    [InlineData(E2EFixture.Chromium, 1024, 2, true)]
-    [InlineData(E2EFixture.WebKit, 1280, 2, true)]
-    public async Task Sections_stand_in_two_columns_and_the_navigation_moves_to_the_side(string browser, int width, int columns, bool side)
+    [InlineData(E2EFixture.Chromium, 390, false, false)]
+    [InlineData(E2EFixture.WebKit, 768, true, false)]
+    [InlineData(E2EFixture.Chromium, 1024, true, true)]
+    [InlineData(E2EFixture.WebKit, 1280, true, true)]
+    public async Task Cards_side_by_side_begin_and_end_together_and_every_page_is_equally_wide(string browser, int width, bool columns, bool side)
     {
         await using var screen = await app.SignedInPhoneAsync(browser, width);
         await screen.WithTargetsAsync(app, bulgarian: true);
-        foreach (var path in WithColumns)
+        await screen.GoAsync("/settings/profile");
+        var form = await screen.Page.EvaluateAsync<int[]>(Measure);
+        var template = await screen.CreateTemplateAsync(app, "Push A", "Bench press", "Overhead press");
+        foreach (var path in WithColumns.Append($"/train/templates/{template}"))
         {
             await screen.GoAsync(path);
             var found = await screen.Page.EvaluateAsync<int[]>(Measure);
-            found[0].Should().Be(columns, $"{path} at {width} px has {columns} columns");
-            found[1].Should().Be(side ? 1 : 0, $"the navigation of {path} at {width} px");
-            found[2].Should().Be(side ? 0 : 1, $"the navigation of {path} at {width} px");
-            found[3].Should().BeLessThanOrEqualTo(0, $"{path} at {width} px does not scroll sideways");
+            if (path is not ("/train" or "/food"))
+            {
+                // Those two have lists across the page, with the rows in two columns.
+                (found[0] > 0).Should().Be(columns && path != "/progress/analysis", $"{path} at {width} px has cards side by side");
+            }
+
+            found[1].Should().Be(0, $"the cards side by side in {path} at {width} px begin and end on the same lines");
+            found[2..4].Should().Equal(form[2..4], $"{path} at {width} px is as wide as a form");
+            found[4].Should().Be(side ? 1 : 0, $"the navigation of {path} at {width} px");
+            found[5].Should().Be(side ? 0 : 1, $"the navigation of {path} at {width} px");
+            found[6].Should().BeLessThanOrEqualTo(0, $"{path} at {width} px does not scroll sideways");
         }
 
         screen.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(1280, "tab", "tab")]
+    [InlineData(390, "forward", "back")]
+    public async Task Every_page_of_the_settings_opens_and_closes_in_the_same_way(int width, string opens, string closes)
+    {
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, width);
+        await screen.Page.AddInitScriptAsync(RememberTransition);
+        foreach (var path in new[] { "/settings/profile", "/feedback/new", "/feedback" })
+        {
+            await screen.GoAsync("/settings");
+            await screen.NavigateByAsync(() => screen.Page.ClickAsync($"#main a[href='{path}']"), path);
+            (await TransitionAsync()).Should().Be(opens, $"{path} opens at {width} px");
+            await screen.NavigateByAsync(() => screen.Page.ClickAsync(".topbar-back"), "/settings");
+            (await TransitionAsync()).Should().Be(closes, $"{path} closes at {width} px");
+        }
+
+        screen.ShouldHaveNoErrors();
+
+        Task<string> TransitionAsync() => screen.Page.EvaluateAsync<string>("() => sessionStorage.getItem('transition')");
     }
 
     [Fact]

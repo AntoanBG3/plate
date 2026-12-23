@@ -690,6 +690,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Bodyweight: one more rep per set": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Bread and grains": [
     "enum"
   ],
@@ -1306,6 +1309,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Enter a valid email address.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Enter a valid number.": [
@@ -3941,6 +3945,9 @@
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
+  "Training volume": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
   "Training volume by week": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -4262,6 +4269,9 @@
   ],
   "Write the ingredients, up to 1000 characters.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
+  ],
+  "Write what you ate, up to 1000 characters.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Writing your summary of last week…": [
     "src/Plate.Web/Views/Today/Index.cshtml"

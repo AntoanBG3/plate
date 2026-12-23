@@ -147,11 +147,11 @@ public class MeasurementTests(PostgresFixture fixture) : IDisposable, IClassFixt
         }
 
         var first = await ReadAsync("/progress/measurements");
-        first.Weights.Should().HaveCount(MeasurementService.PageSize).And.StartWith(["80", "80.1", "80.2"]).And.EndWith("89.9");
+        first.Weights.Should().HaveCount(MeasurementService.PageSize).And.StartWith(["80.0", "80.1", "80.2"]).And.EndWith("89.9");
         first.Older.Should().Be($"/progress/measurements?before={Today.AddDays(1 - MeasurementService.PageSize):yyyy-MM-dd}");
 
         var second = await ReadAsync(first.Older);
-        second.Weights.Should().Equal("90", "90.1");
+        second.Weights.Should().Equal("90.0", "90.1");
         second.Older.Should().BeEmpty();
     }
 

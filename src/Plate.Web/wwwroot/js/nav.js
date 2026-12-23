@@ -11,6 +11,8 @@
 
     const root = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // The navigation is on the left (app.css), where a page as wide as the screen has nowhere to slide in from.
+    const wide = window.matchMedia("(min-width: 1024px)");
     const PREFETCH_MS = 4000;
     const SLOW_MS = 120;
     let prefetched = null;
@@ -101,11 +103,14 @@
 
     // "forward" and "back" push and pop within a tab. "next" and "prev" slide sideways to a tab further right or
     // left in the tab bar. "swap" is the same page with other contents (`swap`: a chart range, another day, another
-    // way to add food, a row deleted), which crossfades in place wherever it is shown. "tab" fades the new page in
-    // when the direction is unknown.
+    // way to add food, a row deleted), which crossfades in place wherever it is shown. "tab" fades the new page in:
+    // always on a wide screen, and on a phone when the direction is unknown.
     function navType(fromTab, fromDepth, toTab, toDepth, isBack, swap) {
         if (reduce.matches) {
             return "tab";
+        }
+        if (wide.matches) {
+            return swap && fromTab === toTab ? "swap" : "tab";
         }
         if (fromTab !== toTab) {
             const from = tabIndex(fromTab);
