@@ -20,8 +20,8 @@
             }
             else
             {
-                <input type="hidden" name="grams" value="" />
                 <div class="row" data-fixed-kcal="@item.Kcal.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-fixed-protein="@item.ProteinG.ToString(System.Globalization.CultureInfo.InvariantCulture)"><span class="row-main">@L.Entry(item.Description)</span><span class="row-value num">@L["{0} kcal", Math.Round(item.Kcal)]</span></div>
+                <input type="hidden" name="grams" value="" />
             }
         }
         <div class="row"><span class="row-main">@L["Total"]</span><span class="row-value num" data-meal-total>@L["{0} kcal · {1} g protein", Math.Round(Model.Meal.Items.Sum(i => i.Kcal)), Model.Meal.Items.Sum(i => i.ProteinG).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</span></div>
