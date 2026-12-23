@@ -27,6 +27,9 @@ public static class Ui
     public static string DayMonthLong(DateOnly date, int thisYear) =>
         date.ToString(date.Year == thisYear ? "d MMMM" : "d MMMM yyyy", Localizer.DateCulture);
 
+    /// <summary>"October 2026" or "Октомври 2026", as a heading.</summary>
+    public static string MonthYear(DateOnly date) => Capitalize(date.ToString("MMMM yyyy", Localizer.DateCulture));
+
     /// <summary>"Sat 3 Oct" or "Съб 3 окт".</summary>
     public static string ShortDate(DateOnly date) => Capitalize(date.ToString("ddd d MMM", Localizer.DateCulture).Replace(".", ""));
 

@@ -47,6 +47,12 @@ public static class ProfileRules
             ? new LocalText("Weight must be between {0} and {1} kg.", Number(ProfileLimits.MinWeightKg), Number(ProfileLimits.MaxWeightKg))
             : null;
 
+    /// <summary>A waist measurement within the limits.</summary>
+    public static LocalText? WaistError(decimal? waistCm) =>
+        waistCm is { } w && (w < ProfileLimits.MinWaistCm || w > ProfileLimits.MaxWaistCm)
+            ? new LocalText("Waist must be between {0} and {1} cm.", Number(ProfileLimits.MinWaistCm), Number(ProfileLimits.MaxWaistCm))
+            : null;
+
     public static LocalText? MaintenanceError(int? kcal) =>
         kcal is < ProfileLimits.MinMaintenanceKcal or > ProfileLimits.MaxMaintenanceKcal
             ? new LocalText("Starting maintenance must be between {0} and {1} kcal.", ProfileLimits.MinMaintenanceKcal, ProfileLimits.MaxMaintenanceKcal)

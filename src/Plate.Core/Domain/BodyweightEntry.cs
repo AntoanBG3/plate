@@ -1,5 +1,6 @@
 namespace Plate.Core.Domain;
 
+/// <summary>What was measured on one day: the weight and, when the person took it, the waist (SPEC 4).</summary>
 public class BodyweightEntry
 {
     public int Id { get; set; }
@@ -9,4 +10,7 @@ public class BodyweightEntry
     public DateOnly Date { get; set; }
 
     public decimal WeightKg { get; set; }
+
+    /// <summary>Null when only the weight was measured.</summary>
+    public decimal? WaistCm { get; set; }
 }
