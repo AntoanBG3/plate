@@ -202,8 +202,8 @@
     function riseBelowFold(main) {
         // Blocks that come into view in the same frame rise one after another; the count restarts with the next frame.
         let risen = 0;
-        // The sections in two columns on a wide screen (.columns) are blocks of their own.
-        main.querySelectorAll(":scope > :not(.columns), .columns > :not(.column), .columns > .column > *").forEach((block) => {
+        // The sections in .columns are blocks of their own.
+        main.querySelectorAll(":scope > :not(.columns), .columns > *").forEach((block) => {
             if (block.getBoundingClientRect().top < window.innerHeight) {
                 return;
             }

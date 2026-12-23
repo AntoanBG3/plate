@@ -62,7 +62,7 @@
 }
 
 <div class="columns">
-<section class="section">
+<section class="section period">
     <nav class="segmented" aria-label="@L["Range"]" style="margin-bottom: var(--s-3)">
         @foreach (var (length, label) in ranges)
         {
@@ -85,7 +85,7 @@
     </form>
 </section>
 
-<section class="section" data-statistics>
+<section class="section wide" data-statistics>
     <h2 class="section-title">@L["Statistics"]</h2>
     <div class="card table-card">
         <table class="data-table num">
@@ -185,7 +185,7 @@
 </section>
 
 <section class="section" data-training>
-    <h2 class="section-title">@L["Training"]</h2>
+    <h2 class="section-title">@L["Training volume"]</h2>
     @if (Model.Training is { Workouts: 0 })
     {
         <div class="card chart-card"><p class="chart-sparse subhead">@L["No finished workouts in this period."]</p></div>
@@ -203,7 +203,14 @@
             <p class="footnote" style="margin-top: var(--s-2)">@L["By week, from Monday"]</p>
             <script type="application/json" id="tonnage-data">@Html.Raw(volume)</script>
         </div>
-        <div class="list" style="margin-top: var(--s-3)">
+    }
+</section>
+
+@if (Model.Training is { Workouts: > 0 })
+{
+    <section class="section wide" data-training-totals>
+        <h2 class="section-title">@L["Training"]</h2>
+        <div class="list in-a-row">
             <div class="row"><span class="row-main">@L["Workouts"]</span><span class="row-value num">@Model.Training.Workouts</span></div>
             <div class="row"><span class="row-main">@L["Duration"]</span><span class="row-value num">@L.Duration(Model.Training.Duration)</span></div>
             <div class="row"><span class="row-main">@L["Working sets"]</span><span class="row-value num">@Model.Training.WorkingSets</span></div>
@@ -212,8 +219,8 @@
                 <div class="row" data-burned><span class="row-main">@L["Calories burned"]</span><span class="row-value num">@L["{0} kcal", burned]</span></div>
             }
         </div>
-    }
-</section>
+    </section>
+}
 </div>
 
 <div data-module="progress" hidden></div>

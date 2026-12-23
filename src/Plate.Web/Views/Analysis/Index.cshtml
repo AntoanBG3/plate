@@ -13,7 +13,7 @@
 </header>
 
 <div class="columns">
-<section class="section">
+<section class="section tall">
     <h2 class="section-title">
         <span class="section-title-group">
             <span>@L["Body and energy"]</span>
@@ -27,9 +27,10 @@
             </span>
         </span>
     </h2>
+    <div class="stack">
     @if (Model.Weight is null || profile.HeightCm is null || profile.Sex is null || profile.BirthYear is null)
     {
-        <div class="list" style="margin-bottom: var(--s-3)">
+        <div class="list">
             @if (Model.Weight is null)
             {
                 <a class="row row-link" href="/progress/measurements/new">
@@ -46,7 +47,7 @@
             }
         </div>
     }
-    <div class="list">
+    <div class="list even">
         <div class="row" data-bmi>
             <span class="row-main">
                 <span class="row-title" style="display: block">@L["Body mass index (BMI)"]</span>
@@ -101,13 +102,13 @@
             <span class="row-value num">@(Model.Targets.Kcal is { } target ? L["{0} kcal", target] : "–")</span>
         </div>
     </div>
+    </div>
     @if (Model.Weight is { } weight)
     {
         <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonth(weight.Date)]</p>
     }
 </section>
 
-<div class="column">
 <section class="section" data-forecast>
     <h2 class="section-title">
         <span class="section-title-group">
@@ -172,7 +173,7 @@
     }
     else
     {
-        <div class="list">
+        <div class="list even">
             @foreach (var recommendation in Model.Recommendations)
             {
                 <div class="row" data-recommendation="@recommendation.Kind">
@@ -187,7 +188,7 @@
     <p class="section-footer">@L["These are general rules, not medical advice. Talk to a doctor before a big change."]</p>
 </section>
 
-<div class="list" style="margin-top: var(--s-5)">
+<div class="list" style="margin-top: var(--s-7)">
     <a class="row row-link" href="/food/menu">
         <span class="row-main">
             <span class="row-title" style="display: block">@L["Sample menu"]</span>
@@ -195,6 +196,5 @@
         </span>
         @Ui.Icon("chevron", "row-chevron")
     </a>
-</div>
 </div>
 </div>

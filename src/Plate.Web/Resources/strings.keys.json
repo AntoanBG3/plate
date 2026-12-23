@@ -1306,6 +1306,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Enter a valid email address.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Enter a valid number.": [
@@ -3940,6 +3941,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Training volume": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "Training volume by week": [
     "src/Plate.Web/Views/Report/Index.cshtml"

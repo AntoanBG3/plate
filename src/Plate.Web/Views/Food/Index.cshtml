@@ -12,7 +12,7 @@
     var targetProtein = Model.Targets?.ProteinG;
     var macros = Model.Targets?.Macros;
     var title = isToday ? L["Today"] : isYesterday ? L["Yesterday"] : Ui.Weekday(day.Date);
-    var dateLine = isToday || isYesterday ? Ui.DayDate(day.Date) : Ui.DayMonthLong(day.Date, Model.Today.Year);
+    var dateLine = isToday || isYesterday ? Ui.LongDate(day.Date) : Ui.DayMonthLong(day.Date, Model.Today.Year);
     var kcal = Math.Round(day.Totals.Kcal);
     var previous = Model.PreviousDay;
 
@@ -74,7 +74,6 @@
 <div class="food-day">
 <header class="fd-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
     <div class="fd-head-text">
-        <h1 class="large-title fd-title">@title</h1>
         <p class="fd-date">
             <span>@dateLine</span>
             @if (!isToday)
@@ -83,6 +82,7 @@
                 <a href="/food" class="fd-to-today">@L["Back to today"]</a>
             }
         </p>
+        <h1 class="large-title">@title</h1>
     </div>
     <nav class="fd-steps" aria-label="@L["Day"]">
         <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></a>
@@ -152,7 +152,6 @@
     }
 </section>
 
-<div class="column">
 <div class="fd-meals">
 @foreach (var meal in Enum.GetValues<Meal>())
 {
@@ -218,7 +217,7 @@
 
 @if (isToday)
 {
-    <div class="list" style="margin-top: var(--s-5)">
+    <div class="list" style="margin-top: var(--s-6)">
         <a class="row row-link" href="/food/menu">
             <span class="row-main">
                 <span class="row-title" style="display: block">@L["Sample menu"]</span>
@@ -228,7 +227,6 @@
         </a>
     </div>
 }
-</div>
 
 @if (Model.Week is { } week)
 {

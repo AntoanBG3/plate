@@ -7,10 +7,13 @@
     string Known(int met, int days) => days == 1 ? L["In target {0} of 1 day with data", met] : L["In target {0} of {1} days with data", met, days];
 }
 @* The meal card's anatomy (SPEC 7): a header, then rows of two lines with the value in the "value · target" grammar.
-   Shown on Food and Progress, on each page's own card colour. *@
-<section class="fd-card fd-week" aria-labelledby="week-title">
+   Shown on Food and Progress, on each page's own card colour; on Progress the title is above it, as over the charts there. *@
+<section class="fd-card fd-week" aria-label="@L["This week"]">
     <div class="fd-week-head">
-        <h2 class="fd-meal-name" id="week-title">@L["This week"]</h2>
+        @if (ViewData["Untitled"] is not true)
+        {
+            <h2 class="fd-meal-name">@L["This week"]</h2>
+        }
         <p class="fd-meta">@L.Count(w.LoggedDays, "Average per day, from 1 logged day", "Average per day, from {0} logged days")</p>
     </div>
     <div class="fd-week-rows">
