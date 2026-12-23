@@ -2,7 +2,7 @@
 
 Self-hosted gym and nutrition tracker ("Plate", the same Latin name in Bulgarian) used by Antoan, his father and friends he invites. The full specification is in `SPEC.md`; read the sections that touch your change. Every build phase in it is done; a new piece of work that needs one goes after the last numbered phase, above "Later".
 
-**This is the `diploma` branch**, the version of Plate for Antoan's diploma exam. Read `docs/diploma/README.md` before anything else: it has the assignment, the dates, what is still missing and the rules here. Where it differs from this file, it wins. In short: `main` is merged in here and never the other way round, pull requests target `diploma`, and nothing on this branch is deployed.
+**This is the `diploma` branch**, the version of Plate for Antoan's diploma exam. Read `diploma/README.md` before anything else: it has the assignment, the dates, what is still missing and the rules here. Where it differs from this file, it wins. In short: `main` is merged in here and never the other way round, pull requests target `diploma`, and nothing on this branch is deployed.
 
 ## Stack
 .NET 10, ASP.NET Core MVC + Razor + htmx 2.0.x, EF Core + PostgreSQL 18 (Npgsql), ASP.NET Core Identity, OpenRouter API, USDA FoodData Central subset, Open Food Facts API v3, xUnit + FluentAssertions + Testcontainers, Playwright for browser tests, docker-compose. Deployed on the home server "wizard" at `~/docker/plate`, public at `https://plate.peychev.uk` through its Cloudflare Tunnel.
