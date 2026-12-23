@@ -2,6 +2,7 @@ using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Web.Cli;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Features.Undo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -65,14 +66,15 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task Day_counts_older_than_90_days_are_removed()
     {
-        await using var app = new AppFactory(fixture);
+        // Without the app's own clean-up at startup, which could remove the 100 day old error while it is counted again.
+        await using var app = new AppFactory(fixture, services: s => s.Remove(s.Single(d => d.ImplementationType == typeof(SoftDeletePurge))));
         var type = "OldError" + Guid.NewGuid().ToString("N")[..8];
         var now = DateTimeOffset.UtcNow;
         await Recorder(app, new Clock { Now = now.AddDays(-100) }).RecordAsync(Report(type), default);
         await Recorder(app, new Clock { Now = now.AddDays(-10) }).RecordAsync(Report(type), default);
 
         await using var db = fixture.CreateContext(null);
-        await Plate.Web.Features.Undo.SoftDeletePurge.PurgeFeedbackAsync(db, now, default);
+        await SoftDeletePurge.PurgeFeedbackAsync(db, now, default);
 
         var error = await db.ErrorEvents.SingleAsync(e => e.Type == type);
         (await db.ErrorEventDays.Where(d => d.ErrorEventId == error.Id).Select(d => d.Day).ToListAsync())
