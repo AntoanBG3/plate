@@ -362,4 +362,36 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         outcome.Items.Single().FoodItemId.Should().Be(lidl.Id);
         outcome.Items.Single().Grams.Should().Be(180);
     }
+
+    [Fact]
+    public async Task Unweighed_cooked_meat_replaces_a_raw_match_without_asking_when_it_was_weighed()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var rawRef = new Core.Domain.FoodItem
+        {
+            Name = "Beef, ground, raw", NameBg = "Телешка кайма", Source = Core.Domain.FoodSource.Reference,
+            KcalPer100g = 332, ProteinPer100g = 14, CarbsPer100g = 0, FatPer100g = 30,
+        };
+        s.Db.FoodItems.Add(rawRef);
+        await s.Db.SaveChangesAsync();
+
+        var unweighed = Live("ground beef, baked", "телешка кайма", 150, false, false, null, null) with
+        {
+            State = FoodState.Cooked, Preparation = "изпечена",
+        };
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, rawRef.Id, 0.6m);
+
+        var row = (await s.Matcher.ResolveAsync("Изпечена телешка кайма", [unweighed], default)).Single();
+
+        row.State.Should().Be(FoodState.Cooked);
+        (row.MatchedNameEn ?? row.MatchedName).Should().Be("Beef, ground, unspecified fat content, cooked");
+        row.Choice.Should().BeNull("no weight was stated, so there is no raw-or-cooked weigh-in question");
+
+        var weighed = unweighed with { Grams = 200, AmountGiven = true, GramsStated = true };
+        var weighedRow = (await s.Matcher.ResolveAsync("200 г изпечена телешка кайма", [weighed], default)).Single();
+
+        weighedRow.State.Should().Be(FoodState.Cooked);
+        weighedRow.Choice.Should().NotBeNull("a stated weight on cooked meat still asks when it was weighed");
+        weighedRow.Choice!.Other.State.Should().Be(FoodState.Raw);
+    }
 }
