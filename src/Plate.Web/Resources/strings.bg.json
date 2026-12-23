@@ -1160,5 +1160,6 @@
   "Program declined.": "Програмата е отказана.",
   "{0} sees only this number. The workouts are in your templates, and you can change them as you like.": "{0} вижда само този брой. Тренировките са в твоите шаблони и можеш да ги променяш както искаш.",
   "Leave the program": "Откажи се от програмата",
-  "Leave this program? Its workouts stay in your templates, but {0} no longer sees how many you have done.": "Отказваш ли се от програмата? Тренировките ѝ остават в твоите шаблони, но {0} вече няма да вижда колко от тях са направени."
+  "Leave this program? Its workouts stay in your templates, but {0} no longer sees how many you have done.": "Отказваш ли се от програмата? Тренировките ѝ остават в твоите шаблони, но {0} вече няма да вижда колко от тях са направени.",
+  "Waist must be between {0} and {1} cm.": "Талията трябва да е между {0} и {1} см."
 }

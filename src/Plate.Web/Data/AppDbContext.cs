@@ -175,6 +175,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.HasOne<AppUser>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(b => b.WeightKg).HasPrecision(6, 2);
+            e.Property(b => b.WaistCm).HasPrecision(5, 1);
             e.HasIndex(b => new { b.UserId, b.Date }).IsUnique();
             e.HasQueryFilter(b => b.UserId == CurrentUserId);
         });

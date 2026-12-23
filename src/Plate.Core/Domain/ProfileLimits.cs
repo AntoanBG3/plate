@@ -18,6 +18,9 @@ public static class ProfileLimits
     public const decimal MinWeightKg = 30m;
     public const decimal MaxWeightKg = 300m;
 
+    public const decimal MinWaistCm = 40m;
+    public const decimal MaxWaistCm = 250m;
+
     public const int MinMaintenanceKcal = 1200;
     public const int MaxMaintenanceKcal = 6000;
 

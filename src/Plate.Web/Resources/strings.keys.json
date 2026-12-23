@@ -3314,6 +3314,9 @@
   "Voice input has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
+  "Waist must be between {0} and {1} cm.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
+  ],
   "Wait a few minutes and try again.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],

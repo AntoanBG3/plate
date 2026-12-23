@@ -79,10 +79,10 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> BodyweightAsync(CancellationToken ct)
     {
-        var csv = new Csv("date", "weight_kg");
+        var csv = new Csv("date", "weight_kg", "waist_cm");
         foreach (var b in await db.Bodyweights.AsNoTracking().OrderBy(b => b.Date).ToListAsync(ct))
         {
-            csv.Row(b.Date, b.WeightKg);
+            csv.Row(b.Date, b.WeightKg, b.WaistCm);
         }
 
         return csv;
