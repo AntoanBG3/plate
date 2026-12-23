@@ -208,7 +208,8 @@ public record ExerciseCardViewModel(
 }
 
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
-public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes);
+/// <param name="BurnedKcal">Null when no weight was ever measured.</param>
+public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes, int? BurnedKcal = null);
 
 public record ProgressViewModel(
     IReadOnlyList<ExerciseOption> Exercises,
@@ -295,7 +296,8 @@ public record FoodAddViewModel(
     IReadOnlyDictionary<int, decimal>? LastGrams = null,
     ManualFoodFormModel? Manual = null,
     IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null,
-    bool VoiceAvailable = false);
+    bool VoiceAvailable = false,
+    FoodCategory? Category = null);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
 /// <param name="Rows">The draft's ingredients as cards.</param>

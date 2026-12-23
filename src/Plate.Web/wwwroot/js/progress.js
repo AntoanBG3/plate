@@ -243,6 +243,71 @@ window.gymModule("progress", () => {
             }));
         }
 
+        // The report for a period (SPEC 14.10).
+        const kcal = (v) => t("{0} kcal", (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)));
+        const tooltipText = (text) => ({ tooltip: { callbacks: { label: (c) => c.raw == null ? null : text(c) } } });
+        const report = (id, config) => {
+            const canvas = document.getElementById(id);
+            if (canvas) {
+                config.options = Object.assign({ animation: false, interaction: { mode: "index", intersect: false } }, config.options);
+                charts.push(new Chart(canvas, config));
+            }
+        };
+
+        const reportWeight = data("report-weight-data");
+        if (reportWeight) {
+            report("report-weight-chart", {
+                type: "line",
+                data: {
+                    labels: reportWeight.labels,
+                    datasets: [
+                        { label: t("7-day average"), data: reportWeight.average, borderColor: accent, borderWidth: 2.5, pointRadius: isolated, pointHoverRadius: 4, pointBackgroundColor: accent, spanGaps: true, tension: 0.3, order: 1 },
+                        { label: t("Regression line"), data: reportWeight.line, borderColor: label2, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, order: 2 },
+                        { label: t("Weigh-in"), data: reportWeight.raw, showLine: false, pointRadius: 2.5, pointHoverRadius: 4, pointBackgroundColor: label3, pointBorderWidth: 0, order: 3 },
+                    ],
+                },
+                options: { plugins: tooltipText((c) => `${c.dataset.label}: ${kg(Number(c.raw).toFixed(2))}`), scales: { x: xAxis, y: yAxis({ grace: "10%" }) } },
+            });
+        }
+
+        const balance = data("balance-data");
+        if (balance) {
+            report("balance-chart", {
+                type: "bar",
+                data: {
+                    labels: balance.labels,
+                    datasets: [{ data: balance.kcal, backgroundColor: (c) => c.raw > 0 ? accent : label3, borderRadius: 4, barPercentage: 0.7 }],
+                },
+                options: {
+                    plugins: tooltipText((c) => kcal(c.raw)),
+                    scales: { x: xAxis, y: yAxis({ grid: { drawTicks: false, color: (c) => c.tick.value === 0 ? label2 : grid } }) },
+                },
+            });
+        }
+
+        const macros = data("macros-data");
+        if (macros) {
+            // Stacked in kcal, since only energy adds up to a day; the tooltip gives the grams.
+            const series = (name, grams, perGram, color) => ({ label: name, data: grams.map((g) => g == null ? null : g * perGram), grams, backgroundColor: color, borderColor: token("--surface"), borderWidth: { top: 1 }, barPercentage: 0.7 });
+            report("macros-chart", {
+                type: "bar",
+                data: { labels: macros.labels, datasets: [series(t("Protein"), macros.protein, 4, accent), series(t("Carbs"), macros.carbs, 4, token("--chart-2")), series(t("Fat"), macros.fat, 9, token("--chart-3"))] },
+                options: {
+                    plugins: tooltipText((c) => `${c.dataset.label}: ${t("{0} g", c.dataset.grams[c.dataIndex])}`),
+                    scales: { x: Object.assign({ stacked: true }, xAxis), y: yAxis({ stacked: true, beginAtZero: true }) },
+                },
+            });
+        }
+
+        const tonnage = data("tonnage-data");
+        if (tonnage) {
+            report("tonnage-chart", {
+                type: "bar",
+                data: { labels: tonnage.labels, datasets: [{ data: tonnage.kg, backgroundColor: accent, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
+                options: { plugins: tooltipText((c) => kg(Math.round(c.raw))), scales: { x: xAxis, y: yAxis({ beginAtZero: true }) } },
+            });
+        }
+
         charts.forEach((chart) => enter(chart, motion));
     }
 

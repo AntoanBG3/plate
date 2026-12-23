@@ -76,6 +76,7 @@ builder.Services.AddScoped<MeasurementService>();
 builder.Services.AddScoped<BodyAnalytics>();
 builder.Services.AddScoped<TemplateService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<WorkoutEnergy>();
 builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
@@ -113,6 +114,9 @@ builder.Services.AddOptions<DailyTotalsOptions>().BindConfiguration("DailyTotals
 builder.Services.AddSingleton<DailyTotals>();
 builder.Services.AddHostedService<DailyTotalsWorker>();
 builder.Services.AddScoped<NutritionTargets>();
+builder.Services.AddScoped<Plate.Web.Features.Analysis.AnalysisService>();
+builder.Services.AddScoped<Plate.Web.Features.Analysis.ReportService>();
+builder.Services.AddScoped<Plate.Web.Features.Menu.MenuService>();
 builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 
 // The admin area (SPEC 12).

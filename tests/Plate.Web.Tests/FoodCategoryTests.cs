@@ -48,6 +48,44 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
+    public async Task Search_can_be_narrowed_to_a_category_and_the_category_can_be_looked_through_without_a_search()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        FoodItem Own(string userId, string name) => new() { Name = name, OwnerUserId = userId, Source = FoodSource.Manual, Category = FoodCategory.Fruit, KcalPer100g = 50 };
+        s.Db.FoodItems.Add(Own(s.UserId, "My very long banana dessert name"));
+        await s.Db.SaveChangesAsync();
+        other.Db.FoodItems.Add(Own(other.UserId, "Fig"));
+        await other.Db.SaveChangesAsync();
+        async Task<List<FoodItem>> FoundAsync(string query, FoodCategory? category)
+        {
+            var ids = (await s.Foods.SearchForPickerAsync(query, 20, default, category: category)).Select(f => f.Id).ToList();
+            var foods = await s.Db.FoodItems.Where(f => ids.Contains(f.Id)).ToListAsync();
+            return ids.Select(id => foods.Single(f => f.Id == id)).ToList();
+        }
+
+        (await FoundAsync("banana", null)).Select(f => f.Category).Distinct().Should().HaveCountGreaterThan(1, "without a category all of them are searched");
+        var fruit = await FoundAsync("banana", FoodCategory.Fruit);
+        fruit.Should().NotBeEmpty().And.OnlyContain(f => f.Category == FoodCategory.Fruit).And.Contain(f => f.Name == "Bananas, raw");
+
+        var all = await FoundAsync("", FoodCategory.Fruit);
+        all.Should().HaveCount(20).And.OnlyContain(f => f.Category == FoodCategory.Fruit && f.OwnerUserId != other.UserId);
+        all[0].OwnerUserId.Should().Be(s.UserId, "own foods come first");
+        (await FoundAsync("", null)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_search_tab_keeps_the_chosen_category()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, _) = await app.SignedInClientAsync();
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/food/add?meal=Lunch&tab=search&q=&category=Fruit"));
+        html.Should().Contain("<option value=\"Fruit\" selected=\"selected\">").And.Contain("class=\"portion\"");
+        html.Should().NotContain("off=true", "Open Food Facts needs something to search for");
+        (await client.GetStringAsync("/food/add?meal=Lunch&tab=search")).Should().NotContain("class=\"portion\"").And.NotContain("Nothing saved matches");
+    }
+
+    [Fact]
     public async Task A_category_that_is_already_there_and_a_private_food_are_left_alone()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];

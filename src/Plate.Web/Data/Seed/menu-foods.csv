@@ -1,0 +1,49 @@
+name_en,name_bg,usda_name,meals,portion_g,max
+Boiled eggs,Варени яйца,"Egg, whole, cooked, hard-boiled",B,50,3
+Yogurt,Кисело мляко,"Yogurt, plain, whole milk",BS,200,2
+Greek yogurt,Цедено кисело мляко,"Yogurt, Greek, plain, whole milk",BS,150,2
+Milk,Прясно мляко,"Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",B,200,1
+Feta cheese,Сирене фета,"Cheese, feta",BLD,40,1
+Gouda cheese,Сирене гауда,"Cheese, gouda",B,30,1
+Cottage cheese,Котидж сирене,"Cheese, cottage, creamed, large or small curd",BS,100,2
+Oats,Овесени ядки,"Cereals, oats, regular and quick, not fortified, dry",B,40,4
+Wholemeal bread,Пълнозърнест хляб,"Bread, whole-wheat, commercially prepared",BLD,35,4
+Rye bread,Ръжен хляб,"Bread, rye",BLD,35,4
+White bread,Бял хляб,"Bread, white, commercially prepared",BLD,30,4
+Boiled rice,Варен ориз,"Rice, white, medium-grain, enriched, cooked",LD,100,4
+Boiled bulgur,Варен булгур,"Bulgur, cooked",LD,100,4
+Boiled pasta,Варени макарони,"Pasta, cooked, unenriched, without added salt",LD,100,4
+Boiled buckwheat,Варена елда,"Buckwheat groats, roasted, cooked",LD,100,4
+Chicken breast,Пилешки гърди,"Chicken, broilers or fryers, breast, meat only, cooked, roasted",LD,100,3
+Turkey breast,Пуешко филе,"Turkey, whole, breast, meat only, cooked, roasted",LD,100,3
+Pork tenderloin,Свинско филе,"Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",LD,100,3
+Beef,Телешко месо,"Beef, chuck for stew, separable lean and fat, all grades, cooked, braised",LD,100,3
+Salmon,Сьомга,"Fish, salmon, Atlantic, farmed, cooked, dry heat",LD,120,1
+Trout,Пъстърва,"Fish, trout, rainbow, farmed, cooked, dry heat",LD,150,1
+Tuna in water,Риба тон в собствен сос,"Fish, tuna, light, canned in water, drained solids",LD,80,2
+Lentils,Леща,"Lentils, mature seeds, cooked, boiled, without salt",LD,150,3
+White beans,Боб,"Beans, white, mature seeds, cooked, boiled, without salt",LD,150,3
+Chickpeas,Нахут,"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",LD,150,3
+Tofu,Тофу,"Tofu, raw, firm, prepared with calcium sulfate",LD,120,3
+Boiled potatoes,Варени картофи,"Potatoes, boiled, cooked without skin, flesh, without salt",LD,150,2
+Tomatoes,Домати,"Tomatoes, red, ripe, raw, year round average",BLD,150,2
+Cucumber,Краставица,"Cucumber, with peel, raw",BLD,150,2
+Peppers,Чушки,"Peppers, sweet, red, raw",BLD,100,2
+Lettuce,Маруля,"Lettuce, cos or romaine, raw",LD,100,2
+Cabbage,Зеле,"Cabbage, raw",LD,150,2
+Carrots,Моркови,"Carrots, raw",LD,100,2
+Broccoli,Броколи,"Broccoli, cooked, boiled, drained, without salt",LD,150,2
+Zucchini,Тиквички,"Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt",LD,150,2
+Apple,Ябълка,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",BS,150,2
+Banana,Банан,"Bananas, raw",BS,120,2
+Orange,Портокал,"Oranges, raw, all commercial varieties",BS,150,2
+Pear,Круша,"Pears, raw",BS,150,2
+Grapes,Грозде,"Grapes, red or green (European type, such as Thompson seedless), raw",BS,150,1
+Kiwi,Киви,"Kiwifruit, green, raw",BS,80,2
+Walnuts,Орехи,"Nuts, walnuts, english",BS,15,2
+Almonds,Бадеми,"Nuts, almonds",BS,15,2
+Hazelnuts,Лешници,"Nuts, hazelnuts or filberts",BS,15,2
+Peanut butter,Фъстъчено масло,"Peanut butter, smooth style, with salt",B,15,2
+Olive oil,Зехтин,"Oil, olive, salad or cooking",LD,10,2
+Sunflower oil,Слънчогледово олио,"Oil, sunflower, linoleic, (approx. 65%)",LD,10,2
+Butter,Краве масло,"Butter, without salt",B,10,1

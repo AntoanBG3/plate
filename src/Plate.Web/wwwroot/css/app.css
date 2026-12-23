@@ -1094,6 +1094,15 @@ body.sheet-open #main {
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend i.line { height: 3px; border-radius: 2px; vertical-align: 2px; }
 .legend i.dash { height: 0; border-top: 2px dashed var(--label-2); border-radius: 0; vertical-align: 3px; background: none !important; }
+
+/* A table of figures: names on the left, numbers in columns on the right. */
+.table-card { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--text-subhead); }
+.data-table :is(th, td) { padding: 10px 4px; text-align: right; font-weight: var(--weight-regular); white-space: nowrap; }
+.data-table :is(th, td):first-child { padding-left: var(--s-4); text-align: left; white-space: normal; }
+.data-table :is(th, td):last-child { padding-right: var(--s-3); }
+.data-table thead th { font-size: var(--text-caption); color: var(--label-2); }
+.data-table tbody tr { border-top: 0.5px solid var(--separator); }
 .chart-foot { margin-top: var(--s-3); color: var(--label-2); }
 
 /* ---------- motion ---------- */

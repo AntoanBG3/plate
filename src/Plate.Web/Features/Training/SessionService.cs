@@ -18,7 +18,8 @@ public record LogSetInput(
 
 public record SessionSummary(WorkoutSession Session, TimeSpan Duration, int WorkingSets);
 
-public record HistoryItem(int Id, string Name, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int WorkingSets, int? TemplateId = null);
+/// <param name="BurnedKcal">Filled in by <see cref="WorkoutEnergy"/>, not by the queries here.</param>
+public record HistoryItem(int Id, string Name, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int WorkingSets, int? TemplateId = null, int? BurnedKcal = null);
 
 public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLookup profiles, TimeProvider time)
 {

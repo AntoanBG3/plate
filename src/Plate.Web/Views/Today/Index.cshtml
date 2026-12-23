@@ -225,7 +225,7 @@ else if (Model.Weekly.CanWrite)
                     <span class="row-icon is-done">@Ui.Icon("check")</span>
                     <span class="row-main">
                         <span class="row-title" style="display: block">@L["Done today: {0}", d.Name == "Freestyle" ? L["Freestyle"] : d.Name]</span>
-                        <span class="row-sub num" style="display: block">@L.Duration((d.EndedAt ?? d.StartedAt) - d.StartedAt) · @L.Count(d.WorkingSets, "1 set", "{0} sets")</span>
+                        <span class="row-sub num" style="display: block">@L.Duration((d.EndedAt ?? d.StartedAt) - d.StartedAt) · @L.Count(d.WorkingSets, "1 set", "{0} sets")@(d.BurnedKcal is { } burned ? $" · {L["{0} kcal", burned]}" : "")</span>
                     </span>
                     @Ui.Icon("chevron", "row-chevron")
                 </a>

@@ -1,0 +1,118 @@
+using System.Net;
+using FluentAssertions;
+using Plate.Core.Domain;
+using Plate.Core.Time;
+using Microsoft.EntityFrameworkCore;
+
+namespace Plate.Web.Tests;
+
+/// <summary>The Analysis page (SPEC 14.7). The formulas have their own tests in Plate.Core.Tests.</summary>
+public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+{
+    private readonly AppFactory app = new(fixture);
+
+    public void Dispose() => app.Dispose();
+
+    private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
+
+    /// <summary>A man of 180 cm and 25 years on a cut to 78 kg, weighed on each of the last 15 days: from 82.4 to 81, 0.1 kg less a day.</summary>
+    private async Task<UserScope> CuttingAsync(string userId)
+    {
+        var s = new UserScope(fixture, userId);
+        var profile = await s.Db.Profiles.SingleAsync();
+        profile.Sex = Sex.Male;
+        profile.HeightCm = 180;
+        profile.BirthYear = Today.Year - 25;
+        profile.Goal = Goal.Cut;
+        profile.TargetRatePercentPerWeek = 0.5m;
+        profile.GoalWeightKg = 78;
+        profile.CutStartedOn = Today.AddDays(-20);
+        for (var day = 0; day <= 14; day++)
+        {
+            s.Db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = Today.AddDays(day - 14), WeightKg = 82.4m - 0.1m * day });
+        }
+
+        await s.Db.SaveChangesAsync();
+        return s;
+    }
+
+    private static string Section(string html, string marker) =>
+        html[html.IndexOf(marker, StringComparison.Ordinal)..][..500];
+
+    [Fact]
+    public async Task It_shows_the_figures_and_the_forecast_from_the_persons_own_data()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        // 81 / 1.8² = 25.0; 10 · 81 + 6.25 · 180 − 5 · 25 + 5 = 1815.
+        Section(html, "data-bmi").Should().Contain("Overweight").And.Contain(">25<");
+        Section(html, "data-normal-weight").Should().Contain("60–80 kg");
+        Section(html, "data-basal").Should().Contain("1815 kcal");
+        Section(html, "data-need").Should().Contain("From your profile");
+        // 3 kg at 0.1 kg a day are 30 days.
+        html.Should().Contain($">{Plate.Web.Features.Ui.DayMonthLong(Today.AddDays(30), Today.Year)}<").And.Contain("−0.7 kg a week").And.Contain("explains 100%");
+        // 0.7 kg of 81 is 0.86% a week, over one and a half times the planned 0.5% but under 1%, so the pace is right.
+        html.Should().Contain("data-recommendation=\"LogMoreDays\"").And.Contain("data-recommendation=\"TrainMoreOften\"").And.Contain("data-recommendation=\"OnTrack\"");
+    }
+
+    [Fact]
+    public async Task Workouts_and_logged_days_of_the_last_weeks_answer_the_recommendations_about_them()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        for (var i = 1; i <= 8; i++)
+        {
+            var start = DateTimeOffset.UtcNow.AddDays(-3 * i);
+            s.Db.Sessions.Add(new WorkoutSession { UserId = userId, StartedAt = start, EndedAt = start.AddHours(1) });
+        }
+
+        for (var day = 1; day <= 5; day++)
+        {
+            s.Db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = Today.AddDays(-day), Meal = Meal.Lunch, Description = "Dinner", Grams = 500, Kcal = 2200, ProteinG = 90, CarbsG = 200, FatG = 80 });
+        }
+
+        await s.Db.SaveChangesAsync();
+
+        var html = await client.GetStringAsync("/progress/analysis");
+
+        html.Should().NotContain("LogMoreDays").And.NotContain("TrainMoreOften");
+        html.Should().Contain("data-recommendation=\"ProteinLow\"").And.Contain("You average 90 g");
+    }
+
+    [Fact]
+    public async Task Without_data_it_says_what_to_enter()
+    {
+        var (client, _) = await app.SignedInUserAsync();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        html.Should().Contain("Add your weight").And.Contain("Fill in sex, height and birth year").And.Contain("Set a goal weight");
+        html.Should().Contain("data-recommendation=\"WeighMoreOften\"");
+        (await client.GetStringAsync("/progress")).Should().Contain("href=\"/progress/analysis\"");
+    }
+
+    [Fact]
+    public async Task Another_persons_weight_is_not_used()
+    {
+        await using var other = await CuttingAsync((await app.SignedInUserAsync()).UserId);
+        var (client, _) = await app.SignedInUserAsync();
+
+        (await client.GetStringAsync("/progress/analysis")).Should().NotContain("measured on").And.Contain("Add your weight");
+    }
+
+    [Fact]
+    public async Task People_under_twenty_get_no_category()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        (await s.Db.Profiles.SingleAsync()).BirthYear = Today.Year - 17;
+        await s.Db.SaveChangesAsync();
+
+        var html = await client.GetStringAsync("/progress/analysis");
+
+        html.Should().Contain("for people of 20 and over").And.NotContain("Overweight").And.NotContain("data-normal-weight");
+    }
+}

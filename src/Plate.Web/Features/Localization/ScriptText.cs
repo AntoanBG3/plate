@@ -105,6 +105,11 @@ public static class ScriptText
         "Aim",
         "Minimum",
         "{0} g",
+        "7-day average",
+        "Regression line",
+        "Protein",
+        "Carbs",
+        "Fat",
         // feedback.js
         "This report is waiting to send. Its contents are locked. Keep this page open and press Send to retry.",
         "Report",

@@ -1,0 +1,91 @@
+@model Plate.Web.Features.Menu.MenuPage
+@{
+    ViewData["Title"] = L["Sample menu"];
+    ViewData["BackUrl"] = "/food";
+    ViewData["BackLabel"] = L["Food"];
+    var without = string.Concat(Model.Without.Select(c => $"&without={c}"));
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Sample menu"]</h1>
+    @if (Model.Target is { } aim)
+    {
+        <p class="subhead">@L["For your target of {0} kcal", aim.Kcal]</p>
+    }
+</header>
+
+@if (Model.Menu is not { } menu || Model.Target is not { } target)
+{
+    <div class="card empty">
+        <div class="empty-icon">@Ui.Icon("target")</div>
+        <h2>@L["No calorie target yet"]</h2>
+        <p>@L["The menu is made for your calorie target. It needs your weight, sex, height and birth year."]</p>
+        <a class="btn btn-tinted" href="/progress/analysis">@L["See what is missing"]</a>
+    </div>
+}
+else
+{
+    @foreach (var meal in menu.Meals.Where(m => m.Items.Count > 0))
+    {
+        <section class="section" data-menu-meal="@meal.Meal">
+            <h2 class="section-title">
+                <span>@L.Enum(meal.Meal)</span>
+                <span class="footnote num">@L["{0} kcal", Math.Round(meal.Totals.Kcal)]</span>
+            </h2>
+            <div class="list">
+                @foreach (var item in meal.Items)
+                {
+                    <div class="row" data-category="@item.Food.Category">
+                        <span class="row-main">
+                            <span class="row-title" style="display: block">@item.Food.Name</span>
+                            <span class="row-sub num" style="display: block">@L["{0} g", item.Grams.Kg()]</span>
+                        </span>
+                        <span class="row-value num">@L["{0} kcal", Math.Round(item.Totals.Kcal)]</span>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="section" data-menu-total>
+        <h2 class="section-title">@L["Total for the day"]</h2>
+        <div class="list">
+            @{ var total = menu.Totals; }
+            @foreach (var (label, value, goal, unit) in new[]
+            {
+                (L["Calories"], total.Kcal, target.Kcal, "{0} kcal"),
+                (L["Protein"], total.ProteinG, target.ProteinG, "{0} g"),
+                (L["Carbs"], total.CarbsG, target.CarbsG, "{0} g"),
+                (L["Fat"], total.FatG, target.FatG, "{0} g"),
+            })
+            {
+                <div class="row">
+                    <span class="row-main">
+                        <span class="row-title" style="display: block">@label</span>
+                        <span class="row-sub num" style="display: block">@L["Target {0}", L[unit, Math.Round(goal)]]</span>
+                    </span>
+                    <span class="row-value num">@L[unit, Math.Round(value)]</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <div class="btn-stack" style="margin-top: var(--s-5)">
+        <a class="btn btn-secondary" href="/food/menu?number=@(Model.Number + 1)@Html.Raw(without)" data-another-menu>@Ui.Icon("swap")@L["Another menu"]</a>
+    </div>
+
+    <form method="get" action="/food/menu" class="section" data-autosubmit data-soft-get>
+        <h2 class="section-title">@L["Leave out"]</h2>
+        <input type="hidden" name="number" value="@Model.Number" />
+        <div class="list">
+            @foreach (var category in Plate.Web.Features.Menu.MenuService.Optional)
+            {
+                <div class="field-row">
+                    <label for="without-@category">@L.Enum(category)</label>
+                    <input id="without-@category" class="check-input" type="checkbox" name="without" value="@category" checked="@Model.Without.Contains(category)" />
+                </div>
+            }
+        </div>
+        <noscript><button type="submit" class="btn btn-plain">@L["Show"]</button></noscript>
+        <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
+    </form>
+}
