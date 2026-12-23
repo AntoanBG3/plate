@@ -519,6 +519,17 @@ BEGIN
         (v_recipe_fi, 2, 'Кисело мляко 2%',          250.0, NULL,  48.00,  3.20,  4.30, 2.00, 0.00, 1.40),
         (v_recipe_fi, 3, 'Яйца (2 бр.)',             120.0, NULL, 143.00, 12.60,  0.70, 9.50, 0.00, 3.10);
 
+    -- The values above are those of foods in the database. Without the link the app would show them as AI estimates.
+    UPDATE "RecipeIngredients" i
+    SET "FoodItemId" = (SELECT MIN(f."Id") FROM "FoodItems" f WHERE f."OwnerUserId" IS NULL AND f."Name" = food.name)
+    FROM (VALUES
+        ('Картофи',         'Potatoes, flesh and skin, raw'),
+        ('Пуешка кайма',    'Turkey, Ground, raw'),
+        ('Кисело мляко 2%', 'Българско Кисело Мляко 2%'),
+        ('Яйца (2 бр.)',    'Egg, whole, raw, fresh')
+    ) AS food (description, name)
+    WHERE i."RecipeFoodItemId" = v_recipe_fi AND i."Description" = food.description;
+
     -- 9. Saved meals (2 Bulgarian meals for one-tap logging)
     INSERT INTO "SavedMeals" ("UserId", "Name", "CreatedAt")
     VALUES (v_uid, 'Закуска с овес и протеин', NOW() - INTERVAL '20 days') RETURNING "Id" INTO v_sm1;

@@ -179,7 +179,7 @@
 | 2.6 | `diagrams/03-class-core.mmd` | заедно с 2.5 |
 | 2.7, 3.4 | `src/Plate.Core/Nutrition/`, `src/Plate.Core/Analytics/`, `src/Plate.Core/Training/PlateMath.cs` и тестовете им | след анализа, до 15 март |
 | 2.8 | [04-tehnologii.md](04-tehnologii.md) | веднага |
-| 3.2, 3.3 | `SPEC.md`, раздели 3, 7, 8 и 14.1, `diagrams/02-architecture.mmd`, `06-sequence-offline-sync.mmd` и `07-sequence-program.mmd` | веднага; снимките след широкото оформление |
+| 3.2, 3.3 | `SPEC.md`, раздели 3, 7, 8 и 14.1, `diagrams/02-architecture.mmd`, `06-sequence-offline-sync.mmd` и `07-sequence-program.mmd` | веднага; снимките от телефон са в `screenshots/`, а от таблет и компютър идват след широкото оформление |
 | 3.5 | `src/Plate.Web/Features/Body/`, `src/Plate.Web/Features/Analytics/` | след графиките, до 15 март |
 | 3.6 | `SPEC.md`, раздел 9 | веднага |
 | 3.7 | `tests/` и резултатът от `bash tools/check.sh` | след анализа, до 12 април |

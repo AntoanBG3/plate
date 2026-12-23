@@ -35,6 +35,8 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.FoodLog.Select(f => f.Date).Distinct().CountAsync()).Should().Be(29);
         (await db.FoodLog.AnyAsync(f => f.Date == today)).Should().BeTrue();
         (await db.ExerciseSettings.SingleAsync(s => s.BarWeightKg != null)).WeightIncrementKg.Should().Be(5, "the leg press goes up in larger steps");
+        (await db.Recipes.SelectMany(r => r.Ingredients).ToListAsync()).Should().HaveCount(4)
+            .And.OnlyContain(i => i.FoodItemId != null, "an ingredient that isn't in the food database is shown as an AI estimate");
 
         // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.
         await using var demo = new UserScope(fixture, user);
