@@ -122,6 +122,7 @@ BEGIN
         "InitialMaintenanceKcal"   = NULL,
         "Goal"                     = 'Cut',
         "TargetRatePercentPerWeek" = 0.50,
+        "GoalWeightKg"             = 78.00,
         "ProteinGramsPerKg"        = NULL,
         "WeeklySummaryEnabled"     = false,
         "CutStartedOn"             = v_today - 28,

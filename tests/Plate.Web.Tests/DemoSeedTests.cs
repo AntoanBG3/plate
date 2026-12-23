@@ -27,6 +27,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await db.Database.ExecuteSqlRawAsync(seed);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Sofia")).DateTime);
+        (await db.Profiles.Select(p => p.GoalWeightKg).SingleAsync()).Should().Be(78);
         (await db.Sessions.CountAsync()).Should().Be(16);
         (await db.Bodyweights.CountAsync()).Should().Be(29);
         (await db.Bodyweights.MaxAsync(w => w.Date)).Should().Be(today);

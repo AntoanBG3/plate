@@ -1661,6 +1661,10 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<decimal?>("GoalWeightKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
                     b.Property<int?>("HeightCm")
                         .HasColumnType("integer");
 

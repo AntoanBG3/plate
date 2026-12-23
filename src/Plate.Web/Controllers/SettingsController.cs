@@ -82,6 +82,8 @@ public class SettingsController(
             p.Goal = form.Goal;
             Plate.Core.Nutrition.CutCheck.GoalChanged(p, previousGoal, today);
             p.TargetRatePercentPerWeek = form.Goal == Plate.Core.Domain.Goal.Maintain ? 0 : form.TargetRatePercentPerWeek ?? 0;
+            // Maintain has no goal weight, but keeps the last one for when a cut or bulk is chosen again.
+            if (form.Goal != Plate.Core.Domain.Goal.Maintain) p.GoalWeightKg = form.GoalWeightKg;
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
         }, ct);
         var daily = await targets.ForTodayAsync(ct);
@@ -99,6 +101,7 @@ public class SettingsController(
         int? InitialMaintenanceKcal,
         Plate.Core.Domain.Goal Goal,
         decimal? TargetRatePercentPerWeek,
+        decimal? GoalWeightKg,
         decimal? ProteinGramsPerKg);
 
     [HttpGet("training")]
