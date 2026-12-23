@@ -86,6 +86,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
     {
         var last = to is { } end && end < today ? end : today;
         LocalText? error = last < FoodDays.Earliest || from < FoodDays.Earliest ? new LocalText("That day is too far back.")
+            : from > today ? new LocalText("The start can't be a day in the future.")
             : from > last ? new LocalText("The start has to be before the end.")
             : last.DayNumber - (from ?? last).DayNumber >= MaxDays ? new LocalText("Choose a period of a year or less.")
             : null;

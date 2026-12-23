@@ -112,6 +112,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
                 { new(2026, 4, 29), today, new(2026, 4, 29), today, null },
                 { new(2026, 4, 28), today, usual, today, "Choose a period of a year or less." },
                 { new(2027, 4, 20), new(2027, 4, 19), usual, today, "The start has to be before the end." },
+                { new(2027, 5, 1), new(2027, 5, 20), usual, today, "The start can't be a day in the future." },
                 { new(1, 1, 1), new(1, 1, 2), usual, today, "That day is too far back." },
             };
         }

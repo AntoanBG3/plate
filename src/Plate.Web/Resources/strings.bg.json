@@ -1432,5 +1432,6 @@
   "Label reader": "Четене на етикети",
   "Food estimator": "Оценка на храна",
   "Voice input": "Гласово въвеждане",
-  "Off": "Изключено"
+  "Off": "Изключено",
+  "The start can't be a day in the future.": "Началото не може да е бъдещ ден."
 }

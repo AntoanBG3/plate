@@ -3761,6 +3761,9 @@
   "The recording stopped. Try again.": [
     "wwwroot/js"
   ],
+  "The start can't be a day in the future.": [
+    "src/Plate.Web/Features/Analysis/ReportService.cs"
+  ],
   "The start has to be before the end.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
   ],
