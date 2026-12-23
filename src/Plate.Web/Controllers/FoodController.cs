@@ -113,7 +113,7 @@ public class FoodController(
         text = text?.Trim() ?? "";
         if (text.Length is 0 or > 1000)
         {
-            return View("Add", new FoodAddViewModel(date, meal, "text", text, "Write what you ate, up to 1000 characters.", null, [], null, [], [],
+            return View("Add", new FoodAddViewModel(date, meal, "text", text, new LocalText("Write what you ate, up to 1000 characters."), null, [], null, [], [],
                 VoiceAvailable: await dictation.IsAvailableAsync(ct)));
         }
 
