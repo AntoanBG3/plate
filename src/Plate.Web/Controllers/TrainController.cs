@@ -21,6 +21,7 @@ public class TrainController(
     ExerciseSettingsService settings,
     ProfileService profiles,
     AssignedPrograms programs,
+    WorkoutEnergy energy,
     TimeProvider clock,
     Localizer localizer) : Controller
 {
@@ -55,7 +56,7 @@ public class TrainController(
 
     [HttpGet("history")]
     public async Task<IActionResult> History(CancellationToken ct) =>
-        View(await sessions.HistoryAsync(200, ct));
+        View(await energy.WithKcalAsync(await sessions.HistoryAsync(200, ct), ct));
 
     [HttpGet("sessions/{id:int}")]
     public async Task<IActionResult> Session(int id, CancellationToken ct)
@@ -75,7 +76,11 @@ public class TrainController(
     public async Task<IActionResult> Summary(int id, CancellationToken ct)
     {
         var summary = await sessions.SummaryAsync(id, ct);
-        return View(new SummaryViewModel(summary, await analytics.RecordsAsync(summary.Session, ct), await analytics.FirstTimesAsync(summary.Session, ct)));
+        return View(new SummaryViewModel(
+            summary,
+            await analytics.RecordsAsync(summary.Session, ct),
+            await analytics.FirstTimesAsync(summary.Session, ct),
+            await energy.KcalAsync(summary.Session.StartedAt, summary.Session.EndedAt, ct)));
     }
 
     [HttpPost("sessions/{id:int}/finish")]

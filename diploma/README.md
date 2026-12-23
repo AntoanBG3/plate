@@ -55,7 +55,7 @@ Plate е дипломният проект на Антоан за държавн
 | Треньорът създава тренировъчни програми и ги възлага на потребители | Готово: `ProgramsController`, `AssignedProgramsController`, `Features/Programs`, раздел 14.1 на `SPEC.md` | |
 | Удостоверяване и упълномощаване | Готово: Identity, ключове за достъп, роли (`[Authorize(Roles = …)]`, `Features/Admin/AdminPolicy.cs`), филтър на заявките по потребител | |
 | Приети калории и макронутриенти | Готово | |
-| Изразходвани калории | Липсват | MET × кг × часове, по началото и края на тренировката (`Plate.Core/Domain/Training.cs`) |
+| Изразходвани калории | Готово: MET × кг × часове, `Plate.Core/Training/EnergyBurned.cs`, `Features/Training/WorkoutEnergy.cs`, раздел 14.8 на `SPEC.md` | |
 | Профил с цел | Готово: посока, темпо и целево тегло (`SettingsController.Goal`), раздел 14.3 на `SPEC.md` | |
 | BMI, базов метаболизъм и дневна енергийна нужда | Готово: `AnalysisController`, `Features/Analysis/AnalysisService.cs`, `Plate.Core/Analysis/BodyMassIndex.cs`, `BasalMetabolism.cs`, а нуждата е в `Plate.Core/Nutrition/Maintenance.cs`, раздел 14.7 на `SPEC.md` | |
 | Пълзяща средна и статистика за избран период | Частично: експоненциална пълзяща средна (`Plate.Core/Nutrition/TrendWeight.cs`) | Проста пълзяща средна, средна стойност, медиана, най-ниска и най-висока стойност за периода |

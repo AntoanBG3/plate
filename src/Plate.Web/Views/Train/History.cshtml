@@ -36,7 +36,7 @@ else
                             <a class="row-main tap" href="/train/sessions/@item.Id" style="color: inherit">
                                 <span class="row-title headline" style="display: block">@title</span>
                                 <span class="row-sub" style="display: block">
-                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L.Duration(end - item.StartedAt)
+                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L.Duration(end - item.StartedAt)@(item.BurnedKcal is { } burned ? $" · {L["{0} kcal", burned]}" : "")
                                 </span>
                             </a>
                             <div class="menu-wrap">

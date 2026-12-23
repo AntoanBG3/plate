@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Plate.Web.Controllers;
 
 [Route("today")]
-public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog, AssignedPrograms programs) : Controller
+public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog, AssignedPrograms programs, WorkoutEnergy energy) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -44,9 +44,8 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             : [];
         var nextId = NextWorkout.Pick(list.Select(t => new TemplateOrder(t.Id, t.SortOrder)).ToList(), lastTemplateId, today, templateHistory);
         var day = await food.DayAsync(today, ct);
-        var doneToday = active is not null ? [] : recent
-            .Where(s => Plate.Core.Time.UserClock.Today(s.EndedAt!.Value, profile.TimeZoneId) == today)
-            .ToList();
+        var doneToday = active is not null ? [] : await energy.WithKcalAsync(
+            recent.Where(s => Plate.Core.Time.UserClock.Today(s.EndedAt!.Value, profile.TimeZoneId) == today), ct);
         var weights = await body.WeightAsync("4w", today, ct);
         ViewData["WhatsNew"] = await changelog.UnseenAsync(ct);
 

@@ -1286,5 +1286,7 @@
   "Your weight changes by {0}% a week, and the plan is {1}%. Over 0.5% a week most of the gain is fat.": "Теглото ти се променя с {0}% на седмица, а планът е {1}%. При качване на над 0.5% на седмица повечето е мазнини.",
   "Your goal is to maintain, and your weight changes by {0}% a week. Up to {1}% is normal.": "Целта ти е да поддържаш теглото си, а то се променя с {0}% на седмица. До {1}% е нормално.",
   "Keep going as you are.": "Продължавай така.",
-  "Your weight is steady: {0}% a week.": "Теглото ти е стабилно: {0}% на седмица."
+  "Your weight is steady: {0}% a week.": "Теглото ти е стабилно: {0}% на седмица.",
+  "kcal burned": "изразходвани ккал",
+  "Burned calories are an estimate: {0} MET × weight × hours. Your target for the day already covers training, so they don't change it.": "Изразходваните калории са приблизителни: {0} MET × тегло × часове. Целта за деня вече включва тренировките, затова те не я променят."
 }

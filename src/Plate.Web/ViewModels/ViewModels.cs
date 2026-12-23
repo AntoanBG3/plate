@@ -208,7 +208,8 @@ public record ExerciseCardViewModel(
 }
 
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
-public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes);
+/// <param name="BurnedKcal">Null when no weight was ever measured.</param>
+public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes, int? BurnedKcal = null);
 
 public record ProgressViewModel(
     IReadOnlyList<ExerciseOption> Exercises,

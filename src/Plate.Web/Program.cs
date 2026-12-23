@@ -76,6 +76,7 @@ builder.Services.AddScoped<MeasurementService>();
 builder.Services.AddScoped<BodyAnalytics>();
 builder.Services.AddScoped<TemplateService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<WorkoutEnergy>();
 builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();

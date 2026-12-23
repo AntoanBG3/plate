@@ -634,6 +634,9 @@
   "Bulk": [
     "enum"
   ],
+  "Burned calories are an estimate: {0} MET × weight × hours. Your target for the day already covers training, so they don't change it.": [
+    "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
   "By your weigh-ins you are at {0} kg, and the goal is {1} kg.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
@@ -4069,6 +4072,9 @@
   "kcal a day": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
+  "kcal burned": [
+    "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
   "kcal left": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -4207,6 +4213,8 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
+    "src/Plate.Web/Views/Today/Index.cshtml",
+    "src/Plate.Web/Views/Train/History.cshtml",
     "wwwroot/js"
   ],
   "{0} kcal eaten": [
