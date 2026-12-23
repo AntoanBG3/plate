@@ -94,10 +94,15 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
             throw new ValidationException("Add a workout with at least one exercise first.");
         }
 
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new ValidationException("Enter a valid email address.");
+        }
+
         // As Identity stores it, so capital letters don't matter.
-        var normalized = (email ?? "").Trim().ToUpperInvariant();
+        var normalized = email.Trim().ToUpperInvariant();
         var person = await db.Users.SingleOrDefaultAsync(u => u.NormalizedEmail == normalized, ct)
-            ?? throw new ValidationException(new LocalText("There is no account with the email {0}.", (email ?? "").Trim()));
+            ?? throw new ValidationException(new LocalText("There is no account with the email {0}.", email.Trim()));
 
         var assignment = await db.ProgramAssignments.IgnoreQueryFilters().SingleOrDefaultAsync(a => a.ProgramId == id && a.UserId == person.Id, ct);
         if (assignment is null)

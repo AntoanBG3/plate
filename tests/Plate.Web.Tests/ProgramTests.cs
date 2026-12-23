@@ -370,7 +370,8 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await AddWorkoutAsync(trainer, program.Id, "Day 1", "Bench press");
 
         await RefusedAsync("nobody@test", "There is no account*nobody@test*");
-        await RefusedAsync(null, "There is no account*");
+        await RefusedAsync(null, "Enter a valid email*");
+        await RefusedAsync("  ", "Enter a valid email*");
 
         // Capital letters and spaces around the email don't matter.
         (await trainer.Programs.AssignAsync(program.Id, $"  {EmailOf(person).ToUpperInvariant()} ", default)).Should().Be(EmailOf(person));
