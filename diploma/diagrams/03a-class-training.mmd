@@ -1,0 +1,105 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 15, "rankSpacing": 60}}}%%
+classDiagram
+    direction TB
+
+    class TrainingProgram {
+        +int Id
+        +string UserId
+        +string Name
+        +string? Description
+    }
+
+    class UserExerciseSettings {
+        +string UserId
+        +string? Note
+        +decimal? BarWeightKg
+        +decimal? WeightIncrementKg
+    }
+
+    class AssignmentStatus {
+        <<enumeration>>
+        Pending
+        Accepted
+        Declined
+    }
+
+    class ProgramAssignment {
+        +int Id
+        +string UserId
+        +AssignmentStatus Status
+        +DateTimeOffset AssignedAt
+        +DateTimeOffset? RespondedAt
+    }
+
+    class TemplateExercise {
+        +int Id
+        +int SortOrder
+        +int? WorkingSets
+        +int RepMin
+        +int RepMax
+        +int? RestSeconds
+        +int? SupersetGroup
+        +Copy() TemplateExercise
+    }
+
+    class Exercise {
+        +int Id
+        +string? OwnerUserId
+        +string Name
+        +Muscle PrimaryMuscle
+        +List~Muscle~ SecondaryMuscles
+        +Equipment Equipment
+        +bool IsArchived
+    }
+
+    class WorkoutSession {
+        +int Id
+        +string UserId
+        +DateTimeOffset StartedAt
+        +DateTimeOffset? EndedAt
+        +string? Notes
+        +bool IsActive
+    }
+
+    class SessionExercise {
+        +int Id
+        +int SortOrder
+        +int WorkingSets
+        +int RepMin
+        +int RepMax
+        +decimal WeightIncrementKg
+        +int RestSeconds
+        +int WarmupSlots
+        +int? SupersetGroup
+    }
+
+    class SetEntry {
+        +int Id
+        +int SetNumber
+        +decimal WeightKg
+        +int Reps
+        +decimal? Rpe
+        +bool IsWarmup
+        +DateTimeOffset CompletedAt
+        +Guid ClientId
+    }
+
+    class WorkoutTemplate {
+        +int Id
+        +string UserId
+        +string Name
+        +int SortOrder
+        +bool IsArchived
+    }
+
+    TrainingProgram *-- "0..*" ProgramAssignment : Assignments
+    TrainingProgram *-- "0..*" WorkoutTemplate : Workouts
+    WorkoutTemplate *-- "0..*" TemplateExercise : Exercises
+    WorkoutTemplate "0..1" <-- WorkoutSession : Template
+    WorkoutSession *-- "0..*" SessionExercise : Exercises
+    Exercise "1" <-- TemplateExercise : Exercise
+    ProgramAssignment "0..1" <-- WorkoutTemplate : Assignment
+    Exercise "1" <-- SessionExercise : Exercise
+    SessionExercise *-- "0..*" SetEntry : Sets
+    Exercise "1" <-- UserExerciseSettings : ExerciseId
+    ProgramAssignment ..> AssignmentStatus

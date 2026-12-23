@@ -1,0 +1,77 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction TB
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    Programs {
+        int Id PK
+        text UserId FK
+        varchar Name
+        varchar Description
+    }
+
+    ProgramAssignments {
+        int Id PK
+        int ProgramId FK
+        text UserId FK
+        varchar Status
+        timestamptz AssignedAt
+        timestamptz RespondedAt
+    }
+
+    Templates {
+        int Id PK
+        text UserId FK
+        int ProgramId FK
+        int AssignmentId FK
+        varchar Name
+        int SortOrder
+        bool IsArchived
+    }
+
+    TemplateExercises {
+        int Id PK
+        int TemplateId FK
+        int ExerciseId FK
+        int SortOrder
+        int WorkingSets
+        int RepMin
+        int RepMax
+        int RestSeconds
+        int SupersetGroup
+        timestamptz DeletedAt
+    }
+
+    Exercises {
+        int Id PK
+        text OwnerUserId FK
+        varchar Name
+        varchar PrimaryMuscle
+        int[] SecondaryMuscles
+        varchar Equipment
+        bool IsArchived
+    }
+
+    ExerciseSettings {
+        text UserId PK,FK
+        int ExerciseId PK,FK
+        varchar Note
+        numeric BarWeightKg
+        numeric WeightIncrementKg
+    }
+
+    AspNetUsers ||--o{ Programs : "съставя"
+    AspNetUsers ||--o{ ProgramAssignments : "получава"
+    AspNetUsers ||--o{ Templates : "притежава"
+    AspNetUsers |o--o{ Exercises : "добавя"
+    AspNetUsers ||--o{ ExerciseSettings : "настройва"
+    Programs ||--o{ ProgramAssignments : "се възлага"
+    Programs |o--o{ Templates : "съдържа"
+    ProgramAssignments |o--o{ Templates : "дава копия"
+    Templates ||--o{ TemplateExercises : "съдържа"
+    Exercises ||--o{ TemplateExercises : "участва в"
+    Exercises ||--o{ ExerciseSettings : "има"

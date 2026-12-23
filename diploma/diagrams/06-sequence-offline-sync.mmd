@@ -1,37 +1,30 @@
+%%{init: {"sequence": {"actorMargin": 30, "width": 150, "messageMargin": 26, "mirrorActors": false, "diagramMarginX": 10}}}%%
 sequenceDiagram
     autonumber
-    actor User as Потребител (телефон във фитнеса)
-    participant SessionJS as session.js
-    participant QueueJS as queue.js + localStorage
-    participant Server as TrainController + QueueOwnerMiddleware
-    participant DB as PostgreSQL 18 (Sets)
+    actor User as Потребител
+    participant JS as session.js
+    participant Q as queue.js<br/>(localStorage)
+    participant TC as Train<br/>Controller
+    participant DB as PostgreSQL
 
-    User->>SessionJS: Въвежда тежест и повторения и натиска "Запиши"
-    SessionJS->>SessionJS: Генерира уникален UUID (clientId)
-    SessionJS->>QueueJS: Write-ahead запис в gym.pendingSets.v2.<userId>
-    QueueJS-->>SessionJS: Потвърден локален запис
-    SessionJS-->>User: Редът се маркира като "pending" (изглежда записан веднага)
+    User->>JS: Записва серия
+    JS->>Q: Добавя я с нейния clientId
+    JS-->>User: Редът чака изпращане
+    JS-xTC: POST /train/sets, но няма връзка<br/>или няма отговор 15 секунди
+    JS-->>User: „1 серия е запазена<br/>на този телефон…“
 
-    SessionJS->>Server: POST /train/sets (clientId, weightKg, reps, X-Gym-Queue: 1, X-Gym-User)
-    Note over SessionJS,Server: Слаб или липсващ обхват във фитнеса (timeout 15s / network error)
-    Server--xSessionJS: Мрежова грешка
-    SessionJS-->>User: Показва банер "1 серия е запазена на телефона..."
+    Note over User,Q: Нов опит, щом връзката се върне, и на всеки 15 секунди
 
-    Note over User,SessionJS: Мрежата се възстановява (online event / focus / 15s интервал)
-    SessionJS->>QueueJS: Зарежда чакащата FIFO опашка
-    QueueJS-->>SessionJS: Връща елемент с clientId
-
-    loop До изпразване на опашката
-        SessionJS->>Server: POST /train/sets (същият clientId, X-Gym-User, Antiforgery token)
-        Server->>Server: Проверява X-Gym-User == текущ потребител (409 при смяна на акаунт)
-        Server->>DB: Проверка за съществуващ ClientId (Global Query Filter: Owner)
-        alt Серията не съществува
-            Server->>DB: INSERT INTO Sets (..., ClientId)
-            DB-->>Server: Записан ред
-        else Повторена заявка след прекъснат отговор
-            DB-->>Server: Връща вече записаната серия (идемпотентност)
+    loop За всяка чакаща серия
+        JS->>TC: POST /train/sets със същия clientId
+        Note over TC: QueueOwnerMiddleware:<br/>при сменен акаунт отговорът е 409<br/>и серията остава в опашката.
+        TC->>DB: Има ли серия с този clientId?
+        alt Няма
+            TC->>DB: INSERT в Sets
+        else Записана е, но отговорът се е загубил
+            DB-->>TC: Същата серия, без втори запис
         end
-        Server-->>SessionJS: 200 OK + HTML фрагмент за реда (htmx)
-        SessionJS->>QueueJS: Премахва clientId от localStorage
-        SessionJS-->>User: Заменя pending реда с потвърдения HTML ред
+        TC-->>JS: HTML на реда
+        JS->>Q: Маха серията
+        JS-->>User: Редът е записан
     end

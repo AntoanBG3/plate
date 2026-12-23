@@ -8,7 +8,7 @@ flowchart LR
         subgraph Auth["Достъп и профил"]
             UC_Join(["Регистрация с еднократна покана"])
             UC_Login(["Вход с парола или WebAuthn passkey"])
-            UC_Profile(["Настройка на профил, цел и език BG/EN"])
+            UC_Profile(["Настройка на профил, цел и език"])
             UC_Export(["Експорт на личните данни (ZIP/CSV)"])
             UC_Feedback(["Подаване на обратна връзка"])
         end
@@ -17,17 +17,17 @@ flowchart LR
             UC_Templates(["Управление на шаблони и начални планове"])
             UC_Accept(["Приемане или отказ на програма от треньор"])
             UC_Session(["Провеждане на тренировка и запис на серии"])
+            UC_TrainStats(["Преглед на e1RM и седмичен обем"])
             UC_Offline(["Офлайн запис на серии"])
             UC_Plate(["Калкулатор за дискове и таймер"])
-            UC_TrainStats(["Преглед на e1RM и седмичен обем"])
         end
 
-        subgraph Food["Хранене и адаптивни цели"]
+        subgraph Food["Хранене и измервания"]
             UC_FoodText(["Запис на храна със свободен текст"])
-            UC_Barcode(["Сканиране на баркод (WASM)"])
             UC_FoodSearch(["Търсене, ръчно въвеждане и етикети"])
+            UC_Barcode(["Сканиране на баркод (WASM)"])
             UC_Meals(["Запазени ястия и домашни рецепти"])
-            UC_Weight(["Запис на телесно тегло и адаптивен TDEE"])
+            UC_Weight(["Измерване на тегло и талия"])
         end
     end
 
@@ -41,17 +41,16 @@ flowchart LR
     User --> UC_Session
     User --> UC_TrainStats
     User --> UC_FoodText
-    User --> UC_Barcode
     User --> UC_FoodSearch
+    User --> UC_Barcode
     User --> UC_Meals
     User --> UC_Weight
 
-    UC_Session -. "&lt;&lt;include&gt;&gt;" .-> UC_Plate
-    %% Невидимата връзка само държи разширението вдясно; стрелката му сочи към случая, който то разширява.
     UC_Session ~~~ UC_Offline
     UC_Offline -. "&lt;&lt;extend&gt;&gt;" .-> UC_Session
+    UC_Session -. "&lt;&lt;include&gt;&gt;" .-> UC_Plate
 
-    UC_FoodText -.-> OpenRouter
-    UC_FoodSearch -.-> OpenRouter
-    UC_Barcode -.-> OFF
-    UC_FoodSearch -.-> OFF
+    UC_FoodText -..-> OpenRouter
+    UC_FoodSearch -..-> OpenRouter
+    UC_FoodSearch -..-> OFF
+    UC_Barcode -..-> OFF

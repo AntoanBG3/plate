@@ -1,0 +1,58 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 25, "rankSpacing": 40}}}%%
+classDiagram
+    direction TB
+
+    class FoodMath {
+        <<static>>
+        +For(per100, grams)$ Totals
+        +Scale(totals, fromGrams, toGrams)$ Totals
+        +MacrosDisagree(per100)$ bool
+        +Validate(grams, per100)$ LocalText?
+    }
+
+    class RecipeMath {
+        <<static>>
+        +Validate(parts, yieldGrams)$ LocalText?
+        +Calculate(parts, yieldGrams)$ RecipeValues
+    }
+
+    class RecipePart {
+        <<record>>
+        +decimal Grams
+    }
+
+    class RecipeValues {
+        <<record>>
+        +decimal RawGrams
+        +decimal WeightGrams
+    }
+
+    class Per100g {
+        <<record>>
+        +decimal Kcal
+        +decimal Protein
+        +decimal Carbs
+        +decimal Fat
+        +decimal? Fiber
+        +decimal? SaturatedFat
+    }
+
+    class Totals {
+        <<record>>
+        +decimal Kcal
+        +decimal ProteinG
+        +decimal CarbsG
+        +decimal FatG
+        +decimal? FiberG
+        +decimal? SaturatedFatG
+        +Add(other) Totals
+    }
+
+    RecipeMath ..> RecipePart
+    FoodMath ..> Per100g
+    RecipeValues <.. RecipeMath
+    RecipeMath ..> FoodMath : извиква
+    RecipePart --> "1" Per100g : Per100
+    RecipeValues --> "1" Totals : Totals
+    FoodMath ..> Totals
+    RecipeValues --> "1" Per100g : Per100
