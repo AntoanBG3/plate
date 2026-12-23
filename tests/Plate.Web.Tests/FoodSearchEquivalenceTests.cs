@@ -107,35 +107,126 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
         // Finish index maintenance after the fixture's bulk seed before checking a normal planner choice.
         await db.Database.ExecuteSqlRawAsync("VACUUM (ANALYZE) \"FoodItems\"");
         var foods = new FoodItemService(db, new FixedCurrentUser(user), new FakeFoodDatabase());
-        await foods.SearchAsync("sardines", 50, 0.3, default, includeBrand);
+        await foods.SearchAsync("chicken breast", 50, 0.3, default, includeBrand);
         capture.Sql.Should().NotBeNull();
+
+        foreach (var generic in new[] { false, true })
+        {
+            var plan = await ExplainAsync(capture, generic);
+            plan.Should().Contain("Bitmap Index Scan", "generic={0}", generic).And.Contain("IX_FoodItems_Name");
+            if (includeBrand) plan.Should().Contain("IX_FoodItems_Brand", "generic={0}", generic);
+            plan.Should().NotContain("\"Node Type\": \"Seq Scan\"", "generic={0}", generic);
+        }
+    }
+
+    [Fact]
+    public async Task The_picker_query_uses_the_search_indexes_under_a_generic_plan()
+    {
+        var capture = new CaptureSearch();
+        var user = await fixture.CreateUserAsync();
+        await using var db = fixture.CreateContext(user, null, capture);
+        await db.Database.ExecuteSqlRawAsync("VACUUM (ANALYZE) \"FoodItems\"");
+        var foods = new FoodItemService(db, new FixedCurrentUser(user), new FakeFoodDatabase());
+        await foods.SearchForPickerAsync("chicken breast", 20, default);
+        capture.Sql.Should().NotBeNull();
+
+        foreach (var generic in new[] { false, true })
+        {
+            var plan = await ExplainAsync(capture, generic);
+            plan.Should().Contain("Bitmap Index Scan", "generic={0}", generic).And.Contain("IX_FoodItems_Name");
+            plan.Should().NotContain("\"Node Type\": \"Seq Scan\"", "generic={0}", generic);
+        }
+    }
+
+    private async Task<string> ExplainAsync(CaptureSearch capture, bool generic)
+    {
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
-        await using (var setup = new NpgsqlCommand("SET LOCAL pg_trgm.word_similarity_threshold = 0.29999998", connection, transaction))
+        foreach (var (setupSql, parameters) in capture.SetupCommands)
+        {
+            await using var setup = new NpgsqlCommand(setupSql, connection, transaction);
+            setup.Parameters.AddRange(parameters.Select(p => new NpgsqlParameter(p.ParameterName, p.Value ?? DBNull.Value)).ToArray());
             await setup.ExecuteNonQueryAsync();
-        await using var command = new NpgsqlCommand("EXPLAIN (FORMAT JSON) " + capture.Sql, connection, transaction);
-        command.Parameters.AddRange(capture.Parameters.ToArray());
-        var plan = (string)(await command.ExecuteScalarAsync())!;
-        plan.Should().Contain("Bitmap Index Scan").And.Contain("IX_FoodItems_Name");
-        if (includeBrand) plan.Should().Contain("IX_FoodItems_Brand");
-        plan.Should().NotContain("\"Node Type\": \"Seq Scan\"");
+        }
+
+        if (!generic)
+        {
+            await using var custom = new NpgsqlCommand("EXPLAIN (FORMAT JSON) " + capture.Sql, connection, transaction);
+            custom.Parameters.AddRange(capture.Parameters.Select(p => new NpgsqlParameter(p.ParameterName, p.Value ?? DBNull.Value)).ToArray());
+            return (string)(await custom.ExecuteScalarAsync())!;
+        }
+
+        var sql = capture.Sql!;
+        var types = new List<string>(capture.Parameters.Count);
+        var args = new List<string>(capture.Parameters.Count);
+        for (var i = 0; i < capture.Parameters.Count; i++)
+        {
+            var p = capture.Parameters[i];
+            var (pgType, literal) = p.Value switch
+            {
+                string s => ("text", $"'{s.Replace("'", "''")}'"),
+                bool b => ("boolean", b ? "true" : "false"),
+                int n => ("integer", n.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                double d => ("float8", d.ToString("R", System.Globalization.CultureInfo.InvariantCulture)),
+                string[] arr => ("text[]", $"ARRAY[{string.Join(',', arr.Select(s => $"'{s.Replace("'", "''")}'"))}]::text[]"),
+                _ => throw new InvalidOperationException($"Unexpected parameter type {p.Value?.GetType()}"),
+            };
+            types.Add(pgType);
+            args.Add(literal);
+        }
+
+        for (var i = capture.Parameters.Count - 1; i >= 0; i--)
+        {
+            var name = capture.Parameters[i].ParameterName.TrimStart('@');
+            sql = System.Text.RegularExpressions.Regex.Replace(sql, $@"@{System.Text.RegularExpressions.Regex.Escape(name)}\b", $"${i + 1}");
+        }
+
+        await using (var prepare = new NpgsqlCommand($"PREPARE explain_generic ({string.Join(", ", types)}) AS {sql}", connection, transaction))
+            await prepare.ExecuteNonQueryAsync();
+        await using (var mode = new NpgsqlCommand("SET LOCAL plan_cache_mode = force_generic_plan", connection, transaction))
+            await mode.ExecuteNonQueryAsync();
+        try
+        {
+            await using var execute = new NpgsqlCommand($"EXPLAIN (FORMAT JSON) EXECUTE explain_generic ({string.Join(", ", args)})", connection, transaction);
+            return (string)(await execute.ExecuteScalarAsync())!;
+        }
+        finally
+        {
+            await using var deallocate = new NpgsqlCommand("DEALLOCATE explain_generic", connection, transaction);
+            await deallocate.ExecuteNonQueryAsync();
+        }
     }
 
     private sealed class CaptureSearch : DbCommandInterceptor
     {
         public string? Sql;
         public List<NpgsqlParameter> Parameters = [];
+        public List<(string Sql, List<NpgsqlParameter> Parameters)> SetupCommands = [];
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("set_config("))
+            {
+                SetupCommands.Add((command.CommandText, CopyParams(command)));
+            }
+            return ValueTask.FromResult(result);
+        }
+
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
             if (command.CommandText.Contains("word_similarity("))
             {
                 Sql = command.CommandText;
-                Parameters = command.Parameters.Cast<NpgsqlParameter>().Select(p => new NpgsqlParameter(p.ParameterName, p.Value ?? DBNull.Value)).ToList();
+                Parameters = CopyParams(command);
             }
             return ValueTask.FromResult(result);
         }
+
+        private static List<NpgsqlParameter> CopyParams(DbCommand command) =>
+            command.Parameters.Cast<NpgsqlParameter>().Select(p => new NpgsqlParameter(p.ParameterName, p.Value ?? DBNull.Value)).ToList();
     }
 
     // Pin both pre-optimization SQL shapes as an independent equivalence oracle.

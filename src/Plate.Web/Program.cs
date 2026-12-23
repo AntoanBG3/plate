@@ -362,6 +362,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimits.Sensitive, http => PerUser(http, config.GetValue("RateLimits:SensitivePerWindow", 5), TimeSpan.FromMinutes(15)));
     // Food text parsing spends the shared OpenRouter balance.
     o.AddPolicy(RateLimits.AiParse, http => PerUser(http, config.GetValue("RateLimits:AiParsePerWindow", 30), TimeSpan.FromMinutes(10)));
+    // Background food estimates on Check foods spend it too (SPEC 6.1 step 6).
+    o.AddPolicy(RateLimits.AiEstimate, http => PerUser(http, config.GetValue("RateLimits:AiEstimatePerWindow", 30), TimeSpan.FromMinutes(10)));
     // Setup chat messages spend it too (SPEC 6.4).
     o.AddPolicy(RateLimits.AiOnboarding, http => PerUser(http, config.GetValue("RateLimits:AiOnboardingPerWindow", 40), TimeSpan.FromMinutes(10)));
     // A failing weekly model is retried on Today visits; this caps how often (SPEC 6.5).

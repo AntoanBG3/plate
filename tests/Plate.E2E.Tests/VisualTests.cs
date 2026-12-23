@@ -9,8 +9,8 @@ namespace Plate.E2E.Tests;
 /// <summary>
 /// Buttons and text across the app's main screens, measured in the page (2026-11-23 audit): nothing scrolls sideways,
 /// centred labels are centred, no button label wraps or is cut off by its container, text reaches 4.5:1 (3:1 when
-/// large) and placeholders 3:1 against what is behind them, and back labels fit at 390 px. Dark and light, English
-/// and Bulgarian, 320 and 390 px.
+/// large) and placeholders 3:1 against what is behind them, back labels fit at 390 px, and no list starts with a
+/// separator. Dark and light, English and Bulgarian, 320 and 390 px.
 /// </summary>
 public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
@@ -109,13 +109,18 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
             const ph = getComputedStyle(el, '::placeholder'), fg = rgba(ph.color), bg = background(el);
             if (fg && bg) texts.push({ path: path(el) + '::placeholder', text: el.placeholder.slice(0, 50), size: parseFloat(ph.fontSize), ratio: +contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg).toFixed(2), min: 3, placeholder: true });
           }
-          return { url: location.pathname + location.search, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, buttons, texts };
+          // The line above a row separates it from the one before, so the first row of a list has none.
+          const lines = [...document.querySelectorAll('.list :is(.row, .field-row)')].filter(el => {
+            const line = getComputedStyle(el, '::before');
+            return visible(el) && line.content !== 'none' && parseFloat(line.borderTopWidth) > 0 && el.getBoundingClientRect().top - el.closest('.list').getBoundingClientRect().top < 1;
+          }).map(path);
+          return { url: location.pathname + location.search, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, buttons, texts, lines };
         }
         """;
 
     private sealed record Button(string Path, string Text, int W, int H, int Lines, bool Centered, double Dx, double Dy, bool Overflow, bool Disabled, string? ClippedBy);
     private sealed record TextInfo(string Path, string Text, double Size, double? Ratio, double Min, bool Disabled, bool Clipped, bool Placeholder);
-    private sealed record Page(string Url, int Width, int ScrollWidth, List<Button> Buttons, List<TextInfo> Texts);
+    private sealed record Page(string Url, int Width, int ScrollWidth, List<Button> Buttons, List<TextInfo> Texts, List<string> Lines);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -127,6 +132,7 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         var found = new List<string>();
         // Against the phone's width: a mobile browser's innerWidth grows with a page that is too wide.
         if (p.ScrollWidth > width + 1) found.Add($"{name}: scrolls sideways ({p.ScrollWidth} > {width})");
+        found.AddRange(p.Lines.Select(l => $"{name}: a line above the first row of a list ({l})"));
         foreach (var b in p.Buttons)
         {
             var label = $"{name}: \"{b.Text}\" ({b.Path.Split(" > ")[^1]})";

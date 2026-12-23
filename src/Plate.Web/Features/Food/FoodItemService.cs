@@ -93,25 +93,67 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // Raw SQL bypasses the global query filter, so ownership is checked explicitly here.
         var userId = currentUser.UserId ?? "";
         var brandTokens = includeBrand ? ProductVariants.BrandTokens(q) : [];
-        var results = await WithWordSimilarityAsync(minScore, indexed => db.Database.SqlQuery<FoodMatch>($"""
-            SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
-                   f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
-                   (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
-                   score.value::float8 AS "Score",
-                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
-            FROM "FoodItems" f
-            CROSS JOIN LATERAL (SELECT GREATEST(
-                word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
-                CASE WHEN {includeBrand} AND word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
-                    word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
-                    word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
-            ) AS value) score
-            WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
-              AND (NOT {indexed} OR f."Name" %> {q} OR f."NameBg" %> {q} OR ({includeBrand} AND f."Brand" %> ANY ({brandTokens})))
-              AND score.value >= {minScore}
-            ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
-            LIMIT {take}
-            """).ToListAsync(ct), ct);
+        var useBrand = includeBrand && brandTokens.Length > 0;
+        var results = await WithWordSimilarityAsync(minScore, indexed => (indexed, useBrand) switch
+        {
+            // Keep indexed predicates free of runtime boolean gates (NOT @indexed / @includeBrand): once Npgsql
+            // auto-prepares a query, Postgres plans those gates as a Seq Scan instead of using the GIN trigram indexes.
+            (true, false) => db.Database.SqlQuery<FoodMatch>($"""
+                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                       f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
+                       (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
+                       score.value::float8 AS "Score",
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
+                FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT GREATEST(
+                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))
+                ) AS value) score
+                WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
+                  AND (f."Name" %> {q} OR f."NameBg" %> {q})
+                  AND score.value >= {minScore}
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                LIMIT {take}
+                """).ToListAsync(ct),
+
+            (true, true) => db.Database.SqlQuery<FoodMatch>($"""
+                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                       f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
+                       (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
+                       score.value::float8 AS "Score",
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
+                FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT GREATEST(
+                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
+                    CASE WHEN word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
+                        word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
+                        word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
+                ) AS value) score
+                WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
+                  AND (f."Name" %> {q} OR f."NameBg" %> {q} OR f."Brand" %> ANY ({brandTokens}))
+                  AND score.value >= {minScore}
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                LIMIT {take}
+                """).ToListAsync(ct),
+
+            _ => db.Database.SqlQuery<FoodMatch>($"""
+                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                       f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
+                       (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
+                       score.value::float8 AS "Score",
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source"
+                FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT GREATEST(
+                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
+                    CASE WHEN {includeBrand} AND word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
+                        word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
+                        word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
+                ) AS value) score
+                WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
+                  AND score.value >= {minScore}
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                LIMIT {take}
+                """).ToListAsync(ct),
+        }, ct);
         if (searchScopeCache is not null)
         {
             searchScopeCache[cacheKey] = results;
@@ -285,13 +327,13 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
-        var inCategory = category?.ToString();
+        var inCategory = category?.ToString() ?? "";
         var lower = q.ToLowerInvariant();
         var heads = HeadForms(q);
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
         // that only contain it ("Сок от портокал и мандарина").
         var firsts = q.Trim().Contains(' ') ? [] : heads;
-        return await WithWordSimilarityAsync(0.3, indexed => db.Database.SqlQuery<FoodMatch>($"""
+        return await WithWordSimilarityAsync(0.3, _ => db.Database.SqlQuery<FoodMatch>($"""
             WITH m AS (
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
@@ -306,8 +348,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
-                  AND ({inCategory}::text IS NULL OR f."Category" = {inCategory})
-                  AND (NOT {indexed} OR f."Name" %> {q} OR f."NameBg" %> {q})
+                  AND ({inCategory} = '' OR f."Category" = {inCategory})
+                  AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
             )
             SELECT "Id", "Name", "NameBg", "Brand", "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g",
@@ -330,14 +372,16 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         if (minScore <= 0 || minScore > 1 || !double.IsFinite(minScore)) return await read(false);
 
         // pg_trgm's operator threshold is float4. Use a slightly looser indexed predicate, then keep the
-        // original float8 >= comparison above, including exact boundary matches. SET LOCAL cannot leak
-        // into a pooled connection or alter another search's threshold.
+        // original float8 >= comparison above, including exact boundary matches. Also set random_page_cost
+        // for cached/SSD storage so Postgres picks the GIN Bitmap Index Scan over a ~200 ms Seq Scan on
+        // common foods (word_similarity has procost=1, so the default random_page_cost=4 underprices Seq Scan).
+        // SET LOCAL cannot leak into a pooled connection or alter another search's settings.
         var threshold = MathF.Max(0, MathF.BitDecrement((float)minScore)).ToString("R", CultureInfo.InvariantCulture);
         if (inSearchScope)
         {
             if (activeThreshold != threshold)
             {
-                await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true)", ct);
+                await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true), set_config('random_page_cost', '1.1', true)", ct);
                 activeThreshold = threshold;
             }
 
@@ -349,7 +393,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         if (existing is not null) await existing.CreateSavepointAsync("FoodSearchThreshold", ct);
         try
         {
-            await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true)", ct);
+            await db.Database.ExecuteSqlAsync($"SELECT set_config('pg_trgm.word_similarity_threshold', {threshold}, true), set_config('random_page_cost', '1.1', true)", ct);
             return await read(true);
         }
         finally

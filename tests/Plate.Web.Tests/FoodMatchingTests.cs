@@ -1079,4 +1079,75 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
             }
         }
     }
+
+    [Fact]
+    public void Ranking_reads_raw_state_from_the_english_name_and_does_not_award_exact_match_on_state_mismatch()
+    {
+        var rawReference = new FoodMatch(1, "Beef, ground, raw", "Телешка кайма", null, 332, 14, 0, 30, 0, null, null, false, false, 1.0);
+        var rawProduct = new FoodMatch(2, "Телешка кайма", "Телешка кайма", "Деком", 248, 14.8m, 2.4m, 19.8m, 0, 12.7m, null, false, false, 1.0);
+        var cookedBeef = new FoodMatch(3, "Beef, ground, unspecified fat content, cooked", "Телешка кайма, сготвена", null, 240, 25.07m, 0.62m, 14.53m, 0, null, null, false, false, 1.0);
+
+        FoodMatcher.Rank(cookedBeef, "телешка кайма", FoodState.Cooked, bulgarian: true)
+            .Should().BeGreaterThan(FoodMatcher.Rank(rawReference, "телешка кайма", FoodState.Cooked, bulgarian: true));
+        FoodMatcher.Rank(cookedBeef, "телешка кайма", FoodState.Cooked, bulgarian: true)
+            .Should().BeGreaterThan(FoodMatcher.Rank(rawProduct, "телешка кайма", FoodState.Cooked, bulgarian: true));
+
+        var rawCarrots = new FoodMatch(4, "Carrots, raw", "Моркови", null, 41, 0.9m, 9.6m, 0.2m, 2.8m, 0, null, false, false, 1.0);
+        var cookedCarrots = new FoodMatch(5, "Carrots, cooked, boiled, drained, without salt", "Моркови, варени, отцедени, без сол", null, 35, 0.8m, 8.2m, 0.2m, 3.0m, 0, null, false, false, 1.0);
+
+        FoodMatcher.Rank(cookedCarrots, "моркови", FoodState.Cooked, bulgarian: true)
+            .Should().BeGreaterThan(FoodMatcher.Rank(rawCarrots, "моркови", FoodState.Cooked, bulgarian: true));
+    }
+
+    [Fact]
+    public async Task Cooked_ground_beef_does_not_match_raw_reference_or_packaged_mince()
+    {
+        // Feedback #18 (run 221): "Изпечена телешка кайма" fell back to ranking after a 0.29 pick on cooked ground beef
+        // and matched Reference "Beef, ground, raw" ("Телешка кайма", 332 kcal, 14 g protein) at High confidence.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem
+        {
+            Name = "Beef, ground, raw", NameBg = "Телешка кайма", Source = Plate.Core.Domain.FoodSource.Reference,
+            KcalPer100g = 332, ProteinPer100g = 14, CarbsPer100g = 0, FatPer100g = 30,
+        });
+        await s.Db.SaveChangesAsync();
+        var cooked = await s.Db.FoodItems.SingleAsync(f => f.Name == "Beef, ground, unspecified fat content, cooked");
+        var item = new ParsedFoodItem("ground beef, baked", "телешка кайма", 150, FoodState.Cooked, "изпечена", null, new Per100g(254, 26, 0, 16));
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync("Изпечена телешка кайма", [item], default)).Single();
+        ranked.FoodItemId.Should().Be(cooked.Id);
+        ranked.State.Should().Be(FoodState.Cooked);
+
+        s.MatchDecider.Enabled = true;
+        s.MatchDecider.Answer = q => StubMatchDecider.First(q, cooked.Id, 0.29m);
+        var fallback = (await s.Matcher.ResolveAsync("Изпечена телешка кайма", [item], default)).Single();
+        fallback.FoodItemId.Should().Be(cooked.Id);
+        fallback.State.Should().Be(FoodState.Cooked);
+    }
+
+    [Fact]
+    public async Task Same_named_product_does_not_carry_a_raw_generic_past_a_cooked_food()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.AddRange(
+            new Plate.Core.Domain.FoodItem
+            {
+                Name = "Mushrooms, white, raw", NameBg = "Гъби", Source = Plate.Core.Domain.FoodSource.Reference,
+                KcalPer100g = 22, ProteinPer100g = 3.1m, CarbsPer100g = 3.3m, FatPer100g = 0.3m,
+            },
+            new Plate.Core.Domain.FoodItem
+            {
+                Name = "Гъби", NameBg = "Гъби", Brand = "Тест", Source = Plate.Core.Domain.FoodSource.OpenFoodFacts,
+                KcalPer100g = 22, ProteinPer100g = 3.1m, CarbsPer100g = 3.3m, FatPer100g = 0.3m,
+            });
+        await s.Db.SaveChangesAsync();
+        s.MatchDecider.Enabled = false;
+        var item = new ParsedFoodItem("mushrooms, stewed", "гъби", 150, FoodState.Cooked, "задушени", null, new Per100g(28, 2.2m, 5.3m, 0.5m));
+
+        var row = (await s.Matcher.ResolveAsync("Задушени гъби", [item], default)).Single();
+
+        row.State.Should().Be(FoodState.Cooked);
+        (row.MatchedNameEn ?? row.MatchedName).Should().NotBe("Mushrooms, white, raw");
+    }
 }

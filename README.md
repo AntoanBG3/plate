@@ -1,5 +1,5 @@
 # Plate
-<!-- Превод на README.md от main към комит a115cf3. Как се обновява: diploma/README.md, „Вливане на промените от main“ -->
+<!-- Превод на README.md от main към комит d0ffc80. Как се обновява: diploma/README.md, „Вливане на промените от main“ -->
 Дневник за тренировки и хранене, който работи на собствен сървър и се инсталира на телефона като уеб приложение. Подсказва кога да се вдигне тежестта, разпознава храната от обикновен текст и приспособява калорийните цели към реалния напредък.
 
 [![Проверки](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml/badge.svg?branch=diploma)](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml?query=branch%3Adiploma)
