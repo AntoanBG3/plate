@@ -146,6 +146,7 @@ public class FoodController(
     }
 
     [HttpGet("review/{id:guid}/estimate")]
+    [EnableRateLimiting(RateLimits.AiEstimate)]
     public async Task<IActionResult> Estimate(Guid id, int run, CancellationToken ct)
     {
         var updates = await parseRuns.EstimateReviewAsync(run, id, ct);
