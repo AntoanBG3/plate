@@ -95,6 +95,46 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         Task<string> TransitionAsync() => screen.Page.EvaluateAsync<string>("() => sessionStorage.getItem('transition')");
     }
 
+    // How wide the titles are, and how wide the transition draws them: "auto" when they move with their page.
+    private const string RememberTitles = """
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (change) => {
+            const width = () => Math.round(document.querySelector(".large-title").getBoundingClientRect().width);
+            const before = width();
+            const transition = start(change);
+            transition.ready.then(() => {
+                const drawn = (picture) => {
+                    const width = getComputedStyle(document.documentElement, `::view-transition-${picture}(large-title)`).width;
+                    return width === "auto" ? "auto" : String(Math.round(parseFloat(width)));
+                };
+                window.titles = [String(before), drawn("old"), String(width()), drawn("new")];
+            });
+            return transition;
+        };
+        """;
+
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(390)]
+    public async Task A_title_keeps_its_size_while_the_page_changes(int width)
+    {
+        // The titles of Profile and of a day in Food have a button beside them, so they are narrower than the others.
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, width);
+        await screen.WithTargetsAsync(app, bulgarian: true);
+        await screen.Page.AddInitScriptAsync(RememberTitles);
+        foreach (var (from, to) in new[] { ("/settings", "/settings/profile"), ("/settings/profile", "/settings"), ("/today", "/food"), ("/food", "/progress") })
+        {
+            await screen.GoAsync(from);
+            await screen.NavigateByAsync(() => screen.Page.ClickAsync($"a[href='{to}']:visible"), to);
+            await screen.Page.WaitForFunctionAsync("() => window.titles");
+            var titles = await screen.Page.EvaluateAsync<string[]>("() => window.titles");
+            titles[1].Should().BeOneOf(["auto", titles[0]], $"the title of {from} keeps its size on the way to {to} at {width} px");
+            titles[3].Should().BeOneOf(["auto", titles[2]], $"the title of {to} has its size from the start at {width} px");
+        }
+
+        screen.ShouldHaveNoErrors();
+    }
+
     [Fact]
     public async Task On_a_computer_a_sheet_and_the_top_bar_stay_beside_the_navigation()
     {

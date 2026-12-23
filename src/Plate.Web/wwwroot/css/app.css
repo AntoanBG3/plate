@@ -1154,6 +1154,9 @@ body.sheet-open #main {
 .topbar { view-transition-name: topbar; }
 /* The snappy spring: a full-width slide is within 4 px of its place after 160 ms and never visibly past it. */
 ::view-transition-group(*) { animation-duration: var(--dur-page); animation-timing-function: var(--ease-snappy); }
+/* A title beside an info button or the day arrows is only as wide as its text, the others as wide as the page. Stretched
+   to the width of the other title, as pictures in a transition are by default, it grew to several times its size. */
+::view-transition-old(large-title), ::view-transition-new(large-title) { inline-size: auto; }
 /* The shell swaps instantly; showing both root snapshots at once would add them into a washed-out frame. */
 ::view-transition-group(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(root) { display: none; }
@@ -1167,7 +1170,9 @@ html[data-nav="next"]::view-transition-new(page), html[data-nav="next"]::view-tr
 html[data-nav="prev"]::view-transition-old(page), html[data-nav="prev"]::view-transition-old(large-title) { animation: var(--dur-page) var(--ease-snappy) both vt-pop-out; }
 html[data-nav="prev"]::view-transition-new(page), html[data-nav="prev"]::view-transition-new(large-title) { animation: var(--dur-page) var(--ease-snappy) both vt-slide-in-left; }
 
-/* Another page when the direction is unknown: the new one fades in over the old, rising a little. */
+/* Another page on a wide screen or when the direction is unknown: the new one fades in over the old, rising a little,
+   and the title with it. */
+html[data-nav="tab"] .large-title { view-transition-name: none; }
 html[data-nav="tab"]::view-transition-group(page) { animation: none; }
 html[data-nav="tab"]::view-transition-old(page) { animation: var(--dur-swap) var(--ease-out) both vt-fade-out; }
 html[data-nav="tab"]::view-transition-new(page) { animation: var(--dur-medium) var(--ease-out) both vt-tab-in; }
