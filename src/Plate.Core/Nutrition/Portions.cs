@@ -48,6 +48,7 @@ public static class Portions
     public const string ServingVolumeNote = "{0} × a serving of {1} ml";
     public const string CheckVolume = "Check the amount in ml.";
 
+    /// <summary>The grams for a counted food: a stated weight wins, then the count times the weight of a piece, pack or serving, then the parser's guess.</summary>
     public static Portion For(ParsedFoodItem item, UnitWeights food, FoodUnit basis = FoodUnit.Grams)
     {
         if (item.GramsStated || item.Units is not { } units || units <= 0)

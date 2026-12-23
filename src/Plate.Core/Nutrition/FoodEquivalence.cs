@@ -7,6 +7,7 @@ namespace Plate.Core.Nutrition;
 /// </summary>
 public static class FoodEquivalence
 {
+    /// <summary>Whether two rows are one and the same food; false when a name or values are missing.</summary>
     public static bool Same(string? nameA, Per100g? a, string? nameB, Per100g? b) =>
         nameA is not null && nameB is not null && a is not null && b is not null
         && Head(nameA) is { Length: > 0 } head && head == Head(nameB)

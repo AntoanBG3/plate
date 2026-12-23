@@ -14,9 +14,11 @@ namespace Plate.Core.Nutrition;
 /// </param>
 public record AgreementResult(int Expected, int FoodAgreed, int GramsAgreed, int Extra, int Unknown = 0, int LoggedLater = 0)
 {
+    /// <summary>Adds the counts of two results.</summary>
     public static AgreementResult operator +(AgreementResult a, AgreementResult b) =>
         new(a.Expected + b.Expected, a.FoodAgreed + b.FoodAgreed, a.GramsAgreed + b.GramsAgreed, a.Extra + b.Extra, a.Unknown + b.Unknown, a.LoggedLater + b.LoggedLater);
 
+    /// <summary>No items: where adding up starts.</summary>
     public static readonly AgreementResult Zero = new(0, 0, 0, 0);
 }
 
@@ -37,6 +39,7 @@ public record LaterEntry(int? FoodItemId, string? FoodName, string Description, 
 /// <summary>Energy and macros of a whole meal.</summary>
 public record MealNutrients(decimal Kcal, decimal Protein, decimal Carbs, decimal Fat)
 {
+    /// <summary>Adds up the foods of a meal, rounded to 0.1.</summary>
     public static MealNutrients Of(IEnumerable<(decimal Grams, Per100g Per100)> items)
     {
         decimal kcal = 0, protein = 0, carbs = 0, fat = 0;
@@ -61,6 +64,7 @@ public record ReplayScore(AgreementResult Agreement, int RepeatedRejections, Mea
 /// <summary>Per-meal differences between replayed and saved nutrients, over the meals where both are known.</summary>
 public record NutrientAgreement(int Meals, decimal MeanAbsKcal, decimal MedianAbsKcal, decimal MeanSignedKcal, decimal MeanAbsProtein, decimal MeanAbsCarbs, decimal MeanAbsFat)
 {
+    /// <summary>The mean and median differences; zeros when no meal has both values.</summary>
     public static NutrientAgreement Summarize(IEnumerable<(MealNutrients? Saved, MealNutrients Fresh)> meals)
     {
         var known = meals.Where(m => m.Saved is not null).Select(m => (Saved: m.Saved!, m.Fresh)).ToList();
@@ -93,9 +97,11 @@ public record NutrientAgreement(int Meals, decimal MeanAbsKcal, decimal MedianAb
 /// </summary>
 public static class ParseAgreement
 {
+    /// <summary>Compares a new run with what the user saved.</summary>
     public static AgreementResult Score(IReadOnlyList<SavedItem> saved, IReadOnlyList<SuggestedItem> fresh) =>
         Replay(saved.Select(s => new ReplayExpectation(s.Included, true, s.FoodItemId, s.Description, s.Grams, s.Per100)).ToList(), fresh).Agreement;
 
+    /// <summary>The same, with foods that are unknown, were rated as wrong or were logged right after.</summary>
     public static ReplayScore Replay(IReadOnlyList<ReplayExpectation> expected, IReadOnlyList<SuggestedItem> fresh, IReadOnlyList<LaterEntry>? later = null)
     {
         var used = new bool[fresh.Count];

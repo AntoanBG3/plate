@@ -13,13 +13,16 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
 {
     private const string ListUrl = "/settings/foods";
 
+    /// <summary>The list of the account's own foods.</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
 
+    /// <summary>An empty form.</summary>
     [HttpGet("new")]
     public IActionResult New() =>
         View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
 
+    /// <summary>Saves a new food without logging it.</summary>
     [HttpPost("")]
     public async Task<IActionResult> Create(OwnFoodInput input, CancellationToken ct)
     {
@@ -29,10 +32,12 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
         return Redirect(ListUrl);
     }
 
+    /// <summary>The form with one of the foods.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
         View(new OwnFoodViewModel(id, OwnFoodInput.From(await ownFoods.GetAsync(id, ct))));
 
+    /// <summary>Saves the changes; what is already logged stays as it was.</summary>
     [HttpPost("{id:int}")]
     public async Task<IActionResult> Update(int id, OwnFoodInput input, CancellationToken ct)
     {
@@ -42,6 +47,7 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
         return Redirect(ListUrl);
     }
 
+    /// <summary>Deletes the food; what is already logged stays.</summary>
     [HttpPost("{id:int}/delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {

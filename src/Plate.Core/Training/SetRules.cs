@@ -2,6 +2,7 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Training;
 
+/// <summary>Which values a logged set can have.</summary>
 public static class SetRules
 {
     public const decimal MaxWeightKg = 9999.99m;

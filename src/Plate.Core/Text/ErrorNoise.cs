@@ -14,6 +14,7 @@ public static class ErrorNoise
         "view transition aborted", // "Old view transition aborted by new view transition."
     ];
 
+    /// <summary>Whether a browser message is one of these, and isn't stored.</summary>
     public static bool IsIgnored(string? message) =>
         message is not null && Ignored.Any(i => message.Contains(i, StringComparison.OrdinalIgnoreCase));
 }

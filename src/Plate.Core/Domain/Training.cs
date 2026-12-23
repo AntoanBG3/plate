@@ -1,5 +1,6 @@
 namespace Plate.Core.Domain;
 
+/// <summary>An exercise of the shared library, or one a user made.</summary>
 public class Exercise
 {
     public int Id { get; set; }
@@ -14,6 +15,7 @@ public class Exercise
     public bool IsArchived { get; set; }
 }
 
+/// <summary>A planned workout: its exercises in order. Starting it makes a <see cref="WorkoutSession"/>.</summary>
 public class WorkoutTemplate
 {
     public int Id { get; set; }
@@ -32,6 +34,7 @@ public class WorkoutTemplate
     public ProgramAssignment? Assignment { get; set; }
 }
 
+/// <summary>An exercise in a template with its plan: sets, repetitions and rest.</summary>
 public class TemplateExercise
 {
     public const int DefaultWorkingSets = 3;
@@ -72,6 +75,7 @@ public class TemplateExercise
     };
 }
 
+/// <summary>A workout that was started. It is active until <see cref="EndedAt"/> is set.</summary>
 public class WorkoutSession
 {
     public int Id { get; set; }
@@ -121,6 +125,7 @@ public class SessionExercise
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
+/// <summary>One logged set.</summary>
 public class SetEntry
 {
     public int Id { get; set; }

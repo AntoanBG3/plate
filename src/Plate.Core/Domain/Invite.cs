@@ -27,6 +27,7 @@ public class Invite
     public DateTimeOffset? RevokedAt { get; set; }
 }
 
+/// <summary>What happened to an invite; only an open one can be used.</summary>
 public enum InviteStatus
 {
     Open,
@@ -35,6 +36,7 @@ public enum InviteStatus
     Expired,
 }
 
+/// <summary>The limits of invites, their status and their tokens (SPEC 9).</summary>
 public static class InviteRules
 {
     public const int MaxOpen = 5;
@@ -53,6 +55,7 @@ public static class InviteRules
         : invite.ExpiresAt <= now ? InviteStatus.Expired
         : InviteStatus.Open;
 
+    /// <summary>Whether an invite can be valid for this many days.</summary>
     public static bool ValidDays(int days) => days is >= MinDays and <= MaxDays;
 
     /// <summary><see cref="Status"/> is Open, as a query the database can run.</summary>

@@ -10,12 +10,14 @@ namespace Plate.Core.Text;
 /// </summary>
 public static partial class ErrorFingerprint
 {
+    /// <summary>The key of an error: 16 hexadecimal characters that are the same each time the bug happens.</summary>
     public static string Of(string type, string message, string? stack, string? path)
     {
         var key = string.Join('\n', type, NormalizeMessage(message), FirstAppFrame(stack) ?? "", PathTemplate(path));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
     }
 
+    /// <summary>The message without what changes from one time to the next: ids, quoted values and numbers.</summary>
     public static string NormalizeMessage(string message)
     {
         var text = Guid().Replace(message, "{guid}");

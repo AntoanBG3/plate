@@ -32,6 +32,7 @@ public record WeeklySummaryText(string Summary, IReadOnlyList<string> Tips, stri
 /// <param name="Error">Why there is no text, for logs and the admin test.</param>
 public record WeeklySummaryResult(WeeklySummaryText? Text, string? Model, LocalText? Error)
 {
+    /// <summary>No summary, and why.</summary>
     public static WeeklySummaryResult Failed(LocalText error) => new(null, null, error);
 }
 

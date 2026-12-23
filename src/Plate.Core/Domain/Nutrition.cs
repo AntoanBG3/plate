@@ -1,5 +1,6 @@
 namespace Plate.Core.Domain;
 
+/// <summary>Where a food in the database came from.</summary>
 public enum FoodSource
 {
     OpenFoodFacts,
@@ -41,6 +42,7 @@ public enum FoodCategory
     SaucesAndSpices,
 }
 
+/// <summary>The meal an entry is logged under.</summary>
 public enum Meal
 {
     Breakfast,
@@ -49,6 +51,7 @@ public enum Meal
     Snack,
 }
 
+/// <summary>How an entry got into the food log.</summary>
 public enum EntrySource
 {
     Barcode,
@@ -271,6 +274,7 @@ public class SavedMealItem
     public EntrySource Source { get; set; }
 }
 
+/// <summary>How the daily need was found.</summary>
 public enum MaintenanceMethod
 {
     /// <summary>Not enough logged data yet: the prior, or the last adaptive estimate carried forward.</summary>

@@ -10,6 +10,7 @@ public sealed record SpeechClip(byte[] Wav, TimeSpan Duration);
 /// <summary>What the transcription model heard: the text, or why there is none. The model is null when none was asked.</summary>
 public sealed record TranscriptionResult(string? Text, LocalText? Error, string? Model)
 {
+    /// <summary>No text, and why.</summary>
     public static TranscriptionResult Failed(LocalText error, string? model) => new(null, error, model);
 }
 

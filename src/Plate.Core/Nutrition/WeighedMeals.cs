@@ -8,8 +8,10 @@ public record WeighedItem(string Name, decimal Grams, Per100g Per100, string? So
 /// <param name="Category">counted, staple, homemade or loose (the pilot's four kinds of meal).</param>
 public record WeighedMeal(string Id, DateTimeOffset? EatenAt, string? Account, string Category, string Text, IReadOnlyList<WeighedItem> Items)
 {
+    /// <summary>What the meal really had, by the weighed foods.</summary>
     public MealNutrients Reference => MealNutrients.Of(Items.Select(i => (i.Grams, i.Per100)));
 
+    /// <summary>A food in it is a guess, so the meal is left out of the averages.</summary>
     public bool Uncertain => Items.Any(i => i.Uncertain);
 }
 
@@ -26,6 +28,7 @@ public record WeighedSummary(NutrientAgreement Overall, IReadOnlyDictionary<stri
 /// <summary>How far Plate is from weighed reference values (SPEC 11): absolute and signed kcal error per meal, macro errors.</summary>
 public static class WeighedMeals
 {
+    /// <summary>The errors over all certain meals and by kind of meal, with the largest ones listed.</summary>
     public static WeighedSummary Summarize(IReadOnlyList<WeighedResult> results, int misses = 5)
     {
         var certain = results.Where(r => !r.Meal.Uncertain).ToList();

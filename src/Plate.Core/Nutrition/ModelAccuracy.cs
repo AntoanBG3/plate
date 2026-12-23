@@ -13,6 +13,7 @@ public static class ModelAccuracy
 {
     public const int MinRuns = 20;
 
+    /// <summary>The figures for each model, by its name.</summary>
     public static Dictionary<string, ModelStats> Summarize(IEnumerable<RunOutcome> runs) =>
         runs.GroupBy(r => r.Model).ToDictionary(g => g.Key, g =>
         {

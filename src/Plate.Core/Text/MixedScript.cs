@@ -13,8 +13,10 @@ public static partial class MixedScript
     private const string Latin = "aeopcxyAEOPCXBKMHT";
     private const string Cyrillic = "аеорсхуАЕОРСХВКМНТ";
 
+    /// <summary>Whether a word has both Latin and Cyrillic letters.</summary>
     public static bool HasMixedWord(string text) => Words().Matches(text).Any(m => IsMixed(m.Value));
 
+    /// <summary>The text with every mixed word in one alphabet.</summary>
     public static string Normalize(string text) =>
         Words().Replace(text, m => IsMixed(m.Value) ? Fix(m.Value) : m.Value);
 

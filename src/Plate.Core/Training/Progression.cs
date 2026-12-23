@@ -2,13 +2,16 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Training;
 
+/// <summary>A set as it was done.</summary>
 public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false);
 
 /// <summary>The rules for one exercise as snapshotted on the session.</summary>
 public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight);
 
+/// <summary>What to do in a set.</summary>
 public record SetTarget(decimal WeightKg, int Reps);
 
+/// <summary>More weight, the same weight, or less after failing twice.</summary>
 public enum ProgressionKind
 {
     Progress,
@@ -16,6 +19,7 @@ public enum ProgressionKind
     Deload,
 }
 
+/// <summary>The sets to do next time and the reason, shown to the user.</summary>
 public record ProgressionSuggestion(ProgressionKind Kind, IReadOnlyList<SetTarget> Sets, LocalText Reason);
 
 /// <summary>Double progression (SPEC 5.1).</summary>
@@ -101,9 +105,11 @@ public static class Progression
     private static IReadOnlyList<SetTarget> Repeat(SetTarget target, int count) =>
         Enumerable.Repeat(target, count).ToList();
 
+    /// <summary>The multiple of the increment nearest to the weight.</summary>
     public static decimal RoundNearest(decimal weight, decimal increment) =>
         Math.Round(weight / increment, MidpointRounding.AwayFromZero) * increment;
 
+    /// <summary>The highest multiple of the increment that isn't over the weight.</summary>
     public static decimal RoundDown(decimal weight, decimal increment) =>
         Math.Floor(weight / increment) * increment;
 

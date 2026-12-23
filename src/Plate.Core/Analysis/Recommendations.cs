@@ -5,6 +5,7 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Analysis;
 
+/// <summary>What a recommendation is about; each has its rule in <see cref="Recommendations.For"/>.</summary>
 public enum RecommendationKind
 {
     WeighMoreOften,
@@ -79,6 +80,7 @@ public static class Recommendations
     public const int MinCutDaysForFast = 14;
     public const int MinCutDaysForSlow = GoalForecast.WindowDays;
 
+    /// <summary>Goes through the rules in order and returns those that apply, the most important first.</summary>
     public static IReadOnlyList<Recommendation> For(RecommendationInput x)
     {
         var list = new List<Recommendation>();

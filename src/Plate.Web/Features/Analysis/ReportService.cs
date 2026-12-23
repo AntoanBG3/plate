@@ -18,6 +18,7 @@ namespace Plate.Web.Features.Analysis;
 /// <param name="BurnedKcal">Null when no weight was ever measured.</param>
 public record TrainingTotals(int Workouts, TimeSpan Duration, int WorkingSets, decimal TonnageKg, int? BurnedKcal);
 
+/// <summary>The training volume of a week, by its Monday.</summary>
 public record WeekTonnage(DateOnly Monday, decimal Kg);
 
 /// <summary>The report for a period (SPEC 14.10), both ends included.</summary>
@@ -52,6 +53,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
     public const int MaxDays = 366;
     public const int MinForLine = 3;
 
+    /// <summary>The report between two dates; without them, the last four weeks and today.</summary>
     public async Task<PeriodReport> GetAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
         var profile = await profiles.GetAsync(ct);

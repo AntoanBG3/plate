@@ -10,8 +10,10 @@ public record Per100g(decimal Kcal, decimal Protein, decimal Carbs, decimal Fat,
 /// <param name="SaturatedFatG">The sum of the known values; null when none is known.</param>
 public record Totals(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FiberG = null, decimal? SaturatedFatG = null)
 {
+    /// <summary>Nothing eaten.</summary>
     public static readonly Totals Zero = new(0, 0, 0, 0);
 
+    /// <summary>The two together. A value that is unknown in both stays unknown.</summary>
     public Totals Add(Totals other) =>
         new(Kcal + other.Kcal, ProteinG + other.ProteinG, CarbsG + other.CarbsG, FatG + other.FatG,
             SumKnown(FiberG, other.FiberG), SumKnown(SaturatedFatG, other.SaturatedFatG));
@@ -19,6 +21,7 @@ public record Totals(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal Fat
     private static decimal? SumKnown(decimal? a, decimal? b) => a is null && b is null ? null : (a ?? 0) + (b ?? 0);
 }
 
+/// <summary>From values per 100 g to what was eaten, and which values are possible.</summary>
 public static class FoodMath
 {
     public const decimal MinGrams = 0.1m;
@@ -46,6 +49,7 @@ public static class FoodMath
         return Math.Abs(per100.Kcal - fromMacros) > 0.15m * per100.Kcal;
     }
 
+    /// <summary>Returns an error message, or null when the amount is acceptable.</summary>
     public static LocalText? ValidateGrams(decimal grams) =>
         grams is < MinGrams or > MaxGrams
             ? new LocalText("The amount must be between 0.1 and {0}.", MaxGrams.ToString("0", System.Globalization.CultureInfo.InvariantCulture))

@@ -10,6 +10,7 @@ namespace Plate.Web.Features.Food;
 public record OwnFoodInput(string? Name, string? Barcode, FoodCategory? Category, FoodUnit Unit,
     decimal? Kcal, decimal? Protein, decimal? Carbs, decimal? Fat, decimal? SaturatedFat, decimal? Fiber, decimal? ServingGrams)
 {
+    /// <summary>The form filled in with a food's values.</summary>
     public static OwnFoodInput From(FoodItem food) => new(food.Name, food.Barcode, food.Category, food.Unit,
         food.KcalPer100g, food.ProteinPer100g, food.CarbsPer100g, food.FatPer100g, food.SaturatedFatPer100g, food.FiberPer100g, food.DefaultServingGrams);
 }
@@ -20,14 +21,17 @@ public record OwnFoodInput(string? Name, string? Barcode, FoodCategory? Category
 /// </summary>
 public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemService foods)
 {
+    /// <summary>All of them by name, in the alphabet of the user's language.</summary>
     public async Task<List<FoodItem>> ListAsync(CancellationToken ct) =>
         (await Own().AsNoTracking().ToListAsync(ct))
             .OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Id)
             .ToList();
 
+    /// <summary>One of the account's own foods, or not found.</summary>
     public async Task<FoodItem> GetAsync(int id, CancellationToken ct) =>
         await Own().SingleOrDefaultAsync(f => f.Id == id, ct) ?? throw new NotFoundException("Food not found.");
 
+    /// <summary>Adds a food only this account sees.</summary>
     public Task<FoodItem> AddAsync(OwnFoodInput input, CancellationToken ct) =>
         foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit, input.Category);
 

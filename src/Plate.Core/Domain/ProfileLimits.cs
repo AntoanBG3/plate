@@ -42,8 +42,10 @@ public static class ProfileLimits
     public const decimal MinBarWeightKg = 0m;
     public const decimal MaxBarWeightKg = 50m;
 
+    /// <summary>The earliest birth year accepted, by the highest age.</summary>
     public static int MinBirthYear(int currentYear) => currentYear - MaxAgeYears;
 
+    /// <summary>The latest birth year accepted, by the lowest age.</summary>
     public static int MaxBirthYear(int currentYear) => currentYear - MinAgeYears;
 
     /// <summary>The highest weekly rate allowed for a goal; Maintain ignores the rate.</summary>

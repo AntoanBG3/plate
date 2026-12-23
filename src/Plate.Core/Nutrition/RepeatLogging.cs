@@ -9,6 +9,7 @@ public record AmountUse(decimal Grams, DateTimeOffset CreatedAt);
 /// <summary>The amount this account logged last time for a food (SPEC 5.10).</summary>
 public static class LastAmount
 {
+    /// <summary>How far back a past amount still counts.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(90);
 
     /// <summary>
@@ -34,6 +35,7 @@ public static class RecentOrder
     public const int Days = 30;
     public const int Count = 20;
 
+    /// <summary>One row for each food of the last 30 days: first those eaten most often at this meal, then the most often and the latest.</summary>
     public static IReadOnlyList<RecentGroup> For(IEnumerable<RecentUse> uses, Meal meal, DateOnly today)
     {
         var since = today.AddDays(-Days);
@@ -65,6 +67,7 @@ public static partial class UsualFoods
 
     private static readonly HashSet<string> Units = ["g", "гр", "г", "kg", "кг", "ml", "мл", "l", "л", "бр"];
 
+    /// <summary>The key for a typed food, or null when nothing is left without the amount.</summary>
     public static string? Key(string? typed)
     {
         if (string.IsNullOrWhiteSpace(typed))
@@ -131,6 +134,7 @@ public static partial class UsualFoods
 
     private static bool IsNumber(string token) => Number().IsMatch(token);
 
+    /// <summary>Whether a word is an amount: "200", "1/2", "200г".</summary>
     internal static bool IsAmount(string token) => IsNumber(token) || NumberWithUnit().IsMatch(token);
 
     [GeneratedRegex(@"^(\d+([.,]\d+)?|\d+/\d+|[½¼¾⅓⅔])$")]

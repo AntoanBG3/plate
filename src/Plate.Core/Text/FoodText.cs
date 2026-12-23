@@ -21,6 +21,7 @@ public static partial class FoodText
         return rest.Length == 0 ? text : rest;
     }
 
+    /// <summary>Whether the text starts with an amount, such as "200 g".</summary>
     public static bool HasLeadingAmount(string text) => LeadingAmount().IsMatch(text);
 
     /// <summary>

@@ -186,6 +186,7 @@ public static partial class FoodStates
         return null;
     }
 
+    /// <summary>Whether a cut is minced meat, whose fat depends on what it says rather than on the cut.</summary>
     public static bool IsGroundMeat(string? cut) =>
         cut is not null && cut.StartsWith("ground ", StringComparison.Ordinal);
 

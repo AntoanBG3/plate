@@ -2,6 +2,7 @@ using Plate.Core.Domain;
 
 namespace Plate.Core.Training;
 
+/// <summary>The order in which exercises are offered.</summary>
 public static class ExerciseOrder
 {
     /// <summary>Candidates to swap in: the same primary muscle first, then the rest grouped by muscle; each by name.</summary>

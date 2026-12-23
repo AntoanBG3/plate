@@ -22,6 +22,7 @@ public class MeasurementsController(MeasurementService measurements, BodyweightS
         return View("Edit", new MeasurementViewModel(null, await measurements.FreeDayAsync(ct), null, null, today, await bodyweights.GetForDayAsync(today, ct)));
     }
 
+    /// <summary>Saves a new measurement; a day that already has one is refused.</summary>
     [HttpPost("")]
     public async Task<IActionResult> Create(DateOnly? date, decimal? weightKg, decimal? waistCm, CancellationToken ct)
     {
@@ -30,6 +31,7 @@ public class MeasurementsController(MeasurementService measurements, BodyweightS
         return Redirect("/progress/measurements");
     }
 
+    /// <summary>The form with a measurement of the user.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
@@ -37,6 +39,7 @@ public class MeasurementsController(MeasurementService measurements, BodyweightS
         return View(new MeasurementViewModel(m.Id, m.Date, m.WeightKg, m.WaistCm, await profiles.TodayAsync(ct)));
     }
 
+    /// <summary>Saves the changed day, weight or waist.</summary>
     [HttpPost("{id:int}")]
     public async Task<IActionResult> Update(int id, DateOnly? date, decimal? weightKg, decimal? waistCm, CancellationToken ct)
     {
@@ -45,6 +48,7 @@ public class MeasurementsController(MeasurementService measurements, BodyweightS
         return Redirect("/progress/measurements");
     }
 
+    /// <summary>Deletes the measurement.</summary>
     [HttpPost("{id:int}/delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {

@@ -31,6 +31,7 @@ public sealed record OnboardingFields(
     decimal? ProteinGramsPerKg = null,
     int? StartingMaintenanceKcal = null)
 {
+    /// <summary>Nothing was said about the profile.</summary>
     public static readonly OnboardingFields None = new();
 }
 
@@ -162,6 +163,7 @@ public sealed record OnboardingDraft
         return missing;
     }
 
+    /// <summary>Everything the targets need is known.</summary>
     public bool IsComplete => Missing().Count == 0;
 
     /// <summary>The profile this draft describes, for previewing the targets; the original is not changed.</summary>
