@@ -41,6 +41,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
             .And.OnlyContain(i => i.FoodItemId != null, "an ingredient that isn't in the food database is shown as an AI estimate");
 
         (await db.FoodItems.CountAsync(f => f.OwnerUserId == user && f.Source == FoodSource.Manual && f.Category != null)).Should().Be(2);
+        (await db.Exercises.CountAsync(e => e.OwnerUserId == user)).Should().Be(1);
         await EstimatesAreTheOnesTheAppWouldCalculateAsync(db);
 
         // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.

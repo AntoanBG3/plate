@@ -309,13 +309,14 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return forms.Select(f => prefix.Length == 0 ? f : prefix + " " + f).ToArray();
     }
 
-    /// <summary>The first foods of a category: the user's own, then the ones with the shortest names, which are the plainest.</summary>
+    /// <summary>The first foods of a category: the user's own, then the plain ones before those of a brand, the shortest names (as shown) first.</summary>
     private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
+        var bulgarian = Localization.Localizer.IsBulgarian;
         return db.FoodItems
             .Where(f => f.Category == category)
-            .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Name.Length).ThenBy(f => f.Id)
+            .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Brand != null).ThenBy(f => (bulgarian ? f.NameBg ?? f.Name : f.Name).Length).ThenBy(f => f.Id)
             .Take(take * 2)
             .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
                 f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,

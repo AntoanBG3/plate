@@ -22,7 +22,7 @@ else
         @Ui.Icon("search")
         <input type="search" class="input" placeholder="@L["Search foods"]" aria-label="@L["Search foods"]" data-filter="#own-foods" autocomplete="off" />
     </div>
-    <div id="own-foods">
+    <div id="own-foods" style="margin-top: var(--s-3)">
         <div class="list" data-filter-group>
             @foreach (var food in Model)
             {
