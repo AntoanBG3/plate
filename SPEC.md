@@ -578,7 +578,7 @@ Describing a meal is quicker said than typed on a phone, so the Type tab's text 
 
 ## 7. Screens
 
-Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today, Train, Food, Progress, Settings.** Dark theme by default.
+Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today, Train, Food, Progress, Settings.** Dark theme by default. The layout on a tablet and a computer is at the end of this section.
 
 ### Today
 - Calories remaining and protein remaining as two large progress bars, with consumed and target numbers. The protein bar counts toward the aim and marks the minimum.
@@ -617,7 +617,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 
 ### Food
 - Date selector (defaults to today), entries grouped by meal, daily totals at the top. Future days, and days before 2000 (which only come from hand-typed or broken links), can't be opened or logged; opening one goes to today. A past day shows the captured targets in force then (`NutritionTargetDay`, section 4), without applying today's profile. Days from before snapshots existed are captured on first use (section 4); days before the first estimate say when targets start.
-- The day is the page's title (Today, Yesterday, or the weekday) with its date under it, a "Back to today" link on past days, and previous and next day arrows beside it (next is dimmed on today).
+- The day is the page's title (Today, Yesterday, or the weekday) with its date above it, a "Back to today" link on past days, and previous and next day arrows beside it (next is dimmed on today).
 - Every number on the page reads the same way: the value and unit, then " · " and its target, which is a range ("120–150"), "min 41", "max 32" or "aim 2919". Protein's range is its minimum to its aim.
 - The totals card shows the day's kcal against the target with what is left (or how far over), an orange bar, then one row and bar each for protein, carbs, fat, fiber and saturated fat (5.6). Every bar's scale ends at its upper target × 1.15, so the target notches line up; a value over a maximum turns coral. Fiber and saturated fat keep the coverage rules of 5.8 ("≥", "—", and the note behind the info button).
 - Each meal is a card: its name, one line under it (its protein, with a check once Breakfast, Lunch or Dinner reaches the per-meal aim; for an empty meal the day before's kcal for it when there are any, else "Nothing logged"), the meal's kcal, and a + that opens the meal's add sheet. Each food row has its name on the first line and its amount and protein under it, with the status chip; the amount is in g, in ml for a food from a per-100 ml label (section 4), and with the count in front for a whole or half number of pieces of a food with a piece weight ("1 pc · 118 g").
@@ -647,7 +647,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the custom exercise editor.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback; Export all data, and Admin for `Dev` accounts only; Log out, with the account's email under it.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, protein, starting maintenance, then activity level.
@@ -665,6 +665,23 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 - Settings shows nothing about the AI models or the key. Only the developer manages them, in the admin area (section 12).
 - Export all of the user's data as CSV files in a zip. Include private foods, saved meals and their ordered items, recipes and their ingredients, per-exercise notes, weight increase and bar overrides, profile preferences, the user's parse runs (`parse_runs.csv`) and an unfinished setup chat (`onboarding_chats.csv`). Export their IDs so related rows can be joined. The food log, saved meal items and private foods have a `unit` column, `g` or `ml`, for their amounts and per-100 values.
 - Feedback: Send feedback and Your feedback (section 11).
+
+### Tablet and computer
+The app is made for a phone first, so the phone layout is the base and a wider screen only arranges it better. All of it is CSS, at the end of `wwwroot/css/app.css` ("wide screens"), without separate views or a script.
+
+| Width | Page | Navigation | Transitions |
+|---|---|---|---|
+| under 768 px (phone) | one column, up to 640 px | bar at the bottom | pages slide |
+| from 768 px (tablet) | up to 960 px, up to two columns | bar at the bottom | pages slide |
+| from 1024 px (computer, or a tablet on its side) | up to 960 px, up to two columns | on the left, names beside the icons | pages fade into each other |
+
+- Every page is equally wide, overviews and forms alike, so nothing moves sideways when one opens or closes.
+- Today, Progress and Settings stand in two columns. The view puts its sections in `.columns`. Each section takes three shared rows of the grid (a CSS subgrid): its title, its card and the small text under it. So the titles of neighbouring sections are level and their cards begin and end together, however much is in them.
+- `.wide` puts a section across both columns and `.stack` gathers several cards in one section.
+- Lists go across the page, with their rows in two columns (`.in-two`) or in one row (`.in-a-row`): the foods of a day, search results, the exercise picker, templates, history. The exercise cards of a template or a finished workout and the ingredients of a recipe stand two by two (`.pairs`, `.review-cards`). A workout in progress stays in one column, because it is filled in from top to bottom.
+- The order in the HTML is the phone's, so screen readers read it in that order.
+- On a phone a transition shows the direction: further in, back, or to a neighbouring tab. On a computer the navigation is on the left and there is no direction, so every page, its title included, opens and closes with the same fade (`nav.js`, and `motion.js` for a full load). A title is always drawn at its own size while the page changes.
+- The width of the page, the width of the navigation on the left and its height at the bottom are variables (`--page-w`, `--nav-w` and `--tabs-h`). The top bar, sheets, messages, the rest timer and a button that stays on the screen take their place from them.
 
 ---
 
@@ -957,6 +974,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 20: Voice input
 - `Dictation` and `ISpeechTranscriber` in Core, `OpenRouterTranscriber`, the `transcriber` model task with its picker, check and CLI, `POST /food/transcribe`, the microphone on the Type tab and `voice.js` (6.7).
 - **Done when:** the Core tests for `Dictation.Check` and `Dictation.Clean` pass; the picker lists OpenRouter's speech-to-text models with per-minute prices and voice input is off until one is picked; a browser test in Chromium records from the fake microphone and the stub's words land in the text box on a line of their own; on an iPhone at 390 px, in English and Bulgarian, a dictated Bulgarian meal with an English food name comes back as spoken and "Read it" parses it; the thirty-first recording in 10 minutes returns 429; and `ai test transcriber` hears the bundled sample.
+
+### Phase 21: Tablet and computer
+- The wide layout, the navigation on the left and the page transitions on a wide screen (section 7, "Tablet and computer"), and the same spacing for cards, rows and buttons on every page.
+- **Done when:** at 390 px the pages are in one column; at 768, 1024 and 1280 px neighbouring cards begin and end on the same lines, every page is as wide as a form and nothing scrolls sideways, with the navigation at the bottom or on the left, in Chromium and WebKit; on a computer every Settings page opens and closes with the same transition; a title keeps its size while the page changes; an open sheet doesn't cover the navigation (`WideScreenTests`).
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

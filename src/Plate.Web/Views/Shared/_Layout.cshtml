@@ -8,6 +8,12 @@
     var tab = segments.Length > 0 ? segments[0].ToLowerInvariant() : "today";
     // Tab roots are depth 0; anything deeper pushes in from the right (motion.js).
     var depth = ViewData["Depth"] as int? ?? Math.Max(0, segments.Length - 1);
+    // Feedback and the admin area open from Settings: they belong to its tab, one level further down.
+    if (tab is "feedback" or "admin")
+    {
+        tab = "settings";
+        depth++;
+    }
     // A view that is shown at more than one address names itself, so going from one to another is known to be the
     // same page with other contents (nav.js, motion.js).
     var pageKey = ViewData["Page"] as string;
