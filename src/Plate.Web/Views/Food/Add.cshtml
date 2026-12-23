@@ -144,7 +144,7 @@
             {
                 <section class="section" style="margin-top: var(--s-5)">
                     <h2 class="section-header">@heading</h2>
-                    <div class="list">
+                    <div class="list in-two">
                         @foreach (var f in group)
                         {
                             <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="portion" data-per100="@f.KcalPer100g.Kg(),@f.ProteinPer100g.Kg()" data-name="@Plate.Web.Features.Food.FoodItemService.EntryDescription(f.DisplayName, f.Brand)" data-unit="@L.Unit(f.Unit)">
@@ -204,7 +204,7 @@
                     }
                     else
                     {
-                        <div class="list">
+                        <div class="list in-two">
                             @foreach (var p in products)
                             {
                                 <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category">
@@ -236,7 +236,7 @@
         {
             <section class="section" style="margin-top: 0">
                 <h2 class="section-header">@L["Saved meals"]</h2>
-                <div class="list">
+                <div class="list in-two">
                     @foreach (var m in Model.SavedMeals)
                     {
                         <button type="button" class="row row-link" style="width: 100%; text-align: left" hx-get="/food/saved-meals/@m.Id?date=@date&amp;meal=@Model.Meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">
@@ -257,7 +257,7 @@
             {
                 <p class="section-footer" style="margin: 0 0 var(--s-3)">@L["Enter a home-cooked dish's ingredients once, then log it by weight like any food."]</p>
             }
-            <div class="list">
+            <div class="list in-two">
                 @foreach (var r in Model.Recipes ?? [])
                 {
                     <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="portion" data-per100="@r.Per100.Kcal.Kg(),@r.Per100.Protein.Kg()">
@@ -290,7 +290,7 @@
         }
         else
         {
-            <div class="list">
+            <div class="list in-two">
                 @foreach (var r in Model.Recents)
                 {
                     <partial name="_RecentRow" model="new RecentRowModel(r, Model.Date, Model.Meal)" />

@@ -27,12 +27,12 @@ else
     <div class="columns">
     @foreach (var meal in menu.Meals.Where(m => m.Items.Count > 0))
     {
-        <section class="section" data-menu-meal="@meal.Meal">
+        <section class="section wide" data-menu-meal="@meal.Meal">
             <h2 class="section-title">
                 <span>@L.Enum(meal.Meal)</span>
                 <span class="section-aside num">@L["{0} kcal", Math.Round(meal.Totals.Kcal)]</span>
             </h2>
-            <div class="list">
+            <div class="list in-two">
                 @foreach (var item in meal.Items)
                 {
                     <div class="row" data-category="@item.Food.Category">
@@ -86,7 +86,7 @@ else
             }
         </div>
         <noscript><button type="submit" class="btn btn-plain">@L["Show"]</button></noscript>
-        <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
     </form>
+    <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
     </div>
 }

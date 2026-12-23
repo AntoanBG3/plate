@@ -14,7 +14,7 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
     private const string Measure = """
         () => {
             const shown = (e) => e.offsetParent !== null;
-            const blocks = [...document.querySelectorAll(".columns > .section:not(.tall), .fd-meals > *")].filter(shown).map((e) => {
+            const blocks = [...document.querySelectorAll(".columns > .section:not(.tall), .pairs > *")].filter(shown).map((e) => {
                 const cards = [...e.querySelectorAll(":scope > .card, :scope > .list, :scope > .fd-card, :scope > .stack > *")].filter(shown);
                 const all = (cards.length ? cards : [e]).map((c) => c.getBoundingClientRect());
                 return { left: all[0].left, right: all[0].right, top: all[0].top, bottom: all.at(-1).bottom };
@@ -53,13 +53,14 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         await screen.WithTargetsAsync(app, bulgarian: true);
         await screen.GoAsync("/settings/profile");
         var form = await screen.Page.EvaluateAsync<int[]>(Measure);
-        foreach (var path in WithColumns)
+        var template = await screen.CreateTemplateAsync(app, "Push A", "Bench press", "Overhead press");
+        foreach (var path in WithColumns.Append($"/train/templates/{template}"))
         {
             await screen.GoAsync(path);
             var found = await screen.Page.EvaluateAsync<int[]>(Measure);
-            if (path != "/train")
+            if (path is not ("/train" or "/food"))
             {
-                // Training has one list across the page, with its rows in two columns.
+                // Those two have lists across the page, with the rows in two columns.
                 (found[0] > 0).Should().Be(columns && path != "/progress/analysis", $"{path} at {width} px has cards side by side");
             }
 

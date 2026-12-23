@@ -1627,14 +1627,16 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
    Sections side by side share three rows of the grid (a subgrid): the title, the card and the small text under it. So
    their titles are level, and their cards begin and end on the same lines, however much is in them. A section holds at
    most one of each; more cards go in a .stack, whose last one takes the room that is left.
-   .wide goes across both columns, .tall is as high as the two sections beside it. A list across the page puts its rows
-   in two columns (.in-two) or all in one row (.in-a-row), and .even makes the rows of a list equally high. */
+   .wide goes across both columns, .tall is as high as the three sections beside it. A list across the page puts its rows
+   in two columns (.in-two) or all in one row (.in-a-row), .even makes the rows of a list equally high, and .pairs puts
+   a page's cards two by two. */
 @media (max-width: 767.98px) {
     .wide-only { display: none !important; }
 }
 @media (min-width: 768px) {
+    :root { --gap: var(--s-6); }
     body:not(.no-tabs) { --page-w: 960px; }
-    .columns { --gap: var(--s-6); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin: var(--gap) 0 calc(-1 * var(--gap)); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin: var(--gap) 0 calc(-1 * var(--gap)); }
     .page-head + .columns, .page-head + [hidden] + .columns { margin-top: 0; }
     .fd-head + .columns { margin-top: var(--s-5); }
     .wide > .stack > form:has(> .btn:first-child) { margin-top: 0; }
@@ -1646,19 +1648,34 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns > .section > .section-title { grid-row: 1; }
     .columns > .section > :is(.section-footer, .fd-footnote) { grid-row: 3; justify-self: start; }
     .columns > .section.wide { grid-column: 1 / -1; }
-    .columns > .section.tall { grid-row: span 6; }
-    .columns > .section.tall > * { grid-row: 2 / span 4; }
+    .columns > .section.tall { grid-row: span 9; }
+    .columns > .section.tall > * { grid-row: 2 / span 7; }
     .columns > .section.tall > .section-title { grid-row: 1; }
-    .columns > .section.tall > .section-footer { grid-row: 6; }
-    .columns:has(> .tall) { grid-template-rows: repeat(4, auto) 1fr auto; }
+    .columns > .section.tall > .section-footer { grid-row: 9; }
+    .columns:has(> .tall) { grid-template-rows: repeat(4, auto) 1fr repeat(4, auto); }
     .stack { display: flex; flex-direction: column; }
     .stack > :is(.card, .list):last-child { flex: 1; }
     .wide > .stack { gap: var(--gap); }
 
     .even { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
-    .in-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .in-two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .in-two > :nth-child(2)::before { content: none !important; }
+    .in-two:has(> :nth-child(2)) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .in-two:has(> :nth-child(2))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
+    .in-two:has(> :nth-child(2)) > *::before, .in-two:has(> :nth-child(2)) .fd-entry::before { right: var(--s-4) !important; }
+    .in-two > :nth-child(2 of :not([hidden]))::before { content: none !important; }
+    .in-two > .portion { display: flex; flex-direction: column; }
+    .in-two > .portion > .portion-line { margin-top: auto; padding-top: var(--s-3); }
+    .list.in-two:has(.menu-wrap) > * { background: none; border-radius: 0; }
+
+    .pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin-top: var(--gap); margin-bottom: calc(-1 * var(--gap)); }
+    .page-head + .pairs { margin-top: 0; }
+    .pairs > * { margin: 0 0 var(--gap) !important; }
+    .pairs > :is(.superset-group, .superset-card, :only-child) { grid-column: 1 / -1; }
+    .pairs > .exercise:not(.ex-card) { grid-row: span 2; display: grid; grid-template: subgrid / minmax(0, 1fr); margin: 0 !important; padding-bottom: var(--gap); }
+    .pairs > .ex-card, .pairs > .ex-card > .ex-open, .pairs > .ex-card .ex-body { display: flex; flex-direction: column; }
+    .pairs > .ex-card :is(.ex-open, .ex-body) { flex: 1; }
+    .pairs > .ex-card .ex-actions { margin-top: auto; }
+    .session-card.is-foldable { --set-cols: 1.6rem repeat(3, minmax(0, 1fr)) 44px; }
+    .review-cards:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
     .in-a-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
     .in-a-row > .row::before { inset: var(--s-3) auto var(--s-3) 0 !important; border: 0; border-left: 0.5px solid var(--separator); }
 
@@ -1696,11 +1713,11 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     [data-body] .list { display: grid; grid-template-rows: 1fr; }
     .spark { width: 184px; height: 75px; }
 
-    /* Food: the day's totals across, and the meals two by two. */
+    /* Food: the day's totals and every meal across, with the foods of a meal in two columns. */
     .food-day .row-chevron { margin-right: 9px; }
     .columns > .fd-summary .fd-nutrients { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: var(--gap); }
     .columns > .fd-summary .fd-line { flex-direction: column; align-items: flex-start; gap: 2px; }
-    .fd-meals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .fd-meals { gap: var(--gap); }
 
     /* The report: the dates on the left, and the ready periods and the button beside them. */
     .columns > .section.period { grid-column: 1 / -1; grid-template-areas: "dates ranges" "dates show"; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); gap: var(--s-3) var(--gap); }
@@ -1710,19 +1727,22 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .period .btn-stack { grid-area: show; margin: 0 !important; }
     [data-statistics] .data-table { table-layout: fixed; }
     [data-statistics] .data-table th:first-child { width: 36%; }
-    [data-training-totals] .row { flex-direction: column; align-items: flex-start; gap: 0; }
+    [data-training-totals] .row { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2px; }
+    [data-training-totals] .row-main { flex: none; }
     [data-training-totals] .row-value { max-width: none; }
 
-    /* The menu: down the left column and then down the right one, so the meals side by side have about as many foods. */
-    [data-menu-meal="Breakfast"] { order: 1; }
-    [data-menu-meal="Snack"] { order: 2; }
-    [data-menu-meal="Lunch"] { order: 3; }
-    [data-menu-meal="Dinner"] { order: 4; }
-    [data-menu-meal] ~ :not([data-menu-meal]) { order: 5; }
-    [data-menu-meal] ~ .btn-stack { order: 6; }
+    /* The menu: the button comes after the two cards that stand side by side. */
+    [data-menu-meal] ~ .btn-stack { order: 1; }
+    [data-menu-meal] ~ .section-footer { order: 2; margin-inline: var(--s-4) !important; }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    /* On a tablet the longest name of a value gets more room, or its value goes under it, so none takes two lines. */
+    .columns > .fd-summary .fd-nutrients { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: var(--s-3); }
+    [data-training-totals] .in-a-row { grid-auto-columns: auto; }
+    .mini-macros .num { display: block; }
 }
 @media (min-width: 1024px) {
-    body:not(.no-tabs) { --nav-w: 208px; padding-left: var(--nav-w); }
+    body:not(.no-tabs) { --nav-w: 208px; --tabs-h: 0px; padding-left: var(--nav-w); }
     body:not(.no-tabs) .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
     .tabbar {
         top: 0; right: auto; width: var(--nav-w); grid-template-columns: 1fr; align-content: start; gap: var(--s-1);
