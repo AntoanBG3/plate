@@ -101,6 +101,7 @@ BEGIN
     DELETE FROM "Programs"            WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Sessions"            WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Templates"           WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "Exercises"           WHERE "OwnerUserId" = ANY (v_accounts);
     DELETE FROM "AspNetUserRoles"     WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_trainer
                                         AND "RoleId" IN (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Trainer');
     DELETE FROM "ExerciseSettings"    WHERE "UserId" = v_uid;
@@ -170,6 +171,10 @@ BEGIN
     IF v_ex_bench IS NULL OR v_ex_squat IS NULL OR v_ex_dead IS NULL THEN
         RAISE EXCEPTION 'Shared exercises are not seeded yet. Start the app once first.';
     END IF;
+
+    -- An exercise of the user's own (Settings > Custom exercises)
+    INSERT INTO "Exercises" ("Name", "PrimaryMuscle", "SecondaryMuscles", "Equipment", "OwnerUserId", "IsArchived")
+    VALUES ('Ходене с дъмбели', 'Forearms', ARRAY[]::integer[], 'Dumbbell', v_uid, false);
 
     -- 4. Per-exercise notes, a bar weight for the plate calculator (leg press) and weight steps other than the default 2.5 kg
     INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg", "WeightIncrementKg") VALUES
@@ -686,6 +691,7 @@ BEGIN
     UPDATE "Profiles"
     SET "Theme" = 'Light', "Language" = 'Bulgarian', "OnboardedAt" = NOW(), "ChangelogSeenAt" = NOW()
     WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'trainer@plate.local', 'admin@plate.local'));
+    UPDATE "Profiles" SET "DisplayName" = 'Елена' WHERE "UserId" = (SELECT "Id" FROM "AspNetUsers" WHERE "Email" = 'admin@plate.local');
 END $$;
 
 COMMIT;

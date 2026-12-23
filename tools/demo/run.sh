@@ -41,7 +41,7 @@ add_account trainer@plate.local "Мария"
 if ! grep -qF "trainer@plate.local  Trainer" <<< "$accounts"; then
     app role grant trainer --email trainer@plate.local
 fi
-add_account admin@plate.local "Администратор"
+add_account admin@plate.local "Елена"
 if ! grep -qF "admin@plate.local  Dev" <<< "$accounts"; then
     app role grant dev --email admin@plate.local
 fi
