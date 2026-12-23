@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the diploma version on http://localhost:5130 with demo data, and applies code changes while it runs.
-# Every start puts the demo account back to four weeks of data ending today; --reset also drops the local database.
+# Every start puts the demo accounts back to four weeks of data ending today; --reset also drops the local database.
 #
 # Usage: bash tools/demo/run.sh [--reset]
 set -euo pipefail
@@ -37,6 +37,10 @@ add_account() {
 }
 add_account demo@plate.local "Александър"
 add_account student2@plate.local "Георги"
+add_account trainer@plate.local "Мария"
+if ! grep -qF "trainer@plate.local  Trainer" <<< "$accounts"; then
+    app role grant trainer --email trainer@plate.local
+fi
 add_account admin@plate.local "Администратор"
 if ! grep -qF "admin@plate.local  Dev" <<< "$accounts"; then
     app role grant dev --email admin@plate.local
@@ -48,8 +52,9 @@ cat <<EOT
 Plate is starting on http://localhost:5130. Ctrl+C stops it.
   demo@plate.local       four weeks of workouts, weight and food
   student2@plate.local   an empty account
+  trainer@plate.local    a trainer with two programs; demo follows one of them
   admin@plate.local      administrator
-  Password for all three: $password
+  Password for all four: $password
 
 EOT
 # Restart by itself after a change that can't be applied to the running app, instead of asking.

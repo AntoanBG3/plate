@@ -1,6 +1,9 @@
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Web.Data;
+using Plate.Web.Features.Admin;
+using Plate.Web.Features.Programs;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
@@ -14,14 +17,13 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     [Fact]
     public async Task The_demo_data_loads_more_than_once_and_ends_today()
     {
-        var user = Guid.NewGuid().ToString();
+        var user = await AddAccountAsync("demo@plate.local");
+        var trainer = await AddAccountAsync("trainer@plate.local");
         await using var db = fixture.CreateContext(user);
-        db.Users.Add(new AppUser { Id = user, UserName = "demo@plate.local", Email = "demo@plate.local", NormalizedUserName = "DEMO@PLATE.LOCAL", NormalizedEmail = "DEMO@PLATE.LOCAL" });
-        db.Profiles.Add(new UserProfile { UserId = user, DisplayName = "Demo" });
-        await db.SaveChangesAsync();
         var seed = await File.ReadAllTextAsync(Path.Combine(RepoPaths.Root, "tools", "demo", "seed.sql"));
 
         await db.Database.ExecuteSqlRawAsync(seed);
+        await UseTheAppAsync(user, trainer);
         await db.Database.ExecuteSqlRawAsync(seed);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Sofia")).DateTime);
@@ -31,5 +33,42 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.FoodLog.Select(f => f.Date).Distinct().CountAsync()).Should().Be(29);
         (await db.FoodLog.AnyAsync(f => f.Date == today)).Should().BeTrue();
         (await db.ExerciseSettings.SingleAsync(s => s.BarWeightKg != null)).WeightIncrementKg.Should().Be(5, "the leg press goes up in larger steps");
+
+        // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.
+        await using var demo = new UserScope(fixture, user);
+        (await demo.AssignedPrograms.ListAsync(default)).Select(p => (p.Status, p.Workouts)).Should().Equal((AssignmentStatus.Pending, 1), (AssignmentStatus.Accepted, 4));
+        await using var asTrainer = new UserScope(fixture, trainer);
+        (await asTrainer.Templates.ListAsync(default)).Should().BeEmpty();
+        var people = new List<AssignedPerson>();
+        foreach (var program in await asTrainer.Programs.ListAsync(default))
+        {
+            people.AddRange(await asTrainer.Programs.PeopleAsync(program.Id, default));
+            (await asTrainer.Programs.GetAsync(program.Id, default)).Workouts.Should().OnlyContain(w => w.Exercises.Count >= 4);
+        }
+
+        people.Select(p => (p.Email, p.Status, p.WorkoutsDone)).Should().BeEquivalentTo(
+            [("demo@plate.local", AssignmentStatus.Accepted, 16), ("demo@plate.local", AssignmentStatus.Pending, 0)]);
+        (await db.UserRoles.Select(r => r.UserId).ToListAsync()).Should().Equal([trainer], "a role given while showing the app is taken back");
+    }
+
+    /// <summary>What a demonstration leaves behind: a program accepted, and the trainer role given to the demo account, which made a program.</summary>
+    private async Task UseTheAppAsync(string user, string trainer)
+    {
+        await using var demo = new UserScope(fixture, user);
+        await demo.AssignedPrograms.AcceptAsync((await demo.AssignedPrograms.ListAsync(default)).Single(p => p.Status == AssignmentStatus.Pending).Id, default);
+        await demo.Programs.CreateAsync("Опит", default);
+        demo.Db.Roles.Add(new IdentityRole { Id = "trainer", Name = AppRoles.Trainer, NormalizedName = AppRoles.Trainer.ToUpperInvariant() });
+        demo.Db.UserRoles.AddRange(new() { UserId = user, RoleId = "trainer" }, new() { UserId = trainer, RoleId = "trainer" });
+        await demo.Db.SaveChangesAsync();
+    }
+
+    private async Task<string> AddAccountAsync(string email)
+    {
+        var id = Guid.NewGuid().ToString();
+        await using var db = fixture.CreateContext(id);
+        db.Users.Add(new AppUser { Id = id, UserName = email, Email = email, NormalizedUserName = email.ToUpperInvariant(), NormalizedEmail = email.ToUpperInvariant() });
+        db.Profiles.Add(new UserProfile { UserId = id, DisplayName = email });
+        await db.SaveChangesAsync();
+        return id;
     }
 }
