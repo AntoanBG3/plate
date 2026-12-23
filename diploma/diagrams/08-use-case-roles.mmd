@@ -1,0 +1,34 @@
+%%{init: {"flowchart": {"nodeSpacing": 14, "rankSpacing": 60, "wrappingWidth": 330}}}%%
+flowchart LR
+    Trainer(["Треньор"])
+    Admin(["Администратор"])
+    User(["Потребител"])
+
+    subgraph System["Уеб приложение Plate"]
+        subgraph Programs["Тренировъчни програми"]
+            UC_Program(["Съставяне на програма от тренировки"])
+            UC_Assign(["Възлагане на програма по имейл"])
+            UC_Done(["Преглед на отговора и на броя направени тренировки"])
+        end
+
+        subgraph AdminOps["Администриране"]
+            UC_Unlock(["Отключване с ключ за достъп"])
+            UC_Users(["Управление на покани, роли и пароли"])
+            UC_AiCfg(["Конфигуриране на AI модели и одит"])
+            UC_Triage(["Преглед на грешки, отзиви и новини"])
+        end
+    end
+
+    Trainer -- "също е" --> User
+    Admin -- "също е" --> User
+
+    Trainer --> UC_Program
+    Trainer --> UC_Assign
+    Trainer --> UC_Done
+
+    Admin --> UC_Users
+    Admin --> UC_AiCfg
+    Admin --> UC_Triage
+    UC_Users -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
+    UC_AiCfg -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
+    UC_Triage -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock

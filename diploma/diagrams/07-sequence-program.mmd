@@ -1,0 +1,44 @@
+%%{init: {"sequence": {"actorMargin": 15, "width": 135, "messageMargin": 26, "mirrorActors": false, "diagramMarginX": 10}}}%%
+sequenceDiagram
+    autonumber
+    actor Trainer as Треньор
+    actor User as Потребител
+    participant TC as Programs<br/>Controller
+    participant TP as Trainer<br/>Programs
+    participant UC as AssignedPrograms<br/>Controller
+    participant AP as Assigned<br/>Programs
+    participant DB as PostgreSQL
+
+    Trainer->>TC: POST /train/programs/{id}/people
+    Note over TC: Само с роля Trainer, иначе 404.<br/>Най-много 30 опита за 10 минути.
+    TC->>TP: AssignAsync
+    TP->>DB: Програмата негова ли е и има ли упражнения?
+    TP->>DB: Акаунт с този имейл
+    alt Няма такъв акаунт или вече има програмата
+        TP-->>Trainer: Съобщение за грешка
+    else Може да се възложи
+        TP->>DB: INSERT ProgramAssignments (Pending)
+        TC-->>Trainer: „Чака отговор“
+    end
+
+    User->>UC: GET /train/assigned/{id} (от екрана „Днес“)
+    UC->>AP: GetAsync
+    AP-->>User: Описание, упражнения и какво ще вижда треньорът
+
+    User->>UC: POST /train/assigned/{id}/accept
+    UC->>AP: AcceptAsync
+    AP->>DB: SELECT тренировките
+    AP->>DB: BEGIN
+    AP->>DB: UPDATE, ако е Pending
+    alt Обновен е 1 ред
+        AP->>DB: INSERT копията
+        AP->>DB: COMMIT
+        UC-->>User: Тренировките са в края на шаблоните
+    else 0 реда: второ докосване
+        AP->>DB: ROLLBACK
+    end
+
+    Trainer->>TC: GET /train/programs/{id}
+    TC->>TP: PeopleAsync
+    TP->>DB: Брой завършени тренировки по копията
+    TP-->>Trainer: Имейл, отговор и брой, нищо друго
