@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Programs;
@@ -39,6 +40,9 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.Recipes.SelectMany(r => r.Ingredients).ToListAsync()).Should().HaveCount(4)
             .And.OnlyContain(i => i.FoodItemId != null, "an ingredient that isn't in the food database is shown as an AI estimate");
 
+        (await db.FoodItems.CountAsync(f => f.OwnerUserId == user && f.Source == FoodSource.Manual && f.Category != null)).Should().Be(2);
+        await EstimatesAreTheOnesTheAppWouldCalculateAsync(db);
+
         // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.
         await using var demo = new UserScope(fixture, user);
         (await demo.AssignedPrograms.ListAsync(default)).Select(p => (p.Status, p.Workouts)).Should().Equal((AssignmentStatus.Pending, 1), (AssignmentStatus.Accepted, 4));
@@ -54,6 +58,26 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         people.Select(p => (p.Email, p.Status, p.WorkoutsDone)).Should().BeEquivalentTo(
             [("demo@plate.local", AssignmentStatus.Accepted, 16), ("demo@plate.local", AssignmentStatus.Pending, 0)]);
         (await db.UserRoles.Select(r => r.UserId).ToListAsync()).Should().Equal([trainer], "a role given while showing the app is taken back");
+    }
+
+    /// <summary>The weekly estimates are typed into the script, so a change of its food or weight has to change them too.</summary>
+    private static async Task EstimatesAreTheOnesTheAppWouldCalculateAsync(AppDbContext db)
+    {
+        var profile = await db.Profiles.SingleAsync();
+        var weighIns = await db.Bodyweights.OrderBy(w => w.Date).Select(w => new WeighIn(w.Date, w.WeightKg)).ToListAsync();
+        var intake = await db.FoodLog.GroupBy(f => f.Date).ToDictionaryAsync(g => g.Key, g => g.Sum(f => f.Kcal));
+        int? lastAdaptive = null;
+        foreach (var stored in await db.MaintenanceEstimates.OrderBy(e => e.CalculatedOn).ToListAsync())
+        {
+            var day = stored.CalculatedOn;
+            var known = weighIns.Where(w => w.Date <= day).ToList();
+            var trend = TrendWeight.On(known, day);
+            var result = AdaptiveMaintenance.Calculate(new MaintenanceInput(day, profile.InitialMaintenanceKcal, lastAdaptive, known, intake))!;
+            var target = GoalTargets.Calculate(result.TdeeKcal, profile, trend, day);
+            (stored.EstimatedTdeeKcal, stored.Method, stored.DaysOfData, stored.TargetKcal, stored.TargetProteinG, stored.TrendWeightKg)
+                .Should().Be((result.TdeeKcal, result.Method, result.DaysOfData, target.Kcal, target.ProteinG, Math.Round(trend!.Value, 2)), "of {0}", day);
+            lastAdaptive = result.Method == MaintenanceMethod.Adaptive ? result.TdeeKcal : lastAdaptive;
+        }
     }
 
     /// <summary>What a demonstration leaves behind: a program accepted, and the trainer role given to the demo account, which made a program.</summary>
