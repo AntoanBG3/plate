@@ -66,12 +66,14 @@ public class AnalysisService(AppDbContext db, ProfileService profiles, Bodyweigh
         UserProfile profile, DateOnly today, DailyTargets daily, IReadOnlyList<DayValue> weighIns, decimal? bmi, CancellationToken ct)
     {
         var logged = (await food.WeekBeforeAsync(today, ct)).Where(d => d.Totals.Kcal >= AdaptiveMaintenance.MinLoggedKcal).ToList();
+        // A cut also starts again after a diet break; the later of the two days is the one the plan has been the same since.
+        var planSince = new[] { profile.GoalChangedOn, profile.CutStartedOn }.Max();
         return new RecommendationInput(
             profile.Goal,
             profile.TargetRatePercentPerWeek,
             today,
             GoalKg: profile.GoalWeightKg,
-            CutDays: profile.CutStartedOn is { } started ? today.DayNumber - started.DayNumber : null,
+            PlanDays: planSince is { } since ? today.DayNumber - since.DayNumber : null,
             OnDietBreak: CutCheck.OnBreak(profile, today),
             Bmi: bmi,
             Line: GoalForecast.RecentLine(weighIns, today),

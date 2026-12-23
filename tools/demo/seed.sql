@@ -127,6 +127,7 @@ BEGIN
         "ProteinGramsPerKg"        = NULL,
         "WeeklySummaryEnabled"     = false,
         "CutStartedOn"             = v_today - 28,
+        "GoalChangedOn"            = v_today - 28,
         "DietBreakUntil"           = NULL,
         "LastDietBreakStartedOn"   = NULL,
         "LastDietBreakEndedOn"     = NULL,

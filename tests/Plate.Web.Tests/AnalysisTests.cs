@@ -83,6 +83,27 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
     }
 
     [Fact]
+    public async Task After_a_goal_change_the_new_goal_is_not_judged_by_the_weeks_of_the_old_one()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using (var s = await CuttingAsync(userId)) { }
+        async Task<string> ChangeAsync(string goal, string rate)
+        {
+            await AppFactory.PostAsync(client, "/settings/goal", await AppFactory.TokenAsync(client, "/settings/goal"), new() { ["goal"] = goal, ["targetRatePercentPerWeek"] = rate });
+            return await client.GetStringAsync("/progress/analysis");
+        }
+
+        // The last weeks lose 0.86% a week, which was the plan until today.
+        (await ChangeAsync("Maintain", "0")).Should().NotContain("NotSteady");
+        (await ChangeAsync("Bulk", "0.25")).Should().NotContain("GainingTooSlowly");
+        await using var later = new UserScope(fixture, userId);
+        (await later.Db.Profiles.SingleAsync()).GoalChangedOn.Should().Be(Today);
+        (await later.Db.Profiles.SingleAsync()).GoalChangedOn = Today.AddDays(-28);
+        await later.Db.SaveChangesAsync();
+        (await client.GetStringAsync("/progress/analysis")).Should().Contain("data-recommendation=\"GainingTooSlowly\"");
+    }
+
+    [Fact]
     public async Task Without_data_it_says_what_to_enter()
     {
         var (client, _) = await app.SignedInUserAsync();

@@ -131,6 +131,23 @@ public static class CutCheck
         p.DietBreakUntil = null;
     }
 
+    /// <summary>
+    /// Sets the goal and its pace, with the dates that follow from them. The day of a change is kept for the
+    /// recommendations (SPEC 14.7).
+    /// </summary>
+    public static void SetGoal(UserProfile p, Goal goal, decimal ratePercentPerWeek, DateOnly today)
+    {
+        var previous = p.Goal;
+        var rate = goal == Goal.Maintain ? 0 : ratePercentPerWeek;
+        if (goal != previous || rate != p.TargetRatePercentPerWeek)
+        {
+            p.GoalChangedOn = today;
+        }
+
+        (p.Goal, p.TargetRatePercentPerWeek) = (goal, rate);
+        GoalChanged(p, previous, today);
+    }
+
     /// <summary>After a goal change: a new cut starts today; leaving a cut clears its dates.</summary>
     public static void GoalChanged(UserProfile p, Goal previous, DateOnly today)
     {

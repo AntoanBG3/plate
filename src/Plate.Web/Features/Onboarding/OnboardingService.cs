@@ -164,14 +164,11 @@ public class OnboardingService(
             p.BirthYear = draft.BirthYear;
             p.HeightCm = draft.HeightCm;
             p.ActivityLevel = draft.ActivityLevel;
-            var previousGoal = p.Goal;
-            p.Goal = draft.Goal!.Value;
             if (IsTimeZone(form.TimeZoneId))
             {
                 p.TimeZoneId = form.TimeZoneId!;
             }
-            CutCheck.GoalChanged(p, previousGoal, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
-            p.TargetRatePercentPerWeek = draft.Goal == Goal.Maintain ? 0 : draft.RatePercentPerWeek ?? 0;
+            CutCheck.SetGoal(p, draft.Goal!.Value, draft.RatePercentPerWeek ?? 0, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
             p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
 

@@ -152,4 +152,21 @@ public class CutCheckTests
         CutCheck.GoalChanged(p, Goal.Cut, Today);
         (p.CutStartedOn, p.DietBreakUntil).Should().Be(((DateOnly?)null, (DateOnly?)null));
     }
+
+    [Fact]
+    public void The_day_the_goal_or_its_pace_changed_is_kept()
+    {
+        var p = new UserProfile();
+        CutCheck.SetGoal(p, Goal.Maintain, 0.5m, Today);
+        (p.TargetRatePercentPerWeek, p.GoalChangedOn).Should().Be((0m, (DateOnly?)null), "maintaining has no pace, so nothing changed");
+
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today);
+        (p.Goal, p.TargetRatePercentPerWeek, p.GoalChangedOn, p.CutStartedOn).Should().Be((Goal.Cut, 0.5m, Today, Today));
+
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today.AddDays(5));
+        p.GoalChangedOn.Should().Be(Today, "saving the page again changes nothing");
+
+        CutCheck.SetGoal(p, Goal.Cut, 1, Today.AddDays(9));
+        (p.GoalChangedOn, p.CutStartedOn).Should().Be((Today.AddDays(9), Today), "a new pace is a new plan in the same cut");
+    }
 }
