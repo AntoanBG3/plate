@@ -265,7 +265,7 @@
                         <input type="hidden" name="meal" value="@Model.Meal" />
                         <input type="hidden" name="foodItemId" value="@r.Id" />
                         <input type="hidden" name="source" value="Recent" />
-                        <div class="row-title headline">@r.Name <a class="footnote food-inline-action" href="/food/recipes/@r.Id?date=@date&amp;meal=@Model.Meal" style="margin-left: var(--s-2)">@L["Edit"]</a></div>
+                        <div class="name-with-action"><span class="row-title headline">@r.Name</span><a class="footnote food-inline-action" href="/food/recipes/@r.Id?date=@date&amp;meal=@Model.Meal">@L["Edit"]</a></div>
                         <div class="row-sub">@L.Count(r.Ingredients, "1 ingredient", "{0} ingredients")</div>
                         <div class="portion-line">
                             <label class="grams"><input type="text" name="grams" value="300" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Grams"]" required /><span class="footnote">@L["g"]</span></label>

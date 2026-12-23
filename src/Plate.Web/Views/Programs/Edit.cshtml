@@ -33,7 +33,7 @@
     </div>
     <div class="field-row stacked">
         <label for="description">@L["Description"]</label>
-        <textarea id="description" name="description" rows="3" maxlength="@TrainingProgram.MaxDescriptionLength" class="textarea" style="background: none; padding: 0; box-shadow: none; field-sizing: content; min-height: 3lh" placeholder="@L["For example: three times a week, with a day of rest between"]">@program.Description</textarea>
+        <textarea id="description" name="description" rows="3" maxlength="@TrainingProgram.MaxDescriptionLength" class="textarea in-card" style="field-sizing: content; min-height: 3lh" placeholder="@L["For example: three times a week, with a day of rest between"]">@program.Description</textarea>
     </div>
     <p class="field-error" role="alert" data-autosave-error hidden>@Ui.Icon("alert", "icon-sm")<span></span></p>
     <p class="autosave-status" role="status"><span data-state="saving">@L["Saving…"]</span><span data-state="saved">@Ui.Icon("done", "icon-sm")@L["Saved"]</span><span data-state="unsaved">@L["Not saved yet. It tries again when you have signal."]</span></p>
@@ -52,7 +52,7 @@
                 <input id="workout-name" type="text" name="name" placeholder="@L["Name, e.g. Upper A"]" maxlength="100" required />
             </div>
         </div>
-        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)">@Ui.Icon("plus")@L["Add workout"]</button>
+        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-4)">@Ui.Icon("plus")@L["Add workout"]</button>
     </form>
 </section>
 
@@ -85,7 +85,7 @@
                 <input id="email" type="email" name="email" placeholder="@L["The person's email"]" autocomplete="off" autocapitalize="none" maxlength="256" required />
             </div>
         </div>
-        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)">@L["Assign"]</button>
+        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-4)">@L["Assign"]</button>
     </form>
     <p class="section-footer">@L["They accept or decline it in the app. You see only their answer and how many of the workouts they have done."]</p>
 </section>
