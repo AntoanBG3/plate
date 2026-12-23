@@ -1,28 +1,33 @@
 @model AdminUsersPage
+@inject UserTime Time
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = L["Users"];
     ViewData["Page"] = "admin-users";
     ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
-    static string Day(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";
+    ViewData["BackLabel"] = L["Admin"];
+    async Task<string> Day(DateTimeOffset at)
+    {
+        var local = (await Time.LocalAsync(at)).DateTime;
+        return $"{Ui.DayMonth(local)} {Ui.Time(local)}";
+    }
 }
 <header class="page-head">
-    <h1 class="large-title">Users</h1>
+    <h1 class="large-title">@L["Users"]</h1>
 </header>
 <partial name="_AdminNav" />
 
 @if (Model.Created is { } created)
 {
     <section class="section">
-        <h2 class="section-title">Reset link for @created.Name</h2>
+        <h2 class="section-title">@L["Reset link for {0}", created.Name]</h2>
         <div class="list" data-module="invite-link" data-link="@created.Link">
             <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
             <div class="row invite-actions">
-                <button type="button" class="btn btn-secondary" data-copy>Copy</button>
-                <button type="button" class="btn btn-primary" data-share hidden>Share</button>
+                <button type="button" class="btn btn-secondary" data-copy>@L["Copy"]</button>
+                <button type="button" class="btn btn-primary" data-share hidden>@L["Share"]</button>
             </div>
         </div>
-        <p class="section-footer">Shown only now; only its hash is stored. Valid until @Day(created.ExpiresAt) for @created.Email. Send it yourself: the app sends no email.</p>
+        <p class="section-footer">@L["Shown only now; only its hash is stored. Valid until {0} for {1}. Send it yourself: the app sends no email.", await Day(created.ExpiresAt), created.Email]</p>
     </section>
 }
 
@@ -32,33 +37,33 @@
         {
             <div class="feedback-item">
                 <div>
-                    <span class="row-title">@u.Name@(u.Dev ? " · Dev" : "")@(u.Trainer ? " · Trainer" : "")</span>
-                    <span class="row-sub admin-text" style="display: block">@u.Email · @(u.Passkeys == 1 ? "1 passkey" : $"{u.Passkeys} passkeys")@(u.LastReport is { } last ? $" · last report {last.ToUniversalTime():d MMM}" : "")@(u.InviteNote is { } note ? $" · invited: {note}" : "")</span>
+                    <span class="row-title">@u.Name@(u.Dev ? $" · {L["Dev"]}" : "")@(u.Trainer ? $" · {L["Trainer"]}" : "")</span>
+                    <span class="row-sub admin-text" style="display: block">@u.Email · @L.Count(u.Passkeys, "1 passkey", "{0} passkeys")@(u.LastReport is { } last ? " · " + L["last report {0}", Ui.DayMonth((await Time.LocalAsync(last)).DateTime)] : "")@(u.InviteNote is { } note ? " · " + L["invited: {0}", note.Length > 0 ? note : L["(no note)"]] : "")</span>
                 </div>
-                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/trainer" data-confirm="@(u.Trainer ? $"Take the trainer role away from {u.Email}? Their programs and the people who have them stay, but they can't open them." : $"Make {u.Email} a trainer? They will be able to make programs and assign them to other accounts by email.")" data-confirm-style="@(u.Trainer ? null : "primary")">
+                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/trainer" data-confirm="@(u.Trainer ? L["Take the trainer role away from {0}? Their programs and the people who have them stay, but they can't open them.", u.Email] : L["Make {0} a trainer? They will be able to make programs and assign them to other accounts by email.", u.Email])" data-confirm-style="@(u.Trainer ? null : "primary")">
                     <input type="hidden" name="granted" value="@(u.Trainer ? "false" : "true")" />
-                    <button type="submit" class="btn btn-plain" style="padding: 0">@(u.Trainer ? "Remove trainer role" : "Make trainer")</button>
+                    <button type="submit" class="btn btn-plain" style="padding: 0">@(u.Trainer ? L["Remove trainer role"] : L["Make trainer"])</button>
                 </form>
                 @if (!u.Dev)
                 {
-                    <div><a class="btn btn-plain" style="padding: 0" href="/admin/users/@u.Id">Edit or delete</a></div>
+                    <div><a class="btn btn-plain" style="padding: 0" href="/admin/users/@u.Id">@L["Edit or delete"]</a></div>
                     <div class="feedback-head" style="flex-wrap: wrap">
                         @if (u.OpenReset is { } open)
                         {
-                            <span class="footnote">reset link until @Day(open.ExpiresAt)</span>
+                            <span class="footnote">@L["reset link until {0}", await Day(open.ExpiresAt)]</span>
                             <div style="display: flex; gap: var(--s-3)">
-                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a new @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email? The open link will stop working.">
-                                    <button type="submit" class="btn btn-plain" style="padding: 0">New link</button>
+                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="@L["Make a new {0}-hour password reset link for {1}? The open link will stop working.", PasswordResetRules.ExpiryHours, u.Email]">
+                                    <button type="submit" class="btn btn-plain" style="padding: 0">@L["New link"]</button>
                                 </form>
-                                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once.">
-                                    <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">Revoke</button>
+                                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="@L["Revoke this reset link? It will stop working at once."]">
+                                    <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">@L["Revoke"]</button>
                                 </form>
                             </div>
                         }
                         else
                         {
-                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email?">
-                                <button type="submit" class="btn btn-plain" style="padding: 0">Reset link</button>
+                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="@L["Make a {0}-hour password reset link for {1}?", PasswordResetRules.ExpiryHours, u.Email]">
+                                <button type="submit" class="btn btn-plain" style="padding: 0">@L["Reset link"]</button>
                             </form>
                         }
                     </div>
@@ -66,5 +71,5 @@
             </div>
         }
     </div>
-    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev accounts are changed over SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
+    <p class="section-footer">@L["New accounts are made with a link from"] <a href="/admin/invites">@L["Invites"]</a>. @L["Accounts with the Dev role are changed over SSH only."]</p>
 </section>

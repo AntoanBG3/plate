@@ -3,12 +3,12 @@
     var path = Context.Request.Path.Value ?? "";
     (string Href, string Label)[] links =
     [
-        ("/admin", "Overview"), ("/admin/feedback", "Reports"), ("/admin/parses", "Parses"), ("/admin/labels", "Labels"), ("/admin/errors", "Errors"),
-        ("/admin/changelog", "What's new"), ("/admin/ai", "AI"), ("/admin/ai/eval", "Eval"), ("/admin/invites", "Invites"), ("/admin/users", "Users"), ("/admin/audit", "Audit"),
+        ("/admin", L["Overview"]), ("/admin/users", L["Users"]), ("/admin/invites", L["Invites"]), ("/admin/audit", L["Audit"]), ("/admin/feedback", L["Reports"]),
+        ("/admin/errors", L["Errors"]), ("/admin/parses", L["Parses"]), ("/admin/labels", L["Labels"]), ("/admin/changelog", L["What's new"]), ("/admin/ai", L["AI"]), ("/admin/ai/eval", L["Eval"]),
     ];
     string? Current(string href) => (href == "/admin" ? path == "/admin" : path.StartsWith(href, StringComparison.Ordinal) && !(href == "/admin/ai" && path.StartsWith("/admin/ai/eval", StringComparison.Ordinal))) ? "page" : null;
 }
-<nav class="admin-nav" aria-label="Admin">
+<nav class="admin-nav" aria-label="@L["Admin"]">
     @foreach (var (href, label) in links)
     {
         <a href="@href" class="chip@(Current(href) is not null ? " ai" : "")" aria-current="@Current(href)">@label</a>

@@ -63,13 +63,28 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/admin/unlock"));
         html.Should().Contain("Unlock with a passkey").And.NotContain("Face ID");
 
-        await using (var db = fixture.CreateContext(null))
-        {
-            var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-            await db.Profiles.IgnoreQueryFilters().Where(p => p.UserId == id).ExecuteUpdateAsync(p => p.SetProperty(x => x.Language, Language.Bulgarian));
-        }
-
+        await UseBulgarianAsync(email);
         System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/admin/unlock")).Should().Contain("Отключи с ключ за достъп").And.Contain(">Настройки<");
+    }
+
+    [Theory]
+    [InlineData("/admin", "Последните 7 дни", "Заключи сега")]
+    [InlineData("/admin/users", "Потребители", "Промени или изтрий")]
+    [InlineData("/admin/invites", "Нова покана", "Създай линк")]
+    [InlineData("/admin/audit", "Журнал", "Последните 200 записа.")]
+    public async Task The_pages_an_administrator_works_with_follow_the_accounts_language(string path, string title, string text)
+    {
+        var (client, email, passkey) = await DevAsync(app);
+        (await UnlockAsync(client, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await UseBulgarianAsync(email);
+        System.Net.WebUtility.HtmlDecode(await client.GetStringAsync(path)).Should().Contain(title).And.Contain(text).And.Contain(">Покани</a>", "the links between the pages are translated too");
+    }
+
+    private async Task UseBulgarianAsync(string email)
+    {
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await db.Profiles.IgnoreQueryFilters().Where(p => p.UserId == id).ExecuteUpdateAsync(p => p.SetProperty(x => x.Language, Language.Bulgarian));
     }
 
     [Fact]

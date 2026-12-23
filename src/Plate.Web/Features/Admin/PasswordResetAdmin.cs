@@ -26,7 +26,7 @@ public class PasswordResetAdmin(
         var target = await users.FindByIdAsync(targetUserId) ?? throw new NotFoundException();
         if (await users.IsInRoleAsync(target, AdminPolicy.Role))
         {
-            throw new ValidationException($"{AdminPolicy.Role} accounts can only be reset over SSH.");
+            throw new ValidationException("Dev accounts can only be reset over SSH.");
         }
 
         var now = time.GetUtcNow();
