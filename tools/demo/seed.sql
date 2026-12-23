@@ -1,7 +1,8 @@
--- Four weeks of demo data for demo@plate.local: workouts, weigh-ins, meals, a recipe and saved meals.
+-- Four weeks of demo data for demo@plate.local: workouts, weigh-ins, meals, a recipe and saved meals, and two programs from
+-- trainer@plate.local, one followed since the start and one waiting for an answer.
 -- tools/demo/run.sh loads it into the local database on every start. DemoSeedTests loads it into the current schema, so
--- a renamed or removed column fails there first. It can run again on any day: it replaces only this account's data, dated
--- up to today. Create the account with create-user before running it.
+-- a renamed or removed column fails there first. It can run again on any day: it replaces only the demo accounts' data,
+-- dated up to today. Create the accounts with create-user before running it.
 
 BEGIN;
 
@@ -9,6 +10,8 @@ DO $$
 DECLARE
     v_email      text := 'demo@plate.local';
     v_uid        text;
+    v_trainer    text;
+    v_accounts   text[] := ARRAY(SELECT "Id" FROM "AspNetUsers" WHERE "Email" LIKE '%@plate.local'); -- all the demo ones
     v_today      date := (now() AT TIME ZONE 'Europe/Sofia')::date;
 
     -- Templates
@@ -16,6 +19,11 @@ DECLARE
     v_tpl_la     int;
     v_tpl_ub     int;
     v_tpl_lb     int;
+
+    -- The trainer's programs
+    v_program    int;
+    v_assignment int;
+    v_workout    int;
 
     -- Exercise IDs (from ExerciseSeed.cs)
     v_ex_bench   int;
@@ -82,9 +90,18 @@ BEGIN
         RAISE EXCEPTION 'User % not found in AspNetUsers. Create it first with create-user.', v_email;
     END IF;
 
-    -- 1. Clean existing demo data for this user only (idempotent re-seed)
-    DELETE FROM "Sessions"            WHERE "UserId" = v_uid;
-    DELETE FROM "Templates"           WHERE "UserId" = v_uid;
+    SELECT "Id" INTO v_trainer FROM "AspNetUsers" WHERE "Email" = 'trainer@plate.local';
+    IF v_trainer IS NULL THEN
+        RAISE EXCEPTION 'User trainer@plate.local not found in AspNetUsers. Create it first with create-user.';
+    END IF;
+
+    -- 1. Clean existing demo data for these users only (idempotent re-seed). What was made, assigned or accepted while
+    -- showing the app goes too, and so does a trainer role given to someone else.
+    DELETE FROM "Programs"            WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "Sessions"            WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "Templates"           WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "AspNetUserRoles"     WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_trainer
+                                        AND "RoleId" IN (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Trainer');
     DELETE FROM "ExerciseSettings"    WHERE "UserId" = v_uid;
     DELETE FROM "Bodyweights"         WHERE "UserId" = v_uid;
     DELETE FROM "FoodLog"             WHERE "UserId" = v_uid;
@@ -202,6 +219,36 @@ BEGIN
         (v_tpl_lb, v_ex_seatc,   4, 3, 12, 15,  60),
         (v_tpl_lb, v_ex_hleg,    5, 3, 10, 15,  60);
 
+    -- 5a. These templates came from a trainer's program, accepted before the first workout. The program holds the same
+    -- workouts, and the link (AssignmentId) is what lets the trainer see how many of them are done.
+    INSERT INTO "Programs" ("UserId", "Name", "Description")
+    VALUES (v_trainer, 'Горна и долна част, 4 дни', 'Четири тренировки седмично: две за горна и две за долна част. Почивай поне един ден между двете тренировки за една и съща част.')
+    RETURNING "Id" INTO v_program;
+    INSERT INTO "Templates" ("UserId", "ProgramId", "Name", "SortOrder", "IsArchived")
+    SELECT v_trainer, v_program, "Name", "SortOrder", false FROM "Templates" WHERE "UserId" = v_uid;
+    INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds")
+    SELECT workout."Id", e."ExerciseId", e."SortOrder", e."WorkingSets", e."RepMin", e."RepMax", e."RestSeconds"
+    FROM "TemplateExercises" e
+    JOIN "Templates" copy ON copy."Id" = e."TemplateId" AND copy."UserId" = v_uid
+    JOIN "Templates" workout ON workout."ProgramId" = v_program AND workout."Name" = copy."Name";
+    INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt", "RespondedAt")
+    VALUES (v_program, v_uid, 'Accepted', NOW() - INTERVAL '29 days', NOW() - INTERVAL '28 days')
+    RETURNING "Id" INTO v_assignment;
+    UPDATE "Templates" SET "AssignmentId" = v_assignment WHERE "UserId" = v_uid;
+
+    -- 5b. A second, short program that waits for an answer, to accept while showing the app.
+    INSERT INTO "Programs" ("UserId", "Name", "Description")
+    VALUES (v_trainer, 'Корем за почивните дни', 'Около 20 минути, без уреди.')
+    RETURNING "Id" INTO v_program;
+    INSERT INTO "Templates" ("UserId", "ProgramId", "Name", "SortOrder", "IsArchived")
+    VALUES (v_trainer, v_program, 'Корем', 0, false) RETURNING "Id" INTO v_workout;
+    INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds")
+    SELECT v_workout, e."Id", w."Order", 3, w."Min", w."Max", 60
+    FROM (VALUES (0, 'Crunch', 12, 15), (1, 'Lying leg raise', 10, 12), (2, 'Russian twist', 15, 20), (3, 'Glute bridge', 12, 15)) AS w ("Order", "Name", "Min", "Max")
+    JOIN "Exercises" e ON e."OwnerUserId" IS NULL AND e."Name" = w."Name";
+    INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt")
+    VALUES (v_program, v_uid, 'Pending', NOW());
+
     -- 6. 4 weeks of completed sessions (16 workouts) with real double-progression history.
     -- Last completed session is Lower B (v_today - 1), so NextWorkout suggests Upper A today,
     -- and Upper A's last bench press hit 72.5 kg x 8,8,8 -> today's live demo suggests +2.5 kg (75 kg)!
@@ -212,7 +259,7 @@ BEGIN
         VALUES (
             v_uid, v_tpl_ua, v_start, v_start + INTERVAL '58 minutes',
             CASE v_w
-                WHEN 3 THEN 'Стабилен лежанка на 72.5 кг — готов за 75 кг следващия път.'
+                WHEN 3 THEN 'Стабилна лежанка на 72.5 кг, следващия път 75 кг.'
                 WHEN 2 THEN 'Добро темпо, кратки почивки на рамото.'
                 ELSE NULL
             END
@@ -616,7 +663,7 @@ BEGIN
     -- 12. The other demo accounts have no history; they only skip the first-run setup.
     UPDATE "Profiles"
     SET "Theme" = 'Light', "Language" = 'Bulgarian', "OnboardedAt" = NOW(), "ChangelogSeenAt" = NOW()
-    WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'admin@plate.local'));
+    WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'trainer@plate.local', 'admin@plate.local'));
 END $$;
 
 COMMIT;

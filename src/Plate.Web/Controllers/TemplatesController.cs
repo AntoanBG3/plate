@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using Plate.Core.Text;
 using Plate.Web.Features;
 using Plate.Web.Features.Localization;
@@ -49,18 +50,16 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     }
 
     [HttpPost("{id:int}/archive")]
-    public async Task<IActionResult> Archive(int id, CancellationToken ct)
-    {
-        await templates.ArchiveAsync(id, ct);
-        return Redirect("/train/templates");
-    }
+    public async Task<IActionResult> Archive(int id, CancellationToken ct) =>
+        Redirect(ListUrl(await templates.ArchiveAsync(id, ct)));
 
     [HttpPost("{id:int}/move")]
-    public async Task<IActionResult> Move(int id, int direction, CancellationToken ct)
-    {
-        await templates.MoveAsync(id, direction, ct);
-        return Redirect("/train/templates");
-    }
+    public async Task<IActionResult> Move(int id, int direction, CancellationToken ct) =>
+        Redirect(ListUrl(await templates.MoveAsync(id, direction, ct)));
+
+    /// <summary>The page a template is listed on: the user's templates, or the trainer's program it belongs to (SPEC 14.1).</summary>
+    private static string ListUrl(WorkoutTemplate template) =>
+        template.ProgramId is { } program ? $"/train/programs/{program}" : "/train/templates";
 
     [HttpPost("{id:int}/duplicate")]
     public async Task<IActionResult> Duplicate(int id, CancellationToken ct)

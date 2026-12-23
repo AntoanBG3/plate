@@ -1,0 +1,79 @@
+using System.Text.Json;
+using Plate.Core.Text;
+using Plate.Web.Features;
+using Plate.Web.Features.Admin;
+using Plate.Web.Features.Localization;
+using Plate.Web.Features.Programs;
+using Plate.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Plate.Web.Controllers;
+
+/// <summary>A trainer's own programs (SPEC 14.1). Every action needs the trainer role; without it the pages are a 404.</summary>
+[Route("train/programs")]
+[Authorize(Roles = AppRoles.Trainer)]
+public class ProgramsController(TrainerPrograms programs) : Controller
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct) => View(await programs.ListAsync(ct));
+
+    [HttpPost("")]
+    public async Task<IActionResult> Create(string name, CancellationToken ct)
+    {
+        var program = await programs.CreateAsync(name, ct);
+        return Redirect($"/train/programs/{program.Id}");
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
+        View(new ProgramEditViewModel(await programs.GetAsync(id, ct), await programs.PeopleAsync(id, ct)));
+
+    /// <summary>The name and description save themselves as they change (data-autosave), like the template editor.</summary>
+    [HttpPost("{id:int}")]
+    public async Task<IActionResult> Update(int id, string name, string? description, CancellationToken ct)
+    {
+        var program = await programs.UpdateAsync(id, name, description, ct);
+        if (!Request.Headers.ContainsKey("HX-Request"))
+        {
+            return Redirect($"/train/programs/{id}");
+        }
+
+        // The titles on the page follow the saved name (site.js), as in the template editor.
+        Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new Dictionary<string, object> { ["gym:renamed"] = new { name = program.Name } });
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/delete")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await programs.DeleteAsync(id, ct);
+        TempData.Notice("Program deleted.");
+        return Redirect("/train/programs");
+    }
+
+    /// <summary>Adds a workout and opens it in the template editor.</summary>
+    [HttpPost("{id:int}/workouts")]
+    public async Task<IActionResult> AddWorkout(int id, string name, CancellationToken ct)
+    {
+        var workout = await programs.AddWorkoutAsync(id, name, ct);
+        return Redirect($"/train/templates/{workout.Id}");
+    }
+
+    [HttpPost("{id:int}/people")]
+    [EnableRateLimiting(RateLimits.Assign)]
+    public async Task<IActionResult> Assign(int id, string? email, CancellationToken ct)
+    {
+        var assigned = await programs.AssignAsync(id, email, ct);
+        TempData.Notice(new LocalText("Assigned to {0}. They will see it on Today.", assigned));
+        return Redirect($"/train/programs/{id}");
+    }
+
+    [HttpPost("{id:int}/people/{assignmentId:int}/remove")]
+    public async Task<IActionResult> RemovePerson(int id, int assignmentId, CancellationToken ct)
+    {
+        await programs.RemovePersonAsync(id, assignmentId, ct);
+        return Redirect($"/train/programs/{id}");
+    }
+}

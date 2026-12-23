@@ -22,6 +22,14 @@ public class WorkoutTemplate
     public int SortOrder { get; set; }
     public bool IsArchived { get; set; }
     public List<TemplateExercise> Exercises { get; set; } = [];
+
+    /// <summary>Set on a workout of a trainer's program, which is not one of the trainer's own templates (SPEC 14.1).</summary>
+    public int? ProgramId { get; set; }
+    public TrainingProgram? Program { get; set; }
+
+    /// <summary>Set on a copy made by accepting a program, so that its finished workouts can be counted for the trainer.</summary>
+    public int? AssignmentId { get; set; }
+    public ProgramAssignment? Assignment { get; set; }
 }
 
 public class TemplateExercise
@@ -50,6 +58,18 @@ public class TemplateExercise
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
+
+    /// <summary>The same exercise with the same plan, for a copy of its template.</summary>
+    public TemplateExercise Copy() => new()
+    {
+        ExerciseId = ExerciseId,
+        SortOrder = SortOrder,
+        WorkingSets = WorkingSets,
+        RepMin = RepMin,
+        RepMax = RepMax,
+        RestSeconds = RestSeconds,
+        SupersetGroup = SupersetGroup,
+    };
 }
 
 public class WorkoutSession

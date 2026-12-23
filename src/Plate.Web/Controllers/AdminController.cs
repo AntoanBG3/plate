@@ -23,6 +23,7 @@ public class AdminController(
     FeedbackAdmin feedback,
     OpenRouterSettings openRouter,
     PasswordResetAdmin resets,
+    RoleAdmin roles,
     AdminAuditLog audit,
     AppDbContext db,
     TimeProvider time) : Controller
@@ -77,9 +78,23 @@ public class AdminController(
         return Redirect("/admin/users");
     }
 
+    /// <summary>Makes an account a trainer or an ordinary user again (SPEC 14.1). The Dev role stays with the role command.</summary>
+    [HttpPost("users/{id}/trainer")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> SetTrainer(string id, bool granted, CancellationToken ct)
+    {
+        var user = await users.FindByIdAsync(id) ?? throw new NotFoundException();
+        await roles.SetAsync(user, AppRoles.Trainer, granted, ct);
+        TempData.Notice(new Core.Text.LocalText(granted
+            ? "{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in."
+            : "{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.", user.Email ?? "?"));
+        return Redirect("/admin/users");
+    }
+
     private async Task<AdminUsersPage> UsersPageAsync(NewPasswordReset? created, CancellationToken ct)
     {
-        var devs = (await users.GetUsersInRoleAsync(AdminPolicy.Role)).Select(u => u.Id).ToHashSet();
+        var devs = (await users.GetUsersInRoleAsync(AppRoles.Dev)).Select(u => u.Id).ToHashSet();
+        var trainers = (await users.GetUsersInRoleAsync(AppRoles.Trainer)).Select(u => u.Id).ToHashSet();
         var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Email).Select(u => new { u.Id, u.Email }).ToListAsync(ct);
         var profiles = await db.Profiles.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(p => p.UserId, ct);
         var passkeys = await db.UserPasskeys.AsNoTracking().GroupBy(p => p.UserId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
@@ -93,6 +108,7 @@ public class AdminController(
             profiles.TryGetValue(a.Id, out var p) ? p.DisplayName : "?",
             a.Email ?? "",
             devs.Contains(a.Id),
+            trainers.Contains(a.Id),
             passkeys.GetValueOrDefault(a.Id),
             lastReport.GetValueOrDefault(a.Id),
             inviteNotes.GetValueOrDefault(a.Id),

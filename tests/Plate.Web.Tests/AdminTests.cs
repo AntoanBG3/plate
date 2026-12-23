@@ -336,11 +336,62 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var roles = new StringWriter();
         (await RoleCommand.RunAsync(app.Services, ["role", "list"], roles)).Should().Be(0);
         roles.ToString().Should().Contain($"{email}  Dev");
-        (await RoleCommand.RunAsync(app.Services, ["role", "grant", "admin", "--email", email], new StringWriter())).Should().Be(2, "Dev is the only role");
+        (await RoleCommand.RunAsync(app.Services, ["role", "grant", "admin", "--email", email], new StringWriter())).Should().Be(2, "Dev and Trainer are the only roles");
 
         var audit = new StringWriter();
         (await AdminCommand.RunAsync(app.Services, ["admin", "audit", "--since", "1h"], audit)).Should().Be(0);
         audit.ToString().Should().Contain("cli  key-set").And.Contain("cli  key-remove").And.Contain($"cli  role-grant  {email}");
+    }
+
+    [Fact]
+    public async Task The_trainer_role_is_given_and_taken_from_the_users_page_and_the_CLI()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, _) = await app.CreateUserAsync();
+        string id;
+        await using (var db = fixture.CreateContext(null))
+        {
+            id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        }
+
+        async Task<string> RolesAsync()
+        {
+            var output = new StringWriter();
+            (await RoleCommand.RunAsync(app.Services, ["role", "list"], output)).Should().Be(0);
+            return output.ToString().Split(Environment.NewLine).Single(l => l.StartsWith(email, StringComparison.Ordinal));
+        }
+
+        async Task SetAsync(bool granted)
+        {
+            var token = await AppFactory.TokenAsync(admin, "/admin/users");
+            var response = await AppFactory.PostAsync(admin, $"/admin/users/{id}/trainer", token, new() { ["granted"] = granted ? "true" : "false" });
+            AppFactory.IsRedirectTo(response, "/admin/users").Should().BeTrue();
+        }
+
+        await SetAsync(true);
+        (await RolesAsync()).Should().Be($"{email}  Trainer");
+        var page = System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users"));
+        page.Should().Contain("· Trainer</span>").And.Contain("Remove trainer role").And.Contain($"{email} is a trainer now.");
+        // Dev is named first whatever order the roles were given in: tools/demo/run.sh looks for it there.
+        await RoleCommand.RunAsync(app.Services, ["role", "grant", "dev", "--email", email], new StringWriter());
+        (await RolesAsync()).Should().Be($"{email}  Dev, Trainer");
+        await RoleCommand.RunAsync(app.Services, ["role", "revoke", "dev", "--email", email], new StringWriter());
+
+        await SetAsync(false);
+        (await RolesAsync()).Should().Be(email);
+        System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users")).Should().NotContain("· Trainer</span>");
+
+        (await RoleCommand.RunAsync(app.Services, ["role", "grant", "trainer", "--email", email], new StringWriter())).Should().Be(0);
+        (await RolesAsync()).Should().Be($"{email}  Trainer");
+        // Asking for what already is changes nothing and isn't recorded.
+        (await RoleCommand.RunAsync(app.Services, ["role", "grant", "trainer", "--email", email], new StringWriter())).Should().Be(0);
+        (await RoleCommand.RunAsync(app.Services, ["role", "revoke", "trainer", "--email", email], new StringWriter())).Should().Be(0);
+        (await RolesAsync()).Should().Be(email);
+
+        (await AuditAsync()).Where(a => a.Target == email && a.Detail == AppRoles.Trainer).Select(a => a.Action)
+            .Should().Equal(AuditActions.RoleGrant, AuditActions.RoleRevoke, AuditActions.RoleGrant, AuditActions.RoleRevoke);
+        (await AppFactory.PostAsync(admin, "/admin/users/nobody/trainer", await AppFactory.TokenAsync(admin, "/admin/users"), new() { ["granted"] = "true" }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

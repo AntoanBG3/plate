@@ -1,0 +1,166 @@
+using Plate.Core.Domain;
+using Plate.Web.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Plate.Web.Features.Programs;
+
+public record AssignedProgramListItem(int Id, string Name, string Trainer, int Workouts, AssignmentStatus Status);
+
+/// <param name="Workouts">What accepting would add; empty once accepted, when the user has copies of their own.</param>
+/// <param name="WorkoutsDone">The same number the trainer sees.</param>
+public record AssignedProgram(int Id, string Name, string? Description, string Trainer, AssignmentStatus Status, IReadOnlyList<WorkoutTemplate> Workouts, int WorkoutsDone);
+
+/// <summary>
+/// The programs trainers have assigned to the signed-in user (SPEC 14.1): what is in them, accepting and declining. A
+/// program belongs to its trainer, so it is read past the query filters, and only through an assignment of this user's.
+/// </summary>
+public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
+{
+    /// <summary>The user's programs that wait for an answer or are accepted, the newest first.</summary>
+    public Task<List<AssignedProgramListItem>> ListAsync(CancellationToken ct) =>
+        db.ProgramAssignments.IgnoreQueryFilters()
+            .Where(a => a.UserId == UserId && a.Status != AssignmentStatus.Declined)
+            .OrderByDescending(a => a.AssignedAt)
+            .Select(a => new AssignedProgramListItem(
+                a.Id,
+                a.Program.Name,
+                db.Profiles.Where(p => p.UserId == a.Program.UserId).Select(p => p.DisplayName).First(),
+                a.Program.Workouts.Count(w => !w.IsArchived),
+                a.Status))
+            .ToListAsync(ct);
+
+    public async Task<AssignedProgram> GetAsync(int id, CancellationToken ct)
+    {
+        var assignment = await FindAsync(id, ct);
+        var program = await db.Programs.IgnoreQueryFilters()
+            .Where(p => p.Id == assignment.ProgramId)
+            .Select(p => new { p.Name, p.Description, Trainer = db.Profiles.Where(x => x.UserId == p.UserId).Select(x => x.DisplayName).First() })
+            .SingleAsync(ct);
+        return new AssignedProgram(id, program.Name, program.Description, program.Trainer, assignment.Status,
+            assignment.Status == AssignmentStatus.Pending ? await WorkoutsAsync(assignment.ProgramId, ct) : [],
+            await db.Sessions.CountAsync(s => s.EndedAt != null && s.Template!.AssignmentId == id, ct));
+    }
+
+    /// <summary>
+    /// Copies the program's workouts, as they are now, to the end of the user's templates. From then on they are the user's
+    /// own: later changes to the program don't reach them.
+    /// </summary>
+    public async Task AcceptAsync(int id, CancellationToken ct)
+    {
+        var assignment = await FindAsync(id, ct);
+        var workouts = await WorkoutsAsync(assignment.ProgramId, ct);
+        if (!workouts.Any(w => w.Exercises.Count > 0))
+        {
+            // The trainer emptied it after assigning it. Copies are made only here, so it would stay empty for good.
+            throw new ValidationException("There are no exercises in this program yet.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Only one of two taps finds the assignment still pending, so the workouts are never copied twice.
+        var accepted = await db.ProgramAssignments.Where(a => a.Id == id && a.Status == AssignmentStatus.Pending)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(a => a.Status, AssignmentStatus.Accepted)
+                .SetProperty(a => a.RespondedAt, time.GetUtcNow()), ct);
+        if (accepted == 0)
+        {
+            return;
+        }
+
+        var exercises = await OwnExercisesAsync(workouts, ct);
+        var order = await db.Templates.MaxAsync(t => (int?)t.SortOrder, ct) ?? -1;
+        foreach (var workout in workouts)
+        {
+            var copy = new WorkoutTemplate { UserId = UserId, AssignmentId = id, Name = workout.Name, SortOrder = ++order };
+            foreach (var exercise in workout.Exercises.Select(e => e.Copy()))
+            {
+                exercise.ExerciseId = exercises.GetValueOrDefault(exercise.ExerciseId, exercise.ExerciseId);
+                copy.Exercises.Add(exercise);
+            }
+
+            db.Templates.Add(copy);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Refuses the program, or leaves it after accepting. The copied workouts stay, but are cut off from the program, so
+    /// the trainer no longer sees how many of them are done.
+    /// </summary>
+    public async Task DeclineAsync(int id, CancellationToken ct)
+    {
+        var assignment = await FindAsync(id, ct);
+        assignment.Status = AssignmentStatus.Declined;
+        assignment.RespondedAt = time.GetUtcNow();
+        foreach (var copy in await db.Templates.Where(t => t.AssignmentId == id).ToListAsync(ct))
+        {
+            copy.AssignmentId = null;
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+
+    /// <summary>The user's own assignment, by the query filter; another person's is not found, nor is a declined one.</summary>
+    private async Task<ProgramAssignment> FindAsync(int id, CancellationToken ct) =>
+        await db.ProgramAssignments.SingleOrDefaultAsync(a => a.Id == id && a.Status != AssignmentStatus.Declined, ct) ?? throw new NotFoundException();
+
+    /// <summary>
+    /// The program's workouts with their exercises, in order. Sets and rest the trainer left empty stand for the trainer's
+    /// defaults, which is what the trainer saw in the editor, so those are filled in here.
+    /// </summary>
+    private async Task<List<WorkoutTemplate>> WorkoutsAsync(int programId, CancellationToken ct)
+    {
+        var workouts = await db.Templates.IgnoreQueryFilters().AsNoTracking()
+            .Where(t => t.ProgramId == programId && !t.IsArchived)
+            .OrderBy(t => t.SortOrder).ThenBy(t => t.Id)
+            // Deleted exercises are normally hidden by a filter as well.
+            .Include(t => t.Exercises.Where(e => e.DeletedAt == null).OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        var defaults = await db.Programs.IgnoreQueryFilters()
+            .Where(p => p.Id == programId)
+            .Join(db.Profiles, p => p.UserId, x => x.UserId, (p, x) => new { x.DefaultWorkingSets, x.DefaultRestSeconds })
+            .SingleAsync(ct);
+        foreach (var exercise in workouts.SelectMany(w => w.Exercises))
+        {
+            exercise.WorkingSets ??= defaults.DefaultWorkingSets;
+            exercise.RestSeconds ??= defaults.DefaultRestSeconds;
+        }
+
+        return workouts;
+    }
+
+    /// <summary>
+    /// The user's exercise for each custom one of the trainer's, which the user can't see: one with the same name if there
+    /// is any, otherwise a new custom exercise like it. Shared exercises are the same for everyone and aren't listed.
+    /// </summary>
+    private async Task<Dictionary<int, int>> OwnExercisesAsync(List<WorkoutTemplate> workouts, CancellationToken ct)
+    {
+        var own = new Dictionary<int, int>();
+        foreach (var custom in workouts.SelectMany(w => w.Exercises).Select(e => e.Exercise).Where(e => e.OwnerUserId is not null).DistinctBy(e => e.Id))
+        {
+            var name = custom.Name.ToLowerInvariant();
+            var exercise = await db.Exercises.FirstOrDefaultAsync(e => !e.IsArchived && e.Name.ToLower() == name, ct);
+            if (exercise is null)
+            {
+                exercise = new Exercise
+                {
+                    OwnerUserId = UserId,
+                    Name = custom.Name,
+                    PrimaryMuscle = custom.PrimaryMuscle,
+                    SecondaryMuscles = [.. custom.SecondaryMuscles],
+                    Equipment = custom.Equipment,
+                };
+                db.Exercises.Add(exercise);
+                await db.SaveChangesAsync(ct);
+            }
+
+            own[custom.Id] = exercise.Id;
+        }
+
+        return own;
+    }
+}

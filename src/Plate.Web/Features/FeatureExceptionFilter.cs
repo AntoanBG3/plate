@@ -24,6 +24,7 @@ public static class RateLimits
     public const string Join = "join";
     public const string Reset = "reset";
     public const string Health = "health";
+    public const string Assign = "assign";
 }
 
 /// <summary>Maps service exceptions to HTTP responses so controllers stay thin.</summary>

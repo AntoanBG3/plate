@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<WorkoutTemplate> Templates => Set<WorkoutTemplate>();
     public DbSet<TemplateExercise> TemplateExercises => Set<TemplateExercise>();
+    public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
+    public DbSet<ProgramAssignment> ProgramAssignments => Set<ProgramAssignment>();
     public DbSet<WorkoutSession> Sessions => Set<WorkoutSession>();
     public DbSet<SessionExercise> SessionExercises => Set<SessionExercise>();
     public DbSet<SetEntry> Sets => Set<SetEntry>();
@@ -90,7 +92,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(t => t.Name).HasMaxLength(100);
             e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(t => new { t.UserId, t.SortOrder });
+            e.HasOne(t => t.Program).WithMany(p => p.Workouts).HasForeignKey(t => t.ProgramId).OnDelete(DeleteBehavior.Cascade);
+            // The copy is the person's own and stays when the trainer takes the program back.
+            e.HasOne(t => t.Assignment).WithMany().HasForeignKey(t => t.AssignmentId).OnDelete(DeleteBehavior.SetNull);
             e.HasQueryFilter(t => t.UserId == CurrentUserId);
+        });
+
+        // Trainers' programs (SPEC 14.1).
+        builder.Entity<TrainingProgram>(e =>
+        {
+            e.Property(p => p.Name).HasMaxLength(100);
+            e.Property(p => p.Description).HasMaxLength(TrainingProgram.MaxDescriptionLength);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(p => p.UserId == CurrentUserId);
+        });
+
+        // Visible to the person it was given to. The trainer reads the ones of their own programs past this filter, only
+        // in TrainerPrograms.
+        builder.Entity<ProgramAssignment>(e =>
+        {
+            e.Property(a => a.Status).HasConversion<string>().HasMaxLength(10);
+            e.HasOne(a => a.Program).WithMany(p => p.Assignments).HasForeignKey(a => a.ProgramId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.ProgramId, a.UserId }).IsUnique();
+            e.HasQueryFilter(a => a.UserId == CurrentUserId);
         });
 
         builder.Entity<TemplateExercise>(e =>

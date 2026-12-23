@@ -22,6 +22,8 @@ public class DataExport(AppDbContext db)
             ["workouts.csv"] = await WorkoutsAsync(ct),
             ["sets.csv"] = await SetsAsync(ct),
             ["templates.csv"] = await TemplatesAsync(ct),
+            ["programs.csv"] = await ProgramsAsync(ct),
+            ["program_assignments.csv"] = await ProgramAssignmentsAsync(ct),
             ["custom_exercises.csv"] = await CustomExercisesAsync(ct),
             ["food_log.csv"] = await FoodLogAsync(ct),
             ["food_requests.csv"] = await FoodRequestsAsync(ct),
@@ -132,21 +134,50 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> TemplatesAsync(CancellationToken ct)
     {
-        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds");
+        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds", "program_id");
         var templates = await db.Templates.AsNoTracking()
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
-            .OrderBy(t => t.SortOrder).ToListAsync(ct);
+            // The user's own templates, then the workouts of the programs they made for others.
+            .OrderBy(t => t.ProgramId != null).ThenBy(t => t.ProgramId).ThenBy(t => t.SortOrder).ToListAsync(ct);
         foreach (var template in templates)
         {
             if (template.Exercises.Count == 0)
             {
-                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null);
+                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null, template.ProgramId);
             }
             foreach (var item in template.Exercises)
             {
                 csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.SupersetGroup, item.WorkingSets,
-                    item.RepMin, item.RepMax, item.RestSeconds);
+                    item.RepMin, item.RepMax, item.RestSeconds, template.ProgramId);
             }
+        }
+
+        return csv;
+    }
+
+    /// <summary>The programs a trainer made (SPEC 14.1); their workouts are in templates.csv by program_id. Who has them is other people's data.</summary>
+    private async Task<Csv> ProgramsAsync(CancellationToken ct)
+    {
+        var csv = new Csv("program_id", "name", "description");
+        foreach (var p in await db.Programs.AsNoTracking().OrderBy(p => p.Id).ToListAsync(ct))
+        {
+            csv.Row(p.Id, p.Name, p.Description);
+        }
+
+        return csv;
+    }
+
+    /// <summary>The programs trainers gave the user, by name, and the user's answers.</summary>
+    private async Task<Csv> ProgramAssignmentsAsync(CancellationToken ct)
+    {
+        var csv = new Csv("program", "status", "assigned_at_utc", "responded_at_utc");
+        // The programs belong to their trainers, so their names are read past the query filter, by the ids of the user's own assignments.
+        var assignments = await db.ProgramAssignments.AsNoTracking().OrderBy(a => a.AssignedAt).ToListAsync(ct);
+        var programIds = assignments.Select(a => a.ProgramId).ToList();
+        var names = await db.Programs.IgnoreQueryFilters().Where(p => programIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, ct);
+        foreach (var a in assignments)
+        {
+            csv.Row(names[a.ProgramId], a.Status.ToString(), a.AssignedAt, a.RespondedAt);
         }
 
         return csv;

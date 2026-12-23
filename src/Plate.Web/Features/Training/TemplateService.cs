@@ -9,9 +9,10 @@ public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, in
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
+    /// <summary>The user's own templates. The workouts of a trainer's programs are on the program's page instead (SPEC 14.1).</summary>
     public Task<List<WorkoutTemplate>> ListAsync(CancellationToken ct) =>
         db.Templates
-            .Where(t => !t.IsArchived)
+            .Where(t => t.ProgramId == null && !t.IsArchived)
             .OrderBy(t => t.SortOrder).ThenBy(t => t.Id)
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             .AsSplitQuery()
@@ -86,7 +87,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     }
 
     /// <summary>
-    /// Copies a template and its exercises to the end of the list. copyName turns "Upper A" into "Upper A (copy)"
+    /// Copies a template and its exercises to the end of its list. copyName turns "Upper A" into "Upper A (copy)"
     /// in the user's language; the original part is shortened if the result would pass the 100-character limit.
     /// </summary>
     public async Task<WorkoutTemplate> DuplicateAsync(int id, Func<string, string> copyName, CancellationToken ct)
@@ -102,18 +103,10 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         var copy = new WorkoutTemplate
         {
             UserId = source.UserId,
+            ProgramId = source.ProgramId,
             Name = name,
             SortOrder = maxOrder + 1,
-            Exercises = source.Exercises.Select(e => new TemplateExercise
-            {
-                ExerciseId = e.ExerciseId,
-                SortOrder = e.SortOrder,
-                WorkingSets = e.WorkingSets,
-                RepMin = e.RepMin,
-                RepMax = e.RepMax,
-                RestSeconds = e.RestSeconds,
-                SupersetGroup = e.SupersetGroup,
-            }).ToList(),
+            Exercises = source.Exercises.Select(e => e.Copy()).ToList(),
         };
         db.Templates.Add(copy);
         await db.SaveChangesAsync(ct);
@@ -128,20 +121,26 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     }
 
     /// <summary>Archived templates disappear from lists but past sessions keep their link.</summary>
-    public async Task ArchiveAsync(int id, CancellationToken ct)
+    public async Task<WorkoutTemplate> ArchiveAsync(int id, CancellationToken ct)
     {
         var template = await FindAsync(id, ct);
         template.IsArchived = true;
         await db.SaveChangesAsync(ct);
+        return template;
     }
 
-    public async Task MoveAsync(int id, int direction, CancellationToken ct)
+    /// <summary>Moves a template up or down among the ones it is listed with: the user's own, or its program's workouts.</summary>
+    public async Task<WorkoutTemplate> MoveAsync(int id, int direction, CancellationToken ct)
     {
-        var templates = await db.Templates.Where(t => !t.IsArchived).OrderBy(t => t.SortOrder).ThenBy(t => t.Id).ToListAsync(ct);
+        var template = await FindAsync(id, ct);
+        var templates = await db.Templates.Where(t => t.ProgramId == template.ProgramId && !t.IsArchived)
+            .OrderBy(t => t.SortOrder).ThenBy(t => t.Id).ToListAsync(ct);
         if (Reorder(templates, t => t.Id == id, direction, (t, i) => t.SortOrder = i))
         {
             await db.SaveChangesAsync(ct);
         }
+
+        return template;
     }
 
     public async Task<int> AddExerciseAsync(int templateId, int exerciseId, CancellationToken ct) =>
@@ -287,7 +286,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     private async Task<TemplateExercise> FindExerciseAsync(int id, CancellationToken ct) =>
         await db.TemplateExercises.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
 
-    private static string CleanName(string? name)
+    internal static string CleanName(string? name)
     {
         var trimmed = name?.Trim() ?? "";
         if (trimmed.Length is 0 or > 100)

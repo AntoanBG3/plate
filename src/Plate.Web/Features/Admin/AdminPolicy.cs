@@ -66,14 +66,17 @@ public sealed class AdminHandler(UserManager<AppUser> users, CloudflareAccess ac
     }
 }
 
-/// <summary>Turns an admin policy's "forbidden" into a 404, or into the unlock page for a Dev account that hasn't unlocked.</summary>
+/// <summary>
+/// Turns "forbidden" into a 404, so an account without the role can't tell that the page exists (the admin area and the
+/// trainer's pages), or into the unlock page for a Dev account that hasn't unlocked.
+/// </summary>
 public sealed class AdminResultHandler : IAuthorizationMiddlewareResultHandler
 {
     private readonly AuthorizationMiddlewareResultHandler fallback = new();
 
     public async Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy, PolicyAuthorizationResult result)
     {
-        if (!result.Forbidden || !policy.Requirements.OfType<AdminRequirement>().Any())
+        if (!result.Forbidden)
         {
             await fallback.HandleAsync(next, context, policy, result);
             return;

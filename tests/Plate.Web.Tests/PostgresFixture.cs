@@ -131,7 +131,8 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         var id = Guid.NewGuid().ToString();
         await using var db = CreateContext(null);
-        db.Users.Add(new AppUser { Id = id, UserName = $"{id}@test", Email = $"{id}@test", NormalizedUserName = $"{id}@TEST", NormalizedEmail = $"{id}@TEST" });
+        var email = $"{id}@test";
+        db.Users.Add(new AppUser { Id = id, UserName = email, Email = email, NormalizedUserName = email.ToUpperInvariant(), NormalizedEmail = email.ToUpperInvariant() });
         db.Profiles.Add(new UserProfile { UserId = id, DisplayName = "Test" });
         await db.SaveChangesAsync();
         return id;

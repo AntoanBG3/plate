@@ -32,9 +32,13 @@
         {
             <div class="feedback-item">
                 <div>
-                    <span class="row-title">@u.Name@(u.Dev ? " · Dev" : "")</span>
+                    <span class="row-title">@u.Name@(u.Dev ? " · Dev" : "")@(u.Trainer ? " · Trainer" : "")</span>
                     <span class="row-sub admin-text" style="display: block">@u.Email · @(u.Passkeys == 1 ? "1 passkey" : $"{u.Passkeys} passkeys")@(u.LastReport is { } last ? $" · last report {last.ToUniversalTime():d MMM}" : "")@(u.InviteNote is { } note ? $" · invited: {note}" : "")</span>
                 </div>
+                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/trainer" data-confirm="@(u.Trainer ? $"Take the trainer role away from {u.Email}? Their programs and the people who have them stay, but they can't open them." : $"Make {u.Email} a trainer? They will be able to make programs and assign them to other accounts by email.")" data-confirm-style="@(u.Trainer ? null : "primary")">
+                    <input type="hidden" name="granted" value="@(u.Trainer ? "false" : "true")" />
+                    <button type="submit" class="btn btn-plain" style="padding: 0">@(u.Trainer ? "Remove trainer role" : "Make trainer")</button>
+                </form>
                 @if (!u.Dev)
                 {
                     <div class="feedback-head" style="flex-wrap: wrap">
@@ -61,5 +65,5 @@
             </div>
         }
     </div>
-    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev password resets, roles and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
+    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev password resets, the Dev role and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
 </section>

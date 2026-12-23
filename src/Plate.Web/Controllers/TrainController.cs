@@ -5,6 +5,7 @@ using Plate.Core.Text;
 using Plate.Web.Features.Analytics;
 using Plate.Web.Features.Localization;
 using Plate.Web.Features.Profile;
+using Plate.Web.Features.Programs;
 using Plate.Web.Features.Training;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +20,13 @@ public class TrainController(
     TrainingAnalytics analytics,
     ExerciseSettingsService settings,
     ProfileService profiles,
+    AssignedPrograms programs,
     TimeProvider clock,
     Localizer localizer) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct)));
+        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct), await programs.ListAsync(ct)));
 
     [HttpGet("plans")]
     public async Task<IActionResult> Plans(CancellationToken ct)

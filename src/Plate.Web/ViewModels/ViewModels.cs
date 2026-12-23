@@ -41,9 +41,12 @@ public record TodayViewModel(
     IReadOnlyList<Plate.Core.Nutrition.CutCheckIn> CutChecks,
     DateOnly? DietBreakUntil,
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
-    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null);
+    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
+    IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem>? NewPrograms = null);
 
-public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
+public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem> Programs);
+
+public record ProgramEditViewModel(TrainingProgram Program, IReadOnlyList<Plate.Web.Features.Programs.AssignedPerson> People);
 
 public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
 
@@ -411,7 +414,7 @@ public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draf
 public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
     DateTimeOffset? UnlockEnds);
 
-public record AdminUserRow(string Id, string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
+public record AdminUserRow(string Id, string Name, string Email, bool Dev, bool Trainer, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
     Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
 
 /// <summary>A password reset link just made: the only time its link can be shown.</summary>
