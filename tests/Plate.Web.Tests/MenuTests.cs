@@ -23,11 +23,11 @@ public class MenuTests(PostgresFixture fixture) : IDisposable, IClassFixture<Pos
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 
-    private static async Task FillProfileAsync(UserScope s, Sex sex, int heightCm, decimal weightKg, Goal goal)
+    private static async Task FillProfileAsync(UserScope s, Sex sex, int heightCm, decimal weightKg, Goal goal, decimal rate = 0.25m)
     {
         var profile = await s.Db.Profiles.SingleAsync();
         (profile.Sex, profile.HeightCm, profile.BirthYear, profile.ActivityLevel) = (sex, heightCm, Today.Year - 30, ActivityLevel.LowActive);
-        (profile.Goal, profile.TargetRatePercentPerWeek) = (goal, goal == Goal.Maintain ? 0 : 0.25m);
+        (profile.Goal, profile.TargetRatePercentPerWeek) = (goal, goal == Goal.Maintain ? 0 : rate);
         await s.Db.SaveChangesAsync();
         await s.Bodyweights.SetAsync(Today, weightKg, default);
     }
@@ -81,6 +81,23 @@ public class MenuTests(PostgresFixture fixture) : IDisposable, IClassFixture<Pos
             page.Menu!.Meals.SelectMany(m => m.Items).Should().NotContain(i => vegetarian.Contains(i.Food.Category));
             page.Menu.Totals.Kcal.Should().BeInRange(page.Target!.Kcal * 0.9m, page.Target.Kcal * 1.1m, "menu {0}", number);
             page.Menu.Totals.ProteinG.Should().BeGreaterThan(page.Target.ProteinG * 0.8m, "menu {0}", number);
+        }
+    }
+
+    [Fact]
+    public async Task A_fast_cut_whose_target_is_almost_half_protein_gets_enough_of_it_too()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await FillProfileAsync(s, Sex.Female, 160, 77, Goal.Cut, rate: 1);
+        var menus = Menus(s);
+
+        for (var number = 0; number < 30; number++)
+        {
+            var page = await menus.GetAsync(number, [], default);
+            var (menu, target) = (page.Menu!, page.Target!);
+            (target.ProteinG * 4 / target.Kcal).Should().BeGreaterThan(0.4m);
+            menu.Totals.Kcal.Should().BeInRange(target.Kcal * 0.9m, target.Kcal * 1.1m, "menu {0}", number);
+            menu.Totals.ProteinG.Should().BeGreaterThan(target.ProteinG * 0.9m, "menu {0}", number);
         }
     }
 
