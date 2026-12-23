@@ -115,6 +115,7 @@ builder.Services.AddSingleton<DailyTotals>();
 builder.Services.AddHostedService<DailyTotalsWorker>();
 builder.Services.AddScoped<NutritionTargets>();
 builder.Services.AddScoped<Plate.Web.Features.Analysis.AnalysisService>();
+builder.Services.AddScoped<Plate.Web.Features.Analysis.ReportService>();
 builder.Services.AddScoped<Plate.Web.Features.Menu.MenuService>();
 builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 

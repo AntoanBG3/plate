@@ -9,7 +9,7 @@ public record WeightChart(string Range, IReadOnlyList<TrendPoint> Points);
 
 /// <param name="Kcal">Logged kcal, or null when nothing was logged that day.</param>
 /// <param name="TargetKcal">The target from the estimate in force that day.</param>
-public record CalorieDay(DateOnly Date, decimal? Kcal, int? TargetKcal, int? MaintenanceKcal, decimal? ProteinG = null, int? TargetProteinG = null, int? ProteinMinG = null);
+public record CalorieDay(DateOnly Date, decimal? Kcal, int? TargetKcal, int? MaintenanceKcal, decimal? ProteinG = null, int? TargetProteinG = null, int? ProteinMinG = null, decimal? CarbsG = null, decimal? FatG = null);
 
 /// <summary>Bodyweight and calorie history for the Progress charts.</summary>
 public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
@@ -35,27 +35,29 @@ public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
     }
 
     /// <summary>Daily intake for the last 4 weeks with the target and maintenance in force each day.</summary>
-    public async Task<List<CalorieDay>> CaloriesAsync(DateOnly today, CancellationToken ct)
+    public Task<List<CalorieDay>> CaloriesAsync(DateOnly today, CancellationToken ct) => DaysAsync(today.AddDays(1 - CalorieDays), today, ct);
+
+    /// <summary>The same for every day of a period, both ends included.</summary>
+    public async Task<List<CalorieDay>> DaysAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var from = today.AddDays(1 - CalorieDays);
         var intake = await db.FoodLog
-            .Where(e => e.Date >= from && e.Date <= today)
+            .Where(e => e.Date >= from && e.Date <= to)
             .GroupBy(e => e.Date)
-            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal), ProteinG = g.Sum(e => e.ProteinG) })
+            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal), ProteinG = g.Sum(e => e.ProteinG), CarbsG = g.Sum(e => e.CarbsG), FatG = g.Sum(e => e.FatG) })
             .ToDictionaryAsync(x => x.Date, ct);
         var estimates = await db.MaintenanceEstimates
-            .Where(e => e.CalculatedOn <= today && (e.CalculatedOn >= from ||
+            .Where(e => e.CalculatedOn <= to && (e.CalculatedOn >= from ||
                 e.CalculatedOn == db.MaintenanceEstimates.Where(p => p.CalculatedOn < from).Max(p => (DateOnly?)p.CalculatedOn)))
             .OrderBy(e => e.CalculatedOn)
             .Select(e => new { e.CalculatedOn, e.TargetKcal, e.EstimatedTdeeKcal, e.TargetProteinG })
             .ToListAsync(ct);
 
-        var days = new List<CalorieDay>(CalorieDays);
-        var snapshots = (await db.NutritionTargetDays.AsNoTracking().Where(x => x.Date <= today && (x.Date >= from ||
+        var days = new List<CalorieDay>();
+        var snapshots = (await db.NutritionTargetDays.AsNoTracking().Where(x => x.Date <= to && (x.Date >= from ||
                 x.Date == db.NutritionTargetDays.Where(p => p.Date < from).Max(p => (DateOnly?)p.Date)))
             .OrderBy(x => x.Date).ToListAsync(ct))
             .Select(x => new { x.Date, Values = TargetDayValues.Read(x.Values) }).ToList();
-        for (var day = from; day <= today; day = day.AddDays(1))
+        for (var day = from; day <= to; day = day.AddDays(1))
         {
             var estimate = estimates.LastOrDefault(e => e.CalculatedOn <= day);
             var snapshot = snapshots.LastOrDefault(x => x.Date <= day)?.Values;
@@ -67,7 +69,9 @@ public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
                 snapshot?.MaintenanceKcal ?? estimate?.EstimatedTdeeKcal,
                 eaten is null ? null : decimal.Round(eaten.ProteinG),
                 snapshot is null ? estimate?.TargetProteinG : snapshot.Target.ProteinG,
-                snapshot?.Target.Macros?.ProteinMinG));
+                snapshot?.Target.Macros?.ProteinMinG,
+                eaten is null ? null : decimal.Round(eaten.CarbsG),
+                eaten is null ? null : decimal.Round(eaten.FatG)));
         }
 
         return days;

@@ -39,6 +39,9 @@
     --on-success: #000000;
     --warning: #ffd60a;
     --volume-band: rgb(48 209 88 / 0.14);
+    /* The second and third series of a chart with three (the first is --accent): told apart also with colour blindness. */
+    --chart-2: #338ced;
+    --chart-3: #00a888;
 
     --shadow-card: none;
     --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
@@ -123,6 +126,8 @@
     --on-success: #ffffff;
     --warning: #965500;
     --volume-band: rgb(30 116 51 / 0.12);
+    --chart-2: #257de0;
+    --chart-3: #00a383;
     --shadow-card: 0 1px 1px rgb(0 0 0 / 0.02), 0 2px 12px rgb(0 0 0 / 0.04);
     --shadow-float: 0 2px 6px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.12);
     --scrim: rgb(0 0 0 / 0.3);
@@ -154,6 +159,8 @@
     --on-success: #ffffff;
         --warning: #965500;
         --volume-band: rgb(30 116 51 / 0.12);
+        --chart-2: #257de0;
+        --chart-3: #00a383;
         --shadow-card: 0 1px 1px rgb(0 0 0 / 0.02), 0 2px 12px rgb(0 0 0 / 0.04);
         --shadow-float: 0 2px 6px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.12);
         --scrim: rgb(0 0 0 / 0.3);
