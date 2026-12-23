@@ -104,13 +104,20 @@ BEGIN
     DELETE FROM "Exercises"           WHERE "OwnerUserId" = ANY (v_accounts);
     DELETE FROM "AspNetUserRoles"     WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_trainer
                                         AND "RoleId" IN (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Trainer');
-    DELETE FROM "ExerciseSettings"    WHERE "UserId" = v_uid;
-    DELETE FROM "Bodyweights"         WHERE "UserId" = v_uid;
-    DELETE FROM "FoodLog"             WHERE "UserId" = v_uid;
-    DELETE FROM "SavedMeals"          WHERE "UserId" = v_uid;
-    DELETE FROM "MaintenanceEstimates" WHERE "UserId" = v_uid;
-    DELETE FROM "NutritionTargetDays" WHERE "UserId" = v_uid;
-    DELETE FROM "FoodItems"           WHERE "OwnerUserId" = v_uid;
+    DELETE FROM "ExerciseSettings"    WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "Bodyweights"         WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "FoodLog"             WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "SavedMeals"          WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "MaintenanceEstimates" WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "NutritionTargetDays" WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "FoodItems"           WHERE "OwnerUserId" = ANY (v_accounts);
+
+    -- The other accounts are shown empty: without the figures the app would calculate a target from.
+    UPDATE "Profiles"
+    SET "HeightCm" = NULL, "Sex" = NULL, "BirthYear" = NULL, "ActivityLevel" = NULL, "InitialMaintenanceKcal" = NULL,
+        "Goal" = 'Maintain', "TargetRatePercentPerWeek" = 0, "GoalWeightKg" = NULL, "GoalChangedOn" = NULL, "CutStartedOn" = NULL,
+        "ProteinGramsPerKg" = NULL
+    WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_uid;
 
     -- 2. Configure realistic Bulgarian profile (Cut -0.5%/week, 4 weeks in)
     UPDATE "Profiles"
