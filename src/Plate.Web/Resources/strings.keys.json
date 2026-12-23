@@ -690,6 +690,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Bodyweight: one more rep per set": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Bread and grains": [
     "enum"
   ],
@@ -4266,6 +4269,9 @@
   ],
   "Write the ingredients, up to 1000 characters.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
+  ],
+  "Write what you ate, up to 1000 characters.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Writing your summary of last week…": [
     "src/Plate.Web/Views/Today/Index.cshtml"
