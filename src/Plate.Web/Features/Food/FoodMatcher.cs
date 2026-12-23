@@ -260,17 +260,18 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 continue;
             }
 
-            var stated = staple is not null
+            var settlesWeight = staple is not null
                 ? FoodStates.Stated(typed) || FoodStates.SaysDry(item.NameEn)
                 : FoodStates.StatesRaw(typed);
-            var askChoice = item.GramsStated && !stated;
+            var askChoice = item.GramsStated && !settlesWeight;
+            var stated = settlesWeight || !item.GramsStated && FoodStates.FromName(typed) != FoodState.NotApplicable;
             if (!askChoice && !stated)
             {
                 continue;
             }
 
             var desired = stated
-                ? (staple is not null ? FoodStates.StatedState(typed, item.NameEn) : FoodState.Raw)
+                ? (staple is not null ? FoodStates.StatedState(typed, item.NameEn) : FoodStates.FromName(typed))
                 : item.State;
             if (!askChoice && (row.Usual || row.Own || desired == FoodState.NotApplicable))
             {
@@ -1118,11 +1119,17 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     }
 
     /// <summary>Rank's candidates, best first.</summary>
-    private static List<(FoodMatch Food, double Score)> Top(List<(FoodMatch Food, double Score)> scored, ParsedFoodItem item, int take, string? reading = null) =>
+    private static List<(FoodMatch Food, double Score)> Top(List<(FoodMatch Food, double Score)> scored, ParsedFoodItem item, int take, string? reading = null)
+    {
+        var sorted = scored.OrderByDescending(x => x.Score).ToList();
+        var bestById = sorted.GroupBy(x => x.Food.Id).ToDictionary(g => g.Key, g => g.First().Score);
         // A stable sort keeps the first of equal scores first, as MaxBy did. Same-named products are grouped before
-        // taking, so Rank's pick is the group's representative, not whichever brand sorted first.
-        Collapse(scored.OrderByDescending(x => x.Score).ToList(), x => x.Food, (x, food) => (food, x.Score), Typed(item, reading))
+        // taking, so Rank's pick is the group's representative, not whichever brand sorted first. Each representative
+        // keeps its own score so a product without an English name cannot carry a raw generic past a cooked match.
+        return Collapse(sorted, x => x.Food, (_, food) => (food, bestById[food.Id]), Typed(item, reading))
+            .OrderByDescending(x => x.Score)
             .Take(take).ToList();
+    }
 
     /// <summary>What the user wrote for the item, and its Cyrillic reading when one was searched, so a brand in either counts.</summary>
     private static string Typed(ParsedFoodItem item, string? reading = null) =>
@@ -1270,11 +1277,15 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     {
         var name = (bulgarian ? food.NameBg ?? "" : food.Name).ToLowerInvariant();
         var isStaple = FoodStates.Staple(food.Name) is not null || FoodStates.Staple(food.NameBg) is not null;
+        var isMeat = !isStaple && !food.Own && (FoodStates.Meat(food.Name) is not null || FoodStates.Meat(food.NameBg) is not null);
         var nameState = isStaple
             ? FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g)
-            : FoodStates.FromName(name);
+            : isMeat
+                ? FoodStates.OfMeat(food.Name, food.NameBg)
+                : FoodStates.FromName(food.Name, food.NameBg);
         var cooked = nameState == FoodState.Cooked;
         var raw = nameState == FoodState.Raw;
+        var stateMismatch = state == FoodState.Raw && cooked || state == FoodState.Cooked && raw;
         var score = food.Score + (food.Own ? 0.15 : 0);
 
         // Bulgarian words are compared by stem and plural form (Forms), so "кюфтета" meets "Кюфте" and "ябълки" "Ябълка".
@@ -1282,7 +1293,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var nameWords = Words(name).ToList();
         bool Meets(string nameWord) => bulgarian ? Forms(nameWord).Any(queryWords.Contains) : queryWords.Contains(nameWord);
         bool Named(string queryWord) => nameWords.Any(w => bulgarian ? Forms(w).Contains(queryWord) : w == queryWord);
-        if (queryWords.Count > 0 && nameWords.All(Meets) && queryWords.All(Named))
+        if (!stateMismatch && queryWords.Count > 0 && nameWords.All(Meets) && queryWords.All(Named))
         {
             score += 0.3; // exactly the food the user named, e.g. "Боб чорба" for "боб чорба"
         }
