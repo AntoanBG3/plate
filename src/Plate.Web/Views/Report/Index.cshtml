@@ -4,7 +4,6 @@
 @using Plate.Web.Features.Analysis
 @{
     ViewData["Title"] = L["Report for a period"];
-    ViewData["Page"] = "progress";
     ViewData["BackUrl"] = "/progress";
     ViewData["BackLabel"] = L["Progress"];
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -23,7 +22,6 @@
         line = days.Select(d => Model.Line is { } line && d >= Model.WeighIns[0].Date && d <= Model.WeighIns[^1].Date ? decimal.Round(line.On(d), 2) : (decimal?)null),
     });
     var logged = Model.Logged.ToDictionary(d => d.Date);
-    var balances = Model.Logged.Select(PeriodReport.Balance).OfType<decimal>().ToList();
     var balance = JsonSerializer.Serialize(new
     {
         labels = days.Select(Ui.DayMonth),
@@ -44,11 +42,11 @@
 
     var statistics = new (string Name, string Unit, SampleSummary? Values, int Decimals)[]
     {
-        (L["Weight"], L["kg"], Statistics.Describe(Model.WeighIns.Select(w => w.Value)), 2),
-        (L["Calories"], L["kcal"], Statistics.Describe(Model.Logged.Select(d => d.Kcal!.Value)), 0),
-        (L["Protein"], L["g"], Statistics.Describe(Model.Logged.Select(d => d.ProteinG!.Value)), 0),
-        (L["Carbs"], L["g"], Statistics.Describe(Model.Logged.Select(d => d.CarbsG!.Value)), 0),
-        (L["Fat"], L["g"], Statistics.Describe(Model.Logged.Select(d => d.FatG!.Value)), 0),
+        (L["Weight"], L["kg"], Model.Statistics.WeightKg, 2),
+        (L["Calories"], L["kcal"], Model.Statistics.Kcal, 0),
+        (L["Protein"], L["g"], Model.Statistics.ProteinG, 0),
+        (L["Carbs"], L["g"], Model.Statistics.CarbsG, 0),
+        (L["Fat"], L["g"], Model.Statistics.FatG, 0),
     };
     // At least as many decimals as asked for, so the numbers of a column line up.
     static string Number(decimal value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero).ToString("F" + decimals, System.Globalization.CultureInfo.InvariantCulture);
@@ -150,7 +148,7 @@
         </span>
     </h2>
     <div class="card chart-card">
-        @if (balances.Count == 0)
+        @if (Model.Statistics.BalanceKcal is not { } meanBalance)
         {
             <p class="chart-sparse subhead">@L["No days with both food and a daily need in this period."]</p>
         }
@@ -158,7 +156,7 @@
         {
             <div class="chart-head">
                 <div>
-                    <div class="chart-value num" data-balance>@Signed(Math.Round(balances.Average()), 0)<small>@L["kcal"]</small></div>
+                    <div class="chart-value num" data-balance>@Signed(Math.Round(meanBalance), 0)<small>@L["kcal"]</small></div>
                     <div class="footnote">@L["A day on average"]</div>
                 </div>
             </div>

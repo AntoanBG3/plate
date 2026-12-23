@@ -80,6 +80,9 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         report.Line!.Slope.Should().Be(-0.2m, "2 kg in 10 days");
         report.Logged.Select(d => (d.Date, d.Kcal, d.ProteinG, d.CarbsG, d.FatG)).Should().Equal((from, 2200m, 120m, 220m, 84m), (to, 2600m, 140m, 300m, 90m));
         report.Logged.Select(PeriodReport.Balance).Should().Equal(-300, 100);
+        report.Statistics.WeightKg.Should().Be(new SampleSummary(3, 81, 81, 80, 82));
+        report.Statistics.Kcal.Should().Be(new SampleSummary(2, 2400, 2400, 2200, 2600));
+        report.Statistics.BalanceKcal.Should().Be(-100);
         // 60 · 10 + 60 · 8 + 50 · 10; two hours at 82 and 80 kg: 3.5 · 82 + 3.5 · 80.
         report.Training.Should().Be(new TrainingTotals(2, TimeSpan.FromHours(2), 3, 1580, 567));
         report.Weeks.Sum(w => w.Kg).Should().Be(1580);
@@ -95,6 +98,19 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         await s.Db.SaveChangesAsync();
 
         (await Reports(s).GetAsync(null, null, default)).Logged.Should().ContainSingle().Which.Date.Should().Be(Today.AddDays(-1));
+    }
+
+    [Fact]
+    public async Task A_workout_left_open_counts_as_four_hours()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var exercise = s.Db.Exercises.First();
+        var forgotten = Workout(s.UserId, Today.AddDays(-5), exercise.Id, sets: (50, 10, false));
+        forgotten.EndedAt = forgotten.StartedAt.AddHours(48);
+        s.Db.Sessions.AddRange(forgotten, Workout(s.UserId, Today.AddDays(-2), exercise.Id, sets: (50, 10, false)));
+        await s.Db.SaveChangesAsync();
+
+        (await Reports(s).GetAsync(null, null, default)).Training.Duration.Should().Be(TimeSpan.FromHours(5));
     }
 
     public static TheoryData<DateOnly?, DateOnly?, DateOnly, DateOnly, string?> Periods
@@ -114,6 +130,9 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
                 { new(2027, 4, 20), new(2027, 4, 19), usual, today, "The start has to be before the end." },
                 { new(2027, 5, 1), new(2027, 5, 20), usual, today, "The start can't be a day in the future." },
                 { new(1, 1, 1), new(1, 1, 2), usual, today, "That day is too far back." },
+                { null, new(1, 1, 2), usual, today, "That day is too far back." },
+                { null, new(2000, 1, 28), usual, today, "That day is too far back." }, // four weeks back is still 1999
+                { null, new(2000, 1, 29), new(2000, 1, 1), new(2000, 1, 29), null },
             };
         }
     }
