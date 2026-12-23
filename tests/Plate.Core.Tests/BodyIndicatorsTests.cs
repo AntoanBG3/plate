@@ -34,7 +34,7 @@ public class BodyIndicatorsTests
     public void The_normal_weight_for_a_height_is_inside_the_normal_category()
     {
         // 18.5 × 3.24 = 59.94 and 24.9 × 3.24 = 80.676.
-        BodyMassIndex.NormalWeight(180).Should().Be((60, 80));
+        BodyMassIndex.NormalWeight(180).Should().Be((59.9m, 80.7m));
         foreach (var cm in Enumerable.Range(140, 80))
         {
             var (from, to) = BodyMassIndex.NormalWeight(cm);

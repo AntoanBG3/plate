@@ -20,7 +20,7 @@ public record AnalysisPage(
     DayValue? Weight,
     decimal? Bmi,
     BmiCategory? Category,
-    (int FromKg, int ToKg)? NormalWeight,
+    (decimal FromKg, decimal ToKg)? NormalWeight,
     int? BasalKcal,
     DailyTargets Targets,
     GoalForecast? Forecast,
