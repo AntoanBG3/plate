@@ -44,6 +44,23 @@ public class WorkedExampleTests
     }
 
     [Fact]
+    public void The_need_calculated_from_food_and_weight_and_what_the_goal_leaves_of_it()
+    {
+        // The window is the 21 days before today: 2209.8 kcal a day on average while the trend fell by 1.013 kg in 20 days.
+        var weighIns = WeighIns.Select(w => new WeighIn(w.Date, w.Value)).ToList();
+        var intake = WeighIns.ToDictionary(w => w.Date, _ => 2209.8m);
+        var need = AdaptiveMaintenance.Calculate(new MaintenanceInput(Today, PriorKcal: 2760, LastAdaptiveKcal: 2621, weighIns, intake))!;
+        need.TdeeKcal.Should().Be(2615); // 0.7 × 2621 + 0.3 × (2209.8 + 1.013 × 7700 / 20)
+
+        var profile = new UserProfile { Sex = Sex.Male, HeightCm = 180, BirthYear = 2006, Goal = Goal.Cut, TargetRatePercentPerWeek = 0.5m };
+        var target = GoalTargets.Calculate(need.TdeeKcal, profile, TrendWeight.On(weighIns, Today), Today);
+        target.Kcal.Should().Be(2168); // 2615 - 81.19 × 0.005 × 7700 / 7
+
+        var menu = MenuTarget.From(target.Kcal!.Value, target.Macros!);
+        (menu.ProteinG, menu.FatG, Math.Round(menu.CarbsG)).Should().Be((180m, 67.5m, 210m)); // (2168 - 4 × 180 - 9 × 67.5) / 4
+    }
+
+    [Fact]
     public void Mean_median_and_moving_average()
     {
         var summary = Statistics.Describe(Weights)!;
