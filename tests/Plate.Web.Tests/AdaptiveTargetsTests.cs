@@ -223,6 +223,35 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
         chart[^1].TargetProteinG.Should().Be(175);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Changing_an_old_measurement_leaves_the_targets_of_past_days_alone(bool delete)
+    {
+        await using var x = await SetupAsync();
+        var measurements = new MeasurementService(x.Scope.Db, new FixedCurrentUser(x.Scope.UserId), x.Profiles, x.Targets);
+        var old = await measurements.AddAsync(new MeasurementInput(Today.AddDays(-7), 80, null), default);
+        await measurements.AddAsync(new MeasurementInput(Today, 80, null), default);
+        x.Scope.Db.MaintenanceEstimates.Add(new MaintenanceEstimate
+        {
+            UserId = x.Scope.UserId, CalculatedOn = Today.AddDays(-7), EstimatedTdeeKcal = 2500,
+            TargetKcal = 2500, TargetProteinG = 145, Method = MaintenanceMethod.Initial,
+        });
+        await x.Scope.Db.SaveChangesAsync();
+
+        if (delete)
+        {
+            await measurements.DeleteAsync(old.Id, default);
+        }
+        else
+        {
+            await measurements.UpdateAsync(old.Id, new MeasurementInput(old.Date, 120, null), default);
+        }
+
+        (await x.Targets.ForDateAsync(Today.AddDays(-1), default)).Targets!.TrendWeightKg.Should().Be(80, "that is the weight the day was shown with");
+        (await x.Targets.ForTodayAsync(default)).TrendWeightKg.Should().Be(delete ? 80 : 116, "today follows the measurements as they are now");
+    }
+
     [Fact]
     public async Task A_settings_save_captures_earlier_days_before_changing_the_profile()
     {

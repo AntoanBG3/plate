@@ -88,6 +88,15 @@
             <script type="application/json" id="weight-data">@Html.Raw(weight)</script>
         }
     </div>
+    <div class="list" style="margin-top: var(--s-3)">
+        <a class="row row-link" href="/progress/measurements">
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Measurements"]</span>
+                <span class="row-sub" style="display: block">@L["Weight and waist"]</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    </div>
 </section>
 
 <section class="section">

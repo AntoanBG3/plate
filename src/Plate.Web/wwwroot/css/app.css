@@ -195,6 +195,8 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 }
 .field-row input::placeholder { color: var(--label-3); }
 .field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; cursor: pointer; }
+/* A date is as wide as its text: Safari starts it at the left of its box, which left it in the middle of the row. */
+.field-row input[type="date"] { flex: 0 0 auto; -webkit-appearance: none; appearance: none; }
 /* Numbers, whole (type=number) or decimal (text with a decimal keypad, so a value shows with a dot as stored). */
 .field-row input:is([type="number"], [inputmode="decimal"]) { flex: 0 1 6ch; }
 /* Room for the "Optional" placeholder, "По желание" in Bulgarian; a typed value stays right-aligned, so nothing moves. */

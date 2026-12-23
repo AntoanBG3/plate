@@ -288,6 +288,9 @@
   "Add the first exercise to start logging sets.": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "Add the first one here, or log today's weight on the Today page.": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
+  ],
   "Add the front or another side of the pack if the table doesn't show the name or serving.": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
@@ -678,6 +681,9 @@
   "Chin-up": [
     "exercise"
   ],
+  "Choose a day between 1 January 2000 and today.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
     "src/Plate.Web/Features/Training/ExerciseService.cs"
@@ -844,6 +850,9 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "Date": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -867,12 +876,16 @@
   ],
   "Delete": [
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
+  ],
+  "Delete measurement": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Delete program": [
     "src/Plate.Web/Views/Programs/Edit.cshtml"
@@ -882,6 +895,9 @@
   ],
   "Delete saved meal": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Delete this measurement? This can't be undone.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Delete this program and its workouts? People who accepted it keep them.": [
     "src/Plate.Web/Views/Programs/Edit.cshtml"
@@ -1033,6 +1049,9 @@
   "Enter a cooked weight above zero, or leave it empty.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Enter a date.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
   "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -1051,6 +1070,7 @@
     "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Enter a weight.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs",
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Enter it by hand instead": [
@@ -1648,6 +1668,21 @@
   "Meal": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "Measure the waist halfway between the lowest rib and the top of the hip bone, after breathing out.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
+  "Measurement deleted.": [
+    "src/Plate.Web/Controllers/MeasurementsController.cs"
+  ],
+  "Measurement saved.": [
+    "src/Plate.Web/Controllers/MeasurementsController.cs"
+  ],
+  "Measurements": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
@@ -1737,6 +1772,10 @@
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
   ],
+  "New measurement": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
+  ],
   "New password": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
@@ -1793,6 +1832,9 @@
   ],
   "No ingredients yet.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "No measurements yet": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "No nutrition data": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
@@ -1923,6 +1965,9 @@
   "Offline and sending": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Older measurements": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
+  ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -1957,6 +2002,9 @@
   "Open Plate on your phone to add it to its Home Screen. On a computer, Chrome and Edge offer Install in the address bar or the menu.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
+  "Open it to change it or add your waist.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Open the rest timer": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
@@ -1973,6 +2021,7 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Or type the digits": [
@@ -2145,6 +2194,7 @@
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
   "Progress": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
@@ -2412,6 +2462,7 @@
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
@@ -3110,6 +3161,9 @@
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "This day already has a measurement. Open it from the list to change it.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
   "This exercise already has {0} rows of this kind.": [
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
@@ -3157,6 +3211,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Today is already measured": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Today's weight": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -3314,8 +3371,14 @@
   "Voice input has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
+  "Waist": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Waist must be between {0} and {1} cm.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
+  ],
+  "Waist {0} cm": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "Wait a few minutes and try again.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -3357,11 +3420,16 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weight": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Weight and rep suggestions": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Weight and waist": [
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Weight can have at most two decimal places.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -3596,6 +3664,7 @@
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "cm": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -3660,6 +3729,8 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "kg": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",

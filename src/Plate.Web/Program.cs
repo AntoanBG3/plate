@@ -72,6 +72,7 @@ builder.Services.AddSingleton(Localizer.Load(builder.Environment.ContentRootPath
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ProfileLookup>();
 builder.Services.AddScoped<BodyweightService>();
+builder.Services.AddScoped<MeasurementService>();
 builder.Services.AddScoped<BodyAnalytics>();
 builder.Services.AddScoped<TemplateService>();
 builder.Services.AddScoped<SessionService>();

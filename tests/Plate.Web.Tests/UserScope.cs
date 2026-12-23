@@ -25,6 +25,8 @@ public sealed class UserScope : IAsyncDisposable
         Templates = new TemplateService(Db, currentUser, TimeProvider.System);
         Sessions = new SessionService(Db, currentUser, new ProfileLookup(Db), TimeProvider.System);
         Bodyweights = new BodyweightService(Db, currentUser);
+        var profiles = new ProfileService(Db, TimeProvider.System);
+        Measurements = new MeasurementService(Db, currentUser, profiles, new Plate.Web.Features.Food.NutritionTargets(Db, currentUser, profiles, Bodyweights, TimeProvider.System));
         Exercises = new ExerciseService(Db, currentUser);
         ExerciseSettings = new ExerciseSettingsService(Db, currentUser);
         Programs = new TrainerPrograms(Db, currentUser, TimeProvider.System);
@@ -64,6 +66,7 @@ public sealed class UserScope : IAsyncDisposable
     public TemplateService Templates { get; }
     public SessionService Sessions { get; }
     public BodyweightService Bodyweights { get; }
+    public MeasurementService Measurements { get; }
     public ExerciseService Exercises { get; }
     public ExerciseSettingsService ExerciseSettings { get; }
     public TrainerPrograms Programs { get; }
