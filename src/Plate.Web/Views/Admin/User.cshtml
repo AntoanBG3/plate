@@ -1,0 +1,31 @@
+@model Plate.Web.Features.Admin.EditableUser
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Page"] = "admin-users";
+    ViewData["BackUrl"] = "/admin/users";
+    ViewData["BackLabel"] = "Users";
+}
+<header class="page-head">
+    <h1 class="large-title">@Model.Name</h1>
+</header>
+<partial name="_AdminNav" />
+
+<form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id">
+    <div class="list">
+        <div class="field-row"><label for="name">Name</label><input id="name" type="text" name="name" value="@Model.Name" maxlength="50" required autocomplete="off" /></div>
+        <div class="field-row"><label for="email">Email</label><input id="email" type="email" name="email" value="@Model.Email" maxlength="256" required autocomplete="off" /></div>
+    </div>
+    <p class="section-footer">The person signs in with this email. Their password and passkeys stay the same.</p>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">Save</button>
+</form>
+
+<section class="section">
+    <h2 class="section-title">Delete account</h2>
+    <form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id/delete" data-confirm="Delete @Model.Email and all their data? This can't be undone." data-confirm-action="Delete">
+        <div class="list">
+            <div class="field-row"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" required autocomplete="off" /></div>
+        </div>
+        <p class="section-footer">Deletes the account with its workouts, food, measurements and programs. Foods they shared stay for the others, and so do program copies other people accepted.</p>
+        <button type="submit" class="btn btn-plain btn-block" style="color: var(--destructive)">Delete account</button>
+    </form>
+</section>

@@ -34,10 +34,10 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
         return new(user, []);
     }
 
-    private static string NameLength => "Name must be 1 to 50 characters.";
+    public static string NameLength => "Name must be 1 to 50 characters.";
 
     // Identity's own descriptions are English only; the errors a new account can hit get our sentences.
-    private static string Message(IdentityError error) => error.Code switch
+    public static string Message(IdentityError error) => error.Code switch
     {
         "DuplicateUserName" or "DuplicateEmail" => "An account with this email already exists.",
         "InvalidUserName" or "InvalidEmail" => "Enter a valid email address.",

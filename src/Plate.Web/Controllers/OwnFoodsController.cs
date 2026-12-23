@@ -1,0 +1,61 @@
+using Microsoft.AspNetCore.Mvc;
+using Plate.Core.Domain;
+using Plate.Web.Features;
+using Plate.Web.Features.Food;
+using Plate.Web.Features.Localization;
+using Plate.Web.ViewModels;
+
+namespace Plate.Web.Controllers;
+
+/// <summary>Your foods in Settings (SPEC 14.5): the foods this account typed in by hand.</summary>
+[Route("settings/foods")]
+public class OwnFoodsController(OwnFoodService ownFoods) : Controller
+{
+    private const string ListUrl = "/settings/foods";
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
+
+    [HttpGet("new")]
+    public IActionResult New() =>
+        View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
+
+    [HttpPost("")]
+    public async Task<IActionResult> Create(OwnFoodInput input, CancellationToken ct)
+    {
+        CheckForm();
+        await ownFoods.AddAsync(input, ct);
+        TempData.Notice("Food saved.");
+        return Redirect(ListUrl);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
+        View(new OwnFoodViewModel(id, OwnFoodInput.From(await ownFoods.GetAsync(id, ct))));
+
+    [HttpPost("{id:int}")]
+    public async Task<IActionResult> Update(int id, OwnFoodInput input, CancellationToken ct)
+    {
+        CheckForm();
+        await ownFoods.UpdateAsync(id, input, ct);
+        TempData.Notice("Food saved.");
+        return Redirect(ListUrl);
+    }
+
+    [HttpPost("{id:int}/delete")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await ownFoods.DeleteAsync(id, ct);
+        TempData.Notice("Food deleted.");
+        return Redirect(ListUrl);
+    }
+
+    /// <summary>A category or unit this version doesn't know must not be saved as if none was chosen.</summary>
+    private void CheckForm()
+    {
+        if (!ModelState.IsValid)
+        {
+            throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
+        }
+    }
+}

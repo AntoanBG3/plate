@@ -1,6 +1,7 @@
 using Plate.Core.Domain;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Plate.Web.Features.Training;
 
@@ -26,30 +27,48 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
 
     public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
     {
-        if (!Enum.IsDefined(primary) || !Enum.IsDefined(equipment) || secondary.Any(m => !Enum.IsDefined(m)))
-        {
-            throw new ValidationException("Choose a valid muscle and equipment.");
-        }
-
-        var clean = await CheckNameAsync(name, null, ct);
-        var exercise = new Exercise
-        {
-            Name = clean,
-            PrimaryMuscle = primary,
-            Equipment = equipment,
-            SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList(),
-            OwnerUserId = UserId,
-        };
+        var exercise = new Exercise { OwnerUserId = UserId };
+        await SetAsync(exercise, name, primary, equipment, secondary, ct);
         db.Exercises.Add(exercise);
         await db.SaveChangesAsync(ct);
         return exercise;
     }
 
-    public async Task RenameAsync(int id, string name, CancellationToken ct)
+    /// <summary>Changes the user's own exercise; past workouts and templates that use it show it as it is now.</summary>
+    public async Task UpdateAsync(int id, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    {
+        await SetAsync(await OwnAsync(id, ct), name, primary, equipment, secondary, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Whether any workout or template has the exercise. It is a foreign key there, so a used exercise can only be archived.
+    /// Rows deleted a moment ago count too, since they can still be brought back with Undo.
+    /// </summary>
+    public async Task<bool> IsUsedAsync(int id, CancellationToken ct) =>
+        await db.TemplateExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).AnyAsync(e => e.ExerciseId == id, ct)
+        || await db.SessionExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).AnyAsync(e => e.ExerciseId == id, ct);
+
+    /// <summary>Deletes the user's own exercise for good, as long as nothing uses it.</summary>
+    public async Task DeleteAsync(int id, CancellationToken ct)
     {
         var exercise = await OwnAsync(id, ct);
-        exercise.Name = await CheckNameAsync(name, id, ct);
-        await db.SaveChangesAsync(ct);
+        var used = new ValidationException("A workout or template uses this exercise. Archive it instead.");
+        if (await IsUsedAsync(id, ct))
+        {
+            throw used;
+        }
+
+        db.Exercises.Remove(exercise);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            // Another request added it to a workout after the check above.
+            throw used;
+        }
     }
 
     /// <summary>Hides the exercise from the picker; past workouts and templates that use it keep it.</summary>
@@ -67,8 +86,21 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         await db.Exercises.SingleOrDefaultAsync(e => e.Id == id && e.OwnerUserId == UserId && !e.IsArchived, ct)
         ?? throw new NotFoundException("Exercise not found.");
 
+    private async Task SetAsync(Exercise exercise, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(primary) || !Enum.IsDefined(equipment) || secondary.Any(m => !Enum.IsDefined(m)))
+        {
+            throw new ValidationException("Choose a valid muscle and equipment.");
+        }
+
+        exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
+        exercise.PrimaryMuscle = primary;
+        exercise.Equipment = equipment;
+        exercise.SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList();
+    }
+
     /// <summary>A trimmed name of 1 to 60 characters that no library or own exercise already has.</summary>
-    private async Task<string> CheckNameAsync(string? name, int? exceptId, CancellationToken ct)
+    private async Task<string> CheckNameAsync(string? name, int exceptId, CancellationToken ct)
     {
         var clean = name?.Trim() ?? "";
         if (clean.Length is 0 or > MaxNameLength)

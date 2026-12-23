@@ -395,6 +395,61 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
+    public async Task An_account_is_changed_and_deleted_from_the_users_page()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, password) = await app.CreateUserAsync();
+        var (taken, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var page = $"/admin/users/{id}";
+        var token = await AppFactory.TokenAsync(admin, page);
+        async Task<string> RefusedAsync(string path, Dictionary<string, string> form)
+        {
+            var response = await AppFactory.PostAsync(admin, path, token, form);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"");
+        (await RefusedAsync(page, new() { ["name"] = " ", ["email"] = email })).Should().Be("Name must be 1 to 50 characters.");
+        (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = taken })).Should().Be("An account with this email already exists.");
+        (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = "not an email" })).Should().Be("Enter a valid email address.");
+        (await admin.GetStringAsync(page)).Should().Contain($"value=\"{email}\"").And.NotContain("New name", "a refused email leaves the name as it was too");
+
+        var changed = "changed-" + email;
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/users").Should().BeTrue();
+        (await admin.GetStringAsync("/admin/users")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
+        await AppFactory.LoginAsync(app.NewClient(), changed, password);
+
+        (await RefusedAsync($"{page}/delete", new() { ["email"] = email })).Should().Be("That isn't this account's email.");
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"{page}/delete", token, new() { ["email"] = changed }), "/admin/users").Should().BeTrue();
+        (await db.Users.AnyAsync(u => u.Id == id)).Should().BeFalse();
+        (await db.Profiles.IgnoreQueryFilters().AnyAsync(p => p.UserId == id)).Should().BeFalse();
+        (await admin.GetAsync(page)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var audit = await AuditAsync();
+        audit.Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == changed && a.Detail!.Contains(email));
+        audit.Should().ContainSingle(a => a.Action == AuditActions.UserDelete && a.Detail == changed);
+    }
+
+    [Fact]
+    public async Task A_Dev_account_cannot_be_changed_or_deleted_from_the_users_page()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (_, email, _) = await DevAsync(app);
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var token = await AppFactory.TokenAsync(admin, "/admin/users");
+
+        (await admin.GetStringAsync("/admin/users")).Should().NotContain($"href=\"/admin/users/{id}\"");
+        (await admin.GetAsync($"/admin/users/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AppFactory.PostAsync(admin, $"/admin/users/{id}", token, new() { ["name"] = "X", ["email"] = "x@test.local" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AppFactory.PostAsync(admin, $"/admin/users/{id}/delete", token, new() { ["email"] = email })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await db.Users.AnyAsync(u => u.Id == id && u.Email == email)).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Admin_refresh_barcode_updates_cached_OFF_names_and_writes_audit_entry()
     {
         var off = new FakeFoodDatabase();
