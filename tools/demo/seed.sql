@@ -69,6 +69,7 @@ DECLARE
         81.05, 80.95, 81.10, 80.85, 80.80, 80.90, 80.75,
         80.70
     ];
+    v_waists     numeric(5,1)[] := ARRAY[88.0, 87.6, 87.1, 86.8]; -- once a week, not today: adding it can be shown
 
     -- Saved meals & Recipe
     v_sm1        int;
@@ -484,12 +485,12 @@ BEGIN
             (v_se_id, 3, 0.00, 10 + v_w, 9.0, false, v_start + INTERVAL '59 minutes', gen_random_uuid());
     END LOOP;
 
-    -- 7. 29 daily weigh-ins (v_today - 28 .. v_today) trending smoothly from 82.4 -> 80.7 kg
+    -- 7. 29 daily weigh-ins (v_today - 28 .. v_today) trending smoothly from 82.4 -> 80.7 kg, and the waist each week
     FOR v_d IN 0..28 LOOP
         v_day := v_today - (28 - v_d);
         v_wt  := v_weights[v_d + 1];
-        INSERT INTO "Bodyweights" ("UserId", "Date", "WeightKg")
-        VALUES (v_uid, v_day, v_wt);
+        INSERT INTO "Bodyweights" ("UserId", "Date", "WeightKg", "WaistCm")
+        VALUES (v_uid, v_day, v_wt, CASE WHEN v_d % 7 = 0 THEN v_waists[v_d / 7 + 1] END);
     END LOOP;
 
     -- 8. Private Recipe: "Домашна мусака с пуешка кайма" (1670 g raw -> 1350 g cooked)
