@@ -87,7 +87,8 @@ public sealed class CloudflareAccess(IHttpClientFactory http, IOptions<Cloudflar
         {
             signingKeys = await KeysAsync(o, refetch, ct);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or ArgumentException)
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or ArgumentException
+            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             log.LogWarning(ex, "Cloudflare Access keys could not be loaded.");
             return new TokenValidationResult { IsValid = false, Exception = ex };

@@ -37,6 +37,7 @@ public class CloudflareAccessTests
         public string Json { get; set; } = "{\"keys\":[]}";
         public int Fetches { get; private set; }
         public Uri? Last { get; private set; }
+        public Func<CancellationToken, Task<HttpResponseMessage>>? Override { get; set; }
 
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
@@ -44,7 +45,9 @@ public class CloudflareAccessTests
         {
             Fetches++;
             Last = request.RequestUri;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json) });
+            return Override is not null
+                ? Override(ct)
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json) });
         }
     }
 
@@ -172,6 +175,25 @@ public class CloudflareAccessTests
         var (access, _, _) = Create("Production", configured: false);
         (await access.VerifyAsync(Request(Token(KeyA)), Email, default)).Should().BeFalse();
         (await Create("Testing", configured: false).Access.VerifyAsync(Request(null), Email, default)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_cancelled_request_propagates_cancellation_while_a_cert_timeout_refuses_the_token()
+    {
+        var (access, certs, _) = Create();
+        using var cts = new CancellationTokenSource();
+        certs.Override = ct =>
+        {
+            cts.Cancel();
+            return Task.FromCanceled<HttpResponseMessage>(ct);
+        };
+        await access.Invoking(a => a.VerifyAsync(Request(Token(KeyA)), Email, cts.Token))
+            .Should().ThrowAsync<OperationCanceledException>();
+
+        // An HTTP client timeout throws TaskCanceledException while the caller's token is not cancelled.
+        var (timeoutAccess, timeoutCerts, _) = Create();
+        timeoutCerts.Override = _ => throw new TaskCanceledException("timed out");
+        (await timeoutAccess.VerifyAsync(Request(Token(KeyA)), Email, CancellationToken.None)).Should().BeFalse();
     }
 }
 
