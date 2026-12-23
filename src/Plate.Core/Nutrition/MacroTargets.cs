@@ -19,6 +19,7 @@ public record MacroTarget(
     int MealProteinG,
     bool ProteinLowered);
 
+/// <summary>The macro targets of a day from its calories, the goal, the weight and the age (SPEC 5.6).</summary>
 public static class MacroTargets
 {
     /// <summary>Above this BMI, grams per kg of total weight overshoots, so protein uses the weight at this BMI.</summary>
@@ -30,6 +31,7 @@ public static class MacroTargets
     /// <summary>A cut faster than this (% of bodyweight a week) gets the higher auto protein aim.</summary>
     public const decimal FastCutRatePercent = 0.75m;
 
+    /// <summary>The weight grams per kg are counted on: the trend, but no more than the weight at BMI 27 for the height.</summary>
     public static decimal ReferenceWeight(decimal trendKg, int? heightCm)
     {
         if (heightCm is not { } cm)

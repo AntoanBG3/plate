@@ -19,6 +19,7 @@ public class PasswordReset
     public DateTimeOffset? RevokedAt { get; set; }
 }
 
+/// <summary>What happened to a reset link; only an open one can be used.</summary>
 public enum PasswordResetStatus
 {
     Open,
@@ -27,6 +28,7 @@ public enum PasswordResetStatus
     Expired,
 }
 
+/// <summary>How long a reset link lasts, its status and its token (SPEC 9).</summary>
 public static class PasswordResetRules
 {
     public const int ExpiryHours = 24;

@@ -15,6 +15,7 @@ public record EditableUser(string Id, string Name, string Email);
 /// </summary>
 public class UserEditor(AppDbContext db, UserManager<AppUser> users, AdminAuditLog audit)
 {
+    /// <summary>The account's current name and email, for the form.</summary>
     public async Task<EditableUser> GetAsync(string id, CancellationToken ct)
     {
         var user = await FindAsync(id);

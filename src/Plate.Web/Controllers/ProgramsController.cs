@@ -16,9 +16,11 @@ namespace Plate.Web.Controllers;
 [Authorize(Roles = AppRoles.Trainer)]
 public class ProgramsController(TrainerPrograms programs) : Controller
 {
+    /// <summary>The trainer's programs.</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await programs.ListAsync(ct));
 
+    /// <summary>Makes an empty program and opens it.</summary>
     [HttpPost("")]
     public async Task<IActionResult> Create(string name, CancellationToken ct)
     {
@@ -26,6 +28,7 @@ public class ProgramsController(TrainerPrograms programs) : Controller
         return Redirect($"/train/programs/{program.Id}");
     }
 
+    /// <summary>A program with its workouts and the people it is assigned to.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
         View(new ProgramEditViewModel(await programs.GetAsync(id, ct), await programs.PeopleAsync(id, ct)));
@@ -45,6 +48,7 @@ public class ProgramsController(TrainerPrograms programs) : Controller
         return NoContent();
     }
 
+    /// <summary>Deletes the program; people who accepted it keep their copies.</summary>
     [HttpPost("{id:int}/delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
@@ -61,6 +65,7 @@ public class ProgramsController(TrainerPrograms programs) : Controller
         return Redirect($"/train/templates/{workout.Id}");
     }
 
+    /// <summary>Assigns the program to an account by its email.</summary>
     [HttpPost("{id:int}/people")]
     [EnableRateLimiting(RateLimits.Assign)]
     public async Task<IActionResult> Assign(int id, string? email, CancellationToken ct)
@@ -70,6 +75,7 @@ public class ProgramsController(TrainerPrograms programs) : Controller
         return Redirect($"/train/programs/{id}");
     }
 
+    /// <summary>Takes the assignment back.</summary>
     [HttpPost("{id:int}/people/{assignmentId:int}/remove")]
     public async Task<IActionResult> RemovePerson(int id, int assignmentId, CancellationToken ct)
     {

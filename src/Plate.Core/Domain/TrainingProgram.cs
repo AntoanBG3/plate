@@ -19,6 +19,7 @@ public class TrainingProgram
     public List<ProgramAssignment> Assignments { get; set; } = [];
 }
 
+/// <summary>What the person answered to a program their trainer gave them.</summary>
 public enum AssignmentStatus
 {
     Pending,

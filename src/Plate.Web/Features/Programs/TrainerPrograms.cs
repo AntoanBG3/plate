@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Programs;
 
+/// <summary>A program in the trainer's list, with how many workouts it has and how many people haven't declined it.</summary>
 public record ProgramListItem(int Id, string Name, int Workouts, int People);
 
 /// <summary>A person a program is assigned to, with everything the trainer may know about them.</summary>
@@ -18,6 +19,7 @@ public record AssignedPerson(int AssignmentId, string Email, AssignmentStatus St
 /// </summary>
 public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
+    /// <summary>The trainer's programs by name.</summary>
     public Task<List<ProgramListItem>> ListAsync(CancellationToken ct) =>
         // The filter on assignments shows a person only their own, so the trainer's count looks past it. The trainer is
         // then named in the condition.
@@ -35,6 +37,7 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
             .SingleOrDefaultAsync(p => p.Id == id, ct)
         ?? throw new NotFoundException();
 
+    /// <summary>Makes a program without workouts.</summary>
     public async Task<TrainingProgram> CreateAsync(string? name, CancellationToken ct)
     {
         var program = new TrainingProgram { UserId = UserId, Name = TemplateService.CleanName(name) };
@@ -43,6 +46,7 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
         return program;
     }
 
+    /// <summary>Changes the name and the description.</summary>
     public async Task<TrainingProgram> UpdateAsync(int id, string? name, string? description, CancellationToken ct)
     {
         var program = await FindAsync(id, ct);

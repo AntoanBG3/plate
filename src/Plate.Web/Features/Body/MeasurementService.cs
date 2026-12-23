@@ -25,6 +25,7 @@ public class MeasurementService(AppDbContext db, ICurrentUser currentUser, Profi
     /// <summary>The first day a measurement can be for, the same as for food.</summary>
     public static readonly DateOnly Earliest = FoodDays.Earliest;
 
+    /// <summary>A page of the history, the newest first.</summary>
     public async Task<MeasurementPage> ListAsync(DateOnly? before, CancellationToken ct)
     {
         // One more than a page holds, to know whether there are older ones.
@@ -36,6 +37,7 @@ public class MeasurementService(AppDbContext db, ICurrentUser currentUser, Profi
         return new MeasurementPage(rows.Take(PageSize).ToList(), before, rows.Count > PageSize);
     }
 
+    /// <summary>One of the user's measurements, or not found; the query filter hides those of others.</summary>
     public async Task<BodyweightEntry> GetAsync(int id, CancellationToken ct) =>
         await db.Bodyweights.SingleOrDefaultAsync(m => m.Id == id, ct) ?? throw new NotFoundException();
 
@@ -52,12 +54,15 @@ public class MeasurementService(AppDbContext db, ICurrentUser currentUser, Profi
         return day;
     }
 
+    /// <summary>Saves a measurement for a day without one.</summary>
     public Task<BodyweightEntry> AddAsync(MeasurementInput input, CancellationToken ct) =>
         SaveAsync(new BodyweightEntry { UserId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.") }, input, ct);
 
+    /// <summary>Changes a measurement, also to another free day.</summary>
     public async Task<BodyweightEntry> UpdateAsync(int id, MeasurementInput input, CancellationToken ct) =>
         await SaveAsync(await GetAsync(id, ct), input, ct);
 
+    /// <summary>Deletes a measurement. The targets of past days are stored first, so they don't change with it.</summary>
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         var measurement = await GetAsync(id, ct);

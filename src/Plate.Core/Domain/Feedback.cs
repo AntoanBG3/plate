@@ -14,6 +14,7 @@ public enum FeedbackSource
     ErrorPage,
 }
 
+/// <summary>What a report from a user is.</summary>
 public enum FeedbackKind
 {
     Problem,
@@ -45,6 +46,7 @@ public enum FeedbackArea
     Other,
 }
 
+/// <summary>A thumbs up or down for one suggestion of the app.</summary>
 public enum FeedbackRating
 {
     Up,
@@ -65,6 +67,7 @@ public enum ParseReason
     LanguageNotUnderstood = 64,
 }
 
+/// <summary>How far a report has got; the reporter sees it.</summary>
 public enum FeedbackStatus
 {
     New,
@@ -75,6 +78,7 @@ public enum FeedbackStatus
     NeedsInfo,
 }
 
+/// <summary>Where an error happened: on the server or in the browser.</summary>
 public enum ErrorOrigin
 {
     Server,
@@ -163,6 +167,7 @@ public class Feedback
 
     public FeedbackAttachment? Attachment { get; set; }
 
+    /// <summary>There is a reply the reporter hasn't seen yet.</summary>
     public bool HasUnreadReply => Reply is not null && StatusChangedAt is { } changed && (ReplySeenAt is null || ReplySeenAt < changed);
 }
 
@@ -199,7 +204,6 @@ public class ErrorEvent
     public string? LastVersion { get; set; }
 }
 
-/// <summary>A What's new line shown to every user once, in their language.</summary>
 /// <summary>
 /// How often an error group happened on one UTC day (P10), so a period's total can be added up; the group's own
 /// <see cref="ErrorEvent.Count"/> is the lifetime total. Counted from when this table was added.
@@ -211,6 +215,7 @@ public class ErrorEventDay
     public int Count { get; set; }
 }
 
+/// <summary>A What's new line shown to every user once, in their language.</summary>
 public class ChangelogEntry
 {
     public const int MaxTextLength = 300;

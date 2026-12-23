@@ -14,13 +14,16 @@ public record MenuFoodRow(string Name, string NameBg, string UsdaName, IReadOnly
 /// </summary>
 public static class MenuFoodTable
 {
+    /// <summary>Where the table is next to the running app.</summary>
     public static readonly string DefaultPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "menu-foods.csv");
 
     private static readonly Lazy<IReadOnlyList<MenuFoodRow>> Table = new(() => Load(DefaultPath));
 
+    /// <summary>The foods of the table, read once.</summary>
     public static IReadOnlyList<MenuFoodRow> Rows => Table.Value;
 
-    internal static IReadOnlyList<MenuFoodRow> Load(string path) =>
+    /// <summary>Reads the table from a file.</summary>
+    private static IReadOnlyList<MenuFoodRow> Load(string path) =>
         File.ReadLines(path).Skip(1).Where(line => line.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
             .Select(f => new MenuFoodRow(f[0], f[1], f[2], f[3].Select(MealOf).ToList(),
                 int.Parse(f[4], CultureInfo.InvariantCulture), int.Parse(f[5], CultureInfo.InvariantCulture)))

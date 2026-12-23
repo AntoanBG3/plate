@@ -14,6 +14,7 @@ public record DayQuality(decimal? FiberG, decimal FiberCoverage, decimal? Satura
 
     public bool SaturatedFatComplete => SaturatedFatCoverage >= Complete;
 
+    /// <summary>Adds up what the entries of a day know, and the share of the calories that comes from them.</summary>
     public static DayQuality Of(IReadOnlyCollection<FoodLogEntry> entries)
     {
         var kcal = entries.Sum(e => e.Kcal);

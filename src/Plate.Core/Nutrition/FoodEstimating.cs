@@ -34,6 +34,7 @@ public interface IFoodEstimator
     Task<FoodEstimates?> EstimateAsync(string text, IReadOnlyList<EstimateRequest> items, CancellationToken ct);
 }
 
+/// <summary>The rule for using an estimate of a food that has no match in the database.</summary>
 public static class FoodEstimating
 {
     /// <summary>

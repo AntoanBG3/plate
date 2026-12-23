@@ -1,5 +1,6 @@
 namespace Plate.Core.Domain;
 
+/// <summary>What the targets are calculated from, and the settings of the account. One row for each user.</summary>
 public class UserProfile
 {
     public const string DefaultTimeZoneId = "Europe/Sofia";

@@ -3,6 +3,7 @@ using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Web.Data;
 using Plate.Web.Integrations;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -45,8 +46,8 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         (call.InputTokens, call.OutputTokens, call.Cost, call.Failed).Should().Be((812, 95, 0.0004211m, false));
     }
 
-    private static AiUsageRecorder Recorder(IServiceProvider services, string? userId, HttpMessageHandler inner) =>
-        new("matcher", new FixedCurrentUser(userId), services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, UserScope.NoTotals, NullLogger<AiUsageRecorder>.Instance)
+    private static AiUsageRecorder Recorder(IServiceProvider services, string? userId, HttpMessageHandler inner, IHttpContextAccessor? http = null) =>
+        new("matcher", new FixedCurrentUser(userId), services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, UserScope.NoTotals, NullLogger<AiUsageRecorder>.Instance, http)
         {
             InnerHandler = inner,
         };
@@ -165,6 +166,42 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         var line = digest.ToString().Split('\n').Single(l => l.StartsWith($"  {name}:"));
         line.Should().Be($"  {name}: 2 days active; food 2 (Barcode 1, Search 1); 0 sets; 0 weigh-ins; AI 3 calls $0.0005 (parser 2 $0.0005, matcher 1 (1 failed) $0.0000)");
         digest.ToString().Should().NotContain("secret", "the digest gives counts, never what was logged");
+    }
+
+    [Fact]
+    public async Task A_client_aborted_request_is_not_recorded_as_a_failed_call_while_a_timeout_is()
+    {
+        await using var app = new AppFactory(fixture);
+        var userId = await fixture.CreateUserAsync();
+
+        // Client navigated away / saved early: RequestAborted is cancelled.
+        using var aborted = new CancellationTokenSource();
+        aborted.Cancel();
+        var abortedAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token } };
+        using (var client = new HttpClient(Recorder(app.Services, userId, new CancelHandler(), abortedAccessor)))
+        {
+            await client.Invoking(c => c.SendAsync(Post(), aborted.Token)).Should().ThrowAsync<OperationCanceledException>();
+        }
+
+        // OpenRouter timed out while the client was still waiting: RequestAborted is NOT cancelled.
+        using var timeout = new CancellationTokenSource();
+        timeout.Cancel();
+        var liveAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        using (var client = new HttpClient(Recorder(app.Services, userId, new CancelHandler(), liveAccessor)))
+        {
+            await client.Invoking(c => c.SendAsync(Post(), timeout.Token)).Should().ThrowAsync<OperationCanceledException>();
+        }
+
+        await using var db = fixture.CreateContext(null);
+        var calls = await db.AiCalls.IgnoreQueryFilters().Where(c => c.UserId == userId).ToListAsync();
+        calls.Should().ContainSingle("the client abort is ignored and only the timeout counts as failed")
+            .Which.Failed.Should().BeTrue();
+    }
+
+    private sealed class CancelHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromCanceled<HttpResponseMessage>(ct);
     }
 
     private sealed class Answer(HttpStatusCode status, string body, bool Throw = false) : HttpMessageHandler

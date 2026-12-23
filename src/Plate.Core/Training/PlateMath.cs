@@ -7,6 +7,7 @@ namespace Plate.Core.Training;
 /// <param name="BelowBar">True when the target is lighter than the empty bar.</param>
 public record PlateLoad(IReadOnlyList<decimal> PerSide, decimal TotalKg, bool Exact, bool BelowBar);
 
+/// <summary>Which plates go on the bar for a weight (SPEC 7, Train).</summary>
 public static class PlateMath
 {
     // Plates are searched in 50 g steps, the smallest common plate step (0.5, 1.25 and 2.5 are all multiples).

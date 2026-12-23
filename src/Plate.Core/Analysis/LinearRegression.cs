@@ -8,6 +8,7 @@ public record TrendLine(DateOnly First, decimal Intercept, decimal Slope, decima
     /// <summary>The day's number, counted from 1 on the first day with a value.</summary>
     public int DayNumber(DateOnly date) => date.DayNumber - First.DayNumber + 1;
 
+    /// <summary>The value of the line on a day, also before or after the measured days.</summary>
     public decimal On(DateOnly date) => Intercept + Slope * DayNumber(date);
 }
 

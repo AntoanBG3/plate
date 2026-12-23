@@ -8,9 +8,11 @@ namespace Plate.Web.Controllers;
 [Route("train/assigned")]
 public class AssignedProgramsController(AssignedPrograms programs) : Controller
 {
+    /// <summary>What is in the program, and how much of it is done once it is accepted.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Show(int id, CancellationToken ct) => View(await programs.GetAsync(id, ct));
 
+    /// <summary>Copies the workouts to the user's own templates.</summary>
     [HttpPost("{id:int}/accept")]
     public async Task<IActionResult> Accept(int id, CancellationToken ct)
     {
@@ -19,6 +21,7 @@ public class AssignedProgramsController(AssignedPrograms programs) : Controller
         return Redirect("/train");
     }
 
+    /// <summary>Turns the program down; it leaves the user's lists.</summary>
     [HttpPost("{id:int}/decline")]
     public async Task<IActionResult> Decline(int id, CancellationToken ct)
     {

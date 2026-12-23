@@ -29,6 +29,7 @@ public record WeekSummary(
     int FiberMinDays = 0,
     int SaturatedFatMaxDays = 0);
 
+/// <summary>The averages of the last 7 full days (SPEC 5.8).</summary>
 public static class WeeklyNutrition
 {
     public const int Days = 7;

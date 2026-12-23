@@ -1,5 +1,6 @@
 namespace Plate.Core.Training;
 
+/// <summary>An exercise of a starter plan, by its name in the shared library, and its plan.</summary>
 public sealed record StarterExercise(
     string ExerciseName,
     int WorkingSets,
@@ -7,10 +8,12 @@ public sealed record StarterExercise(
     int RepMax,
     int RestSeconds);
 
+/// <summary>One workout of a starter plan.</summary>
 public sealed record StarterTemplate(
     string Name,
     IReadOnlyList<StarterExercise> Exercises);
 
+/// <summary>A ready plan for a number of days a week.</summary>
 public sealed record StarterPlan(
     string Id,
     string Name,
@@ -132,6 +135,7 @@ public static class StarterPlans
             ]),
     ];
 
+    /// <summary>The plan with this id, or null.</summary>
     public static StarterPlan? Find(string? id) =>
         string.IsNullOrWhiteSpace(id)
             ? null
@@ -153,6 +157,7 @@ public static class StarterPlans
         return (int)Math.Round(totalSeconds / 60.0, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>The shortest and the longest workout of a plan, in minutes.</summary>
     public static (int MinMinutes, int MaxMinutes) EstimatedMinutesRange(StarterPlan plan)
     {
         var lengths = plan.Templates.Select(EstimatedMinutes).ToList();

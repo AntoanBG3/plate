@@ -3,6 +3,7 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Nutrition;
 
+/// <summary>What the numbers on a label are for.</summary>
 public enum LabelBasis
 {
     Per100g,
@@ -28,12 +29,14 @@ public record LabelReading(
 /// <param name="Raw">The model's answer as returned, stored on the scan.</param>
 public record LabelReadResult(LabelReading? Reading, string? Raw, LocalText? Error, string? Model)
 {
+    /// <summary>No reading, and why.</summary>
     public static LabelReadResult Failed(LocalText error, string? model = null, string? raw = null) => new(null, raw, error, model);
 }
 
 /// <summary>One photo for the label model: its bytes and the content type sniffed from them.</summary>
 public record LabelImage(byte[] Bytes, string ContentType);
 
+/// <summary>Reads the nutrition table from photos of a package (SPEC 6.6).</summary>
 public interface ILabelReader
 {
     Task<bool> IsAvailableAsync(CancellationToken ct);
@@ -42,6 +45,7 @@ public interface ILabelReader
     Task<LabelReadResult> ReadAsync(IReadOnlyList<LabelImage> images, CancellationToken ct);
 }
 
+/// <summary>The fields of a label; several can be combined.</summary>
 [Flags]
 public enum LabelField
 {
@@ -54,6 +58,7 @@ public enum LabelField
     Fiber = 32,
 }
 
+/// <summary>The values for the form, or why there are none.</summary>
 public record LabelOutcome(LabelValues? Values, LocalText? Error);
 
 /// <summary>Per-100 g (or per-100 ml) values for the manual food form, made from a label reading (SPEC 6.6). Null means leave the field empty.</summary>
@@ -85,6 +90,7 @@ public record LabelValues(
 
     private const decimal KjPerKcal = 4.184m;
 
+    /// <summary>Turns what was printed into values per 100 g or ml: kJ to kcal, a serving to 100 g, impossible values left empty.</summary>
     public static LabelOutcome Normalize(LabelReading r)
     {
         if (!r.IsLabel || r is { EnergyKcal: null, EnergyKj: null, Protein: null, Carbs: null, Fat: null })

@@ -29,6 +29,7 @@ public record WeekFacts(
 {
     public const int MinWeighIns = 3;
 
+    /// <summary>The last day of the week.</summary>
     public DateOnly Sunday => Monday.AddDays(6);
 
     /// <summary>Enough happened to write about: 3 days of food, a finished workout, or 3 weigh-ins.</summary>

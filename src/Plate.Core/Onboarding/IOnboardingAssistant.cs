@@ -19,6 +19,7 @@ public sealed record OnboardingContext(
 /// <param name="QuickReplies">Up to four short answers the user can tap.</param>
 public sealed record OnboardingTurn(string? Reply, OnboardingFields Fields, IReadOnlyList<string> QuickReplies, LocalText? Error, string? Model)
 {
+    /// <summary>No reply, and why.</summary>
     public static OnboardingTurn Failed(LocalText error) => new(null, OnboardingFields.None, [], error, null);
 }
 

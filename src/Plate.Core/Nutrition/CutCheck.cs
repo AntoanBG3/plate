@@ -2,6 +2,7 @@ using Plate.Core.Domain;
 
 namespace Plate.Core.Nutrition;
 
+/// <summary>What a check during a cut found.</summary>
 public enum CutCheckKind
 {
     /// <summary>Losing more than 1% a week and more than 1.5 times the target rate.</summary>
@@ -29,6 +30,7 @@ public static class CutCheck
     public const int BreakDays = 14;
     public const int DismissDays = 7;
 
+    /// <summary>Whether the day is in a diet break: the target is then the daily need, without a deficit.</summary>
     public static bool OnBreak(UserProfile p, DateOnly today) =>
         p.Goal == Goal.Cut && p.DietBreakUntil is { } until && today <= until;
 
@@ -38,6 +40,7 @@ public static class CutCheck
     /// <summary>The last day a dismissal made today hides check-ins.</summary>
     public static DateOnly DismissedUntil(DateOnly today) => today.AddDays(DismissDays - 1);
 
+    /// <summary>The checks to show today: a pace over the last 14 days that is too fast, too little protein, and 12 weeks without a break.</summary>
     public static IReadOnlyList<CutCheckIn> For(UserProfile p, DateOnly today, IReadOnlyList<WeighIn> weighIns, WeekSummary? week, MacroTarget? targets)
     {
         if (p.Goal != Goal.Cut || OnBreak(p, today) || p.CutCheckDismissedUntil is { } hidden && today <= hidden)
@@ -95,6 +98,7 @@ public static class CutCheck
         return false;
     }
 
+    /// <summary>Starts a break of <see cref="BreakDays"/> days today; does nothing during one.</summary>
     public static void StartBreak(UserProfile p, DateOnly today)
     {
         if (OnBreak(p, today)) return;
@@ -102,6 +106,7 @@ public static class CutCheck
         p.DietBreakUntil = BreakUntil(today);
     }
 
+    /// <summary>Ends the break early: the cut starts again today.</summary>
     public static void EndBreak(UserProfile p, DateOnly today)
     {
         if (p.DietBreakUntil is null) return;
@@ -109,6 +114,7 @@ public static class CutCheck
         p.CutStartedOn = today;
     }
 
+    /// <summary>Whether the current or the last break has a day in this period, whose average would then not show the cut.</summary>
     public static bool BreakOverlaps(UserProfile p, DateOnly first, DateOnly last) =>
         (p.DietBreakUntil is { } until && until >= first && until.AddDays(1 - BreakDays) <= last)
         || (p.LastDietBreakStartedOn <= last && p.LastDietBreakEndedOn >= first);

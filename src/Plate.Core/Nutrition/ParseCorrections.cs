@@ -32,6 +32,7 @@ public record SavedItemOutcome(ParseCorrection Corrections, bool AmountGiven, bo
 /// </summary>
 public record ParseCorrectionBreakdown(int TotalItems, int Untouched, int GuessedAmountFixed, int StatedAmountFixed, int FoodErrors, int StateChosen)
 {
+    /// <summary>Counts the items by what was changed in them.</summary>
     public static ParseCorrectionBreakdown Summarize(IEnumerable<SavedItemOutcome> items)
     {
         int total = 0, untouched = 0, guessedAmount = 0, statedAmount = 0, foodErrors = 0, stateChosen = 0;
@@ -81,6 +82,7 @@ public record ParseCorrectionBreakdown(int TotalItems, int Untouched, int Guesse
     }
 }
 
+/// <summary>What a user changed in the suggested foods before saving them (SPEC 11).</summary>
 public static class ParseCorrections
 {
     private const decimal GramsMinChange = 10m;
@@ -99,6 +101,7 @@ public static class ParseCorrections
     public static IReadOnlyList<ParseCorrection> PerItem(IReadOnlyList<SuggestedItem> suggested, IReadOnlyList<SavedItem> saved) =>
         suggested.Select((s, n) => n < saved.Count ? Compare(s, saved[n]) : ParseCorrection.Removed).ToList();
 
+    /// <summary>Every change in the meal, in one value.</summary>
     public static ParseCorrection Overall(IEnumerable<ParseCorrection> items) =>
         items.Aggregate(ParseCorrection.None, (all, item) => all | item);
 

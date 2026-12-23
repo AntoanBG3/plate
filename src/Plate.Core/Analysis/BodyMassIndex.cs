@@ -33,6 +33,7 @@ public static class BodyMassIndex
         return Math.Round(weightKg / (metres * metres), 1, MidpointRounding.AwayFromZero);
     }
 
+    /// <summary>The category of the World Health Organization for a BMI already rounded to 0.1.</summary>
     public static BmiCategory Category(decimal bmi) => bmi switch
     {
         < UnderweightBelow => BmiCategory.Underweight,

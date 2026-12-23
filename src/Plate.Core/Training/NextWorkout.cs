@@ -1,9 +1,12 @@
 namespace Plate.Core.Training;
 
+/// <summary>A template and its place in the user's list.</summary>
 public record TemplateOrder(int TemplateId, int SortOrder);
 
+/// <summary>A finished workout by a template, on the day it was started.</summary>
 public record CompletedTemplateSession(int TemplateId, DateOnly LocalDate);
 
+/// <summary>Which workout to suggest next (SPEC 7, Today).</summary>
 public static class NextWorkout
 {
     public const int WeekdayWindowDays = 84;

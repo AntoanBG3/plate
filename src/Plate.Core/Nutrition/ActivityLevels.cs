@@ -10,6 +10,7 @@ namespace Plate.Core.Nutrition;
 /// </summary>
 public static class ActivityLevels
 {
+    /// <summary>What a level means in everyday words, in English; the page translates it.</summary>
     public static string Description(ActivityLevel level) => level switch
     {
         ActivityLevel.Inactive => "Desk job, up to ~8,000 steps a day.",

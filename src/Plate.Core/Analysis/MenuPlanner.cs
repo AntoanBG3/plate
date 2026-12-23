@@ -20,20 +20,27 @@ public record MenuTarget(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal
     }
 }
 
+/// <summary>A food in a meal and how many portions of it.</summary>
 public record MenuItem(MenuFood Food, int Portions)
 {
+    /// <summary>The portions together, in grams.</summary>
     public decimal Grams => Food.PortionGrams * Portions;
+    /// <summary>The calories and macros of the portions together.</summary>
     public Totals Totals => FoodMath.For(Food.Per100, Grams);
 }
 
+/// <summary>One meal of the menu and what is in it.</summary>
 public record MenuMeal(Meal Meal, IReadOnlyList<MenuItem> Items)
 {
+    /// <summary>The calories and macros of the meal.</summary>
     public Totals Totals => Items.Aggregate(Totals.Zero, (sum, i) => sum.Add(i.Totals));
 }
 
+/// <summary>The finished menu for one day.</summary>
 /// <param name="Meals">In the order they are eaten.</param>
 public record Menu(IReadOnlyList<MenuMeal> Meals)
 {
+    /// <summary>The calories and macros of the day.</summary>
     public Totals Totals => Meals.Aggregate(Totals.Zero, (sum, m) => sum.Add(m.Totals));
 }
 

@@ -107,6 +107,21 @@ public class ServerTimingTests(PostgresFixture db) : IDisposable, IClassFixture<
         }
     }
 
+    [Fact]
+    public async Task Food_estimate_requests_use_the_AI_slow_request_limit()
+    {
+        foreach (var (ai, lines) in new[] { (Never, 0), (Always, 1) })
+        {
+            var logs = new LogCapture();
+            await using var slow = Limited(db, logs, Always, "0", ai);
+            var (client, _) = await slow.SignedInClientAsync();
+
+            await client.GetAsync($"/food/review/{Guid.NewGuid()}/estimate?run=1");
+
+            logs.Starting("Slow request: GET food/review/{id:guid}/estimate,").Should().HaveCount(lines);
+        }
+    }
+
     private sealed class ThrowingParser : IFoodParser
     {
         public Task<FoodParseResult> ParseAsync(string text, CancellationToken ct) => throw new InvalidOperationException("broken");

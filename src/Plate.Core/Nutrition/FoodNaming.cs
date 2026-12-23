@@ -21,6 +21,7 @@ public interface IFoodNamer
     Task<IReadOnlyList<FoodName?>?> NameAsync(IReadOnlyList<NameRequest> items, CancellationToken ct);
 }
 
+/// <summary>When a food needs a shorter name, and which answers of the namer are used (SPEC 6.1).</summary>
 public static class FoodNaming
 {
     public const int MaxLength = 60;

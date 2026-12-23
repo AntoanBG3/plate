@@ -10,6 +10,7 @@ namespace Plate.Core.Nutrition;
 /// <param name="Category">From the product's category tags; null when they say nothing the app knows.</param>
 public record ProductInfo(string Barcode, string Name, string? Brand, Per100g Per100, decimal? ServingGrams, bool Unnamed = false, decimal? PieceGrams = null, decimal? PackGrams = null, string? NameBg = null, FoodCategory? Category = null);
 
+/// <summary>How a question to an external food database ended.</summary>
 public enum LookupStatus
 {
     Found,
@@ -19,13 +20,17 @@ public enum LookupStatus
     Unavailable,
 }
 
+/// <summary>The answer for one barcode; there is a product only when it was found.</summary>
 public record ProductLookup(LookupStatus Status, ProductInfo? Product)
 {
+    /// <summary>An answer without a product.</summary>
     public static ProductLookup Of(LookupStatus status) => new(status, null);
 }
 
+/// <summary>The products found by name.</summary>
 public record ProductSearch(LookupStatus Status, IReadOnlyList<ProductInfo> Products);
 
+/// <summary>An external database of packaged products, such as Open Food Facts (SPEC 6.2).</summary>
 public interface IFoodDatabase
 {
     Task<ProductLookup> GetByBarcodeAsync(string barcode, CancellationToken ct);
@@ -33,6 +38,7 @@ public interface IFoodDatabase
     Task<ProductSearch> SearchAsync(string query, CancellationToken ct);
 }
 
+/// <summary>Reading and checking the barcodes of products.</summary>
 public static class Barcodes
 {
     /// <summary>

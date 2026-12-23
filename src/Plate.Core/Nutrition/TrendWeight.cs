@@ -1,5 +1,6 @@
 namespace Plate.Core.Nutrition;
 
+/// <summary>A measured weight on a day.</summary>
 public record WeighIn(DateOnly Date, decimal WeightKg);
 
 /// <summary>One day of the trend: the weigh-in if there was one, and the smoothed weight.</summary>

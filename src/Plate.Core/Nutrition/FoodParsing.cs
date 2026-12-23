@@ -2,6 +2,7 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Nutrition;
 
+/// <summary>Whether a food was weighed raw or cooked; it changes the values per 100 g.</summary>
 public enum FoodState
 {
     NotApplicable,
@@ -52,12 +53,14 @@ public record ParsedFoodItem(
 /// <param name="Usage">What OpenRouter counted and charged for the call, when it says.</param>
 public record FoodParseResult(IReadOnlyList<ParsedFoodItem> Items, LocalText? Error, string? Model, ParseUsage? Usage = null)
 {
+    /// <summary>No foods, and why.</summary>
     public static FoodParseResult Failed(LocalText error) => new([], error, null);
 }
 
 /// <param name="Cost">US dollars, as OpenRouter reports it; null when it doesn't.</param>
 public record ParseUsage(int InputTokens, int OutputTokens, int ReasoningTokens, decimal? Cost);
 
+/// <summary>Finds the foods and amounts in free text: a language model, or the built-in parser without one (SPEC 6.1).</summary>
 public interface IFoodParser
 {
     Task<FoodParseResult> ParseAsync(string text, CancellationToken ct);

@@ -2,6 +2,7 @@ using Plate.Core.Domain;
 
 namespace Plate.Core.Analysis;
 
+/// <summary>Whether the goal weight can be forecast, and why not when it can't.</summary>
 public enum ForecastKind
 {
     /// <summary>The line reaches the goal weight on <see cref="GoalForecast.Date"/>.</summary>

@@ -1,5 +1,6 @@
 namespace Plate.Core.Domain;
 
+/// <summary>The muscle groups an exercise can train.</summary>
 public enum Muscle
 {
     Chest,
@@ -15,6 +16,7 @@ public enum Muscle
     Abs,
 }
 
+/// <summary>What an exercise is done with. A barbell turns the plate calculator on, and bodyweight changes the progression.</summary>
 public enum Equipment
 {
     Barbell,
@@ -25,6 +27,7 @@ public enum Equipment
     Other,
 }
 
+/// <summary>Sex, for the energy equations and the lowest calorie target.</summary>
 public enum Sex
 {
     Male,
@@ -40,6 +43,7 @@ public enum ActivityLevel
     VeryActive,
 }
 
+/// <summary>What the calorie target is for: losing weight, keeping it or gaining it.</summary>
 public enum Goal
 {
     Cut,
@@ -47,6 +51,7 @@ public enum Goal
     Bulk,
 }
 
+/// <summary>The app's colours; System follows the device.</summary>
 public enum Theme
 {
     Dark,
@@ -54,6 +59,7 @@ public enum Theme
     System,
 }
 
+/// <summary>The languages the app is translated to.</summary>
 public enum Language
 {
     English,

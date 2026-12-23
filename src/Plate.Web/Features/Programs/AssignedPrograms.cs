@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Programs;
 
+/// <summary>A program in the user's list, with the name of the trainer.</summary>
 public record AssignedProgramListItem(int Id, string Name, string Trainer, int Workouts, AssignmentStatus Status);
 
 /// <param name="Workouts">What accepting would add; empty once accepted, when the user has copies of their own.</param>
@@ -29,6 +30,7 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
                 a.Status))
             .ToListAsync(ct);
 
+    /// <summary>One of the programs assigned to the user, or not found.</summary>
     public async Task<AssignedProgram> GetAsync(int id, CancellationToken ct)
     {
         var assignment = await FindAsync(id, ct);
