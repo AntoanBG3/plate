@@ -1,143 +1,154 @@
-# The diploma version of Plate
+# Дипломната версия на Plate
 
-Plate is Antoan's diploma project: the state exam for a third-degree professional qualification as "Приложен програмист" (code 481030), specialty "Приложно програмиране" (code 4810301). The topic is "Система за проследяване на тренировки и хранене с интелигентен анализ".
+Plate е дипломният проект на Антоан за държавния изпит за придобиване на трета степен на професионална квалификация по професия „Приложен програмист“ (код 481030), специалност „Приложно програмиране“ (код 4810301). Темата е „Система за проследяване на тренировки и хранене с интелигентен анализ“.
 
-`main` is the app people use every day at plate.peychev.uk. The `diploma` branch is the version for the examiners: the same app, plus what the assignment asks for and `main` doesn't have. Everything about the diploma is in this folder:
+В `main` е приложението, което се ползва всеки ден на plate.peychev.uk. Клонът `diploma` е версията за изпитната комисия: същото приложение, допълнено с онова, което заданието изисква, а в `main` липсва. Всичко за дипломния проект е в тази папка:
 
-- [01-zadanie.md](01-zadanie.md): the signed assignment, word for word. It decides what has to exist. If anything else here disagrees with it, the assignment wins.
-- [demo-script.md](demo-script.md): how to start the demo and what to show.
-- [refs/](refs/): the ministry's exam programme (НИП, with the grading criteria on pages 38 and 39) and the state standard for the profession (ДОС).
-- [02-struktura-na-zapiskata.md](02-struktura-na-zapiskata.md) and [diagrams/](diagrams/): outline and diagrams for the written note. Both are older than the assignment, see [The written note](#the-written-note).
+- [01-zadanie.md](01-zadanie.md): подписаното задание, дума по дума. То определя какво трябва да има в проекта. Ако нещо друго тук му противоречи, важи заданието.
+- [demo-script.md](demo-script.md): как се пуска демонстрацията и какво да се покаже.
+- [refs/](refs/): националната изпитна програма на министерството (НИП, критериите за оценяване са на стр. 38 и 39) и държавният образователен стандарт за професията (ДОС).
+- [02-struktura-na-zapiskata.md](02-struktura-na-zapiskata.md) и [diagrams/](diagrams/): план и диаграми за обяснителната записка. И двете са отпреди заданието, вж. [Обяснителната записка](#обяснителната-записка).
 
-`AGENTS.md` and `SPEC.md` in the root describe how the app works and how to work on it. They apply here too, except where this file says otherwise.
+`AGENTS.md` и `SPEC.md` в основната папка описват как работи приложението и как се работи по него. Важат и тук, освен ако в този файл не е казано друго.
 
-## Dates
+## Срокове
 
-| Date | What is checked |
+| Дата | Какво се проверява |
 |---|---|
-| 11 January 2027 | The plan, the structure of the note and the choice of technologies |
-| 15 February 2027 | The database and the theory (Chapter 1) |
-| 15 March 2027 | The working prototype and the analysis (Chapter 2) |
-| 12 April 2027 | Everything: the work, its layout and the demonstration |
-| 29 April 2027 | Handing in |
+| 11 януари 2027 г. | Планът, структурата на обяснителната записка и изборът на технологии |
+| 15 февруари 2027 г. | Базата от данни и теоретичната част (Глава 1) |
+| 15 март 2027 г. | Работещият прототип и аналитичната част (Глава 2) |
+| 12 април 2027 г. | Цялостната разработка, оформлението и демонстрацията |
+| 29 април 2027 г. | Предаване |
 
-The practical defence is ten minutes in all: a demonstration, and a small task to change the code in front of the examiners. So prefer code that is easy to find and explain over clever code, and keep a change quick to show (see [Changing code live](#changing-code-live)).
+Практическата защита трае общо десет минути: демонстрация и малка задача за промяна на кода пред комисията. Затова код, който лесно се намира и обяснява, е за предпочитане пред хитроумния, а всяка промяна трябва да може да се покаже бързо (вж. [Промяна на кода пред комисията](#промяна-на-кода-пред-комисията)).
 
-## Rules of this branch
+## Правила на този клон
 
-- `main` is merged into `diploma`, never the other way round: every push to `main` goes live. `tests/js/diploma-branch.test.cjs` makes the checks fail if this version reaches `main` or a pull request would take it there.
-- Something the live app needs as well, such as a bug fix, is made on a branch from `main`, goes live as usual, and comes here with the next merge.
-- Branch from `diploma` and open the pull request against it: `gh pr create --base diploma`. Pushes to `diploma` and pull requests run all checks on GitHub. Nothing from here is published or deployed, and nothing gets a What's new entry.
-- Put new features in files of their own (a controller, a folder under `Features/`, a class in `Plate.Core`) where that is natural. Files that often change on `main` are where merges hurt.
-- The local database is `plate_diploma`, so this branch's migrations don't touch the one `main` uses.
-- The repository is public. Names of teachers, the school, the class and real people's data stay out of it.
+- `main` се слива в `diploma`, никога обратно, защото всяко качване в `main` отива направо в работещото приложение. Ако дипломната версия все пак попадне в `main` или заявка за сливане я насочи натам, проверките се провалят заради `tests/js/diploma-branch.test.cjs`.
+- Промяна, която е нужна и на работещото приложение, например поправка на грешка, се прави в клон от `main`, внедрява се по обичайния начин и идва тук със следващото сливане.
+- Новите клонове тръгват от `diploma` и заявките за сливане са към него: `gh pr create --base diploma`. При качване в `diploma` и при заявка за сливане GitHub изпълнява всички проверки. Нищо оттук не се публикува и не се внедрява, а за новите функции не се пише в „Какво ново“.
+- Новите функции се пишат в собствени файлове (контролер, папка в `Features/`, клас в `Plate.Core`), когато това е естествено. Сливането е най-трудно във файловете, които често се променят в `main`.
+- `README.md` и папка `diploma/` са на български в този клон. Кодът, коментарите в него, съобщенията на комитите и останалите документи остават на английски, както е в `main`.
+- Локалната база е `plate_diploma`, така че миграциите на този клон не засягат базата, която ползва `main`.
+- Хранилището е публично. В него не влизат имената на учителите, на училището и на класа, нито данни на истински хора.
 
-## What the assignment asks for, and where it stands
+## Какво иска заданието и докъде е стигнал проектът
 
-The first yes-or-no criterion for being admitted to the defence is that the work matches the points of the assignment (НИП), so one missing point can stop everything. "Интелигентен анализ" here means formulas, statistics and rules. It has to work without a language model and without internet; the app's AI features are an extra.
+Първият критерий за допускане до защита, на който се отговаря с „да“ или „не“, е „Съответствие на съдържанието и точките от заданието“ (НИП). Затова и една липсваща точка може да провали всичко. „Интелигентен анализ“ тук означава формули, статистика и правила. Той трябва да работи без езиков модел и без интернет, а AI функциите на приложението са само допълнение.
 
-Checked against the code on 22 December 2026. Paths are under `src/`. Update the table when something is finished; it is also the map for the defence.
+Таблицата е сверена с кода на 22 декември 2026 г. Пътищата са спрямо `src/`. Обновява се, щом нещо бъде завършено, защото е и пътеводител за защитата.
 
-| Requirement | Now | Still to do, and where to start |
+| Изискване | Сега | Какво остава и откъде да се започне |
 |---|---|---|
-| Relational database and model layer | Done: PostgreSQL 18, EF Core, `Plate.Web/Data` | |
-| CRUD: workouts, meals | Done: `TrainController`, `FoodController` | |
-| CRUD: users | Partly: invites and password resets under `/admin`; roles and deletion only from the command line (`Plate.Web/Cli`) | A users page for the administrator: list, change role, delete |
-| CRUD: exercises | Partly: add, rename and archive (`Features/Training/ExerciseService.cs`) | Edit the other fields, delete one that was never used |
-| CRUD: foods | Partly: add (`Features/Food/ManualFoodService.cs`) | Edit and delete one's own foods. Past entries keep the values they were logged with |
-| CRUD: measurements | Partly: today's weight (`TodayController`) | Any date, edit, delete, a history list |
-| Roles: administrator, trainer, user | Partly: one role, `Dev` (`Features/Admin/AdminPolicy.cs`) | A trainer role that the administrator gives |
-| The trainer creates programs and assigns them to users | Missing | A program is a named group of workout templates; assigning it copies them to the user. `TemplateService.CreateFromStarterPlanAsync` and `DuplicateAsync` already do the copying |
-| Authentication and authorization | Done: Identity, passkeys, a query filter per user | Policies for the new role |
-| Calories and macros eaten | Done | |
-| Calories burned | Missing | MET × kg × hours, from the start and end of a session (`Plate.Core/Domain/Training.cs`) |
-| Profile with a goal | Partly: direction and pace (`SettingsController.Goal`) | A target weight |
-| BMI, basal metabolism, daily energy need | Partly: the need (`Plate.Core/Nutrition/Maintenance.cs`, `AdaptiveMaintenance.cs`). BMI is only an internal cap in `MacroTargets.cs` | Show BMI with its category; add basal metabolism |
-| Moving average and statistics for a chosen period | Partly: an exponential average (`Plate.Core/Nutrition/TrendWeight.cs`) | Simple moving average, mean, median, lowest and highest for the period |
-| Forecast for reaching the goal (linear regression) | Missing | Regression over the weigh-ins, giving the date the target weight is reached |
-| Recommendations by rules | Partly: while cutting (`Plate.Core/Nutrition/CutCheck.cs`) | A short list of rules for every goal, each with its reason |
-| Sample daily menu for the calorie target | Missing | Choose foods and amounts per meal with a greedy or dynamic programming algorithm. `Plate.Core/Training/PlateMath.cs` is an example of the second |
-| Dashboard with charts | Partly: weight, calories, protein, sets per muscle | Calorie balance, carbohydrates and fat, training volume over the period |
-| Search and filter foods and exercises | Partly: search | Filter exercises by muscle and equipment (`Views/Shared/ExercisePicker.cshtml`), foods by a category they don't have yet |
-| Reports by period | Missing: `Features/Body/BodyAnalytics.cs` always takes 28 days | From and to dates, for the statistics and the charts |
-| Responsive design | Partly: one column of at most 640 px (`wwwroot/css/app.css`) | A layout that uses a tablet and a desktop screen |
-| Readable, documented code | Partly: tests and `SPEC.md`; under half of the public methods have a summary | Summaries on the calculations and on everything new |
-| Safe working conditions (ЗБУТ) | Missing | A section in the note |
+| Релационна база данни и слой за модела | Готово: PostgreSQL 18, EF Core, `Plate.Web/Data` | |
+| CRUD: тренировки, хранения | Готово: `TrainController`, `FoodController` | |
+| CRUD: потребители | Частично: покани и смяна на забравена парола в `/admin`; ролите и изтриването са само от командния ред (`Plate.Web/Cli`) | Страница за управление на потребителите от администратора: списък, смяна на ролята, изтриване |
+| CRUD: упражнения | Частично: добавяне, преименуване и архивиране (`Features/Training/ExerciseService.cs`) | Редактиране на останалите полета, изтриване на упражнение, което никога не е използвано |
+| CRUD: храни | Частично: добавяне (`Features/Food/ManualFoodService.cs`) | Редактиране и изтриване на собствените храни. Старите записи в дневника пазят стойностите, с които са въведени |
+| CRUD: измервания | Частично: теглото за днес (`TodayController`) | Избор на дата, редактиране, изтриване, списък с историята |
+| Роли: администратор, треньор и потребител | Частично: само една роля, `Dev` (`Features/Admin/AdminPolicy.cs`) | Роля за треньор, която дава администраторът |
+| Треньорът създава тренировъчни програми и ги възлага на потребители | Липсва | Програмата е именувана група от шаблони за тренировка; при възлагане те се копират в акаунта на потребителя. `TemplateService.CreateFromStarterPlanAsync` и `DuplicateAsync` вече правят такова копиране |
+| Удостоверяване и упълномощаване | Готово: Identity, ключове за достъп, филтър на заявките по потребител | Политики за новата роля |
+| Приети калории и макронутриенти | Готово | |
+| Изразходвани калории | Липсват | MET × кг × часове, по началото и края на тренировката (`Plate.Core/Domain/Training.cs`) |
+| Профил с цел | Частично: посока и темпо (`SettingsController.Goal`) | Целево тегло |
+| BMI, базов метаболизъм и дневна енергийна нужда | Частично: енергийната нужда (`Plate.Core/Nutrition/Maintenance.cs`, `AdaptiveMaintenance.cs`). BMI се ползва само вътрешно, като ограничение в `MacroTargets.cs` | BMI да се показва с категорията си; да се добави базовият метаболизъм |
+| Пълзяща средна и статистика за избран период | Частично: експоненциална пълзяща средна (`Plate.Core/Nutrition/TrendWeight.cs`) | Проста пълзяща средна, средна стойност, медиана, най-ниска и най-висока стойност за периода |
+| Прогноза за достигане на целта (линейна регресия) | Липсва | Регресия по измерванията на теглото, която дава датата на достигане на целевото тегло |
+| Препоръки по правила | Частично: само при отслабване (`Plate.Core/Nutrition/CutCheck.cs`) | Кратък списък с правила за всяка цел, всяко със своята обосновка |
+| Примерно дневно меню според калорийната цел | Липсва | Избор на храни и количества за всяко хранене с алчен алгоритъм или с динамично оптимиране. Пример за второто е `Plate.Core/Training/PlateMath.cs` |
+| Табло с графики | Частично: тегло, калории, протеин, серии по мускулни групи | Калориен баланс, въглехидрати и мазнини, обем на тренировките за периода |
+| Търсене и филтриране на храни и упражнения | Частично: търсене | Филтриране на упражненията по мускулна група и оборудване (`Views/Shared/ExercisePicker.cshtml`), а на храните по категория, каквато засега нямат |
+| Справки по период | Липсват: `Features/Body/BodyAnalytics.cs` винаги взема 28 дни | Начална и крайна дата за статистиката и графиките |
+| Адаптивен дизайн | Частично: една колона, широка най-много 640 px (`wwwroot/css/app.css`) | Оформление, което използва екрана на таблет и компютър |
+| Четим и документиран код | Частично: тестове и `SPEC.md`; под половината публични методи имат документиращ коментар (`summary`) | Документиращи коментари за изчисленията и за всичко ново |
+| Здравословни и безопасни условия на труд (ЗБУТ) | Липсва | Раздел в записката |
 
-Every calculation goes into `Plate.Core` as a pure function, with tests against values worked out by hand first. The assignment asks for exactly that ("тестване с предварително изчислени очаквани стойности").
+Всяко изчисление се пише в `Plate.Core` като чиста функция, с тестове спрямо стойности, пресметнати предварително на ръка. Точно това иска и заданието („тестване с предварително изчислени очаквани стойности“).
 
-### Order of work
+### Ред на работа
 
-1. The trainer role, programs and the other new tables and columns, so that the database is settled by 15 February.
-2. The gaps in CRUD: foods, exercises, measurements, users.
-3. The analysis: BMI and basal metabolism, statistics, forecast, recommendations, calories burned, the menu.
-4. Charts, filters and reports by period, by 15 March.
-5. The layout for wide screens, then only fixes, by 12 April.
+1. Ролята на треньора, програмите и останалите нови таблици и колони, за да е окончателна базата до 15 февруари.
+2. Липсващото в CRUD: храни, упражнения, измервания, потребители.
+3. Анализът: BMI и базов метаболизъм, статистика, прогноза, препоръки, изразходвани калории, меню.
+4. Графиките, филтрите и справките по период, до 15 март.
+5. Оформлението за широки екрани, а после само поправки, до 12 април.
 
-### To confirm with Antoan before building
+### Да се потвърди с Антоан, преди да се пише код
 
-These are proposals, not decisions:
+Това са предложения, а не взети решения:
 
-- Calories burned are shown but don't change the day's target, because the target already counts activity.
-- A trainer assigns programs and sees who has them, but doesn't read anyone's diary.
-- Basal metabolism is shown beside the daily need and doesn't replace how it is calculated.
+- Изразходваните калории се показват, но не променят целта за деня, защото активността вече е отчетена в нея.
+- Треньорът възлага програми и вижда на кого са възложени, но не може да чете чужди дневници.
+- Базовият метаболизъм се показва до дневната енергийна нужда и не променя начина, по който тя се изчислява.
 
-Three places in `SPEC.md` rule out what the assignment asks for: no sharing between accounts (section 1), no basal metabolism (section 5.5) and no page that grants a role (section 9). Change each one together with the feature.
+На три места `SPEC.md` изключва неща, които заданието иска: няма споделяне между акаунти (раздел 1), няма базов метаболизъм (раздел 5.5) и няма страница, от която се дават роли (раздел 9). Всяко от тях се променя заедно със съответната функция.
 
-## Running it
+## Пускане на приложението
 
 ```sh
-bash tools/demo/run.sh           # add --reset to start over with an empty database
+bash tools/demo/run.sh           # с --reset започва отначало с празна база
 ```
 
-It needs Docker and the .NET 10 SDK. It starts the database, creates the accounts, fills in four weeks of data that end today, and runs the app on http://localhost:5130. The first start takes about a minute, later ones about 20 seconds. No internet or API key is needed once the packages and the database image are on the computer; without a key, typed food is read by the built-in parser.
+Нужни са Docker и .NET 10 SDK. Скриптът пуска базата, създава акаунтите, зарежда данни за четири седмици до днешния ден и стартира приложението на http://localhost:5130. Първия път отнема около минута, после около 20 секунди. Щом пакетите и образът на базата вече са на компютъра, не са нужни нито интернет, нито API ключ: без ключ въведената с текст храна се разчита от вградения парсър.
 
-| Account | For |
+| Акаунт | За какво е |
 |---|---|
-| `demo@plate.local` | Four weeks of workouts, weight and food |
-| `student2@plate.local` | An empty account, to show that accounts can't see each other |
-| `admin@plate.local` | The administrator |
+| `demo@plate.local` | Четири седмици тренировки, тегло и храна |
+| `student2@plate.local` | Празен акаунт, с който се показва, че един акаунт не вижда данните на друг |
+| `admin@plate.local` | Администраторът |
 
-The password for all three is `DemoPlate2026!`. They exist only in this local database. `/admin` also asks for a passkey, which you add in Settings the first time.
+Паролата и за трите е `DemoPlate2026!`. Тези акаунти съществуват само в локалната база. `/admin` иска и ключ за достъп, който първия път се добавя в **Настройки → Вход и сигурност**.
 
-`tools/demo/seed.sql` is plain SQL. When a migration changes a table it fills, `DemoSeedTests` fails and the script needs the same change. Extend it with every new feature, so there is always something to show.
+`tools/demo/seed.sql` е обикновен SQL. Когато миграция промени таблица, която той попълва, `DemoSeedTests` се проваля и скриптът трябва да се промени по същия начин. С всяка нова функция в него се добавят и примерни данни за нея, за да има винаги какво да се покаже.
 
-## Changing code live
+## Промяна на кода пред комисията
 
-Keep `tools/demo/run.sh` running and reload the page after a change; it doesn't refresh by itself. Measured on a 4-core server:
+`tools/demo/run.sh` остава пуснат, а след всяка промяна страницата се презарежда на ръка, защото не се обновява сама. Измерено на сървър с 4 ядра:
 
-| Change | Where | Shows after |
+| Промяна | Къде | Кога се вижда |
 |---|---|---|
-| A Bulgarian text | `src/Plate.Web/Resources/strings.bg.json`; the key is the English text in the view | at once |
-| Colour, size, spacing | `src/Plate.Web/wwwroot/css/app.css` | at once |
-| A calculation | `src/Plate.Core/`, its test is in `tests/Plate.Core.Tests` | under a second |
-| A screen | `src/Plate.Web/Views/` | 1 to 2 seconds |
-| A constant (`public const`) | mostly `src/Plate.Core/` | about 20 seconds, the app restarts by itself |
-| A new column | the class in `src/Plate.Core/Domain`, then `dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations` | after a restart |
+| Български текст | `src/Plate.Web/Resources/strings.bg.json`; ключът е английският текст в изгледа | веднага |
+| Цвят, размер, отстояние | `src/Plate.Web/wwwroot/css/app.css` | веднага |
+| Изчисление | `src/Plate.Core/`, тестът му е в `tests/Plate.Core.Tests` | след по-малко от секунда |
+| Екран | `src/Plate.Web/Views/` | след 1 до 2 секунди |
+| Константа (`public const`) | най-вече в `src/Plate.Core/` | след около 20 секунди, приложението се рестартира само |
+| Нова колона | класът в `src/Plate.Core/Domain`, после `dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations` | след рестартиране |
 
-One test class runs with `dotnet test tests/Plate.Core.Tests --filter "FullyQualifiedName~PlateMathTests"`.
+Отделен тестов клас се пуска с `dotnet test tests/Plate.Core.Tests --filter "FullyQualifiedName~PlateMathTests"`.
 
-## Taking in main
+## Вливане на промените от main
 
-Do it often, at least before every check date, and always as a merge:
+Прави се често, най-малко преди всяка контролна проверка, и винаги със сливане (merge):
 
 ```sh
 git fetch origin && git merge origin/main
-bash tools/demo/run.sh --reset   # the app starts and the data loads
-bash tools/check.sh              # on Linux without a browser, leave the browser tests to GitHub
+bash tools/demo/run.sh --reset   # приложението тръгва и данните се зареждат
+bash tools/check.sh              # на Linux без браузър E2E тестовете се оставят на GitHub
 ```
 
-Migrations are the one risk. If `AppDbContextModelSnapshot.cs` conflicts, take the one from `main` and make this branch's migrations again as a single one. That is safe because no real database has them:
+Конфликти се очакват на две места.
+
+**`README.md`** тук е преведен и не съвпада с английския в `main`. При конфликт се запазва българският файл, а всички промени в английския текст, които показва първата команда по-долу (включително в примерните команди), се пренасят в него на ръка:
+
+```sh
+git diff HEAD...MERGE_HEAD -- README.md   # какво се е променило в английския текст
+git checkout --ours README.md             # връща целия български файл, без маркерите за конфликт
+git add README.md                         # след като промените са пренесени
+```
+
+**Миграциите** са истинският риск. При конфликт в `AppDbContextModelSnapshot.cs` се взема файлът от `main`, а миграциите на този клон се правят наново като една обща. Това е безопасно, защото не са прилагани върху базата на работещото приложение:
 
 ```sh
 cd src/Plate.Web/Data/Migrations
-git rm -f $(git diff --name-only --relative --no-renames --diff-filter=A origin/main HEAD -- .)   # this branch's own migrations
+git rm -f $(git diff --name-only --relative --no-renames --diff-filter=A origin/main HEAD -- .)   # собствените миграции на този клон
 git checkout --theirs AppDbContextModelSnapshot.cs && git add AppDbContextModelSnapshot.cs
 cd - && dotnet ef migrations add Diploma --project src/Plate.Web --output-dir Data/Migrations
 ```
 
-SQL written by hand in a deleted migration has to be copied into the new one. `TargetHistoryModelTests` fails when the snapshot doesn't match the classes.
+SQL, писан на ръка в изтрита миграция, трябва да се пренесе в новата. Когато `AppDbContextModelSnapshot.cs` не отговаря на класовете, `TargetHistoryModelTests` се проваля.
 
-## The written note
+## Обяснителната записка
 
-Work on it starts when Antoan says so. The outline and the diagrams are from 30 November, before the assignment was signed: the outline has four chapters and the assignment wants three with other contents, and the diagrams show the database as it was then. Redo the outline from [01-zadanie.md](01-zadanie.md), and the diagrams once the tables are settled.
+Работата по нея започва, когато Антоан каже. Планът и диаграмите са от 30 ноември, преди заданието да бъде подписано. Планът е с четири глави, а заданието иска три с друго съдържание; диаграмите показват базата, каквато е била тогава. Планът се изготвя наново по [01-zadanie.md](01-zadanie.md), а диаграмите се обновяват, след като таблиците станат окончателни.
