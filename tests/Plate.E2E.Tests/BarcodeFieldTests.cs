@@ -77,6 +77,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.FillAsync("#m-barcode", NewEan());
 
         (await phone.Page.Locator("form [data-share]").First.IsVisibleAsync()).Should().BeTrue();
+
+        // The row's text belongs to the switch and not to the info button beside it.
+        await phone.Page.Locator("form [data-share] .info-row > span").First.ClickAsync();
+        (await phone.Page.Locator("form input.switch[name=share]").IsCheckedAsync()).Should().BeFalse();
     }
 
     [Fact]

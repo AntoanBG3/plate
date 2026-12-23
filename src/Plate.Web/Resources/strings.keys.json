@@ -9,6 +9,10 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "(no note)": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "+{0} kg at top reps": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -39,6 +43,7 @@
     "wwwroot/js"
   ],
   "1 passkey": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "1 pc": [
@@ -161,6 +166,10 @@
   "A year": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "AI": [
+    "src/Plate.Web/Views/Admin/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "AI estimate": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
@@ -250,8 +259,17 @@
   "Accepted": [
     "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
+  "Account deleted.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
+  ],
+  "Account saved.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
+  ],
   "Account: {0}": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "Accounts with the Dev role are changed over SSH only.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "Actions for {0}": [
     "src/Plate.Web/Views/Programs/Edit.cshtml",
@@ -408,7 +426,12 @@
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Admin": [
-    "src/Plate.Web/Views/Settings/Index.cshtml"
+    "src/Plate.Web/Views/Admin/Audit.cshtml",
+    "src/Plate.Web/Views/Admin/Index.cshtml",
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
   ],
   "After cooking": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
@@ -425,6 +448,9 @@
   ],
   "All equipment": [
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
+  "All invites": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "All muscles": [
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
@@ -462,6 +488,9 @@
   ],
   "An exercise keeps at least one set.": [
     "src/Plate.Web/Controllers/TrainController.cs"
+  ],
+  "An invite lasts {0} to {1} days.": [
+    "src/Plate.Web/Features/Admin/InviteAdmin.cs"
   ],
   "Analysis": [
     "src/Plate.Web/Views/Analysis/Index.cshtml",
@@ -533,6 +562,10 @@
   "Attach one to three photos.": [
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/LabelScanService.cs"
+  ],
+  "Audit": [
+    "src/Plate.Web/Views/Admin/Audit.cshtml",
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
   ],
   "Auto": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -856,6 +889,10 @@
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Copy": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "Copy previous day's breakfast": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -1006,6 +1043,9 @@
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
+  "Days valid": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
@@ -1028,6 +1068,7 @@
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Delete": [
+    "src/Plate.Web/Views/Admin/User.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
@@ -1035,6 +1076,9 @@
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
+  ],
+  "Delete account": [
+    "src/Plate.Web/Views/Admin/User.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
@@ -1083,6 +1127,12 @@
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "Delete {0} and all their data? This can't be undone.": [
+    "src/Plate.Web/Views/Admin/User.cshtml"
+  ],
+  "Deletes the account with its workouts, food, measurements and programs. Foods they shared stay for the others, and so do program copies other people accepted.": [
+    "src/Plate.Web/Views/Admin/User.cshtml"
+  ],
   "Describe in words": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -1096,6 +1146,12 @@
   ],
   "Desk job, up to ~8,000 steps a day.": [
     "src/Plate.Core/Nutrition/ActivityLevels.cs"
+  ],
+  "Dev": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Dev accounts can only be reset over SSH.": [
+    "src/Plate.Web/Features/Admin/PasswordResetAdmin.cs"
   ],
   "Diamond push-up": [
     "exercise"
@@ -1208,6 +1264,9 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Shared/_TemplateList.cshtml"
   ],
+  "Edit or delete": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Edit recipe": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
@@ -1220,6 +1279,7 @@
   ],
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
+    "src/Plate.Web/Views/Admin/User.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
@@ -1285,6 +1345,9 @@
   "Error": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
+  "Errors": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Estimate": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -1303,6 +1366,9 @@
   ],
   "Estimated one-rep max per session": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Eval": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
   ],
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1421,12 +1487,21 @@
   "Food deleted.": [
     "src/Plate.Web/Controllers/OwnFoodsController.cs"
   ],
+  "Food estimator": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Food is counted on the days with at least {0} kcal logged, without today.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "Food matcher": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Food name, e.g. Кисело мляко 2%": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Food parser": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Food saved.": [
     "src/Plate.Web/Controllers/OwnFoodsController.cs"
@@ -1691,6 +1766,14 @@
   "Inverted row": [
     "exercise"
   ],
+  "Invite revoked.": [
+    "src/Plate.Web/Controllers/AdminInvitesController.cs"
+  ],
+  "Invites": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Is this the same food?": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
   ],
@@ -1705,6 +1788,12 @@
   ],
   "It's too late to undo that.": [
     "src/Plate.Web/Features/Undo/UndoService.cs"
+  ],
+  "Items: {0} of {1} untouched; corrected: {2} guessed amounts, {3} stated amounts, {4} foods or values, {5} cooked or raw.": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
+  "Ivan from the gym": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "Judged on the 7 days before today, against today's targets.": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -1724,16 +1813,31 @@
   "Kettlebell swing": [
     "exercise"
   ],
+  "Key from the server's .env": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
+  "Key saved in the app": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Kind": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Label reader": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
+  "Labels": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Language": [
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml"
+  ],
+  "Last 7 days": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Last time": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -1818,6 +1922,9 @@
   ],
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
+  ],
+  "Lock now": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Log a few workouts to see your strength trend.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1936,8 +2043,23 @@
   "Maintenance: {0} kcal": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Make a link": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "Make a new {0}-hour password reset link for {1}? The open link will stop working.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Make a template with the exercises you do, and Today will suggest the next one.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Make a {0}-hour password reset link for {1}?": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Make trainer": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Make {0} a trainer? They will be able to make programs and assign them to other accounts by email.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "Male": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -2018,6 +2140,7 @@
     "src/Plate.Web/Views/Shared/Reorder.cshtml"
   ],
   "Name": [
+    "src/Plate.Web/Views/Admin/User.cshtml",
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
@@ -2068,6 +2191,9 @@
     "src/Plate.Web/Views/Settings/Security.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "New accounts are made with a link from": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "New exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
@@ -2075,6 +2201,16 @@
   "New food": [
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
+  "New invite": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "New link": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "New link for {0}": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "New measurement": [
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
@@ -2095,6 +2231,9 @@
   ],
   "New records": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "New reports": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "New template": [
     "src/Plate.Web/Views/Templates/Index.cshtml"
@@ -2154,6 +2293,12 @@
   ],
   "No ingredients yet.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "No invites yet.": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "No key": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "No measurements yet": [
     "src/Plate.Web/Views/Measurements/Index.cshtml"
@@ -2239,6 +2384,7 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
@@ -2281,6 +2427,9 @@
   "Nothing was logged for lunch the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Nothing yet.": [
+    "src/Plate.Web/Views/Admin/Audit.cshtml"
+  ],
   "Nutrition table": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
@@ -2308,6 +2457,9 @@
   "Obesity, class 3": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Off": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Offline and sending": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -2318,11 +2470,20 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "Only an open invite can be revoked.": [
+    "src/Plate.Web/Features/Admin/InviteAdmin.cs"
+  ],
+  "Only an open reset link can be revoked.": [
+    "src/Plate.Web/Features/Admin/PasswordResetAdmin.cs"
+  ],
   "Only the first minute was turned into text.": [
     "wwwroot/js"
   ],
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Open": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Open Food Facts": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
@@ -2354,6 +2515,9 @@
   ],
   "Open the rest timer": [
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "Open until {0}, or 30 minutes after the last admin page": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "OpenRouter rejected the API key ({0}).": [
     "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
@@ -2398,8 +2562,14 @@
   "Overhead press": [
     "exercise"
   ],
+  "Overview": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Overweight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Parses": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
   ],
   "Passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
@@ -2735,6 +2905,9 @@
   "Remove this workout from the program? People who already accepted it keep it.": [
     "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
   ],
+  "Remove trainer role": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Remove {0}": [
     "wwwroot/js"
   ],
@@ -2773,6 +2946,9 @@
   "Report this suggestion": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
+  "Reports": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
@@ -2781,6 +2957,15 @@
   ],
   "Reps, suggested {0}": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Reset link": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Reset link for {0}": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Reset link revoked.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
   ],
   "Reset your password": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
@@ -2812,6 +2997,16 @@
   "Reverse pec deck": [
     "exercise"
   ],
+  "Revoke": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "Revoke this invite? Its link stops working at once.": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "Revoke this reset link? It will stop working at once.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Romanian deadlift": [
     "exercise"
   ],
@@ -2840,6 +3035,7 @@
     "enum"
   ],
   "Save": [
+    "src/Plate.Web/Views/Admin/User.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
@@ -2991,6 +3187,9 @@
   "Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone.": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
+  "Server version {0}": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Set a goal weight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -3013,6 +3212,7 @@
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Settings": [
+    "src/Plate.Web/Views/Admin/Index.cshtml",
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Feedback/Index.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
@@ -3029,12 +3229,19 @@
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
+  "Setup chat": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Sex": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Sex, age and height are used to estimate your starting calories and protein target.": [
     "src/Plate.Web/Views/Settings/Profile.cshtml"
+  ],
+  "Share": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "Share with other users": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -3052,6 +3259,12 @@
   ],
   "Show me how": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Shown only now; only its hash is stored. Send it yourself: the app sends no email.": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "Shown only now; only its hash is stored. Valid until {0} for {1}. Send it yourself: the app sends no email.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "Side plank": [
     "exercise"
@@ -3232,6 +3445,9 @@
   "Take a photo instead": [
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml"
   ],
+  "Take the trainer role away from {0}? Their programs and the people who have them stay, but they can't open them.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Tap Add to Home Screen. You may need to scroll or tap More first.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
@@ -3304,6 +3520,9 @@
   ],
   "That isn't a valid EAN or UPC barcode.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs"
+  ],
+  "That isn't this account's email.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
   ],
   "That model can't estimate food.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
@@ -3487,6 +3706,9 @@
   "The label's kJ and kcal disagree; the kcal value was used.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
+  "The latest 200 entries.": [
+    "src/Plate.Web/Views/Admin/Audit.cshtml"
+  ],
   "The line explains {0}% of the changes.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -3517,12 +3739,18 @@
   "The new passwords do not match.": [
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
+  "The note can be at most {0} characters.": [
+    "src/Plate.Web/Features/Admin/InviteAdmin.cs"
+  ],
   "The pack size isn't known, so check the grams.": [
     "extra"
   ],
   "The password needs at least 12 characters.": [
     "src/Plate.Web/Features/Users/PasswordResetService.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
+  ],
+  "The person signs in with this email. Their password and passkeys stay the same.": [
+    "src/Plate.Web/Views/Admin/User.cshtml"
   ],
   "The person's email": [
     "src/Plate.Web/Views/Programs/Edit.cshtml"
@@ -3532,6 +3760,9 @@
   ],
   "The recording stopped. Try again.": [
     "wwwroot/js"
+  ],
+  "The start can't be a day in the future.": [
+    "src/Plate.Web/Features/Analysis/ReportService.cs"
   ],
   "The start has to be before the end.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
@@ -3547,6 +3778,9 @@
   ],
   "Theme": [
     "src/Plate.Web/Views/Settings/General.cshtml"
+  ],
+  "There are already {0} open invites. Revoke one or wait for it to expire.": [
+    "src/Plate.Web/Features/Admin/InviteAdmin.cs"
   ],
   "There are no exercises in this program yet.": [
     "src/Plate.Web/Features/Programs/AssignedPrograms.cs"
@@ -3698,6 +3932,9 @@
   "Train at least {0} times a week.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Trainer": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Training": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Report/Index.cshtml",
@@ -3753,6 +3990,9 @@
   "Type a message first.": [
     "src/Plate.Web/Features/Onboarding/OnboardingService.cs"
   ],
+  "Type the email": [
+    "src/Plate.Web/Views/Admin/User.cshtml"
+  ],
   "USDA": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
@@ -3780,6 +4020,9 @@
   ],
   "Unlock with a passkey": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
+  ],
+  "Unlocked": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Unlocking needs JavaScript.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
@@ -3811,6 +4054,11 @@
   "Use this plan": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
+  "Users": [
+    "src/Plate.Web/Views/Admin/User.cshtml",
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
   "Value": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -3826,6 +4074,9 @@
   ],
   "Very active": [
     "enum"
+  ],
+  "Voice input": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Voice input has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
@@ -3869,6 +4120,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weekly summary": [
+    "src/Plate.Web/Views/Admin/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
@@ -3955,6 +4207,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "What's new": [
+    "src/Plate.Web/Views/Shared/_AdminNav.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "When did you weigh it?": [
@@ -4205,6 +4458,15 @@
   "e.g. 500 g potatoes, 400 g minced beef, 2 eggs": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
+  "ending {0}": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
+  "errors": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
+  "expired": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "fat": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml"
@@ -4235,6 +4497,9 @@
   ],
   "in progress": [
     "src/Plate.Web/Views/Train/History.cshtml"
+  ],
+  "invited: {0}": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "kcal": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -4282,6 +4547,12 @@
   "kg a week": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "last report {0}": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "made {0}": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "max {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -4300,9 +4571,15 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "open": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "packs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "parses": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "pcs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
@@ -4320,9 +4597,18 @@
   "raw": [
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
+  "reports": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "reps": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "reset link until {0}": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "revoked": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "s": [
     "src/Plate.Web/Views/Settings/Training.cshtml",
@@ -4334,6 +4620,15 @@
   ],
   "to {0} kg": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "until {0}": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "used": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
+  "used {0}": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "{0} (copy)": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
@@ -4391,6 +4686,12 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "wwwroot/js"
+  ],
+  "{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
+  ],
+  "{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
   ],
   "{0} items": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -4479,6 +4780,9 @@
   "{0} of {1} kcal eaten": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "{0} of {1} open invites. Each link makes one account, then the person goes through the setup chat.": [
+    "src/Plate.Web/Views/AdminInvites/Index.cshtml"
+  ],
   "{0} of {1} sets": [
     "src/Plate.Web/Views/Train/Session.cshtml",
     "wwwroot/js"
@@ -4491,6 +4795,7 @@
     "wwwroot/js"
   ],
   "{0} passkeys": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "{0} pcs": [
@@ -4503,6 +4808,9 @@
   ],
   "{0} planned sets aren't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "{0} sees only this number. The workouts are in your templates, and you can change them as you like.": [
     "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"

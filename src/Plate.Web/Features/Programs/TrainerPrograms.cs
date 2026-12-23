@@ -3,6 +3,7 @@ using Plate.Core.Text;
 using Plate.Web.Data;
 using Plate.Web.Features.Training;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Plate.Web.Features.Programs;
 
@@ -94,11 +95,17 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
             throw new ValidationException("Add a workout with at least one exercise first.");
         }
 
-        // As Identity stores it, so capital letters don't matter.
-        var normalized = (email ?? "").Trim().ToUpperInvariant();
-        var person = await db.Users.SingleOrDefaultAsync(u => u.NormalizedEmail == normalized, ct)
-            ?? throw new ValidationException(new LocalText("There is no account with the email {0}.", (email ?? "").Trim()));
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new ValidationException("Enter a valid email address.");
+        }
 
+        // As Identity stores it, so capital letters don't matter.
+        var normalized = email.Trim().ToUpperInvariant();
+        var person = await db.Users.SingleOrDefaultAsync(u => u.NormalizedEmail == normalized, ct)
+            ?? throw new ValidationException(new LocalText("There is no account with the email {0}.", email.Trim()));
+
+        var taken = new ValidationException(new LocalText("{0} already has this program.", person.Email!));
         var assignment = await db.ProgramAssignments.IgnoreQueryFilters().SingleOrDefaultAsync(a => a.ProgramId == id && a.UserId == person.Id, ct);
         if (assignment is null)
         {
@@ -107,13 +114,23 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
         }
         else if (assignment.Status != AssignmentStatus.Declined)
         {
-            throw new ValidationException(new LocalText("{0} already has this program.", person.Email!));
+            throw taken;
         }
 
         assignment.Status = AssignmentStatus.Pending;
         assignment.AssignedAt = time.GetUtcNow();
         assignment.RespondedAt = null;
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A second tap assigned it after the check above.
+            db.Entry(assignment).State = EntityState.Detached;
+            throw taken;
+        }
+
         return person.Email!;
     }
 

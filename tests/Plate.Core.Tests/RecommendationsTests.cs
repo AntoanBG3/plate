@@ -115,6 +115,14 @@ public class RecommendationsTests
     public void A_bulk_is_not_for_an_obese_person(Goal goal, double bmi, bool told) =>
         Kinds(Person(goal, 0.5m, goal == Goal.Cut ? -0.5m : 0.5m) with { Bmi = (decimal)bmi }).Contains(RecommendationKind.ObesityOnBulk).Should().Be(told);
 
+    [Theory]
+    [InlineData(Goal.Cut, 18.4, -0.5, RecommendationKind.Underweight)] // on plan: not "keep going" too
+    [InlineData(Goal.Cut, 18.4, 0, RecommendationKind.Underweight)] // slower than planned: not "eat less" too
+    [InlineData(Goal.Maintain, 18.4, 0, RecommendationKind.Underweight)]
+    [InlineData(Goal.Bulk, 30, 0, RecommendationKind.ObesityOnBulk)] // slower than planned: not "eat more" too
+    public void A_goal_that_is_wrong_for_the_weight_gets_no_advice_on_how_to_follow_it(Goal goal, double bmi, double change, RecommendationKind only) =>
+        Kinds(Person(goal, 0.5m, (decimal)change) with { Bmi = (decimal)bmi }).Should().Equal(only);
+
     [Fact]
     public void Protein_under_the_minimum_and_too_few_workouts_are_named_with_their_figures()
     {

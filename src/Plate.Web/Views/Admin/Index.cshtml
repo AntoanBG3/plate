@@ -1,63 +1,74 @@
 @model AdminDashboard
 @using Plate.Web.Integrations
+@inject UserTime Time
 @{
-    ViewData["Title"] = "Admin";
+    ViewData["Title"] = L["Admin"];
     ViewData["BackUrl"] = "/settings";
-    ViewData["BackLabel"] = "Settings";
+    ViewData["BackLabel"] = L["Settings"];
     var d = Model.Digest;
 }
 <header class="page-head">
-    <h1 class="large-title">Admin</h1>
-    <p class="subhead">Server version @Plate.Web.Features.Diagnostics.AppVersion.Current</p>
+    <h1 class="large-title">@L["Admin"]</h1>
+    <p class="subhead">@L["Server version {0}", Plate.Web.Features.Diagnostics.AppVersion.Current]</p>
 </header>
 <partial name="_AdminNav" />
 
 <section class="section">
-    <h2 class="section-title">Last 7 days</h2>
+    <h2 class="section-title">@L["Last 7 days"]</h2>
     <div class="list">
         <div class="stat-grid">
-            <a class="stat" href="/admin/feedback?status=all&since=7d"><div class="stat-value">@d.Reports.Count</div><div class="stat-label">reports</div></a>
-            <a class="stat" href="/admin/errors?since=7d"><div class="stat-value">@d.Errors.Count</div><div class="stat-label">errors</div></a>
-            <a class="stat" href="/admin/parses?since=7d"><div class="stat-value">@d.Parses</div><div class="stat-label">parses</div></a>
+            <a class="stat" href="/admin/feedback?status=all&since=7d"><div class="stat-value">@d.Reports.Count</div><div class="stat-label">@L["reports"]</div></a>
+            <a class="stat" href="/admin/errors?since=7d"><div class="stat-value">@d.Errors.Count</div><div class="stat-label">@L["errors"]</div></a>
+            <a class="stat" href="/admin/parses?since=7d"><div class="stat-value">@d.Parses</div><div class="stat-label">@L["parses"]</div></a>
         </div>
     </div>
-    <p class="section-footer">@d.Confirmed saved, @d.Corrected corrected before saving. Ratings: @d.RatedUp up, @d.RatedDown down.@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> Items: @b.Untouched/@b.TotalItems untouched, @b.GuessedAmountFixed guessed-amount, @b.StatedAmountFixed stated-amount, @b.FoodErrors food/value, @b.StateChosen cooked/raw.</text> }</p>
+    <p class="section-footer">@L["{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.", d.Confirmed, d.Corrected, d.RatedUp, d.RatedDown]@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> @L["Items: {0} of {1} untouched; corrected: {2} guessed amounts, {3} stated amounts, {4} foods or values, {5} cooked or raw.", b.Untouched, b.TotalItems, b.GuessedAmountFixed, b.StatedAmountFixed, b.FoodErrors, b.StateChosen]</text> }</p>
 </section>
 
 @if (d.Reports.Count > 0)
 {
     <section class="section">
-        <h2 class="section-title">New reports</h2>
+        <h2 class="section-title">@L["New reports"]</h2>
         <partial name="_ReportRows" model="d.Reports.Take(10).ToList()" />
     </section>
 }
 
 <section class="section">
-    <h2 class="section-title">AI</h2>
+    <h2 class="section-title">@L["AI"]</h2>
     <div class="list">
         <a class="row row-link" href="/admin/ai">
             <span class="row-main">
-                <span class="row-title">@(Model.Key.Source switch { KeySource.Settings => "Key saved in the app", KeySource.Environment => "Key from the server's .env", _ => "No key" })</span>
+                <span class="row-title">@(Model.Key.Source switch { KeySource.Settings => L["Key saved in the app"], KeySource.Environment => L["Key from the server's .env"], _ => L["No key"] })</span>
                 @if (Model.Key.Last4 is not null)
                 {
-                    <span class="row-sub" style="display: block">ending @Model.Key.Last4</span>
+                    <span class="row-sub" style="display: block">@L["ending {0}", Model.Key.Last4]</span>
                 }
             </span>
             @Ui.Icon("chevron", "row-chevron")
         </a>
         @foreach (var m in Model.Models)
         {
-            <div class="row"><span class="row-main">@m.Task</span><span class="row-value">@m.Model</span></div>
+            var task = m.Task switch
+            {
+                AiTask.Parser => L["Food parser"],
+                AiTask.Matcher => L["Food matcher"],
+                AiTask.Onboarding => L["Setup chat"],
+                AiTask.Label => L["Label reader"],
+                AiTask.Estimator => L["Food estimator"],
+                AiTask.Transcriber => L["Voice input"],
+                _ => L["Weekly summary"],
+            };
+            <div class="row"><span class="row-main">@task</span><span class="row-value">@(m.Model == AiTasks.Off ? L["Off"] : m.Model)</span></div>
         }
     </div>
 </section>
 
 <section class="section">
-    <h2 class="section-title">Unlock</h2>
+    <h2 class="section-title">@L["Unlocked"]</h2>
     <form method="post" asp-antiforgery="true" action="/admin/lock" class="list">
         <div class="row">
-            <span class="row-main">@(Model.UnlockEnds is { } ends ? $"Open until {ends.ToUniversalTime():HH:mm} UTC, or 30 minutes after the last admin page" : "Open")</span>
+            <span class="row-main">@(Model.UnlockEnds is { } ends ? L["Open until {0}, or 30 minutes after the last admin page", Ui.Time((await Time.LocalAsync(ends)).DateTime)] : L["Open"])</span>
         </div>
-        <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Lock now</button></div>
+        <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">@L["Lock now"]</button></div>
     </form>
 </section>

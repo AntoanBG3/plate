@@ -49,7 +49,7 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
 
         // 81 / 1.8² = 25.0; 10 · 81 + 6.25 · 180 − 5 · 25 + 5 = 1815.
         Section(html, "data-bmi").Should().Contain("Overweight").And.Contain(">25<");
-        Section(html, "data-normal-weight").Should().Contain("60–80 kg");
+        Section(html, "data-normal-weight").Should().Contain("59.9–80.7 kg");
         Section(html, "data-basal").Should().Contain("1815 kcal");
         Section(html, "data-need").Should().Contain("From your profile");
         // 3 kg at 0.1 kg a day are 30 days.

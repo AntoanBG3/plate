@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>The admin area's invites (SPEC 9 and 12): make, list and revoke. English only, like the rest of the area.</summary>
+/// <summary>The admin area's invites (SPEC 9 and 12): make, list and revoke.</summary>
 [Route("admin/invites")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

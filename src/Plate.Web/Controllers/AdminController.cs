@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>The admin area's dashboard, users and audit pages (SPEC 12). Admin views are English only.</summary>
+/// <summary>The admin area's dashboard, users and audit pages (SPEC 12).</summary>
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -115,9 +115,10 @@ public class AdminController(
     {
         var user = await users.FindByIdAsync(id) ?? throw new NotFoundException();
         await roles.SetAsync(user, AppRoles.Trainer, granted, ct);
-        TempData.Notice(new Core.Text.LocalText(granted
-            ? "{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in."
-            : "{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.", user.Email ?? "?"));
+        var email = user.Email ?? "?";
+        TempData.Notice(granted
+            ? new Core.Text.LocalText("{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.", email)
+            : new Core.Text.LocalText("{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.", email));
         return Redirect("/admin/users");
     }
 
@@ -131,7 +132,7 @@ public class AdminController(
         var lastReport = await db.Feedback.IgnoreQueryFilters().AsNoTracking().GroupBy(f => f.UserId).Select(g => new { g.Key, Last = g.Max(f => f.CreatedAt) })
             .ToDictionaryAsync(x => x.Key, x => (DateTimeOffset?)x.Last, ct);
         var inviteNotes = await db.Invites.AsNoTracking().Where(i => i.RedeemedByUserId != null)
-            .ToDictionaryAsync(i => i.RedeemedByUserId!, i => i.Note ?? "(no note)", ct);
+            .ToDictionaryAsync(i => i.RedeemedByUserId!, i => i.Note ?? "", ct);
         var openResets = await resets.OpenByUserAsync(ct);
         return new AdminUsersPage(accounts.Select(a => new AdminUserRow(
             a.Id,

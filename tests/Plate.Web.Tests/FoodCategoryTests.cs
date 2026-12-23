@@ -54,6 +54,7 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
         FoodItem Own(string userId, string name) => new() { Name = name, OwnerUserId = userId, Source = FoodSource.Manual, Category = FoodCategory.Fruit, KcalPer100g = 50 };
         s.Db.FoodItems.Add(Own(s.UserId, "My very long banana dessert name"));
+        s.Db.FoodItems.Add(new() { Name = "Kaki", Brand = "A shop", Source = FoodSource.OpenFoodFacts, Category = FoodCategory.Fruit, KcalPer100g = 70 });
         await s.Db.SaveChangesAsync();
         other.Db.FoodItems.Add(Own(other.UserId, "Fig"));
         await other.Db.SaveChangesAsync();
@@ -71,6 +72,7 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         var all = await FoundAsync("", FoodCategory.Fruit);
         all.Should().HaveCount(20).And.OnlyContain(f => f.Category == FoodCategory.Fruit && f.OwnerUserId != other.UserId);
         all[0].OwnerUserId.Should().Be(s.UserId, "own foods come first");
+        all.Should().OnlyContain(f => f.Brand == null, "the plain foods come before those of a brand, however short their names are");
         (await FoundAsync("", null)).Should().BeEmpty();
     }
 

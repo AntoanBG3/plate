@@ -1,0 +1,108 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 25, "rankSpacing": 50}}}%%
+classDiagram
+    direction LR
+
+    class Recommendations {
+        <<static>>
+        +For(x)$ IReadOnlyList~Recommendation~
+    }
+
+    class RecommendationInput {
+        <<record>>
+        +Goal Goal
+        +decimal TargetRatePercent
+        +decimal? Bmi
+        +TrendLine? Line
+        +decimal? Kcal
+        +int? TargetKcal
+        +decimal? ProteinG
+        +int? ProteinMinG
+        +int Workouts
+    }
+
+    class Recommendation {
+        <<record>>
+        +RecommendationKind Kind
+        +LocalText Advice
+        +LocalText Reason
+    }
+
+    class GoalForecast {
+        <<record>>
+        +ForecastKind Kind
+        +TrendLine? Line
+        +DateOnly? Date
+        +decimal? KgPerWeek
+        +bool Rough
+        +RecentLine(weighIns, today)$ TrendLine?
+        +For(weighIns, today, goal, goalKg)$ GoalForecast
+    }
+
+    class LinearRegression {
+        <<static>>
+        +Fit(values)$ TrendLine?
+    }
+
+    class TrendLine {
+        <<record>>
+        +DateOnly First
+        +decimal Intercept
+        +decimal Slope
+        +decimal R2
+        +int Count
+        +DayNumber(date) int
+        +On(date) decimal
+    }
+
+    class Statistics {
+        <<static>>
+        +Describe(values)$ SampleSummary?
+        +MovingAverage(values, days)$ List~DayValue~
+    }
+
+    class SampleSummary {
+        <<record>>
+        +int Count
+        +decimal Mean
+        +decimal Median
+        +decimal Min
+        +decimal Max
+    }
+
+    class DayValue {
+        <<record>>
+        +DateOnly Date
+        +decimal Value
+    }
+
+    class BodyMassIndex {
+        <<static>>
+        +Of(weightKg, heightCm)$ decimal
+        +Category(bmi)$ BmiCategory
+    }
+
+    class BmiCategory {
+        <<enumeration>>
+        Underweight
+        Normal
+        Overweight
+        Obesity1
+        Obesity2
+        Obesity3
+    }
+
+    class BasalMetabolism {
+        <<static>>
+        +MifflinStJeor(sex, weightKg, heightCm, ageYears)$ int
+    }
+
+    Recommendations ..> Recommendation
+    Recommendations ..> RecommendationInput
+    RecommendationInput --> "0..1" TrendLine : Line
+    GoalForecast --> "0..1" TrendLine : Line
+    GoalForecast ..> LinearRegression : извиква
+    LinearRegression ..> TrendLine
+    LinearRegression ..> DayValue
+    Statistics ..> DayValue
+    Statistics ..> SampleSummary
+    BodyMassIndex ..> BmiCategory

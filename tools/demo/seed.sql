@@ -101,6 +101,7 @@ BEGIN
     DELETE FROM "Programs"            WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Sessions"            WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Templates"           WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "Exercises"           WHERE "OwnerUserId" = ANY (v_accounts);
     DELETE FROM "AspNetUserRoles"     WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_trainer
                                         AND "RoleId" IN (SELECT "Id" FROM "AspNetRoles" WHERE "Name" = 'Trainer');
     DELETE FROM "ExerciseSettings"    WHERE "UserId" = v_uid;
@@ -119,7 +120,7 @@ BEGIN
         "Sex"                      = 'Male',
         "BirthYear"                = 2006,
         "ActivityLevel"            = 'Active',
-        "InitialMaintenanceKcal"   = NULL,
+        "InitialMaintenanceKcal"   = 2760, -- typed in by the user; without it the app would start from the formula
         "Goal"                     = 'Cut',
         "TargetRatePercentPerWeek" = 0.50,
         "GoalWeightKg"             = 78.00,
@@ -170,6 +171,10 @@ BEGIN
     IF v_ex_bench IS NULL OR v_ex_squat IS NULL OR v_ex_dead IS NULL THEN
         RAISE EXCEPTION 'Shared exercises are not seeded yet. Start the app once first.';
     END IF;
+
+    -- An exercise of the user's own (Settings > Custom exercises)
+    INSERT INTO "Exercises" ("Name", "PrimaryMuscle", "SecondaryMuscles", "Equipment", "OwnerUserId", "IsArchived")
+    VALUES ('Ходене с дъмбели', 'Forearms', ARRAY[]::integer[], 'Dumbbell', v_uid, false);
 
     -- 4. Per-exercise notes, a bar weight for the plate calculator (leg press) and weight steps other than the default 2.5 kg
     INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg", "WeightIncrementKg") VALUES
@@ -530,6 +535,15 @@ BEGIN
     ) AS food (description, name)
     WHERE i."RecipeFoodItemId" = v_recipe_fi AND i."Description" = food.description;
 
+    -- Two of the user's own foods (Settings > Your foods)
+    INSERT INTO "FoodItems" (
+        "OwnerUserId", "AddedByUserId", "Name", "NameBg",
+        "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g", "FiberPer100g", "SaturatedFatPer100g",
+        "DefaultServingGrams", "Unit", "Source", "Category"
+    ) VALUES
+        (v_uid, v_uid, 'Домашна лютеница',            NULL,  96.00,  2.10, 11.80,  4.60, 2.90, 0.60, 40.0, 'Grams', 'Manual', 'SaucesAndSpices'),
+        (v_uid, v_uid, 'Протеинови топчета с фурми', NULL, 372.00, 21.50, 41.00, 13.20, 6.40, 2.80, 30.0, 'Grams', 'Manual', 'SweetsAndSnacks');
+
     -- 9. Saved meals (2 Bulgarian meals for one-tap logging)
     INSERT INTO "SavedMeals" ("UserId", "Name", "CreatedAt")
     VALUES (v_uid, 'Закуска с овес и протеин', NOW() - INTERVAL '20 days') RETURNING "Id" INTO v_sm1;
@@ -552,7 +566,7 @@ BEGIN
         (v_sm2, 1, 'Варен бял ориз',         220.0, 'Grams', 286.0,  5.9, 61.6, 0.7, 0.9, 0.2, NULL, 'Search'),
         (v_sm2, 2, 'Шопска салата',          200.0, 'Grams', 164.0,  6.2,  8.4, 11.8, 2.8, 4.6, NULL, 'Manual');
 
-    -- 10. 28 full past days of FoodLog (averaging ~2210 kcal, ~165 g protein)
+    -- 10. 28 full past days of FoodLog (averaging ~2210 kcal, ~178 g protein)
     FOR v_d IN 1..28 LOOP
         v_day := v_today - v_d;
         v_kcal_var := ((v_d % 5) - 2) * 35.0;  -- -70 .. +70 kcal natural day-to-day variation
@@ -661,22 +675,23 @@ BEGIN
          164.0, 6.2, 8.4, 11.8, 2.8, 4.6, NULL, 'Manual',
          (v_today::timestamp + TIME '13:06:00') AT TIME ZONE 'Europe/Sofia');
 
-    -- 11. Historical weekly MaintenanceEstimates (weeks 1-4).
+    -- 11. The weekly MaintenanceEstimates of the first four weeks, as the app calculates them from the food and weight above.
     -- Leaving today uncalculated means the very first visit to /today runs Plate's real
     -- AdaptiveMaintenance.Calculate engine and automatically snapshots NutritionTargetDays!
     INSERT INTO "MaintenanceEstimates" (
         "UserId", "CalculatedOn", "EstimatedTdeeKcal", "TargetKcal", "TargetProteinG",
         "TrendWeightKg", "DaysOfData", "LoggingCompleteness", "Method", "LowConfidence"
     ) VALUES
-        (v_uid, v_today - 28, 2760, 2310, 165, 82.40,  1, 1.000, 'Initial',  false),
-        (v_uid, v_today - 21, 2760, 2310, 164, 82.12,  7, 1.000, 'Initial',  false),
-        (v_uid, v_today - 14, 2710, 2260, 163, 81.68, 14, 1.000, 'Adaptive', false),
-        (v_uid, v_today -  7, 2680, 2235, 162, 81.20, 21, 1.000, 'Adaptive', false);
+        (v_uid, v_today - 28, 2760, 2307, 180, 82.40,  0, 0.000, 'Initial',  false),
+        (v_uid, v_today - 21, 2760, 2308, 180, 82.25,  7, 1.000, 'Initial',  false),
+        (v_uid, v_today - 14, 2667, 2216, 180, 81.93, 14, 1.000, 'Adaptive', false),
+        (v_uid, v_today -  7, 2621, 2172, 180, 81.56, 21, 1.000, 'Adaptive', false);
 
     -- 12. The other demo accounts have no history; they only skip the first-run setup.
     UPDATE "Profiles"
     SET "Theme" = 'Light', "Language" = 'Bulgarian', "OnboardedAt" = NOW(), "ChangelogSeenAt" = NOW()
     WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'trainer@plate.local', 'admin@plate.local'));
+    UPDATE "Profiles" SET "DisplayName" = 'Елена' WHERE "UserId" = (SELECT "Id" FROM "AspNetUsers" WHERE "Email" = 'admin@plate.local');
 END $$;
 
 COMMIT;

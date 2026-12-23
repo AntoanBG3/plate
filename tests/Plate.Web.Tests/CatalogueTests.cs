@@ -66,7 +66,7 @@ public partial class CatalogueTests(ITestOutputHelper output)
         var files = Directory.EnumerateFiles(Web, "*.cshtml", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(Web, "*.cs", SearchOption.AllDirectories))
             .Concat(Directory.EnumerateFiles(Path.Combine(Repo, "src", "Plate.Core"), "*.cs", SearchOption.AllDirectories))
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains("Migrations") && !f.Contains($"{Path.DirectorySeparatorChar}Cli{Path.DirectorySeparatorChar}") && !IsAdmin(f));
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains("Migrations") && !f.Contains($"{Path.DirectorySeparatorChar}Cli{Path.DirectorySeparatorChar}") && !IsEnglishOnly(f));
         foreach (var file in files)
         {
             var where = Path.GetRelativePath(Repo, file);
@@ -131,18 +131,15 @@ public partial class CatalogueTests(ITestOutputHelper output)
         return keys;
     }
 
-    // The admin area is English only: only the developer sees it (SPEC 12). The unlock page is reached from Settings and
-    // follows the account's language.
-    private static bool IsAdmin(string file)
+    // The pages an administrator works with (accounts, invites, the audit log) are translated. Those that watch over the
+    // app itself (reports, parses, labels, errors, AI models) are English only: just the developer needs them (SPEC 12).
+    private static bool IsEnglishOnly(string file)
     {
         var sep = Path.DirectorySeparatorChar;
-        if (file.Contains($"{sep}Views{sep}AdminUnlock{sep}"))
-        {
-            return false;
-        }
-
-        return file.Contains($"{sep}Views{sep}Admin") || file.Contains($"{sep}Features{sep}Admin{sep}")
-            || (file.Contains($"{sep}Controllers{sep}") && Path.GetFileName(file).StartsWith("Admin", StringComparison.Ordinal));
+        string[] pages = ["AdminAi", "AdminFeedback", "AdminLabels"];
+        string[] features = ["AiAdmin.cs", "EvalJobs.cs", "FoodShortNameWarmer.cs", "CloudflareAccess.cs"];
+        return pages.Any(p => file.Contains($"{sep}Views{sep}{p}{sep}") || file.EndsWith($"{sep}{p}Controller.cs", StringComparison.Ordinal))
+            || (file.Contains($"{sep}Features{sep}Admin{sep}") && features.Contains(Path.GetFileName(file)));
     }
 
     [Fact]

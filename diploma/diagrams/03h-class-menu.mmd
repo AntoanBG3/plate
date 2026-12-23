@@ -1,0 +1,64 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 30, "rankSpacing": 50}}}%%
+classDiagram
+    direction TB
+
+    class MenuPlanner {
+        <<static>>
+        +Create(target, foods, number, without)$ Menu
+        +Distance(day, target)$ decimal
+    }
+
+    class MenuTarget {
+        <<record>>
+        +decimal Kcal
+        +decimal ProteinG
+        +decimal CarbsG
+        +decimal FatG
+        +From(kcal, macros)$ MenuTarget
+    }
+
+    class MacroTarget {
+        <<record>>
+        +int ProteinAimG
+        +int FatMinG
+        +int FatMaxG
+    }
+
+    class Menu {
+        <<record>>
+        +IReadOnlyList~MenuMeal~ Meals
+        +Totals Totals
+    }
+
+    class MenuMeal {
+        <<record>>
+        +Meal Meal
+        +IReadOnlyList~MenuItem~ Items
+        +Totals Totals
+    }
+
+    class MenuItem {
+        <<record>>
+        +MenuFood Food
+        +int Portions
+        +decimal Grams
+        +Totals Totals
+    }
+
+    class MenuFood {
+        <<record>>
+        +string Name
+        +FoodCategory Category
+        +Per100g Per100
+        +IReadOnlyList~Meal~ Meals
+        +decimal PortionGrams
+        +int MaxPortions
+    }
+
+    MenuTarget <.. MenuPlanner
+    MenuPlanner ..> Menu
+    MenuPlanner ..> MenuFood
+    MenuTarget ..> MacroTarget
+    Menu *-- "0..*" MenuMeal : Meals
+    MenuMeal *-- "0..*" MenuItem : Items
+    MenuItem --> "1" MenuFood : Food

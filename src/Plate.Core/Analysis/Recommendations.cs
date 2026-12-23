@@ -99,6 +99,9 @@ public static class Recommendations
                 new LocalText("Your BMI is {0}. From 30 up, more weight raises the risk of heart disease and diabetes.", One(x.Bmi.Value)));
         }
 
+        // The goal itself is wrong for this weight, so advice on how to follow it would contradict the one above.
+        var wrongGoal = list.Count > 0;
+
         if (x.Line is null)
         {
             Add(RecommendationKind.WeighMoreOften, new LocalText("Weigh yourself at least 3 times a week, in the morning."),
@@ -111,8 +114,7 @@ public static class Recommendations
                 new LocalText("Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.", x.LoggedDays, MinLoggedDays));
         }
 
-        var weight = WeightRule(x);
-        if (weight is not null)
+        if (!wrongGoal && WeightRule(x) is { } weight)
         {
             list.Add(weight);
         }

@@ -44,10 +44,12 @@ public static class BodyMassIndex
         _ => BmiCategory.Obesity3,
     };
 
-    /// <summary>The weights of the normal category for a height, in whole kg inside it.</summary>
-    public static (int FromKg, int ToKg) NormalWeight(int heightCm)
+    /// <summary>The weights of the normal category for a height: 18.5 and 24.9 times its square, to 0.1 kg.</summary>
+    public static (decimal FromKg, decimal ToKg) NormalWeight(int heightCm)
     {
         var square = heightCm / 100m * (heightCm / 100m);
-        return ((int)Math.Ceiling(UnderweightBelow * square), (int)Math.Floor(24.9m * square));
+        return (Rounded(UnderweightBelow * square), Rounded(24.9m * square));
+
+        static decimal Rounded(decimal kg) => Math.Round(kg, 1, MidpointRounding.AwayFromZero);
     }
 }

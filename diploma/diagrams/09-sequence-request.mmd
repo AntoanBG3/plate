@@ -1,0 +1,26 @@
+%%{init: {"sequence": {"actorMargin": 15, "width": 135, "messageMargin": 28, "mirrorActors": false, "diagramMarginX": 10}}}%%
+sequenceDiagram
+    autonumber
+    actor User as Потребител
+    participant MW as Middleware
+    participant C as Контролер<br/>ReportController
+    participant S as Услуга<br/>ReportService
+    participant M as Изчисления<br/>Plate.Core
+    participant EF as ORM<br/>AppDbContext
+    participant DB as PostgreSQL
+    participant V as Изглед<br/>Index.cshtml
+
+    User->>MW: GET /progress/report?from=…&to=…
+    Note over MW: Влязъл ли е? Има ли право?<br/>Кой контролер отговаря на адреса?
+    MW->>C: Index(from, to)
+    C->>S: GetAsync(from, to)
+    S->>EF: LINQ заявка за измерванията, храната и тренировките
+    Note over EF: Добавя условието, че редовете<br/>са на този потребител
+    EF->>DB: SELECT … WHERE "UserId" = @user
+    DB-->>EF: редове
+    EF-->>S: обекти
+    S->>M: Statistics, LinearRegression, Tonnage
+    M-->>S: средна, медиана, права, обем
+    S-->>C: PeriodReport (моделът)
+    C->>V: View(модел)
+    V-->>User: HTML страница

@@ -161,6 +161,8 @@ a.section-aside { color: var(--accent-text) !important; }
 .list > * + [data-swipe-row] > .swipe-content::before {
     content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator);
 }
+/* A search in a list hides rows, and the first one left has nothing above it to be separated from. */
+.list > :nth-child(1 of :not([hidden]))[data-filter-item]::before { content: none; }
 .list :is(.row, .field-row) + .row:has(> .row-icon)::before,
 .list > * + .row:has(> .row-icon)::before,
 .list > * + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--s-4) + 30px + var(--s-3)); }

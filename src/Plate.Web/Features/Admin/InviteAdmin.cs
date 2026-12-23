@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Text;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,18 +17,18 @@ public class InviteAdmin(AppDbContext db, AdminAuditLog audit, TimeProvider time
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (note is { Length: > InviteRules.MaxNoteLength })
         {
-            throw new ValidationException($"The note can be at most {InviteRules.MaxNoteLength} characters.");
+            throw new ValidationException(new LocalText("The note can be at most {0} characters.", InviteRules.MaxNoteLength));
         }
 
         if (!InviteRules.ValidDays(days))
         {
-            throw new ValidationException($"An invite lasts {InviteRules.MinDays} to {InviteRules.MaxDays} days.");
+            throw new ValidationException(new LocalText("An invite lasts {0} to {1} days.", InviteRules.MinDays, InviteRules.MaxDays));
         }
 
         var now = time.GetUtcNow();
         if (await db.Invites.WhereOpen(now).CountAsync(ct) >= InviteRules.MaxOpen)
         {
-            throw new ValidationException($"There are already {InviteRules.MaxOpen} open invites. Revoke one or wait for it to expire.");
+            throw new ValidationException(new LocalText("There are already {0} open invites. Revoke one or wait for it to expire.", InviteRules.MaxOpen));
         }
 
         var (token, hash) = InviteRules.NewToken();
