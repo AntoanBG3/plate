@@ -7,7 +7,7 @@
     ViewData["Page"] = "food-barcode";
     ViewData["Title"] = item?.DisplayName() ?? L["Barcode"];
     ViewData["BackUrl"] = Model.SearchQuery is { } query
-        ? $"/food/add?date={date}&meal={Model.Meal}&tab=search&q={Uri.EscapeDataString(query)}&off=true"
+        ? $"/food/add?date={date}&meal={Model.Meal}&tab=search&q={Uri.EscapeDataString(query)}&category={Model.SearchCategory}&off=true"
         : $"/food/add?date={date}&meal={Model.Meal}&tab=barcode";
     ViewData["BackLabel"] = Model.SearchQuery is null ? L["Barcode"] : L["Search"];
 }

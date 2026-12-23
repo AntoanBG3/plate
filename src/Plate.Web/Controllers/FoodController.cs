@@ -206,7 +206,7 @@ public class FoodController(
         PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct, excludeRecipes));
 
     [HttpGet("barcode")]
-    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null)
+    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null, FoodCategory? category = null)
     {
         var digits = Barcodes.Normalize(code);
         if (!Barcodes.IsValid(digits))
@@ -232,7 +232,7 @@ public class FoodController(
         return View(new BarcodeViewModel(date, meal, digits, result,
             AddedByAnother: result.Item is { } item && FoodItemService.AddedByAnother(item, currentUser.UserId),
             LabelAvailable: result.Item is null && await labels.IsAvailableAsync(ct),
-            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null));
+            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null, SearchCategory: category));
     }
 
     /// <summary>The food the app already has for a barcode typed or scanned into the manual form (SPEC 7). Local only: no Open Food Facts call.</summary>

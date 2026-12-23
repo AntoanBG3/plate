@@ -371,7 +371,7 @@ public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? Ai
 /// <param name="AddedByAnother">The food is a shared manual one another account added (SPEC 7).</param>
 /// <param name="LastGrams">This account's last amount for the product (SPEC 5.10), or null.</param>
 public record BarcodeViewModel(DateOnly Date, Meal Meal, string Code, Plate.Web.Features.Food.BarcodeResult Result, bool AddedByAnother = false, bool LabelAvailable = false, decimal? LastGrams = null,
-    string? SearchQuery = null, ManualFoodFormModel? Manual = null, Plate.Core.Text.LocalText? Error = null);
+    string? SearchQuery = null, FoodCategory? SearchCategory = null, ManualFoodFormModel? Manual = null, Plate.Core.Text.LocalText? Error = null);
 
 /// <summary>The manual food form (SPEC 7), on the Label tab, after a barcode miss, and filled from a label photo (6.6).</summary>
 /// <param name="Barcode">A scanned code, sent as a hidden field after a barcode miss.</param>

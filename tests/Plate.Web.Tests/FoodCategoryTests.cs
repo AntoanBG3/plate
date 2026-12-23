@@ -90,6 +90,8 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         html.Should().Contain("<option value=\"Fruit\" selected=\"selected\">").And.Contain("class=\"portion\"");
         html.Should().NotContain("off=true", "Open Food Facts needs something to search for");
         WebUtility.HtmlDecode(await client.GetStringAsync("/food/add?meal=Lunch&tab=search&q=banana&category=Fruit")).Should().Contain("q=banana&category=Fruit&off=true");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/food/barcode?meal=Lunch&code=4006381333931&from=search&q=banana&category=Fruit"))
+            .Should().Contain("tab=search&q=banana&category=Fruit&off=true", "back from a product to the same search");
         (await client.GetStringAsync("/food/add?meal=Lunch&tab=search")).Should().NotContain("class=\"portion\"").And.NotContain("Nothing saved matches");
     }
 
