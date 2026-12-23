@@ -41,6 +41,7 @@
                 </form>
                 @if (!u.Dev)
                 {
+                    <div><a class="btn btn-plain" style="padding: 0" href="/admin/users/@u.Id">Edit or delete</a></div>
                     <div class="feedback-head" style="flex-wrap: wrap">
                         @if (u.OpenReset is { } open)
                         {
@@ -65,5 +66,5 @@
             </div>
         }
     </div>
-    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev password resets, the Dev role and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
+    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev accounts are changed over SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
 </section>
