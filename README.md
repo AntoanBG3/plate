@@ -1,107 +1,110 @@
 # Plate
 
-Self-hosted training and nutrition tracker built as an installable mobile web app, with double-progression workout logging, natural-language food parsing, and adaptive calorie targets.
+Дневник за тренировки и хранене, който работи на собствен сървър и се инсталира на телефона като уеб приложение. Подсказва кога да се вдигне тежестта, разпознава храната от обикновен текст и приспособява калорийните цели към реалния напредък.
 
-[![Checks](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml/badge.svg)](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Проверки](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml/badge.svg?branch=diploma)](https://github.com/AntoanBG3/plate/actions/workflows/ci.yml?query=branch%3Adiploma)
+[![Лиценз: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-Plate combines gym tracking and evidence-based nutrition targets in a single self-hosted ASP.NET Core and PostgreSQL stack designed for one-handed use on iPhone. Workouts survive poor gym signal through a write-ahead offline queue, food entries accept plain English or Bulgarian text (typed or dictated), barcodes, nutrition-label photos, recipes and saved meals, and weekly maintenance calories adapt automatically to your real weight trend. Every account is isolated at the database query-filter level, with no public sign-up, no third-party CDNs, and full CSV data export.
+> Това е клонът `diploma`, версията на Plate за дипломната защита. Заданието, указанията за работа и сценарият за демонстрацията са в папка [diploma/](diploma/README.md). Приложението с готови примерни данни се пуска с `bash tools/demo/run.sh`.
 
-See [SPEC.md](SPEC.md) for the full product and technical specification.
+Plate събира тренировките и храненето в едно приложение на ASP.NET Core и PostgreSQL, направено да се ползва с една ръка на iPhone. Хранителните цели стъпват на научни изследвания, а поддържащите калории се преизчисляват всяка седмица според реалната тенденция на теглото. При слаб обхват в залата тренировката не се губи: сериите първо се записват в опашка на телефона и се изпращат, когато връзката се върне. Храна се въвежда с обикновен текст на български или английски (написан или продиктуван), с баркод, със снимка на етикета, от рецепта или от запазено ястие. Данните на всеки акаунт са отделени с филтри на ниво заявки към базата, няма публична регистрация, нищо не се зарежда от външни CDN и всичко може да се изтегли като CSV.
 
----
-
-## Features
-
-- **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 93 seeded exercises plus custom exercises, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer with a configurable default in **Settings → Training** (0–1800 s, optional per-template override), and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
-- **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary) with a shaded 10–20 sets reference band.
-- **Food logging:** Five input paths in one tabbed flow:
-  - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving. A microphone in the text box's corner dictates instead of typing, through an OpenRouter speech-to-text model: stop puts the words in the box to check, send reads them at once.
-  - **Barcode:** Self-hosted WASM barcode scanner (EAN-13, EAN-8, UPC-A, UPC-E) with photo fallback, Open Food Facts API v3 lookup and shared caching, and "Add and scan another" chaining.
-  - **Label:** Up to three nutrition-label photos transcribed by a vision model, or the values typed by hand (per 100 g or per 100 ml), with optional barcode sharing.
-  - **Search:** Live search across your own foods, shared foods, and USDA FoodData Central, plus on-demand Open Food Facts search, with Bulgarian Latin-to-Cyrillic matching and piece-weight defaults. Several foods can be picked and saved together.
-  - **Recent, Saved meals, and Recipes:** Meal-aware recent foods, one-tap saved meals with live macro scaling, and private multi-ingredient recipes with cooked-weight yield calculations.
-- **Adaptive targets and macros:** EMA trend weight, weekly adaptive maintenance estimate (falling back to NASEM 2023 adult energy equations until roughly three weeks of logs exist), cut/maintain/bulk calorie targets with safety floors, age- and BMI-aware macro ranges (protein minimum and aim, fat floor and ceiling, carbs, fiber, saturated fat, per-meal protein), cut check-ins, optional two-week diet breaks, and per-day target snapshots so historical days never rewrite when your profile changes.
-- **Onboarding and weekly summaries:** First-sign-in AI setup chat (with a plain form fallback) and an optional Monday summary of the previous week written from your numbers.
-- **Bilingual and mobile-first:** Full English and Bulgarian interface (informal "ти", dot decimals with comma input accepted), dark/light/system themes, passkey sign-in (Face ID / Touch ID) alongside passwords, soft delete with Undo, idempotent food-form submissions, and ZIP/CSV export of all account data.
-- **Administration and feedback:** Built-in user feedback with screenshots and contextual snapshots, automatic server and browser error capture, Telegram notifications, What's new announcements, an SSH CLI, and a passkey-locked `/admin` web area gated behind Cloudflare Access.
+Пълната продуктова и техническа спецификация е в [SPEC.md](SPEC.md) (на английски).
 
 ---
 
-## Architecture and stack
+## Възможности
 
-| Layer | Technology |
+- **Дневник на тренировките:** Готови начални планове за 2, 3 и 4 дни в седмицата (с предложение според възрастта), шаблони и свободни тренировки, 93 предварително заредени упражнения и възможност за собствени. Сериите се редактират на място. Предложенията следват двойната прогресия, а при упражнение, което се прави за първи път, има ориентир за тежестта. При повторение на шаблон се вижда бележката от миналата тренировка, а всяко упражнение може да има своя бележка и свое тегло на лоста. Има калкулатор за дискове и таймер за почивка, при който екранът не изгасва. Времето по подразбиране се задава в **Настройки → Тренировки** (от 0 до 1800 секунди) и може да е различно за отделен шаблон. Сериите, записани без връзка, чакат в опашка, отделна за всеки акаунт, така че нито се губят, нито се дублират.
+- **Анализ на тренировките:** История на прогнозния максимум (1ПМ, по формулата на Епли) за всяко упражнение, обобщение след тренировка с новите рекорди и седмичен брой работни серии по мускулни групи (основни и второстепенни) с оцветена ориентировъчна зона от 10 до 20 серии.
+- **Дневник на храненето:** Пет начина за въвеждане, събрани в раздели на един екран:
+  - **Текст:** Свободен текст на български или английски, който се разчита през OpenRouter (без ключ го прави вграден резервен парсър), а разпознатите храни се търсят в локалните бази и сред обичайните храни на потребителя. По желание точната храна се избира от отделен модел в OpenRouter, а за храните без съвпадение друг модел оценява стойностите. Преди записване всичко може да се прегледа и поправи. Вместо писане може да се диктува с микрофона в ъгъла на полето, през модел за разпознаване на реч от OpenRouter: бутонът за спиране оставя думите в полето за проверка, а бутонът за изпращане ги разчита веднага.
+  - **Баркод:** Скенер за баркодове (EAN-13, EAN-8, UPC-A, UPC-E), който работи в самия браузър с WASM модул от собствения сървър. Може да чете и от снимка. Продуктът се търси в Open Food Facts API v3, резултатът се пази за всички, а с „Добави и сканирай още“ се въвеждат няколко продукта подред.
+  - **Етикет:** До три снимки на етикета с хранителните стойности, които се разчитат от модел за разпознаване на изображения, или стойности, въведени на ръка (на 100 г или на 100 мл). По желание продуктът се споделя с другите потребители чрез баркода си.
+  - **Търсене:** Резултатите излизат още при въвеждането и обхващат собствените храни, споделените храни и USDA FoodData Central, а при поискване и Open Food Facts. Българските храни се намират и когато името им се изпише на латиница, а храните на бройка имат тегло по подразбиране. Могат да се изберат няколко храни и да се запишат наведнъж.
+  - **Скорошни, запазени ястия и рецепти:** Скорошни храни според храненето (закуска, обяд, вечеря), запазени ястия, които се добавят с едно докосване и преизчисляват макросите си веднага при промяна на количеството, и лични рецепти от много съставки, чиито стойности се смятат по теглото след готвене.
+- **Адаптивни цели и макроси:** Тенденция на теглото с експоненциална пълзяща средна (EMA) и седмична оценка на поддържащите калории по записаните данни. Докато се съберат данни за около три седмици, се използват уравненията на NASEM 2023 за възрастни. Калорийните цели за отслабване, поддържане и качване на маса имат защитна долна граница, а диапазоните за макросите зависят от възрастта и BMI (минимум и цел за протеина, долна и горна граница за мазнините, въглехидрати, фибри, наситени мазнини, протеин на хранене). При отслабване приложението следи темпото и протеина и предлага двуседмична почивка от диетата. Целите се пазят за всеки ден поотделно, затова промяна в профила никога не пренаписва миналите дни.
+- **Начална настройка и седмично обобщение:** При първото влизане чат с AI събира нужното за целите (вместо него може да се попълни обикновен формуляр), а в понеделник по желание се появява обобщение на изминалата седмица, написано по данните на потребителя.
+- **Два езика и дизайн за телефон:** Целият интерфейс е на български и английски (на „ти“, с десетична точка, като се приема и запетая), с тъмна, светла и системна тема. Освен с парола се влиза и с ключ за достъп (Face ID / Touch ID). Изтритото може да се върне с „Отмени“, формулярите за храна не създават дубликати при повторно изпращане, а всички данни от акаунта се изтеглят като ZIP с CSV файлове.
+- **Администрация и обратна връзка:** Сигнали от потребителите с екранни снимки и данни за контекста, автоматично записване на грешките на сървъра и в браузъра, известия в Telegram, новини в „Какво ново“, команден интерфейс (CLI) през SSH и уеб администрация на `/admin`, която се отключва с ключ за достъп и стои зад Cloudflare Access.
+
+---
+
+## Архитектура и технологии
+
+| Слой | Технология |
 |---|---|
-| Runtime | .NET 10 (LTS), ASP.NET Core MVC + Razor views |
-| Front end | Plain CSS (`tokens.css`, `app.css`), vanilla JS modules, htmx 2.0.x, Chart.js 4.5, `barcode-detector` (ZXing-C++ WASM), self-hosted Fira Sans font. No CDNs and no Node build pipeline. |
-| Database | PostgreSQL 18 with `pg_trgm`, EF Core + Npgsql |
-| Auth | ASP.NET Core Identity (passwords + WebAuthn passkeys), sliding 30-day `__Host-` cookie, lockout, IP and per-user rate limits |
-| AI (optional) | OpenRouter API (typed `HttpClient`) for food parsing, matching, naming, estimation, setup chat, weekly summary, label reading, and voice input; built-in fallback when no key is configured |
-| Food data | Local USDA FoodData Central subset, Open Food Facts API v3, curated Bulgarian items, optional local dishes CSV |
-| Tests | xUnit + FluentAssertions, Testcontainers (`postgres:18`), Playwright (Chromium and WebKit), Node.js test runner |
+| Платформа | .NET 10 (LTS), ASP.NET Core MVC + Razor изгледи |
+| Потребителски интерфейс | Обикновен CSS (`tokens.css`, `app.css`), модули на чист JavaScript, htmx 2.0.x, Chart.js 4.5, `barcode-detector` (ZXing-C++ WASM), шрифт Fira Sans от собствения сървър. Без CDN и без стъпка за изграждане с Node. |
+| База данни | PostgreSQL 18 с `pg_trgm`, EF Core + Npgsql |
+| Удостоверяване | ASP.NET Core Identity (пароли и ключове за достъп по стандарта WebAuthn), бисквитка `__Host-` за 30 дни, която се подновява при употреба, заключване след грешни опити, ограничения на заявките по IP адрес и по потребител |
+| AI (по желание) | OpenRouter API (типизиран `HttpClient`) за разчитане, съпоставяне, именуване и оценка на храни, чат за настройка, седмично обобщение, четене на етикети и гласово въвеждане; без зададен ключ се използва вградено резервно решение |
+| Данни за храните | Локална извадка от USDA FoodData Central, Open Food Facts API v3, подбрани български храни, по желание локален CSV файл с ястия |
+| Тестове | xUnit + FluentAssertions, Testcontainers (`postgres:18`), Playwright (Chromium и WebKit), вграденият в Node.js инструмент за тестове |
 
-### Repository layout
+### Структура на хранилището
 
 ```text
 Plate.slnx
 src/
-  Plate.Core/            Domain entities, enums, and pure calculation services (no EF, HTTP, or ASP.NET references)
-  Plate.Web/             MVC controllers, Razor views, feature services, EF migrations, seeds, CLI commands, static assets, PWA
+  Plate.Core/            Класове на предметната област, изброени типове и чисти изчисления (без зависимости от EF, HTTP и ASP.NET)
+  Plate.Web/             MVC контролери, Razor изгледи, услуги за отделните функционалности, EF миграции, начални данни, команди, статични файлове, PWA
 tests/
-  Plate.Core.Tests/      Unit tests for all domain math and rules
-  Plate.Web.Tests/       PostgreSQL integration tests via Testcontainers, including user isolation and translation checks
-  Plate.E2E.Tests/       Playwright browser tests (Chromium and WebKit at 390 px and 320 px)
-  js/                    Node.js tests for client scripts, service worker, scanner, deploy and translation tooling, and seed data
-docker/                  Dockerfile, production compose, build override, dev Postgres compose, local override, and .env.example
-tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
-docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
-design-samples/          Static design prototypes and screenshot scripts (dev only, excluded from Docker image)
+  Plate.Core.Tests/      Компонентни тестове на всички изчисления и правила
+  Plate.Web.Tests/       Интеграционни тестове с PostgreSQL чрез Testcontainers, вкл. за изолацията между потребителите и за преводите
+  Plate.E2E.Tests/       Тестове в браузър с Playwright (Chromium и WebKit при ширина 390 px и 320 px)
+  js/                    Тестове с Node.js за клиентските скриптове, service worker-а, скенера, внедряването, преводите и началните данни
+docker/                  Dockerfile, compose файлове (продукция, изграждане от кода, база за разработка, локално пускане) и .env.example
+tools/                   Проверки, внедряване, бърз тест на образа, пробно възстановяване, чистене на дъмпове, данни за храните, сравнителни тестове, измервания на скоростта, демо данни
+docs/                    Ръководство за обработка на обратната връзка, одити, бележки за производителността, планове и дневници от ръчно тестване
+diploma/                 Дипломният проект: задание, указания за клона, сценарий за демонстрацията, диаграми и план на записката
+design-samples/          Статични прототипи на дизайна и скриптове за екранни снимки (само за разработка, не влизат в Docker образа)
 ```
 
 ---
 
-## Local development
+## Локална разработка
 
-### Prerequisites
+### Какво е нужно
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (pinned in [global.json](global.json))
-- Node.js 24 or newer (for JavaScript tests and food/i18n helper scripts)
-- Docker Desktop (for local Postgres and Testcontainers-backed integration/browser tests)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (версията е зададена в [global.json](global.json))
+- Node.js 24 или по-нова версия (за тестовете на JavaScript и помощните скриптове за храни и преводи)
+- Docker Desktop (за локалната база PostgreSQL и за интеграционните и браузърните тестове, които ползват Testcontainers)
 
-### Start the app locally
+### Пускане на приложението
 
 ```sh
-dotnet tool restore                                       # installs dotnet-ef from dotnet-tools.json
-docker compose -f docker/docker-compose.dev.yml up -d db  # Postgres 18 on 127.0.0.1:5432
-dotnet run --project src/Plate.Web                        # http://localhost:5130 (migrates and seeds on start)
+dotnet tool restore                                       # инсталира dotnet-ef от dotnet-tools.json
+docker compose -f docker/docker-compose.dev.yml up -d db  # PostgreSQL 18 на 127.0.0.1:5432
+dotnet run --project src/Plate.Web                        # http://localhost:5130 (при старт прилага миграциите и зарежда началните данни)
 ```
 
-Create a local account (prompts for a password of at least 12 characters, or reads it from stdin when piped):
+Локален акаунт се създава със следната команда. Тя пита за парола от поне 12 знака или я чете от стандартния вход:
 
 ```sh
 dotnet run --project src/Plate.Web -- create-user --email alex@example.test --name Alex
 ```
 
-To build and run the production Docker image locally on `http://localhost:8088` without Cloudflare or HTTPS:
+Продукционният Docker образ може да се изгради и пусне локално на `http://localhost:8088`, без Cloudflare и без HTTPS:
 
 ```sh
-cp docker/.env.example docker/.env   # set POSTGRES_PASSWORD
+cp docker/.env.example docker/.env   # попълва се POSTGRES_PASSWORD
 mkdir -p keys data
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml -f docker/docker-compose.local.yml up -d --build
 ```
 
-(To run the prebuilt `ghcr.io/antoanbg3/plate:main` image instead of building locally, omit `-f docker/docker-compose.build.yml` and `--build`.)
+(За да се пусне готовият образ `ghcr.io/antoanbg3/plate:main`, вместо да се изгражда локално, `-f docker/docker-compose.build.yml` и `--build` се пропускат.)
 
-### Tests and checks
+### Тестове и проверки
 
-Run the full check suite (JavaScript tests, restore, Release build with warnings as errors, Core tests, Web integration tests, and Playwright E2E tests):
+Всички проверки наведнъж (тестовете на JavaScript, възстановяване на пакетите, Release компилация, при която предупрежденията се третират като грешки, тестовете на Core и Web и браузърните тестове с Playwright):
 
 ```sh
 bash tools/check.sh
 ```
 
-Run individual suites during development:
+По време на работа се пускат и поотделно:
 
 ```sh
 node --test tests/js/*.test.cjs
@@ -111,14 +114,14 @@ dotnet test tests/Plate.Web.Tests --filter "FullyQualifiedName~FeedbackTests"
 dotnet test tests/Plate.E2E.Tests
 ```
 
-Notes on the test environment:
+За тестовата среда:
 
-- Docker Desktop must be running for `Plate.Web.Tests` and `Plate.E2E.Tests`; each test class gets its own `postgres:18` database via Testcontainers. If Docker Hub pulls fail with "authentication required", run `docker pull testcontainers/ryuk:0.14.0` once.
-- `tests/Plate.E2E.Tests` drives Chromium and WebKit (closest to iOS Safari) at 390 px and 320 px widths with `Auth:HostCookies=false` over plain HTTP. The first run downloads Playwright's browsers.
-- GitHub Actions runs two workflows:
-  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): runs `tools/check.sh` (on three runners: JavaScript, Core and half of the Web tests; the other half; the browser tests), runs `shellcheck` on every tracked `.sh` script, builds the Docker image and runs `tools/smoke-image.sh` against an empty Postgres 18 database under production container limits, publishes that same tested image as `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>` on pushes to `main`, and deploys automatically on the self-hosted `wizard` runner (with pre-deploy `pg_dump`, live version verification, and automatic rollback). Supports manual rollback or redeploy via `workflow_dispatch` with `image_tag`.
-  - [.github/workflows/dependencies.yml](.github/workflows/dependencies.yml) (`Dependencies`): scans direct and transitive NuGet packages for known advisories every Monday and when project files change. It stays outside the deploy gate so an unrelated advisory does not block a deploy, while standard `dotnet build` and Docker builds fail on high or critical advisories (`NU1903`, `NU1904`).
-- Add a new EF Core migration with:
+- `Plate.Web.Tests` и `Plate.E2E.Tests` изискват работещ Docker Desktop. Всеки тестов клас получава собствена база `postgres:18` чрез Testcontainers. Ако изтеглянето от Docker Hub се провали с „authentication required“, еднократно се изпълнява `docker pull testcontainers/ryuk:0.14.0`.
+- `tests/Plate.E2E.Tests` управлява Chromium и WebKit (най-близкия до Safari на iOS) при ширина 390 px и 320 px, с `Auth:HostCookies=false` по обикновен HTTP. При първото пускане се изтеглят браузърите на Playwright.
+- GitHub Actions изпълнява два работни процеса:
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml) (`Checks`): пуска `tools/check.sh`, разделен между три runner-а (JavaScript, Core и половината тестове на Web; другата половина; браузърните тестове), проверява с `shellcheck` всеки `.sh` скрипт в хранилището, изгражда Docker образа и го изпробва с `tools/smoke-image.sh` върху празна база PostgreSQL 18 и с ограниченията на продукционния контейнер. При качване в `main` публикува същия тестван образ като `ghcr.io/antoanbg3/plate:main` и `ghcr.io/antoanbg3/plate:sha-<7 знака>` и автоматично го внедрява през собствения runner на `wizard`: с `pg_dump` преди това, проверка на работещата версия и автоматично връщане назад при проблем. Връщане към стар образ или повторно внедряване се пуска и ръчно, с `workflow_dispatch` и `image_tag`.
+  - [.github/workflows/dependencies.yml](.github/workflows/dependencies.yml) (`Dependencies`): проверява преките и транзитивните NuGet пакети за известни уязвимости всеки понеделник и при промяна на проектните файлове. Не е условие за внедряване, за да не го спира уязвимост, която няма общо с промяната. Обикновеният `dotnet build` и изграждането на Docker образа обаче спират при уязвимост с висока или критична степен (`NU1903`, `NU1904`).
+- Нова миграция на EF Core се добавя така:
 
 ```sh
 dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations
@@ -126,122 +129,122 @@ dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrat
 
 ---
 
-## Configuration
+## Конфигурация
 
-Production configuration comes from environment variables in `docker/.env` (see [docker/.env.example](docker/.env.example)) and [docker/docker-compose.yml](docker/docker-compose.yml).
+Продукционните настройки идват от променливите на средата в `docker/.env` (вж. [docker/.env.example](docker/.env.example)) и от [docker/docker-compose.yml](docker/docker-compose.yml).
 
-| Variable | Required | Default | Purpose |
+| Променлива | Задължителна | По подразбиране | За какво служи |
 |---|---|---|---|
-| `POSTGRES_DB` | Yes | `gym` | PostgreSQL database name |
-| `POSTGRES_USER` | Yes | `gym` | PostgreSQL role name |
-| `POSTGRES_PASSWORD` | Yes | — | Database password (`openssl rand -base64 32 \| tr -d '/+='`) |
-| `OPENROUTER_API_KEY` | No | — | OpenRouter API key for AI tasks; a key saved in `/admin/ai` overrides this. Without a key, food parsing uses a built-in fallback parser and optional AI features stay off. |
-| `OPENROUTER_MODEL` | No | `openai/gpt-6-luna` | Default parser model until a model is chosen in `/admin/ai` or the CLI |
-| `OFF_CONTACT_EMAIL` | Recommended | — | Contact address included in the `User-Agent` header for Open Food Facts API v3 |
-| `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
-| `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
-| `TELEGRAM_CHAT_ID` | No | — | Telegram chat ID receiving alerts |
-| `DAILY_TOTALS` | No | `true` | Anonymous totals per day (features used, errors, outside calls, AI cost), shown by `admin totals`; `false` stops counting |
-| `SLOW_REQUEST_APP_MS` | No | `1000` | Log a request that takes at least this long; `0` turns it off |
-| `SLOW_REQUEST_DB_MS` | No | `500` | Log a request whose queries take at least this long together; `0` turns it off |
-| `SLOW_REQUEST_AI_MS` | No | `20000` | Instead of `SLOW_REQUEST_APP_MS` for requests that wait for an AI model |
-| `CF_ACCESS_TEAM_DOMAIN` | For `/admin` | — | Cloudflare Zero Trust team domain (`<team>.cloudflareaccess.com`) |
-| `CF_ACCESS_AUD` | For `/admin` | — | Cloudflare Access Application Audience (AUD) tag for `/admin` |
+| `POSTGRES_DB` | Да | `gym` | Име на базата в PostgreSQL |
+| `POSTGRES_USER` | Да | `gym` | Име на ролята в PostgreSQL |
+| `POSTGRES_PASSWORD` | Да | — | Парола за базата (`openssl rand -base64 32 \| tr -d '/+='`) |
+| `OPENROUTER_API_KEY` | Не | — | Ключ за OpenRouter за AI задачите; ключ, записан в `/admin/ai`, има предимство. Без ключ храната се разчита от вградения резервен парсър, а останалите AI функции са изключени. |
+| `OPENROUTER_MODEL` | Не | `openai/gpt-6-luna` | Модел за разчитане на храна, докато не се избере друг в `/admin/ai` или от командния ред |
+| `OFF_CONTACT_EMAIL` | Препоръчителна | — | Адрес за контакт, който се изпраща в `User-Agent` към Open Food Facts API v3 |
+| `CSP_ENFORCE` | Не | `false` | При `false` Content-Security-Policy само отчита нарушенията; сменя се на `true`, когато в логовете вече няма нарушения |
+| `TELEGRAM_BOT_TOKEN` | Не | — | Токен на Telegram бота за известия при сигнали, грешки, отключване на администрацията, смяна на ключ и покани |
+| `TELEGRAM_CHAT_ID` | Не | — | Идентификатор на чата в Telegram, в който пристигат известията |
+| `DAILY_TOTALS` | Не | `true` | Анонимни обобщени данни за всеки ден (използвани функции, грешки, външни заявки, разход за AI), достъпни с `admin totals`; с `false` броенето спира |
+| `SLOW_REQUEST_APP_MS` | Не | `1000` | HTTP заявка, която отнеме поне толкова милисекунди, се записва в лога; `0` изключва проверката |
+| `SLOW_REQUEST_DB_MS` | Не | `500` | Същото за HTTP заявка, чиито SQL заявки отнемат общо поне толкова; `0` изключва проверката |
+| `SLOW_REQUEST_AI_MS` | Не | `20000` | Замества `SLOW_REQUEST_APP_MS` при заявките, които чакат AI модел |
+| `CF_ACCESS_TEAM_DOMAIN` | За `/admin` | — | Домейнът на екипа в Cloudflare Zero Trust (`<team>.cloudflareaccess.com`) |
+| `CF_ACCESS_AUD` | За `/admin` | — | Идентификаторът Application Audience (AUD) на `/admin` в Cloudflare Access |
 
-Additional settings configured in `docker/docker-compose.yml` for your own domain and proxy:
+Настройките, които зависят от домейна и прокси сървъра, са в `docker/docker-compose.yml`:
 
-- `AllowedHosts`: semicolon-separated hostnames (`plate.peychev.uk;localhost`).
-- `Passkeys__ServerDomain`: WebAuthn relying party domain (`plate.peychev.uk`). Changing this invalidates existing passkeys.
-- `ReverseProxy__KnownProxies`: IP address of the trusted reverse proxy (`172.30.0.10` for `cloudflared` on the `tunnel` network) so `CF-Connecting-IP` and `X-Forwarded-Proto` are trusted for rate limiting and secure cookies.
-- `Seed__DishesPath`: optional path inside the container (`/data/bg-dishes.csv`) for private third-party dishes (see [Food data](#food-data)).
+- `AllowedHosts`: разрешените имена на хостове, разделени с точка и запетая (`plate.peychev.uk;localhost`).
+- `Passkeys__ServerDomain`: домейнът, за който важат ключовете за достъп по стандарта WebAuthn (`plate.peychev.uk`). Ако се смени, съществуващите ключове спират да работят.
+- `ReverseProxy__KnownProxies`: IP адресът на доверения обратен прокси сървър (`172.30.0.10` за `cloudflared` в мрежата `tunnel`). Само от него се приемат `CF-Connecting-IP` и `X-Forwarded-Proto`, от които зависят ограниченията на заявките и защитените бисквитки.
+- `Seed__DishesPath`: път в контейнера (`/data/bg-dishes.csv`) до незадължителния непубличен файл с ястия от външни източници (вж. [Данни за храните](#данни-за-храните)).
 
 ---
 
-## Deploying on wizard
+## Внедряване на wizard
 
-In production, the stack lives at `~/docker/plate` on the Ubuntu home server "wizard", served at `https://plate.peychev.uk` through its Cloudflare Tunnel. Persistent state uses bind mounts next to the checkout (`~/docker/plate/db`, `~/docker/plate/keys`, and `~/docker/plate/data`) rather than Docker named volumes so the nightly host backup covers everything.
+В продукция приложението е в `~/docker/plate` на домашния сървър „wizard“ с Ubuntu и се отваря на `https://plate.peychev.uk` през Cloudflare Tunnel. Постоянните данни са в обикновени папки до кода (`~/docker/plate/db`, `~/docker/plate/keys` и `~/docker/plate/data`), свързани с контейнерите чрез bind mount, а не в именувани Docker томове. Така влизат изцяло в нощното резервно копие на сървъра.
 
-### First time
+### Първо пускане
 
-Copy the repository from the Mac. The `P` filters protect server-side state from `--delete` (a `.gitignore` filter alone does not prevent `rsync --delete` from removing `keys/` or `db/`):
+Хранилището се копира от Mac. Филтрите `P` пазят данните на сървъра от `--delete` (само филтър по `.gitignore` не пречи на `rsync --delete` да изтрие `keys/` или `db/`):
 
 ```sh
 rsync -av --delete --filter='P /db/' --filter='P /keys/' --filter='P /data/' --filter='P /docker/.env' \
     --filter=':- .gitignore' --exclude .git ~/Projects/services/plate/ wizard:docker/plate/
 ```
 
-If you maintain the optional private dishes file (`data/bg-dishes.csv`), copy it once with `scp` into `~/docker/plate/data/`.
+Ако се поддържа и непубличният файл с ястия (`data/bg-dishes.csv`), той се копира веднъж със `scp` в `~/docker/plate/data/`.
 
-On wizard:
+На wizard:
 
 ```sh
 cd ~/docker/plate
-mkdir -p keys data                           # create before first start so uid 1000 owns them
-cp docker/.env.example docker/.env           # fill in POSTGRES_PASSWORD and optional settings
-openssl rand -base64 32 | tr -d '/+='        # generate POSTGRES_PASSWORD
+mkdir -p keys data                           # преди първия старт, за да са собственост на uid 1000
+cp docker/.env.example docker/.env           # попълват се POSTGRES_PASSWORD и желаните допълнителни настройки
+openssl rand -base64 32 | tr -d '/+='        # генерира POSTGRES_PASSWORD
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-To build the image directly on wizard instead of pulling from GHCR, set `APP_VERSION=<sha>`, add `-f docker/docker-compose.build.yml --build` and run `docker builder prune -f` afterwards to keep SDK cache off the boot SSD.
+Образът може и да се изгради направо на wizard, вместо да се изтегли от GHCR: задава се `APP_VERSION=<sha>`, добавя се `-f docker/docker-compose.build.yml --build`, а накрая се изпълнява `docker builder prune -f`, за да не заема кешът на SDK място на системния SSD.
 
-Lock down the Data Protection keys directory (the keys can sign authentication cookies and decrypt the stored OpenRouter API key):
+Достъпът до папката с ключовете на Data Protection трябва да се ограничи, защото с тях могат да се подпишат бисквитки за вход и да се дешифрира записаният ключ за OpenRouter:
 
 ```sh
 sudo chown -R 1000:1000 ~/docker/plate/keys
 sudo chmod 700 ~/docker/plate/keys
 ```
 
-Keep the nightly backup destinations private as well, since they include `keys/`.
+Местата, на които отиват нощните резервни копия, също не бива да са достъпни за други, защото копията съдържат и `keys/`.
 
-The `app` container joins the external `tunnel` network, publishes no host port, runs as `1000:1000` with a read-only root filesystem, `tmpfs` `/tmp`, all Linux capabilities dropped, and `no-new-privileges`.
+Контейнерът `app` се включва във външната мрежа `tunnel`, не отваря порт на сървъра, работи като `1000:1000` с коренова файлова система само за четене, с `/tmp` в паметта (`tmpfs`), без Linux capabilities и с `no-new-privileges`.
 
 ### Cloudflare
 
-In the Cloudflare Zero Trust dashboard, add a public hostname to the `wizard` tunnel:
+В таблото на Cloudflare Zero Trust към тунела `wizard` се добавя публичен адрес (public hostname):
 
 - `plate.peychev.uk` → `http://plate-app:8080`
 
-Do not place a Cloudflare Access application in front of the entire hostname (expired Access sessions break htmx and offline-queue requests; see [SPEC.md](SPEC.md) section 9). Protect only `/admin` (see [Admin](#admin)).
+Cloudflare Access не бива да се поставя пред целия домейн: когато сесията му изтече, заявките на htmx и на офлайн опашката се провалят (вж. [SPEC.md](SPEC.md), раздел 9). Защитава се само `/admin` (вж. [Достъп до администрацията](#достъп-до-администрацията)).
 
-The app previously lived at `gym.peychev.uk` (until 2026-11-09). Keep a proxied DNS record and a Redirect Rule forwarding every request from `gym.peychev.uk` to `https://plate.peychev.uk` with path and query preserved. Passkeys created on the old domain do not carry over; users sign in with their password once and register a new passkey.
+До 9 ноември 2026 г. приложението беше на `gym.peychev.uk`. За стария адрес се оставят DNS запис през прокси сървъра на Cloudflare и правило за пренасочване (Redirect Rule), което препраща всяка заявка към `https://plate.peychev.uk` със същия път и параметри. Ключовете за достъп от стария домейн не важат на новия: потребителите влизат веднъж с паролата си и добавят нов ключ.
 
-In Cloudflare zone settings for `plate.peychev.uk`:
+В настройките на зоната за `plate.peychev.uk` в Cloudflare:
 
-- **Speed → Optimization:** disable Rocket Loader.
-- **Scrape Shield:** disable Email Address Obfuscation.
-- **Web Analytics:** disable automatic script injection (each injected script is blocked by CSP).
-- **Caching → Configuration:** set Browser Cache TTL to "Respect Existing Headers".
+- **Speed → Optimization:** Rocket Loader се изключва.
+- **Scrape Shield:** Email Address Obfuscation се изключва.
+- **Web Analytics:** автоматичното вмъкване на скрипт се изключва (CSP и без това блокира всеки вмъкнат скрипт).
+- **Caching → Configuration:** Browser Cache TTL се задава на „Respect Existing Headers“.
 
-After the first deploy, verify host routing:
+След първото внедряване се проверява дали адресът стига до приложението:
 
 ```sh
 curl -s -o /dev/null -w "%{http_code}\n" https://plate.peychev.uk/account/login
 ```
 
-It must return `200`; `400` indicates the tunnel is forwarding a `Host` header not listed in `AllowedHosts`.
+Отговорът трябва да е `200`. При `400` тунелът подава `Host`, който не е включен в `AllowedHosts`.
 
 ### Content Security Policy
 
-Plate starts with CSP in report-only mode (`CSP_ENFORCE=false`) and logs violations to `/csp-report`:
+В началото CSP е в режим само за отчитане (`CSP_ENFORCE=false`), а нарушенията пристигат на `/csp-report` и се записват в лога:
 
 ```sh
 docker logs plate-app 2>&1 | grep "CSP violation"
 ```
 
-Once a few days of normal use on real phones produce no violations, set `CSP_ENFORCE=true` in `docker/.env` and restart:
+Когато няколко дни обичайна употреба на истински телефони минат без нарушения, в `docker/.env` се задава `CSP_ENFORCE=true` и приложението се пуска отново:
 
 ```sh
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-### Backups
+### Резервни копия
 
-Make two edits (with `sudo`) to `/usr/local/bin/homeserver-backup`:
+В `/usr/local/bin/homeserver-backup` се правят две промени (със `sudo`):
 
-1. Add a PostgreSQL custom-format dump and archive check after the Nextcloud dump:
+1. След дъмпа на Nextcloud се добавя дъмп на PostgreSQL във формата `custom` на `pg_dump` и проверка дали архивът се чете:
 
 ```bash
-# Plate database
+# Базата на Plate
 docker exec plate-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' \
     > "$SNAP/plate-db.dump.tmp" || fail "Plate database dump failed"
 docker exec -i plate-db pg_restore --list < "$SNAP/plate-db.dump.tmp" > /dev/null \
@@ -249,9 +252,9 @@ docker exec -i plate-db pg_restore --list < "$SNAP/plate-db.dump.tmp" > /dev/nul
 mv "$SNAP/plate-db.dump.tmp" "$SNAP/plate-db.dump"
 ```
 
-2. Add `--exclude=plate/db/` to the `rsync` command next to `--exclude=nextcloud/db_data/`. File copies of a running Postgres data directory are not crash-consistent; the custom dump is. `keys/`, `data/`, and `docker/.env` remain in the `rsync` snapshot so restores preserve active sessions and stored settings.
+2. В командата `rsync`, до `--exclude=nextcloud/db_data/`, се добавя `--exclude=plate/db/`. Ако файловете на PostgreSQL се копират, докато базата работи, копието може да е неизползваемо; дъмпът няма този проблем. `keys/`, `data/` и `docker/.env` остават в копието на `rsync`, така че след възстановяване сесиите и записаните настройки се запазват.
 
-### Restoring from a backup
+### Възстановяване от резервно копие
 
 ```sh
 cd ~/docker/plate
@@ -262,87 +265,87 @@ docker run --rm --log-driver none -v /mnt/storage:/mnt/storage:ro alpine cat /mn
 docker compose -f docker/docker-compose.yml start app
 ```
 
-### Restore drill
+### Пробно възстановяване
 
-[tools/restore-drill.sh](tools/restore-drill.sh) verifies backups non-destructively inside a throwaway `postgres:18` container on an internal-only Docker network:
+[tools/restore-drill.sh](tools/restore-drill.sh) проверява резервните копия, без да засяга работещата база: във временен контейнер `postgres:18` и в Docker мрежа без достъп навън.
 
 ```sh
 cd ~/docker/plate
-tools/restore-drill.sh                 # live pg_dump + schema and exact row-count match
-tools/restore-drill.sh nightly         # latest nightly dump + table/column compatibility check
-tools/restore-drill.sh nightly --app   # also boots plate-app with backed-up keys and verifies sign-in
+tools/restore-drill.sh                 # нов pg_dump от работещата база; схемата и броят редове трябва да съвпаднат точно
+tools/restore-drill.sh nightly         # последният нощен дъмп; проверява се съвместимостта на таблиците и колоните
+tools/restore-drill.sh nightly --app   # пуска и plate-app с ключовете от копието и проверява влизането
 ```
 
-With `--app`, the script copies Data Protection keys from the same nightly snapshot, starts the existing `plate-app:latest` image on the isolated network with no `.env` secrets (no Telegram or OpenRouter), signs in with a throwaway user, and verifies that the restored app accepts an antiforgery cookie/token minted by the live `https://plate.peychev.uk` instance (confirming the backed-up key ring decrypts live session cookies) without writing any new key. All temporary containers, networks, and files are removed on exit.
+С `--app` скриптът копира ключовете на Data Protection от същото нощно копие и пуска наличния образ `plate-app:latest` в изолираната мрежа, без тайните от `.env` (т.е. без Telegram и OpenRouter). После влиза с временен потребител и проверява дали възстановеното приложение приема antiforgery бисквитка и токен, издадени от работещото приложение на `https://plate.peychev.uk`. Така се доказва, че ключовете от копието дешифрират бисквитките на текущите сесии, без да се създава нов ключ. Накрая всички временни контейнери, мрежи и файлове се изтриват.
 
-### Updating
+### Обновяване
 
-**Primary path (automated CI/CD):** Pushing to `main` triggers [.github/workflows/ci.yml](.github/workflows/ci.yml), which runs all tests and the image smoke test, pushes `ghcr.io/antoanbg3/plate:main` and `ghcr.io/antoanbg3/plate:sha-<7-char>`, and deploys on the self-hosted `wizard` runner (taking and verifying a pre-deploy `pg_dump`, tagging the previous image for rollback, bringing up the new image, polling `https://plate.peychev.uk/account/login` for `data-version`, automatically rolling back on failure, and pruning old pre-deploy dumps). To roll back to an earlier image, run the workflow via `workflow_dispatch` with `image_tag` (e.g. `sha-abc1234`).
+**Основен начин (автоматично, с GitHub Actions):** Качването в `main` пуска [.github/workflows/ci.yml](.github/workflows/ci.yml). Той изпълнява всички тестове и бързия тест на образа, публикува `ghcr.io/antoanbg3/plate:main` и `ghcr.io/antoanbg3/plate:sha-<7 знака>` и внедрява през собствения runner на `wizard`: прави `pg_dump` и го проверява, запазва предишния образ за връщане назад, пуска новия и следи `data-version` на `https://plate.peychev.uk/account/login`. При проблем автоматично връща предишната версия, а накрая чисти старите дъмпове. За връщане към по-стар образ работният процес се пуска ръчно с `workflow_dispatch` и `image_tag` (например `sha-abc1234`).
 
-The repository is public and the runner is on the home server, so two things keep other people's code off it. GitHub holds every workflow run of an outside contributor until it is approved. The runner itself refuses any job that isn't a push to `main` or a manual or scheduled run on `main`: `ACTIONS_RUNNER_HOOK_JOB_STARTED` in `~/actions-runner/plate/.env` names the script that checks this before a job starts. Set both up again if the runner is ever registered anew. Run logs are public too, so the deploy never prints the app's log.
+Хранилището е публично, а runner-ът е на домашния сървър, затова две неща не допускат чужд код до него. GitHub задържа всяко изпълнение, пуснато от външен участник, докато не бъде одобрено. Самият runner приема само задачи от качване в `main` и от ръчно или планирано изпълнение на `main`, а всички останали отказва: `ACTIONS_RUNNER_HOOK_JOB_STARTED` в `~/actions-runner/plate/.env` посочва скрипта, който проверява това преди началото на задачата. Ако runner-ът се регистрира наново, и двете се настройват отново. Логовете от изпълненията също са публични, затова при внедряване логът на приложението никога не се показва в тях.
 
-**Manual fallback (direct from Mac):** If GitHub Actions or GHCR is unavailable, deploy from a clean `main` branch with `tools/deploy.sh`, which builds on wizard using `docker-compose.yml` + `docker-compose.build.yml`:
+**Резервен начин (направо от Mac):** Когато GitHub Actions или GHCR не работят, се внедрява от клона `main` без незаписани в Git промени. Прави го `tools/deploy.sh`, който изгражда образа на wizard с `docker-compose.yml` + `docker-compose.build.yml`:
 
 ```sh
-tools/deploy.sh --dry-run   # preview rsync changes without touching wizard
-tools/deploy.sh             # check CI, run local checks, dump DB, sync, build, wait for live version
-tools/deploy.sh --skip-ci   # bypass the GitHub CI check (e.g. GitHub outage)
+tools/deploy.sh --dry-run   # показва какво би променил rsync, без да променя нищо на wizard
+tools/deploy.sh             # проверка на CI, локални проверки, дъмп на базата, копиране, изграждане, изчакване на новата версия
+tools/deploy.sh --skip-ci   # без проверка на CI в GitHub (например при срив на GitHub)
 ```
 
-What `tools/deploy.sh` does:
+Какво прави `tools/deploy.sh`:
 
-1. Queries GitHub Actions (`gh`) for the `ci.yml` run on the exact commit being deployed. A failed or cancelled run aborts the deploy; an in-progress run is waited on after local checks finish.
-2. Runs the full local `bash tools/check.sh` gate.
-3. Dumps the live database to `~/plate-pre-<commit>-<time>.dump` on wizard and validates it with `pg_restore --list`.
-4. Syncs the checkout, builds with `APP_VERSION=<short-sha>` via `docker-compose.yml` + `docker-compose.build.yml`, prunes the Docker build cache, and polls `https://plate.peychev.uk/account/login` until `data-version` matches the new commit.
-5. Runs [tools/prune-predeploy-dumps.sh](tools/prune-predeploy-dumps.sh) `--apply` on wizard, keeping the newest 5 pre-deploy dumps and all dumps from the last 30 days, and moving older ones into `~/predeploy-dumps-archive` (never deleting automatically).
+1. Проверява в GitHub Actions (с `gh`) как е минал `ci.yml` за точно този комит. Ако изпълнението е неуспешно или отменено, внедряването спира; ако още върви, скриптът го изчаква, след като приключат локалните проверки.
+2. Изпълнява всички локални проверки с `bash tools/check.sh`.
+3. Записва дъмп на работещата база в `~/plate-pre-<commit>-<time>.dump` на wizard и го проверява с `pg_restore --list`.
+4. Копира кода, изгражда образа с `APP_VERSION=<short-sha>` чрез `docker-compose.yml` + `docker-compose.build.yml`, изчиства кеша от изграждането и следи `https://plate.peychev.uk/account/login`, докато `data-version` съвпадне с новия комит.
+5. Изпълнява [tools/prune-predeploy-dumps.sh](tools/prune-predeploy-dumps.sh) `--apply` на wizard: остават най-новите 5 дъмпа отпреди внедряване и всички от последните 30 дни, а по-старите се местят в `~/predeploy-dumps-archive` (автоматично никога не се трият).
 
-To inspect and clean the dump archive manually:
+Архивът с дъмпове се преглежда и чисти на ръка:
 
 ```sh
 ssh wizard 'ls -la ~/predeploy-dumps-archive'
 ssh wizard 'rm ~/predeploy-dumps-archive/*.dump'
 ```
 
-Migrations run automatically on startup. Soft-deleted food entries, sets, and exercises are retained for 24 hours (for Undo) before hourly purging; rolling back the `AddSoftDelete` migration would restore recently deleted rows, so restore from the pre-deploy dump instead of reverting it.
+Миграциите се прилагат сами при стартиране. Изтритите храни, серии и упражнения се пазят 24 часа заради „Отмени“, а след това се премахват окончателно при почистването на всеки час. Ако миграцията `AddSoftDelete` се отмени, наскоро изтритите редове ще се появят отново. Затова тя не се отменя, а се възстановява дъмпът отпреди внедряването.
 
-To measure deploy downtime from a second terminal while `tools/deploy.sh` runs (see [docs/plans/2026-11-05-performance-plan.md](docs/plans/2026-11-05-performance-plan.md)):
+За да се измери колко време приложението не отговаря при внедряване, докато върви `tools/deploy.sh`, във втори терминал се пуска следната команда (вж. [docs/plans/2026-11-05-performance-plan.md](docs/plans/2026-11-05-performance-plan.md)):
 
 ```sh
 node tools/perf/deploy-probe.mjs --out /private/tmp/deploy-probe.json --ssh wizard
 ```
 
-### Deploying from anywhere
+### Внедряване извън домашната мрежа
 
-Outside the home LAN, `ssh wizard` routes through the Cloudflare Tunnel. Add a `Match` block above `Host wizard` in `~/.ssh/config` (requires `brew install cloudflared` and a self-hosted Cloudflare Access SSH hostname on the `wizard` tunnel):
+Извън домашната мрежа `ssh wizard` минава през Cloudflare Tunnel. В `~/.ssh/config`, над `Host wizard`, се добавя блок `Match` (нужни са `brew install cloudflared` и SSH адрес на тунела `wizard`, защитен с приложение от тип self-hosted в Cloudflare Access):
 
 ```sshconfig
-Match host wizard exec "! /usr/bin/nc -z -G 2 <wizard's LAN address> 22 >/dev/null 2>&1"
-    HostName <ssh hostname on the tunnel>
-    HostKeyAlias <wizard's LAN address>
+Match host wizard exec "! /usr/bin/nc -z -G 2 <LAN адресът на wizard> 22 >/dev/null 2>&1"
+    HostName <SSH адресът на тунела>
+    HostKeyAlias <LAN адресът на wizard>
     ProxyCommand /opt/homebrew/bin/cloudflared access ssh --hostname %h
 ```
 
-The first connection (and each time the Access session expires) opens a browser for Cloudflare Access authentication; SSH login remains key-based.
+При първото свързване, както и всеки път, когато сесията на Access изтече, се отваря браузър за вход в Cloudflare Access. Самото влизане по SSH остава с ключ.
 
-### Updating base images
+### Обновяване на базовите образи
 
-[docker/Dockerfile](docker/Dockerfile) pins both .NET images by SHA-256 digest so rebuilds stay reproducible. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens monthly PRs for Docker digests, NuGet packages, and GitHub Actions. To look up current digests manually:
+[docker/Dockerfile](docker/Dockerfile) фиксира двата образа на .NET по техния SHA-256 (digest), за да дава изграждането винаги един и същ резултат. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) отваря всеки месец заявки за сливане с новите версии на Docker образите, NuGet пакетите и GitHub Actions. Текущите стойности могат да се проверят и ръчно:
 
 ```sh
 docker buildx imagetools inspect mcr.microsoft.com/dotnet/sdk:10.0 --format '{{json .Manifest.Digest}}'
 docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra --format '{{json .Manifest.Digest}}'
 ```
 
-PostgreSQL uses the floating `postgres:18` tag so wizard's nightly `~/bin/container-update` pulls minor patch releases.
+За PostgreSQL се ползва общият таг `postgres:18`, така че нощният `~/bin/container-update` на wizard изтегля корекциите в рамките на версия 18.
 
-### Memory limits
+### Ограничения на паметта
 
-Both containers start with `mem_limit: 256m`, and `plate-app` runs with `cpus: "1.0"` and workstation non-concurrent GC (one heap, avoiding ~200 MB server-GC overhead on 4 cores). Check `docker logs plate-app | grep "GC:"` to confirm the runtime GC mode, monitor peaks in Beszel, and adjust `mem_limit` in `docker/docker-compose.yml` to roughly twice peak usage. `cpu_shares: 8192` lets both containers win CPU over test and build containers on the same server, and `mem_reservation` (192 MB for the app, 64 MB for the database) keeps that much of their memory out of swap. The reservations only hold while those of all containers add up to less than the 512 MB `MemoryLow` of `system.slice` on wizard.
+И двата контейнера започват с `mem_limit: 256m`, а `plate-app` работи с `cpus: "1.0"` и с workstation GC без паралелно събиране (само един heap, което спестява около 200 MB спрямо server GC при 4 ядра). Режимът на GC се вижда с `docker logs plate-app | grep "GC:"`, най-високото потребление се следи в Beszel, а `mem_limit` в `docker/docker-compose.yml` се задава на около два пъти повече от него. `cpu_shares: 8192` дава на двата контейнера предимство за процесора пред контейнерите за тестове и изграждане на същия сървър, а с `mem_reservation` (192 MB за приложението, 64 MB за базата) тази част от паметта им не се прехвърля в swap. Това важи само докато сборът от резервираната памет на всички контейнери е под 512 MB, колкото е `MemoryLow` на `system.slice` на wizard.
 
-### Host and disk checks
+### Проверка на сървъра и дисковете
 
-Run periodic SMART and backup checks on wizard (`sda` is the boot SSD holding `~/docker/plate/db` and `keys`; `sdb` is the backup HDD at `/mnt/storage`):
+Периодично на wizard се проверяват SMART данните на дисковете и резервните копия (`sda` е системният SSD с `~/docker/plate/db` и `keys`, а `sdb` е твърдият диск за резервни копия, монтиран в `/mnt/storage`):
 
 ```sh
 sudo smartctl -H -A /dev/sda
@@ -351,25 +354,25 @@ sudo smartctl -l error /dev/sda
 sudo tail -5 /mnt/storage/backups/backup.log
 ```
 
-On the backup PC, confirm the latest pulled archive matches the date printed by `ssh wizard ~/bin/export-latest-backup name` and contains the database dump (`tar -tzf <archive> | grep plate-db.dump`).
+На компютъра за резервни копия датата на последния изтеглен архив трябва да съвпада с тази от `ssh wizard ~/bin/export-latest-backup name`, а в архива трябва да има дъмп на базата (`tar -tzf <archive> | grep plate-db.dump`).
 
 ---
 
-## Administration, AI, and CLI
+## Администрация, AI и команден ред
 
-### Users and invites
+### Потребители и покани
 
-Public registration is disabled and Plate never sends email. Accounts are created either through single-use invite links (created in **Admin → Invites** or via CLI) or directly with `create-user`:
+Публичната регистрация е изключена и Plate никога не изпраща имейли. Акаунт се създава с еднократна покана (от **Администрация → Invites** или от командния ред) или направо с `create-user`:
 
 ```sh
-ssh wizard docker exec plate-app dotnet Plate.Web.dll invite create --note "Ivan from the gym" --expires 7d
+ssh wizard docker exec plate-app dotnet Plate.Web.dll invite create --note "Иван от залата" --expires 7d
 ssh wizard docker exec plate-app dotnet Plate.Web.dll invite list --all
 ssh wizard docker exec plate-app dotnet Plate.Web.dll invite revoke <id>
 ```
 
-Invite links (`https://plate.peychev.uk/join/<token>`) are shown once (only a SHA-256 hash is stored), expire in 1–30 days (default 7), and cap at 5 open invites at a time. Each redemption is audited and sends a Telegram alert when configured.
+Линкът на поканата (`https://plate.peychev.uk/join/<token>`) се показва само веднъж, защото в базата се пази единствено негов SHA-256 хеш. Поканата важи от 1 до 30 дни (7 по подразбиране), а неизползваните покани могат да са най-много 5 наведнъж. Всяко използване се записва в одитния журнал, а при настроен Telegram се изпраща и известие.
 
-Account management over SSH:
+Управление на акаунтите през SSH:
 
 ```sh
 ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll create-user --email alex@example.com --name "Alex"
@@ -377,50 +380,50 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll reset-password --em
 ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email alex@example.com
 ```
 
-- Passwords require at least 12 characters. Five failed attempts lock the account for 15 minutes, alongside per-IP (10 / 5 min) and global (30 / 15 min) login rate limits. Failed attempts log under `Failed sign-in`.
-- `reset-password` (over SSH, required for `Dev` accounts) and single-use 24-hour reset links from **Admin → Users** (for non-`Dev` accounts) clear lockouts and rotate the security stamp (signing out all sessions); existing passkeys remain valid. Reset links show the account's email so users who forgot both username and password can recover their account without email infrastructure.
-- `delete-user` prompts to re-enter the email (or accepts `--yes`), refuses to remove the last `Dev` account, deletes all user-owned rows, and preserves shared foods and audit logs.
-- On first sign-in, accounts land on `/welcome` for the setup chat (or plain form if AI onboarding is off); it can be re-run later from **Settings**.
-- Users can register Face ID / Touch ID passkeys under **Settings → Sign-in & security**.
+- Паролите са от поне 12 знака. Пет грешни опита заключват акаунта за 15 минути, а опитите за вход са ограничени и по IP адрес (10 за 5 минути), и общо (30 за 15 минути). Неуспешните опити са в лога като `Failed sign-in`.
+- `reset-password` (през SSH; единственият начин за акаунти с роля `Dev`) и еднократните линкове за нова парола от **Администрация → Users**, които важат 24 часа (за акаунти без роля `Dev`), отключват акаунта и подновяват неговия security stamp, което прекратява всички сесии. Добавените ключове за достъп продължават да работят. На страницата от линка се вижда имейлът на акаунта, така че и човек, забравил с кой имейл влиза, може да си върне достъпа, без приложението да изпраща поща.
+- `delete-user` иска имейлът да се въведе още веднъж (или приема `--yes`), отказва да премахне последния акаунт с роля `Dev`, изтрива всички данни на потребителя и оставя споделените храни и одитния журнал.
+- При първото влизане се отваря `/welcome` с чата за настройка (или с обикновен формуляр, ако AI чатът е изключен). По-късно той може да се пусне отново от **Настройки**.
+- Ключове за достъп с Face ID / Touch ID се добавят в **Настройки → Вход и сигурност**.
 
-### Admin
+### Достъп до администрацията
 
-The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, invites, the user list (with one-time password reset links for non-`Dev` accounts), and the audit log. Accounts without the `Dev` role receive `404`.
+В уеб администрацията на `/admin` (**Настройки → Администрация**) се преглеждат обратната връзка, разчетените храни, групираните грешки и сканираните етикети, пишат се новините за „Какво ново“, управляват се ключът, моделите и усилието на AI и се пускат оценки на моделите. Оттам се отварят и поканите, списъкът с потребители (с еднократни линкове за нова парола за акаунтите без роля `Dev`) и одитният журнал. Страниците на администрацията са само на английски. Акаунтите без роля `Dev` получават `404`.
 
-Access requires all three layers:
+За достъп са нужни и трите нива:
 
-1. **`Dev` role** (CLI only):
+1. **Роля `Dev`** (само от командния ред):
 
 ```sh
 ssh wizard docker exec plate-app dotnet Plate.Web.dll role grant dev --email you@example.com
 ssh wizard docker exec plate-app dotnet Plate.Web.dll role list
 ```
 
-   A grant applies to active sessions within 5 minutes (or immediately on sign-in); `role revoke dev` closes access immediately.
+   При активна сесия ролята се прилага в рамките на 5 минути, а при ново влизане действа веднага. `role revoke dev` спира достъпа веднага.
 
-2. **Cloudflare Access on `/admin`:** Create a self-hosted Access application in Zero Trust for hostname `plate.peychev.uk`, path `admin`, 24-hour session duration, allowing only your email with One-time PIN login. Add the team domain and Application Audience (AUD) tag to `~/docker/plate/docker/.env`:
+2. **Cloudflare Access за `/admin`:** В Zero Trust се създава приложение от тип self-hosted за адреса `plate.peychev.uk` и пътя `admin`, със сесия от 24 часа, което допуска само имейла на администратора, с еднократен код (One-time PIN). Домейнът на екипа и идентификаторът Application Audience (AUD) се добавят в `~/docker/plate/docker/.env`:
 
 ```sh
 CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
 CF_ACCESS_AUD=<aud-tag>
 ```
 
-   Restart with `docker compose -f docker/docker-compose.yml up -d`. Plate validates `Cf-Access-Jwt-Assertion` itself and disables `/admin` in Production until both variables are set. Verify that `curl -sI https://plate.peychev.uk/admin` redirects to Cloudflare Access.
+   Приложението се пуска отново с `docker compose -f docker/docker-compose.yml up -d`. Plate сам проверява `Cf-Access-Jwt-Assertion` и в продукция държи `/admin` изключен, докато не бъдат зададени и двете променливи. Накрая се проверява дали `curl -sI https://plate.peychev.uk/admin` препраща към Cloudflare Access.
 
-3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. The unlock lasts 30 minutes of inactivity (4 hours maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
+3. **Отключване с ключ за достъп:** `/admin/unlock` иска потвърждение с Face ID / Touch ID чрез някой от ключовете за достъп на акаунта. Отключването изтича след 30 минути без действие (най-късно след 4 часа), изпраща известие в Telegram и приключва с бутона Lock now, при изход или при смяна на паролата. Ако на iOS след входа в Cloudflare Access приложението от началния екран не се отвори отново, `https://plate.peychev.uk/admin` се отваря в Safari.
 
-### AI models, label photos and voice input
+### AI модели, снимки на етикети и гласово въвеждане
 
-Save an [OpenRouter](https://openrouter.ai/keys) API key in `/admin/ai` (stored encrypted via Data Protection, shared across accounts) or set `OPENROUTER_API_KEY` in `docker/.env`. Each AI task has its own model (and reasoning effort for chat tasks):
+Ключът за [OpenRouter](https://openrouter.ai/keys) се записва в `/admin/ai` (пази се шифрован с Data Protection и е общ за всички акаунти) или се задава като `OPENROUTER_API_KEY` в `docker/.env`. Всяка AI задача има собствен модел, а за чат задачите се задава и нивото на усилие при разсъждаване:
 
-- **Food parser (`parser`):** Extracts foods, amounts, and preparation from text (default `openai/gpt-6-luna` or `OPENROUTER_MODEL`). Also used for shortening matched food names.
-- **Food matcher (`matcher`):** `off` by default (deterministic database ranking), or an OpenRouter decision model choosing among shortlisted database foods (`docker logs plate-app | grep "Jev "`).
-- **Food estimator (`estimator`):** Estimates per-100 g values for unmatched items using the closest database rows as reference (default: parser model; `off` keeps the parser's own guesses; `docker logs plate-app | grep "Food estimator"`).
-- **Setup chat (`onboarding`) & Weekly summary (`weekly`):** Chat models for `/welcome` and the Monday summary on Today (default: parser model; `off` leaves the plain form or disables summaries).
-- **Label reader (`label`):** Vision model transcribing up to three nutrition-label photos into the manual food form (default `google/gemini-3.5-flash-lite`; `off` hides the feature). Labels per 100 ml create ml-based foods. Photos are retained for 30 days (inspectable in **Admin → Labels** or `feedback labels --edited`) and scan metadata for 180 days. Re-render the bundled test sample with `tools/labels/make-sample.sh`.
-- **Voice input (`transcriber`):** Speech-to-text model behind the microphone on the Type tab (`off` by default, which hides the microphone; turn it on with `ai set-model transcriber microsoft/mai-transcribe-2.5`, $0.10 an hour of audio, and set it back to `off` if the check that follows fails). The browser sends up to a minute of 16 kHz mono WAV; recordings are never stored. The picker lists every OpenRouter speech-to-text model with its price per minute of audio (or per million tokens); pick one that lists Bulgarian.
+- **Разчитане на храна (`parser`):** Извлича от текста храните, количествата и начина на приготвяне (по подразбиране `openai/gpt-6-luna` или `OPENROUTER_MODEL`). Използва се и за съкращаване на имената на намерените храни.
+- **Избор на храна (`matcher`):** По подразбиране е `off` и храните се класират с детерминистичен алгоритъм в базата. Вместо него модел от OpenRouter, предназначен за избор между варианти (decision model), може да избира сред най-близките храни от базата (`docker logs plate-app | grep "Jev "`).
+- **Оценка на храна (`estimator`):** Оценява стойностите на 100 г за храните без съвпадение, като се опира на най-близките редове в базата (по подразбиране е моделът за разчитане; с `off` остават неговите собствени предположения; `docker logs plate-app | grep "Food estimator"`).
+- **Чат за настройка (`onboarding`) и седмично обобщение (`weekly`):** Чат модели за `/welcome` и за обобщението в понеделник на екрана „Днес“ (по подразбиране е моделът за разчитане; с `off` вместо чата остава обикновеният формуляр, а обобщенията спират).
+- **Четене на етикети (`label`):** Модел за разпознаване на изображения, който попълва ръчния формуляр за храна по най-много три снимки на етикета (по подразбиране `google/gemini-3.5-flash-lite`; с `off` функцията се скрива). От етикет със стойности на 100 мл се създава храна, която се мери в милилитри. Снимките се пазят 30 дни (виждат се в **Администрация → Labels** или с `feedback labels --edited`), а данните за сканирането се пазят 180 дни. Примерната снимка за теста се генерира отново с `tools/labels/make-sample.sh`.
+- **Гласово въвеждане (`transcriber`):** Моделът за разпознаване на реч зад микрофона в раздел „Текст“. По подразбиране е `off` и микрофонът не се вижда. Включва се с `ai set-model transcriber microsoft/mai-transcribe-2.5` (0.10 долара на час аудио); ако проверката след включването не мине, настройката се връща ръчно на `off`. Браузърът изпраща до една минута моно WAV на 16 kHz, а записите никога не се пазят. При избора на модел се виждат всички модели за разпознаване на реч в OpenRouter с цената им на минута аудио (или на милион токени); трябва да се избере такъв, който поддържа български.
 
-Manage AI settings and audit logs from the CLI:
+Настройките на AI се управляват и от командния ред, откъдето се вижда и одитният журнал:
 
 ```sh
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai show
@@ -434,41 +437,41 @@ ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test transcriber
 ssh wizard docker exec plate-app dotnet Plate.Web.dll admin audit --since 30d
 ```
 
-`ai set-key` reads the key from stdin (never as a CLI argument) to keep it out of shell history and process listings.
+`ai set-key` чете ключа от стандартния вход, а не като аргумент, за да не остане в историята на терминала и в списъка с процеси.
 
-### Feedback
+### Обратна връзка
 
-Users can submit reports and screenshots from **Settings → Send feedback**, rate food parsing on **Check foods**, and trigger contextual "Report" links on barcode results, progression suggestions, maintenance estimates, and AI food entries. Unhandled server and browser errors are recorded automatically.
+Потребителите изпращат сигнали и екранни снимки от **Настройки → Изпрати обратна връзка**, оценяват разчитането на храната в **Провери храните** и могат да съобщят за проблем направо при резултат от баркод, предложение за прогресия, оценка на поддържащите калории или храна, оценена от AI. Необработените грешки на сървъра и в браузъра се записват автоматично.
 
 ```sh
 ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback digest
 ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback show 12
-ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback status 12 fixed --reply "Fixed, thanks." --version abc1234
+ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback status 12 fixed --reply "Поправено е, благодаря." --version abc1234
 ```
 
-See [docs/feedback-triage.md](docs/feedback-triage.md) for the complete triage workflow. When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, new reports and new error fingerprints send a brief Telegram alert (ID, reporter name, kind, area, and first 80 characters only).
+Целият процес по обработка на сигналите е описан в [docs/feedback-triage.md](docs/feedback-triage.md). Когато са зададени `TELEGRAM_BOT_TOKEN` и `TELEGRAM_CHAT_ID`, за всеки нов сигнал и всяка нова грешка пристига кратко известие в Telegram (само номер, име на подателя, вид, област и първите 80 знака).
 
-### CLI reference
+### Команди
 
-All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --project src/Plate.Web -- <command>`; on wizard: `ssh wizard docker exec plate-app dotnet Plate.Web.dll <command>`). CLI logs go to stderr so stdout can be piped.
+Всички команди се изпълняват с `dotnet Plate.Web.dll <command>` (локално: `dotnet run --project src/Plate.Web -- <command>`; на wizard: `ssh wizard docker exec plate-app dotnet Plate.Web.dll <command>`). Логовете им отиват в stderr, така че stdout може да се подаде на друга програма.
 
-| Command | Summary |
+| Команда | Какво прави |
 |---|---|
-| `create-user --email <email> --name <name>` | Create an account (reads password from prompt or stdin) |
-| `reset-password --email <email>` | Set a new password, clear lockouts, sign out sessions |
-| `delete-user --email <email> [--yes]` | Permanently delete an account and all its owned data |
-| `invite create\|list\|revoke` | Create (`--note`, `--expires 7d`), list (`--all`), or revoke single-use invite links |
-| `role grant\|revoke dev --email <email>` / `role list` | Manage the `Dev` admin role |
-| `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|transcriber]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
-| `admin audit [--since 30d] [--json]` | View the admin audit log |
-| `admin totals [--days 30] [--json]` | Show the anonymous daily totals |
-| `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
-| `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
-| `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |
-| `feedback errors` | List recorded server and browser error groups |
-| `feedback changelog add\|list\|remove` | Manage What's new announcements shown on Today |
+| `create-user --email <email> --name <name>` | Създава акаунт (паролата се въвежда или се чете от стандартния вход) |
+| `reset-password --email <email>` | Задава нова парола, отключва акаунта и прекратява сесиите му |
+| `delete-user --email <email> [--yes]` | Изтрива завинаги акаунт с всичките му данни |
+| `invite create\|list\|revoke` | Създава (`--note`, `--expires 7d`), показва (`--all`) или отменя еднократни покани |
+| `role grant\|revoke dev --email <email>` / `role list` | Управлява администраторската роля `Dev` |
+| `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|transcriber]` | Показва, настройва и проверява ключа за OpenRouter, моделите и усилието им |
+| `admin audit [--since 30d] [--json]` | Показва одитния журнал на администрацията |
+| `admin totals [--days 30] [--json]` | Показва анонимните обобщени данни по дни |
+| `feedback digest\|list\|show\|attachment\|status` | Показва сигналите и екранните снимки и изпраща отговор на потребителите |
+| `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Показва разчетените храни, пуска повторни оценки и сравнителни тестове на разчитането и избора на храна |
+| `feedback labels\|label\|label-photo` | Показва сканираните етикети и извлича запазените снимки |
+| `feedback errors` | Показва групирано записаните грешки на сървъра и в браузъра |
+| `feedback changelog add\|list\|remove` | Управлява новините „Какво ново“, които се показват на екрана „Днес“ |
 
-Running the CLI inside `plate-app` spawns a second .NET process sharing the 256 MB memory limit. If `docker stats plate-app` shows memory close to the cap, run a one-off container instead:
+Всяка команда в `plate-app` пуска втори .NET процес, който дели същите 256 MB памет. Ако `docker stats plate-app` показва, че паметта е почти запълнена, командата се изпълнява в отделен временен контейнер:
 
 ```sh
 ssh wizard "cd ~/docker/plate && docker compose -f docker/docker-compose.yml run --rm --no-deps app feedback digest"
@@ -476,46 +479,46 @@ ssh wizard "cd ~/docker/plate && docker compose -f docker/docker-compose.yml run
 
 ---
 
-## Food data, localization, and assets
+## Данни за храните, езици и облик
 
-### Food data
+### Данни за храните
 
-On startup, Plate seeds its 93 exercises and imports food sources idempotently (adding only missing rows and filling new columns on existing databases):
+При стартиране Plate зарежда своите 93 упражнения и източниците с храни. Зареждането може да се повтаря безопасно: добавят се само липсващите редове, а новите колони се попълват и в съществуваща база.
 
-- **USDA FoodData Central (CC0):** `src/Plate.Web/Data/Seed/usda-foods.csv` (~8,000 generic foods). Rebuild with `python3 tools/usda/build_usda_subset.py`, which lists the foods its `ZERO_FIBER` rule gives fiber 0, and refresh Bulgarian names (`name_bg`) with `node tools/foods/translate-usda.mjs`.
-- **Open Food Facts products and hand-curated foods:** `src/Plate.Web/Data/Seed/bg-foods.csv` holds ~3,440 products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (ODbL) plus curated generic entries from `tools/foods/lidl-bakery.csv` (sources and methodology in [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) and `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` verifies curated rows are never dropped.
-- **Optional Bulgarian dishes (local only):** Generic dishes compiled from Bulgarian calorie tables and web pages belong to their source sites and stay out of the repository in git-ignored `data/bg-dishes.csv`. `docker-compose.yml` mounts `~/docker/plate/data` at `/data` with `Seed__DishesPath=/data/bg-dishes.csv` (`appsettings.Development.json` points at `../../data/bg-dishes.csv`). Without this file, Plate runs cleanly with USDA and `bg-foods.csv` (as in CI and tests).
-- **Startup fixups:** `src/Plate.Web/Data/Seed/` also applies `piece-weights.csv` (common single-piece weights), `reference-fixes.csv` (macro corrections verified by `tools/foods/audit-reference.mjs`), `retired-products.csv` (removing misleading Open Food Facts entries), and `reference-fiber.csv` (fiber for Bulgarian generic foods whose tables have none: 0 for plain meat, fish and dairy, and real values for psyllium husk and inulin). Saved recipes then take fiber and saturated fat their ingredients were missing.
-- **Everyday words:** `src/Plate.Web/Data/Seed/everyday-foods.csv` says which shared food a bare word means ("хляб", "sugar", "наденица") and which words are too vague for one ("салата", "soup"). It is meant to be read and edited by hand: one food per row, words in both languages separated by `|`, and the food by name (`usda:` or `reference:`). The rules for when it applies are in [SPEC.md](SPEC.md) 6.1, and `EverydayFoodsTableTests` checks that every USDA name exists and no word is listed twice.
+- **USDA FoodData Central (CC0):** `src/Plate.Web/Data/Seed/usda-foods.csv` (около 8000 храни без марка). Файлът се генерира наново с `python3 tools/usda/build_usda_subset.py`, който накрая изброява храните, на които правилото `ZERO_FIBER` е задало 0 фибри. Българските имена (`name_bg`) се обновяват с `node tools/foods/translate-usda.mjs`.
+- **Продукти от Open Food Facts и подбрани на ръка храни:** `src/Plate.Web/Data/Seed/bg-foods.csv` съдържа около 3440 продукта от [Open Food Facts](https://world.openfoodfacts.org) (ODbL), които се продават в България, и подбрани храни без марка от `tools/foods/lidl-bakery.csv` (източниците и методът са в [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) и `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` следи подбраните редове никога да не отпаднат.
+- **Български ястия (по желание, само локално):** Ястията, събрани от български таблици с калории и от уеб страници, принадлежат на сайтовете, от които са взети. Затова не влизат в хранилището, а стоят в `data/bg-dishes.csv`, който Git игнорира. `docker-compose.yml` монтира `~/docker/plate/data` като `/data` с `Seed__DishesPath=/data/bg-dishes.csv` (`appsettings.Development.json` сочи към `../../data/bg-dishes.csv`). Без този файл Plate работи нормално с USDA и `bg-foods.csv`, както е в CI и в тестовете.
+- **Корекции при стартиране:** От `src/Plate.Web/Data/Seed/` се прилагат и `piece-weights.csv` (обичайното тегло на една бройка), `reference-fixes.csv` (поправени макроси, проверени с `tools/foods/audit-reference.mjs`), `retired-products.csv` (премахва подвеждащи записи от Open Food Facts) и `reference-fiber.csv` (фибри за българските храни без марка, за които таблиците не дават стойност: 0 за обикновено месо, риба и млечни продукти и истинските стойности за хуск и инулин). След това в запазените рецепти се допълват фибрите и наситените мазнини, които преди са липсвали за съставките им.
+- **Всекидневни думи:** `src/Plate.Web/Data/Seed/everyday-foods.csv` определя коя споделена храна се има предвид с една-единствена дума („хляб“, „sugar“, „наденица“) и кои думи са твърде общи („салата“, „soup“). Файлът е направен да се чете и редактира на ръка: по една храна на ред, с думите на двата езика, разделени с `|`, и с името на храната (`usda:` или `reference:`). Кога се прилага, е описано в [SPEC.md](SPEC.md), раздел 6.1, а `EverydayFoodsTableTests` проверява дали всяко име от USDA съществува и дали никоя дума не се повтаря.
 
-To refresh the Bulgarian food pipeline (requires the `firecrawl` CLI and an OpenRouter key in `OPENROUTER_API_KEY` or `~/.config/plate/openrouter-key`; `OPENROUTER_MODEL` overrides the model):
+Българските храни се обновяват със следните команди (нужни са програмата `firecrawl` и ключ за OpenRouter в `OPENROUTER_API_KEY` или `~/.config/plate/openrouter-key`; с `OPENROUTER_MODEL` се сменя моделът):
 
 ```sh
-node tools/foods/collect-tables.mjs     # after scraping the two tables (see file header)
-node tools/foods/collect-dishes.mjs     # one firecrawl search per line of tools/foods/dishes.txt
-node tools/foods/collect-off.mjs        # Open Food Facts search API, one page per second
-node tools/foods/merge.mjs              # deduplicates against USDA; writes bg-foods.csv and data/bg-dishes.csv
-node tools/foods/add-fiber.mjs          # fills fiber and saturated fat for products by barcode
+node tools/foods/collect-tables.mjs     # след изтеглянето на двете таблици (вж. началото на файла)
+node tools/foods/collect-dishes.mjs     # по едно търсене с firecrawl за всеки ред от tools/foods/dishes.txt
+node tools/foods/collect-off.mjs        # през API за търсене на Open Food Facts, по една страница в секунда
+node tools/foods/merge.mjs              # маха повторенията спрямо USDA; записва bg-foods.csv и data/bg-dishes.csv
+node tools/foods/add-fiber.mjs          # попълва фибри и наситени мазнини на продуктите по баркод
 ```
 
-Home-cooked dishes are best stored as private recipes (**Food → Recent → Recipes → New recipe**), which calculate exact per-100 g values (including fiber when ingredients provide it) from ingredients and cooked weight.
+Домашно приготвените ястия е най-добре да се записват като лични рецепти (**Храна → Скорошни → Рецепти → Нова рецепта**). Тогава стойностите на 100 г (и фибрите, ако ги има за съставките) се изчисляват точно, по съставките и теглото след готвене.
 
-### Language and theme
+### Език и тема
 
-Each account selects its language (English or Bulgarian) and theme (dark, light, or match phone) in **Settings → General**. All user-facing strings route through `L["..."]` in views, `LocalText` in C#, and `t("...")` in scripts, with Bulgarian translations in `src/Plate.Web/Resources/strings.bg.json`. `CatalogueTests` and `BulgarianCatalogueTests` fail on missing, orphaned, or non-conforming translations.
+Всеки потребител избира езика (български или английски) и темата (тъмна, светла или системна) в **Настройки → Общи**. Всички текстове в интерфейса минават през `L["..."]` в изгледите, `LocalText` в C# и `t("...")` в скриптовете, а българският превод е в `src/Plate.Web/Resources/strings.bg.json`. `CatalogueTests` и `BulgarianCatalogueTests` се провалят, ако някой превод липсва, е излишен или не спазва правилата.
 
-To extract new strings and draft Bulgarian translations:
+Новите текстове се извличат, а черновата на българския им превод се прави така:
 
 ```sh
 GYM_WRITE_KEYS=1 dotnet test tests/Plate.Web.Tests --filter CatalogueTests
-node tools/i18n/translate.mjs    # drafts missing entries via OpenRouter; review before committing
+node tools/i18n/translate.mjs    # превежда липсващите текстове през OpenRouter; преди комит се преглеждат
 ```
 
-Design tokens live in `src/Plate.Web/wwwroot/css/tokens.css`, component styles in `src/Plate.Web/wwwroot/css/app.css`, and shared animations in `src/Plate.Web/wwwroot/js/motion.js`.
+Цветовете, размерите и отстоянията са в `src/Plate.Web/wwwroot/css/tokens.css`, стиловете на елементите са в `src/Plate.Web/wwwroot/css/app.css`, а общите анимации са в `src/Plate.Web/wwwroot/js/motion.js`.
 
-### App icon
+### Икона на приложението
 
-The icon source is `tools/icons/icon.svg` (and `tools/icons/favicon.svg` for small sizes). After editing it, re-render the PNGs and bump `CACHE` in `src/Plate.Web/wwwroot/sw.js`:
+Изходният файл на иконата е `tools/icons/icon.svg` (и `tools/icons/favicon.svg` за малките размери). След промяна PNG файловете се генерират отново и се вдига номерът в `CACHE` в `src/Plate.Web/wwwroot/sw.js`:
 
 ```sh
 cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
@@ -523,38 +526,41 @@ cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
 
 ---
 
-## Installing on iPhone
+## Инсталиране на iPhone
 
-1. Open `https://plate.peychev.uk` in Safari and sign in.
-2. Tap **Share** (under `⋯` next to the address bar on iOS 26), then **Add to Home Screen** → **Add**.
-3. Launch Plate from the home-screen icon. Sign-in cookies last 30 days and renew sliding with use (iOS keeps home-screen app storage separate from Safari, so a fresh sign-in may be needed once after installing).
+1. `https://plate.peychev.uk` се отваря в Safari и се влиза в акаунта.
+2. Избира се **Споделяне** (на iOS 26 е под `⋯` до адреса), после **Добавяне към началния екран** → **Добавяне**.
+3. Plate се отваря от новата икона. Входът важи 30 дни и се подновява при употреба. iOS пази данните на приложенията от началния екран отделно от Safari, затова след инсталирането може да се наложи още едно влизане.
 
-**Settings → Add to Home Screen** also shows tailored install instructions for Safari, other iOS browsers, Android, and desktop.
+**Настройки → Добавяне към началния екран** показва указания и за Safari, и за другите браузъри на iOS, за Android и за компютър.
 
-### Data export and offline safety
+### Изтегляне на данните и работа без връзка
 
-- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, parse runs, an unfinished setup chat, feedback reports, label scans (without photos), AI call logs, and profile preferences.
-- **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Finishing a workout first sends its queued sets. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
-
----
-
-## Documentation
-
-- [SPEC.md](SPEC.md) — Full product specification, data model, calculation rules, security model, and build phases
-- [AGENTS.md](AGENTS.md) — Repository conventions, commands, and engineering rules
-- [docs/feedback-triage.md](docs/feedback-triage.md) — Production feedback, error, and evaluation triage workflow
-- [tools/matchbench/README.md](tools/matchbench/README.md) — Food matcher benchmark corpora and offline evaluation
-- [tools/perf/README.md](tools/perf/README.md) — Local performance audit harness and reproduction steps
-- [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md) — Sources and estimation method for curated Lidl Bulgaria bakery items
-- [design-samples/README.md](design-samples/README.md) — Design prototypes and screenshot tooling
+- **Изтегляне:** **Настройки → Експортирай всички данни** сваля ZIP с CSV файлове, които се отварят с Excel или Numbers. В тях са тренировките, сериите, бележките и теглото на лоста по упражнения, измерванията на теглото, дневникът на храненето, личните храни, запазените ястия, рецептите, историята на хранителните цели, идентификаторите на приетите формуляри за храна, обичайните храни, разчетените текстове, незавършеният чат за настройка, сигналите, сканираните етикети (без снимките), записите за AI заявките и настройките на профила.
+- **Работа без връзка:** Чакащите серии и сигнали се пазят отделно за всеки акаунт в `localStorage` (а когато не може да се използва, само в паметта, с предупреждение). Изпращат се автоматично при възстановяване на връзката, при връщане в приложението и на всеки 15 секунди. При приключване на тренировка първо се изпращат чакащите ѝ серии. Всеки формуляр за храна съдържа еднократен идентификатор, така че повторен опит след прекъсната връзка не записва храната два пъти, а екранът „Провери храните“ може да се презареди или да се отвори пак без нова заявка към езиковия модел.
 
 ---
 
-## Licences
+## Документация
 
-The code, documentation, and data compiled for this project are licensed under the MIT License ([LICENSE](LICENSE)), with the following exceptions that retain their own terms:
+- [diploma/README.md](diploma/README.md): дипломният проект, със заданието, сроковете, липсващите функции и правилата за този клон
+- [SPEC.md](SPEC.md): пълната спецификация на продукта, моделът на данните, правилата за изчисленията, сигурността и етапите на разработка
+- [AGENTS.md](AGENTS.md): правила на хранилището, команди и изисквания към кода
+- [docs/feedback-triage.md](docs/feedback-triage.md): как се обработват сигналите, грешките и оценките от работещото приложение
+- [tools/matchbench/README.md](tools/matchbench/README.md): данни и офлайн проверка за избора на храна
+- [tools/perf/README.md](tools/perf/README.md): инструменти за локално измерване на производителността и как се повтарят измерванията
+- [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md): източници и метод за оценка на подбраните печива от Lidl България
+- [design-samples/README.md](design-samples/README.md): прототипи на дизайна и инструменти за екранни снимки
 
-- `src/Plate.Web/Data/Seed/usda-foods.csv`: sourced from USDA FoodData Central (public domain, CC0). The Bulgarian names added to it are covered by [LICENSE](LICENSE).
-- `product` rows in `src/Plate.Web/Data/Seed/bg-foods.csv`: sourced from [Open Food Facts](https://world.openfoodfacts.org), © Open Food Facts contributors, available under the [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/). Any database derived from them remains under the ODbL.
-- `generic` rows in `src/Plate.Web/Data/Seed/bg-foods.csv` (from `tools/foods/lidl-bakery.csv` and `tools/foods/mixed-drinks.csv`): this project's own compilation, covered by [LICENSE](LICENSE). Dishes compiled from third-party Bulgarian tables are not distributed in this repository.
-- Vendored front-end libraries in `src/Plate.Web/wwwroot/lib` (each with its licence file alongside it): htmx (Zero-Clause BSD), Chart.js (MIT), `barcode-detector` and `zxing-wasm` (MIT), and the Fira Sans font (SIL Open Font License 1.1).
+На български са този файл и папка `diploma/`, останалите документи са на английски.
+
+---
+
+## Лицензи
+
+Кодът, документацията и данните, събрани за този проект, са под лиценза MIT ([LICENSE](LICENSE)). Изключение са следните части, които запазват собствените си условия:
+
+- `src/Plate.Web/Data/Seed/usda-foods.csv`: от USDA FoodData Central (обществено достояние, CC0). Добавените към него български имена са под [LICENSE](LICENSE).
+- Редовете `product` в `src/Plate.Web/Data/Seed/bg-foods.csv`: от [Open Food Facts](https://world.openfoodfacts.org), © сътрудниците на Open Food Facts, под [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/). Всяка база данни, производна от тях, остава под ODbL.
+- Редовете `generic` в `src/Plate.Web/Data/Seed/bg-foods.csv` (от `tools/foods/lidl-bakery.csv` и `tools/foods/mixed-drinks.csv`): събрани за този проект и под [LICENSE](LICENSE). Ястията, събрани от външни български таблици, не се разпространяват с това хранилище.
+- Включените библиотеки за потребителския интерфейс в `src/Plate.Web/wwwroot/lib` (всяка с лицензния си файл в същата папка): htmx (Zero-Clause BSD), Chart.js (MIT), `barcode-detector` и `zxing-wasm` (MIT) и шрифтът Fira Sans (SIL Open Font License 1.1).
