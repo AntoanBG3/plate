@@ -19,4 +19,17 @@ public class AiParseLimitTests(PostgresFixture db) : IClassFixture<PostgresFixtu
 
         (await AppFactory.PostAsync(client, "/food/parse", token, fields)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
+
+    [Fact]
+    public async Task Food_estimates_are_rate_limited_per_user()
+    {
+        using var app = new AppFactory(db, settings: new Dictionary<string, string?> { ["RateLimits:AiEstimatePerWindow"] = "2" });
+        var (client, _) = await app.SignedInClientAsync();
+        var url = $"/food/review/{Guid.NewGuid()}/estimate?run=1";
+
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await client.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
 }

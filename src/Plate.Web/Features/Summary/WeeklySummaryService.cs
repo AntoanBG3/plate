@@ -116,6 +116,7 @@ public class WeeklySummaryService(
         var sessions = await SessionsInWeek(monday, profile.TimeZoneId).AsNoTracking()
             .Include(x => x.Exercises).ThenInclude(x => x.Sets)
             .Include(x => x.Exercises).ThenInclude(x => x.Exercise)
+            .AsSplitQuery()
             .ToListAsync(ct);
 
         var records = new List<string>();

@@ -13,7 +13,7 @@ namespace Plate.Web.Integrations;
 /// the anonymous daily totals like any other. Recording never changes or fails the call.
 /// </summary>
 public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServiceScopeFactory scopes, TimeProvider time, DailyTotals totals,
-    ILogger<AiUsageRecorder> log)
+    ILogger<AiUsageRecorder> log, IHttpContextAccessor? httpContext = null)
     : DelegatingHandler
 {
     /// <summary>
@@ -34,6 +34,7 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
 
         var clock = Stopwatch.StartNew();
         HttpResponseMessage? response = null;
+        var abortedByClient = false;
         try
         {
             response = await base.SendAsync(request, ct);
@@ -41,9 +42,18 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
             await response.Content.LoadIntoBufferAsync(ct);
             return response;
         }
+        catch (OperationCanceledException) when (httpContext?.HttpContext?.RequestAborted.IsCancellationRequested == true)
+        {
+            // The browser left or submitted early (e.g. Check foods saved before an estimate finished): not a failed AI call.
+            abortedByClient = true;
+            throw;
+        }
         finally
         {
-            await RecordAsync(currentUser.UserId, request, response, clock.Elapsed);
+            if (!abortedByClient)
+            {
+                await RecordAsync(currentUser.UserId, request, response, clock.Elapsed);
+            }
         }
     }
 
