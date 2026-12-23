@@ -1,0 +1,186 @@
+@model Plate.Web.Features.Analysis.AnalysisPage
+@using Plate.Core.Analysis
+@using Plate.Core.Domain
+@{
+    ViewData["Title"] = L["Analysis"];
+    ViewData["BackUrl"] = "/progress";
+    ViewData["BackLabel"] = L["Progress"];
+    var profile = Model.Profile;
+    static string Signed(decimal value) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.Abs(value).Kg(2);
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Analysis"]</h1>
+</header>
+
+<section class="section">
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Body and energy"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["How these are calculated"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["BMI is your weight in kg divided by the square of your height in metres. It doesn't tell muscle from fat, so it can be high in people who lift."]</p>
+                    <p>@L["Basal metabolism is what your body uses at complete rest, by the Mifflin-St Jeor equation: from sex, weight, height and age."]</p>
+                    <p>@L["Your daily need also covers moving, training and digesting food. It comes from your weigh-ins and the food you log, or from your profile until there is enough of both."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
+    @if (Model.Weight is null || profile.HeightCm is null || profile.Sex is null || profile.BirthYear is null)
+    {
+        <div class="list" style="margin-bottom: var(--s-3)">
+            @if (Model.Weight is null)
+            {
+                <a class="row row-link" href="/progress/measurements/new">
+                    <span class="row-main"><span class="row-title" style="display: block">@L["Add your weight"]</span></span>
+                    @Ui.Icon("chevron", "row-chevron")
+                </a>
+            }
+            @if (profile.HeightCm is null || profile.Sex is null || profile.BirthYear is null)
+            {
+                <a class="row row-link" href="/settings/profile">
+                    <span class="row-main"><span class="row-title" style="display: block">@L["Fill in sex, height and birth year"]</span></span>
+                    @Ui.Icon("chevron", "row-chevron")
+                </a>
+            }
+        </div>
+    }
+    <div class="list">
+        <div class="row" data-bmi>
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Body mass index (BMI)"]</span>
+                @if (Model.Bmi is not null)
+                {
+                    <span class="row-sub" style="display: block">@(Model.Category switch
+                    {
+                        BmiCategory.Underweight => L["Underweight"],
+                        BmiCategory.Normal => L["Normal weight"],
+                        BmiCategory.Overweight => L["Overweight"],
+                        BmiCategory.Obesity1 => L["Obesity, class 1"],
+                        BmiCategory.Obesity2 => L["Obesity, class 2"],
+                        BmiCategory.Obesity3 => L["Obesity, class 3"],
+                        _ => L["The categories are for people of 20 and over."],
+                    })</span>
+                }
+            </span>
+            <span class="row-value num">@(Model.Bmi?.Kg(1) ?? "–")</span>
+        </div>
+        @if (Model.NormalWeight is { } normal)
+        {
+            <div class="row" data-normal-weight>
+                <span class="row-main">
+                    <span class="row-title" style="display: block">@L["Normal weight range"]</span>
+                    <span class="row-sub" style="display: block">@L["For a height of {0} cm", profile.HeightCm]</span>
+                </span>
+                <span class="row-value num">@normal.FromKg–@normal.ToKg @L["kg"]</span>
+            </div>
+        }
+        <div class="row" data-basal>
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Basal metabolism"]</span>
+                <span class="row-sub" style="display: block">@L["At complete rest, a day"]</span>
+            </span>
+            <span class="row-value num">@(Model.BasalKcal is { } basal ? L["{0} kcal", basal] : "–")</span>
+        </div>
+        <div class="row" data-need>
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Daily need"]</span>
+                @if (Model.Targets.Estimate is { } estimate)
+                {
+                    <span class="row-sub" style="display: block">@(estimate.Method == MaintenanceMethod.Adaptive ? L["From your weigh-ins and food"] : L["From your profile"])</span>
+                }
+            </span>
+            <span class="row-value num">@(Model.Targets.Estimate is { } need ? L["{0} kcal", need.EstimatedTdeeKcal] : "–")</span>
+        </div>
+        <div class="row" data-target>
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Target for your goal"]</span>
+                <span class="row-sub" style="display: block">@L.Enum(profile.Goal)</span>
+            </span>
+            <span class="row-value num">@(Model.Targets.Kcal is { } target ? L["{0} kcal", target] : "–")</span>
+        </div>
+    </div>
+    @if (Model.Weight is { } weight)
+    {
+        <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonth(weight.Date)]</p>
+    }
+</section>
+
+<section class="section" data-forecast>
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Forecast"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About the forecast"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["A straight line is drawn as close as possible to your weigh-ins of the last four weeks (linear regression). The date is where the line reaches your goal weight."]</p>
+                    <p>@L["It holds only if you go on as you have. Weight usually changes more slowly with time."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
+    @if (Model.Forecast is { } forecast)
+    {
+        <div class="card card-pad">
+            @if (forecast is { Kind: ForecastKind.Reaches, Date: { } date })
+            {
+                <div class="chart-value" data-forecast-date>@Ui.DayMonthLong(date, Model.Today.Year)</div>
+                <p class="subhead">@L["You reach {0} kg if you go on like this.", profile.GoalWeightKg!.Value.Kg()]</p>
+            }
+            else
+            {
+                <p class="headline">@(forecast.Kind switch
+                {
+                    ForecastKind.AlreadyThere => L["You are at your goal weight."],
+                    ForecastKind.WrongWay => L["Your weight isn't moving towards your goal."],
+                    ForecastKind.TooFar => L["At this pace the goal is more than two years away."],
+                    _ => L["Not enough weigh-ins yet"],
+                })</p>
+                @if (forecast.Kind == ForecastKind.TooFewWeighIns)
+                {
+                    <p class="subhead">@L["The forecast needs at least {0} weigh-ins in the last four weeks, over {1} days or more.", GoalForecast.MinWeighIns, GoalForecast.MinSpanDays]</p>
+                }
+            }
+            @if (forecast is { Line: { } line, KgPerWeek: { } pace })
+            {
+                <p class="footnote num" style="margin-top: var(--s-2)">@L["{0} kg a week over the last four weeks, from {1} weigh-ins.", Signed(decimal.Round(pace, 2)), line.Count]
+                    @(forecast.Rough ? L["They are scattered, so this is only a rough guess."] : L["The line explains {0}% of the changes.", decimal.Round(line.R2 * 100)])</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="list">
+            <a class="row row-link" href="/settings/goal">
+                <span class="row-main">
+                    <span class="row-title" style="display: block">@L["Set a goal weight"]</span>
+                    <span class="row-sub" style="display: block">@L["With Cut or Bulk, to see when you will reach it"]</span>
+                </span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        </div>
+    }
+</section>
+
+<section class="section" data-recommendations>
+    <h2 class="section-title">@L["Recommendations"]</h2>
+    @if (Model.Recommendations.Count == 0)
+    {
+        <div class="card card-pad"><p class="subhead">@L["Nothing to change for now."]</p></div>
+    }
+    else
+    {
+        <div class="list">
+            @foreach (var recommendation in Model.Recommendations)
+            {
+                <div class="row" data-recommendation="@recommendation.Kind">
+                    <span class="row-main">
+                        <span class="row-title headline" style="display: block">@L[recommendation.Advice]</span>
+                        <span class="row-sub" style="display: block">@L[recommendation.Reason]</span>
+                    </span>
+                </div>
+            }
+        </div>
+    }
+    <p class="section-footer">@L["These are general rules, not medical advice. Talk to a doctor before a big change."]</p>
+</section>
