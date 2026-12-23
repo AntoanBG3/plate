@@ -13,7 +13,7 @@
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "1 exercise": [
-    "src/Plate.Web/Views/Templates/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "1 food": [
@@ -43,10 +43,14 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "1 person": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
   "1 planned set isn't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "1 set": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
@@ -60,6 +64,14 @@
   "1 srv": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "1 workout": [
+    "src/Plate.Web/Views/Programs/Index.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "1 workout done": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "10–20 sets": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -85,6 +97,9 @@
   "A cut can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "A description can be at most {0} characters.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
+  ],
   "A diet break pauses a cut.": [
     "src/Plate.Web/Controllers/TodayController.cs"
   ],
@@ -99,6 +114,9 @@
   ],
   "A name is 1 to {0} characters.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
+  "A program is a set of workouts that you assign to other people.": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
   ],
   "A quick entry has no food to change; change its calories instead.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -189,13 +207,20 @@
   "Abs": [
     "enum"
   ],
+  "Accept": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
+  "Accepted": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "Account: {0}": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Actions for {0}": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Active": [
@@ -234,6 +259,9 @@
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Add a workout with at least one exercise first.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
   "Add an exercise the library doesn't have. Only you see it.": [
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
@@ -290,6 +318,9 @@
   ],
   "Add to {0}": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
+  ],
+  "Add workout": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Add {0}": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -392,25 +423,31 @@
   ],
   "Archive": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
   ],
   "Archive exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Archive template": [
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
   ],
   "Archive this exercise? Workouts and templates that use it keep it.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Archive this template? Past workouts keep their history.": [
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
   ],
   "Arnold press": [
     "exercise"
+  ],
+  "Assign": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Assigned to": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Assigned to {0}. They will see it on Today.": [
+    "src/Plate.Web/Controllers/ProgramsController.cs"
   ],
   "At least {0} g protein in this meal": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -758,6 +795,9 @@
   "Create exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "Create program": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
   "Create template": [
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
@@ -810,8 +850,14 @@
   "Deadlift": [
     "exercise"
   ],
+  "Decline": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
   "Decline bench press": [
     "exercise"
+  ],
+  "Declined": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Default rest": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
@@ -821,17 +867,24 @@
   ],
   "Delete": [
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "Delete program": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "Delete recipe": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Delete saved meal": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Delete this program and its workouts? People who accepted it keep them.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Delete this recipe? Food you logged from it stays.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
@@ -852,7 +905,8 @@
   ],
   "Description": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Description must be 1 to 200 characters.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -925,8 +979,8 @@
     "exercise"
   ],
   "Duplicate": [
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Duration": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
@@ -947,7 +1001,7 @@
   ],
   "Edit": [
     "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml"
   ],
   "Edit recipe": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
@@ -962,6 +1016,7 @@
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
@@ -1143,6 +1198,9 @@
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "For example: three times a week, with a day of rest between": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "Forearms": [
     "enum"
   ],
@@ -1287,6 +1345,9 @@
   ],
   "Idea": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "If you accept, its workouts are added to your templates. {0} will see only that you accepted and how many of them you have done, not your weight or your food.": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
   ],
   "In Safari": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
@@ -1433,6 +1494,12 @@
   ],
   "Leave the bar empty to use {0} kg for barbell exercises. Set it on any exercise to get the plate calculator, 0 for a plate-loaded machine.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
+  "Leave the program": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
+  "Leave this program? Its workouts stay in your templates, but {0} no longer sees how many you have done.": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
   ],
   "Leg extension": [
     "exercise"
@@ -1602,13 +1669,13 @@
   ],
   "Move down": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Move up": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Templates/Edit.cshtml",
-    "src/Plate.Web/Views/Templates/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Move {0} down": [
     "src/Plate.Web/Views/Shared/Reorder.cshtml"
@@ -1624,6 +1691,7 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
@@ -1645,7 +1713,11 @@
     "src/Plate.Core/Domain/ProfileRules.cs",
     "src/Plate.Core/Onboarding/OnboardingDraft.cs"
   ],
+  "Name, e.g. Strength for beginners": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
   "Name, e.g. Upper A": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Needs a connection": [
@@ -1658,7 +1730,8 @@
     "exercise"
   ],
   "New": [
-    "src/Plate.Web/Views/Settings/Security.cshtml"
+    "src/Plate.Web/Views/Settings/Security.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
   ],
   "New exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
@@ -1666,6 +1739,12 @@
   ],
   "New password": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
+  "New program": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
+  "New program from {0}": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "New recipe": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -1721,6 +1800,9 @@
   "No products with nutrition data found.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "No programs yet": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
   "No serving size for this food, so check the grams.": [
     "extra"
   ],
@@ -1772,6 +1854,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Not saved yet. It tries again when you have signal.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
@@ -2033,6 +2116,34 @@
   "Profile saved.": [
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
+  "Program": [
+    "src/Plate.Web/Views/Templates/Edit.cshtml"
+  ],
+  "Program accepted. Its workouts are at the end of your templates.": [
+    "src/Plate.Web/Controllers/AssignedProgramsController.cs"
+  ],
+  "Program declined.": [
+    "src/Plate.Web/Controllers/AssignedProgramsController.cs"
+  ],
+  "Program deleted.": [
+    "src/Plate.Web/Controllers/ProgramsController.cs"
+  ],
+  "Program from {0}": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
+  "Program name": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
+  "Programs": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Programs for others": [
+    "src/Plate.Web/Views/Programs/Index.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "Programs from a trainer": [
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
   "Progress": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
@@ -2183,7 +2294,9 @@
   ],
   "Remove": [
     "src/Plate.Web/Views/Feedback/New.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml",
+    "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
@@ -2200,8 +2313,14 @@
   "Remove this passkey? You can still sign in with your password.": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "Remove this workout from the program? People who already accepted it keep it.": [
+    "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
+  ],
   "Remove {0}": [
     "wwwroot/js"
+  ],
+  "Remove {0} from this program? If they accepted it, its workouts stay in their templates.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Rename": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
@@ -2337,6 +2456,7 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Saved": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
@@ -2356,6 +2476,7 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Saving…": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
@@ -2692,6 +2813,7 @@
   ],
   "Templates": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml"
@@ -2925,6 +3047,9 @@
     "src/Plate.Web/Features/Users/PasswordResetService.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
+  "The person's email": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -2943,8 +3068,14 @@
   "Theme": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
+  "There are no exercises in this program yet.": [
+    "src/Plate.Web/Features/Programs/AssignedPrograms.cs"
+  ],
   "There is already an exercise called {0}.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
+  "There is no account with the email {0}.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
   "There is no empty warm-up row to remove.": [
     "src/Plate.Web/Controllers/TrainController.cs"
@@ -2959,6 +3090,9 @@
   "These values are estimated from the recipe, not read from a label.": [
     "extra",
     "wwwroot/js"
+  ],
+  "They accept or decline it in the app. You see only their answer and how many of the workouts they have done.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
@@ -3052,6 +3186,8 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
   ],
   "Train": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
+    "src/Plate.Web/Views/Programs/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
@@ -3181,6 +3317,9 @@
   "Wait a few minutes and try again.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
+  "Waiting for an answer": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "Waiting for signal": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "wwwroot/js"
@@ -3300,6 +3439,12 @@
   ],
   "Workout finished": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "Workout name": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Workouts": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Wrist curl": [
     "exercise"
@@ -3577,6 +3722,9 @@
   "{0} / {1} kcal · {2} / {3} g protein": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "{0} already has this program.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
+  ],
   "{0} days a week · about {1} min": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
@@ -3584,7 +3732,7 @@
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "{0} exercises": [
-    "src/Plate.Web/Views/Templates/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_TemplateList.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "{0} foods": [
@@ -3719,10 +3867,17 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "{0} people": [
+    "src/Plate.Web/Views/Programs/Index.cshtml"
+  ],
   "{0} planned sets aren't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "{0} sees only this number. The workouts are in your templates, and you can change them as you like.": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
   "{0} sets": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
@@ -3736,6 +3891,14 @@
   "{0} srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} workouts": [
+    "src/Plate.Web/Views/Programs/Index.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "{0} workouts done": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "{0} × a pack of {1} g": [
     "extra"
@@ -3756,6 +3919,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "{0}–{1} reps · {2} · rest {3}": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ]
 }

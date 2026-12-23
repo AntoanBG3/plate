@@ -1,0 +1,30 @@
+@model List<WorkoutTemplate>
+@* The user's templates, or the workouts of a trainer's program (SPEC 14.1): both open in the template editor. *@
+<div class="list">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var template = Model[i];
+        <div class="row">
+            <a class="row-main tap" href="/train/templates/@template.Id" style="color: inherit">
+                <span class="row-title headline" style="display: block">@template.Name</span>
+                <span class="row-sub" style="display: block">@L.Count(template.Exercises.Count, "1 exercise", "{0} exercises")</span>
+            </a>
+            <div class="menu-wrap">
+                <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", template.Name]">@Ui.Icon("more")</button>
+                <div class="menu" role="menu">
+                    @if (i > 0)
+                    {
+                        <form method="post" asp-antiforgery="true" action="/train/templates/@template.Id/move"><input type="hidden" name="direction" value="-1" /><button type="submit" role="menuitem">@L["Move up"]@Ui.Icon("up")</button></form>
+                    }
+                    @if (i < Model.Count - 1)
+                    {
+                        <form method="post" asp-antiforgery="true" action="/train/templates/@template.Id/move"><input type="hidden" name="direction" value="1" /><button type="submit" role="menuitem">@L["Move down"]@Ui.Icon("down")</button></form>
+                    }
+                    <a href="/train/templates/@template.Id" role="menuitem">@L["Edit"]@Ui.Icon("pencil")</a>
+                    <form method="post" asp-antiforgery="true" action="/train/templates/@template.Id/duplicate"><button type="submit" role="menuitem">@L["Duplicate"]@Ui.Icon("copy")</button></form>
+                    <partial name="_ArchiveTemplate" model="template" />
+                </div>
+            </div>
+        </div>
+    }
+</div>

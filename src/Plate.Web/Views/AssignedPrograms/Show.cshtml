@@ -1,0 +1,56 @@
+@model Plate.Web.Features.Programs.AssignedProgram
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["BackUrl"] = "/train";
+    ViewData["BackLabel"] = L["Train"];
+}
+<header class="page-head">
+    <p class="eyebrow">@L["Program from {0}", Model.Trainer]</p>
+    <h1 class="large-title">@Model.Name</h1>
+    @if (Model.Description is { } description)
+    {
+        <p class="subhead" style="white-space: pre-line; overflow-wrap: anywhere">@description</p>
+    }
+</header>
+
+@if (Model.Status == AssignmentStatus.Pending)
+{
+    <div class="card card-pad">
+        <p class="subhead" style="margin-bottom: var(--s-4)">@L["If you accept, its workouts are added to your templates. {0} will see only that you accepted and how many of them you have done, not your weight or your food.", Model.Trainer]</p>
+        <div class="btn-row">
+            <form method="post" asp-antiforgery="true" action="/train/assigned/@Model.Id/decline"><button type="submit" class="btn btn-secondary btn-block">@L["Decline"]</button></form>
+            <form method="post" asp-antiforgery="true" action="/train/assigned/@Model.Id/accept"><button type="submit" class="btn btn-primary btn-block">@L["Accept"]</button></form>
+        </div>
+    </div>
+
+    @foreach (var workout in Model.Workouts)
+    {
+        <section class="section">
+            <h2 class="section-title">@workout.Name</h2>
+            <div class="list">
+                @foreach (var item in workout.Exercises)
+                {
+                    <div class="row">
+                        <div class="row-main">
+                            <div class="row-title">@L.Exercise(item.Exercise)</div>
+                            <div class="row-sub num">@L["{0}–{1} reps · {2} · rest {3}", item.RepMin, item.RepMax, L.Count(item.WorkingSets ?? 0, "1 set", "{0} sets"), Format.Rest(item.RestSeconds ?? 0)]</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+}
+else
+{
+    <div class="card card-pad">
+        <p class="headline num">@L.Count(Model.WorkoutsDone, "1 workout done", "{0} workouts done")</p>
+        <p class="subhead" style="margin-top: 4px">@L["{0} sees only this number. The workouts are in your templates, and you can change them as you like.", Model.Trainer]</p>
+    </div>
+    <div class="btn-stack" style="margin-top: var(--s-5)">
+        <a class="btn btn-secondary" href="/train/templates">@L["Templates"]</a>
+        <form method="post" asp-antiforgery="true" action="/train/assigned/@Model.Id/decline" data-confirm="@L["Leave this program? Its workouts stay in your templates, but {0} no longer sees how many you have done.", Model.Trainer]" data-confirm-action="@L["Leave the program"]">
+            <button type="submit" class="btn btn-destructive btn-block">@L["Leave the program"]</button>
+        </form>
+    </div>
+}

@@ -2,9 +2,12 @@
 @using Plate.Core.Training
 @{
     var template = Model.Template;
+    // A workout of a trainer's program (SPEC 14.1) goes back to the program. The trainer's own note and weight increase for
+    // an exercise aren't part of what others get, so they aren't offered there.
+    var inProgram = template.ProgramId is not null;
     ViewData["Title"] = template.Name;
-    ViewData["BackUrl"] = "/train/templates";
-    ViewData["BackLabel"] = L["Templates"];
+    ViewData["BackUrl"] = inProgram ? $"/train/programs/{template.ProgramId}" : "/train/templates";
+    ViewData["BackLabel"] = inProgram ? L["Program"] : L["Templates"];
     var items = template.Exercises.OrderBy(e => e.SortOrder).ToList();
     var blocks = SupersetRules.Group(items, e => e.SupersetGroup);
 }
@@ -18,7 +21,7 @@
                 <a href="/train/templates/@template.Id/reorder" role="menuitem">@L["Reorder exercises"]@Ui.Icon("reorder")</a>
             }
             <form method="post" asp-antiforgery="true" action="/train/templates/@template.Id/duplicate"><button type="submit" role="menuitem">@L["Duplicate"]@Ui.Icon("copy")</button></form>
-            <form method="post" asp-antiforgery="true" action="/train/templates/@template.Id/archive" data-confirm="@L["Archive this template? Past workouts keep their history."]" data-confirm-action="@L["Archive"]"><button type="submit" role="menuitem" class="danger">@L["Archive template"]@Ui.Icon("trash")</button></form>
+            <partial name="_ArchiveTemplate" model="template" />
         </div>
     </div>
 }
@@ -49,7 +52,7 @@
                     <div class="ex-head">
                         <div>
                             <h2 class="ex-name"><span class="ss-letter" aria-hidden="true">@SupersetRules.MemberLabel(k)</span>@L.Exercise(item.Exercise)</h2>
-                            @if (Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
+                            @if (!inProgram && Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
                             {
                                 <p class="ex-note">@note</p>
                             }
@@ -70,7 +73,10 @@
                                     <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/link-next"><button type="submit" role="menuitem">@L["Superset with next"]@Ui.Icon("link")</button></form>
                                 }
                                 <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/unlink"><button type="submit" role="menuitem">@L["Remove from superset"]@Ui.Icon("unlink")</button></form>
-                                <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                                @if (!inProgram)
+                                {
+                                    <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                                }
                                 <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
                             </div>
                         </div>
@@ -88,7 +94,7 @@
             <div class="ex-head">
                 <div>
                     <h2 class="ex-name">@L.Exercise(item.Exercise)</h2>
-                    @if (Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
+                    @if (!inProgram && Model.Settings.GetValueOrDefault(item.ExerciseId)?.Note is { } note)
                     {
                         <p class="ex-note">@note</p>
                     }
@@ -105,7 +111,10 @@
                             <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/move"><input type="hidden" name="direction" value="1" /><button type="submit" role="menuitem">@L["Move down"]@Ui.Icon("down")</button></form>
                             <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/link-next"><button type="submit" role="menuitem">@L["Superset with next"]@Ui.Icon("link")</button></form>
                         }
-                        <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                        @if (!inProgram)
+                        {
+                            <button type="button" role="menuitem" hx-get="/train/exercises/@item.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/templates/{template.Id}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
+                        }
                         <form method="post" asp-antiforgery="true" action="/train/templates/exercises/@item.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
                     </div>
                 </div>

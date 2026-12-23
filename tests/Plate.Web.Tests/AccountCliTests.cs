@@ -6,6 +6,7 @@ using Plate.Web.Data;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Profile;
+using Plate.Web.Features.Programs;
 using Plate.Web.Features.Training;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -131,6 +132,17 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
 
         var owned = await PopulateAsync(connection, id);
         await PopulateAsync(connection, otherId);
+        // The other account accepts a program of the one to be deleted.
+        await using (var db = fixture.CreateContext(id, connection))
+        {
+            await new TrainerPrograms(db, new FixedCurrentUser(id), TimeProvider.System).AssignAsync(owned.ProgramId, other, default);
+        }
+
+        await using (var db = fixture.CreateContext(otherId, connection))
+        {
+            var programs = new AssignedPrograms(db, new FixedCurrentUser(otherId), TimeProvider.System);
+            await programs.AcceptAsync((await programs.ListAsync(default)).Single(p => p.Status == AssignmentStatus.Pending).Id, default);
+        }
         int inviteId;
         await using (var db = fixture.CreateContext(null, connection))
         {
@@ -172,6 +184,9 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             (await db.RecipeIngredients.IgnoreQueryFilters().AnyAsync(i => i.Recipe.FoodItem.OwnerUserId == id)).Should().BeFalse();
             (await db.FoodShortNames.AnyAsync(n => n.FoodItemId == owned.PrivateFoodId)).Should().BeFalse("cached short names of private foods go with the account");
             (await db.PasswordResets.AnyAsync(r => r.UserId == id)).Should().BeFalse("password reset links go with the account");
+            (await db.Programs.IgnoreQueryFilters().AnyAsync(p => p.Id == owned.ProgramId)).Should().BeFalse("a trainer's programs go with the account");
+            var accepted = await db.Templates.IgnoreQueryFilters().Include(t => t.Exercises).SingleAsync(t => t.UserId == otherId && t.Name == $"Workout by {id}");
+            (accepted.AssignmentId, accepted.Exercises.Count).Should().Be((null, 1), "the workouts another person accepted stay theirs");
             (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.UserDelete && a.Target == id && a.Detail == doomed)).Should().BeTrue();
         }
 
@@ -179,7 +194,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         AppFactory.IsRedirectTo(await AppFactory.LoginAsync(own.NewClient(), other, "correct horse battery"), "/").Should().BeTrue();
     }
 
-    private sealed record Owned(int[] SetIds, int[] SessionExerciseIds, int[] TemplateExerciseIds, int FeedbackId, int ErrorEventId, int SharedFoodId, int PrivateFoodId, int LabelScanId);
+    private sealed record Owned(int[] SetIds, int[] SessionExerciseIds, int[] TemplateExerciseIds, int FeedbackId, int ErrorEventId, int SharedFoodId, int PrivateFoodId, int LabelScanId, int ProgramId);
 
     /// <summary>
     /// One of everything an account can own, including a custom exercise used in a session and a template: the
@@ -203,6 +218,14 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         var session = await sessions.GetAsync((await sessions.StartAsync(template.Id, default)).Id, default);
         var set = await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), session.Exercises[0].Id, 100, 5, null, false, null), default);
         await new BodyweightService(db, user).SetAsync(new DateOnly(2026, 10, 1), 80, default);
+
+        // A program the account made, given to itself and accepted.
+        var programs = new TrainerPrograms(db, user, TimeProvider.System);
+        var program = await programs.CreateAsync("Strength", default);
+        await templates.AddExerciseAsync((await programs.AddWorkoutAsync(program.Id, $"Workout by {userId}", default)).Id, custom.Id, default);
+        await programs.AssignAsync(program.Id, await db.Users.Where(u => u.Id == userId).Select(u => u.Email).SingleAsync(), default);
+        var assigned = new AssignedPrograms(db, user, TimeProvider.System);
+        await assigned.AcceptAsync((await assigned.ListAsync(default)).Single().Id, default);
 
         var privateFood = new FoodItem { Name = "Mum's banitsa", OwnerUserId = userId, KcalPer100g = 300 };
         var sharedFood = new FoodItem { Name = $"Scanned bar {userId[..4]}", Barcode = Random.Shared.NextInt64(1_000_000_000, 9_999_999_999).ToString(), KcalPer100g = 400, AddedByUserId = userId, Source = FoodSource.Manual };
@@ -238,7 +261,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             new Recipe { FoodItem = recipeFood, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [new RecipeIngredient { Description = "potatoes", Grams = 800, FoodItemId = privateFood.Id, KcalPer100g = 77 }] });
         await db.SaveChangesAsync();
 
-        return new Owned([set.Id], [.. session.Exercises.Select(e => e.Id)], [.. template.Exercises.Select(e => e.Id)], feedback.Id, error.Id, sharedFood.Id, privateFood.Id, scan.Id);
+        return new Owned([set.Id], [.. session.Exercises.Select(e => e.Id)], [.. template.Exercises.Select(e => e.Id)], feedback.Id, error.Id, sharedFood.Id, privateFood.Id, scan.Id, program.Id);
     }
 
     /// <summary>"Table: count" for every table with a user column that still has rows for the account, except the audit log.</summary>

@@ -78,6 +78,8 @@ builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ExerciseService>();
 builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
+builder.Services.AddScoped<Plate.Web.Features.Programs.TrainerPrograms>();
+builder.Services.AddScoped<Plate.Web.Features.Programs.AssignedPrograms>();
 builder.Services.AddScoped<FoodItemService>();
 builder.Services.AddScoped<FoodShortNameWarmer>();
 builder.Services.AddScoped<FoodMatcher>();
@@ -115,9 +117,9 @@ builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 builder.Services.AddScoped<AdminAuditLog>();
 builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
+builder.Services.AddScoped<RoleAdmin>();
 builder.Services.AddScoped<UserDeleter>();
 builder.Services.AddScoped<AiAdmin>();
-builder.Services.AddScoped<RoleAdmin>();
 builder.Services.AddSingleton<EvalJobs>();
 builder.Services.Configure<CloudflareAccessOptions>(config.GetSection("Admin:CloudflareAccess"));
 builder.Services.AddSingleton<CloudflareAccess>();
@@ -376,6 +378,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimits.Admin, http => PerUser(http, config.GetValue("RateLimits:AdminPerWindow", 60), TimeSpan.FromMinutes(10)));
     // An unlock takes two requests (options, then the assertion), so 10 allow five attempts.
     o.AddPolicy(RateLimits.AdminUnlock, http => PerUser(http, config.GetValue("RateLimits:AdminUnlockPerWindow", 10), TimeSpan.FromMinutes(15)));
+    // Assigning a program tells the trainer whether an email has an account (SPEC 14.1).
+    o.AddPolicy(RateLimits.Assign, http => PerUser(http, config.GetValue("RateLimits:AssignPerWindow", 30), TimeSpan.FromMinutes(10)));
 });
 
 builder.Services.AddAuthorization(o =>

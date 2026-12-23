@@ -63,7 +63,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
         files.Keys.Should().BeEquivalentTo(
-            "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv",
+            "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv", "programs.csv", "program_assignments.csv",
             "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
             "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv");
         files["bodyweight.csv"].Should().Be("date,weight_kg\r\n2026-10-01,82.4\r\n");
@@ -210,8 +210,32 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
-        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds\r\n")
-            .And.Contain("Mobility,false,,,,,,,\r\n");
+        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds,program_id\r\n")
+            .And.Contain("Mobility,false,,,,,,,,\r\n");
+    }
+
+    [Fact]
+    public async Task A_trainer_exports_the_programs_and_the_other_person_only_the_answer()
+    {
+        await using var trainer = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var person = new UserScope(fixture, await fixture.CreateUserAsync());
+        await trainer.Templates.CreateAsync("Own template", default);
+        var program = await trainer.Programs.CreateAsync("Strength", default);
+        await trainer.Programs.UpdateAsync(program.Id, "Strength", "Three times a week", default);
+        var workout = await trainer.Programs.AddWorkoutAsync(program.Id, "Day 1", default);
+        await trainer.Templates.AddExerciseAsync(workout.Id, (await trainer.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id, default);
+        await trainer.Programs.AssignAsync(program.Id, $"{person.UserId}@test", default);
+        await person.AssignedPrograms.DeclineAsync((await person.AssignedPrograms.ListAsync(default)).Single().Id, default);
+
+        var trainers = Unzip(await new DataExport(trainer.Db).ZipAsync(default));
+        trainers["programs.csv"].Should().Be($"program_id,name,description\r\n{program.Id},Strength,Three times a week\r\n");
+        trainers["templates.csv"].Split("\r\n")[1..3].Should().Equal("Own template,false,,,,,,,,", $"Day 1,false,Bench press,0,,,8,12,,{program.Id}");
+        string.Concat(trainers.Values).Should().NotContain(person.UserId, "who has the program is the other person's data");
+
+        var persons = Unzip(await new DataExport(person.Db).ZipAsync(default));
+        persons["program_assignments.csv"].Should().StartWith("program,status,assigned_at_utc,responded_at_utc\r\nStrength,Declined,2");
+        persons["programs.csv"].Should().Be("program_id,name,description\r\n");
+        persons["templates.csv"].Should().NotContain("Day 1");
     }
 
     [Fact]
@@ -226,6 +250,8 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
             [typeof(BodyweightEntry)] = "bodyweight.csv",
             [typeof(WorkoutSession)] = "workouts.csv",
             [typeof(WorkoutTemplate)] = "templates.csv",
+            [typeof(TrainingProgram)] = "programs.csv",
+            [typeof(ProgramAssignment)] = "program_assignments.csv",
             [typeof(Exercise)] = "custom_exercises.csv",
             [typeof(FoodLogEntry)] = "food_log.csv",
             [typeof(FoodLogRequest)] = "food_requests.csv",

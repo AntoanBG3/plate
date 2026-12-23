@@ -1,0 +1,91 @@
+@using Plate.Web.Features.Programs
+@model ProgramEditViewModel
+@{
+    var program = Model.Program;
+    ViewData["Title"] = program.Name;
+    ViewData["BackUrl"] = "/train/programs";
+    ViewData["BackLabel"] = L["Programs"];
+    string Answer(AssignedPerson person) => person.Status switch
+    {
+        AssignmentStatus.Pending => L["Waiting for an answer"],
+        AssignmentStatus.Accepted => L["Accepted"] + " · " + L.Count(person.WorkoutsDone, "1 workout done", "{0} workouts done"),
+        _ => L["Declined"],
+    };
+}
+@section TopbarTrailing {
+    <div class="menu-wrap">
+        <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", program.Name]">@Ui.Icon("more")</button>
+        <div class="menu" role="menu">
+            <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/delete" data-confirm="@L["Delete this program and its workouts? People who accepted it keep them."]" data-confirm-action="@L["Delete"]"><button type="submit" role="menuitem" class="danger">@L["Delete program"]@Ui.Icon("trash")</button></form>
+        </div>
+    </div>
+}
+<header class="page-head">
+    <h1 class="large-title">@program.Name</h1>
+</header>
+
+@* Saves on change (site.js data-autosave), like the template editor. *@
+<form method="post" asp-antiforgery="true" action="/train/programs/@program.Id" class="list"
+      data-autosave hx-post="/train/programs/@program.Id" hx-trigger="change delay:300ms, submit" hx-sync="this:replace" hx-target="this" hx-swap="none">
+    <div class="field-row stacked">
+        <label for="name">@L["Name"]</label>
+        <input id="name" type="text" name="name" value="@program.Name" maxlength="100" required />
+    </div>
+    <div class="field-row stacked">
+        <label for="description">@L["Description"]</label>
+        <textarea id="description" name="description" rows="3" maxlength="@TrainingProgram.MaxDescriptionLength" class="textarea" style="background: none; padding: 0; box-shadow: none; field-sizing: content; min-height: 3lh" placeholder="@L["For example: three times a week, with a day of rest between"]">@program.Description</textarea>
+    </div>
+    <p class="field-error" role="alert" data-autosave-error hidden>@Ui.Icon("alert", "icon-sm")<span></span></p>
+    <p class="autosave-status" role="status"><span data-state="saving">@L["Saving…"]</span><span data-state="saved">@Ui.Icon("done", "icon-sm")@L["Saved"]</span><span data-state="unsaved">@L["Not saved yet. It tries again when you have signal."]</span></p>
+</form>
+
+<section class="section">
+    <h2 class="section-title">@L["Workouts"]</h2>
+    @if (program.Workouts.Count > 0)
+    {
+        <partial name="_TemplateList" model="program.Workouts" />
+    }
+    <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/workouts" style="margin-top: var(--s-3)">
+        <div class="list">
+            <div class="field-row stacked">
+                <label for="workout-name" class="sr-only">@L["Workout name"]</label>
+                <input id="workout-name" type="text" name="name" placeholder="@L["Name, e.g. Upper A"]" maxlength="100" required />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)">@Ui.Icon("plus")@L["Add workout"]</button>
+    </form>
+</section>
+
+<section class="section">
+    <h2 class="section-title">@L["Assigned to"]</h2>
+    @if (Model.People.Count > 0)
+    {
+        <div class="list">
+            @foreach (var person in Model.People)
+            {
+                <div class="row">
+                    <div class="row-main">
+                        <div class="row-title">@person.Email</div>
+                        <div class="row-sub num">@Answer(person)</div>
+                    </div>
+                    <div class="menu-wrap">
+                        <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", person.Email]">@Ui.Icon("more")</button>
+                        <div class="menu" role="menu">
+                            <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/people/@person.AssignmentId/remove" data-confirm="@L["Remove {0} from this program? If they accepted it, its workouts stay in their templates.", person.Email]" data-confirm-action="@L["Remove"]"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/people" style="margin-top: var(--s-3)">
+        <div class="list">
+            <div class="field-row stacked">
+                <label for="email" class="sr-only">@L["Email"]</label>
+                <input id="email" type="email" name="email" placeholder="@L["The person's email"]" autocomplete="off" autocapitalize="none" maxlength="256" required />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-3)">@L["Assign"]</button>
+    </form>
+    <p class="section-footer">@L["They accept or decline it in the app. You see only their answer and how many of the workouts they have done."]</p>
+</section>

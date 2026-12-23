@@ -1,0 +1,10 @@
+@model WorkoutTemplate
+@* The last item of a template's menu. A workout of a trainer's program is said to be removed from it. *@
+@if (Model.ProgramId is null)
+{
+    <form method="post" asp-antiforgery="true" action="/train/templates/@Model.Id/archive" data-confirm="@L["Archive this template? Past workouts keep their history."]" data-confirm-action="@L["Archive"]"><button type="submit" role="menuitem" class="danger">@L["Archive template"]@Ui.Icon("trash")</button></form>
+}
+else
+{
+    <form method="post" asp-antiforgery="true" action="/train/templates/@Model.Id/archive" data-confirm="@L["Remove this workout from the program? People who already accepted it keep it."]" data-confirm-action="@L["Remove"]"><button type="submit" role="menuitem" class="danger">@L["Remove"]@Ui.Icon("trash")</button></form>
+}

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Plate.Web.Data;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Profile;
+using Plate.Web.Features.Programs;
 using Plate.Web.Features.Training;
 
 namespace Plate.Web.Tests;
@@ -26,6 +27,8 @@ public sealed class UserScope : IAsyncDisposable
         Bodyweights = new BodyweightService(Db, currentUser);
         Exercises = new ExerciseService(Db, currentUser);
         ExerciseSettings = new ExerciseSettingsService(Db, currentUser);
+        Programs = new TrainerPrograms(Db, currentUser, TimeProvider.System);
+        AssignedPrograms = new AssignedPrograms(Db, currentUser, TimeProvider.System);
         FoodDatabase = new FakeFoodDatabase();
         Foods = new Plate.Web.Features.Food.FoodItemService(Db, currentUser, FoodDatabase);
         Repeat = new Plate.Web.Features.Food.RepeatLoggingService(Db, currentUser, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Food.RepeatLoggingService>.Instance);
@@ -63,6 +66,8 @@ public sealed class UserScope : IAsyncDisposable
     public BodyweightService Bodyweights { get; }
     public ExerciseService Exercises { get; }
     public ExerciseSettingsService ExerciseSettings { get; }
+    public TrainerPrograms Programs { get; }
+    public AssignedPrograms AssignedPrograms { get; }
 
     public ValueTask DisposeAsync()
     {

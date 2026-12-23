@@ -41,9 +41,12 @@ public record TodayViewModel(
     IReadOnlyList<Plate.Core.Nutrition.CutCheckIn> CutChecks,
     DateOnly? DietBreakUntil,
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
-    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null);
+    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
+    IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem>? NewPrograms = null);
 
-public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
+public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem> Programs);
+
+public record ProgramEditViewModel(TrainingProgram Program, IReadOnlyList<Plate.Web.Features.Programs.AssignedPerson> People);
 
 public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
 
