@@ -1,0 +1,65 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction TB
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    FoodItems {
+        int Id PK
+        varchar Name
+    }
+
+    SavedMeals {
+        int Id PK
+        text UserId FK
+        varchar Name
+        timestamptz CreatedAt
+    }
+
+    Recipes {
+        int FoodItemId PK,FK
+        numeric YieldGrams
+        timestamptz UpdatedAt
+    }
+
+    SavedMealItems {
+        int Id PK
+        int SavedMealId FK
+        int FoodItemId FK
+        int SortOrder
+        varchar Description
+        numeric Grams
+        varchar Unit
+        numeric Kcal
+        numeric ProteinG
+        numeric CarbsG
+        numeric FatG
+        numeric FiberG
+        numeric SaturatedFatG
+        varchar Source
+    }
+
+    RecipeIngredients {
+        int Id PK
+        int RecipeFoodItemId FK
+        int FoodItemId FK
+        int SortOrder
+        varchar Description
+        numeric Grams
+        numeric KcalPer100g
+        numeric ProteinPer100g
+        numeric CarbsPer100g
+        numeric FatPer100g
+        numeric FiberPer100g
+        numeric SaturatedFatPer100g
+    }
+
+    AspNetUsers ||--o{ SavedMeals : "запазва"
+    SavedMeals ||--o{ SavedMealItems : "съдържа"
+    FoodItems |o--o{ SavedMealItems : "влиза в"
+    FoodItems ||--o| Recipes : "е рецепта"
+    FoodItems |o--o{ RecipeIngredients : "е съставка в"
+    Recipes ||--o{ RecipeIngredients : "съдържа"

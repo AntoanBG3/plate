@@ -1,59 +1,46 @@
+%%{init: {"flowchart": {"nodeSpacing": 14, "rankSpacing": 34, "wrappingWidth": 215, "padding": 9, "subGraphTitleMargin": {"top": 4, "bottom": 10}}}}%%
 flowchart TB
-    subgraph Client["Клиентски слой (Мобилен / настолен браузър, PWA)"]
-        UI["HTML + CSS (tokens.css, app.css)\nhtmx 2.0 частични обновления"]
-        JS["Ванила JS модули\n(session.js, queue.js, scanner.js, progress.js)"]
-        WASM["Локални библиотеки (без CDN)\nChart.js, ZXing WASM, Fira Sans"]
-        SW["Service Worker (sw.js)\nPrecache + Offline страница"]
-        LS[("localStorage\ngym.pendingSets.v2.<userId>")]
-        UI <--> JS
-        JS <--> LS
-        JS --> WASM
-        SW -. "кешира ресурси" .-> UI
+    subgraph Browser["Браузър на телефон, таблет или компютър (PWA)"]
+        SW["<b>sw.js</b><br/>кеш и страница без връзка"]
+        UI["<b>Страници</b><br/>HTML, CSS и htmx"]
+        JS["<b>Скриптове</b><br/>session.js, queue.js, scanner.js, progress.js и др."]
+        LS[("localStorage<br/>чакащи серии")]
     end
 
-    subgraph Edge["Мрежов достъп"]
-        CF["Cloudflare Tunnel (HTTPS)\n+ Cloudflare Access за /admin"]
+    CF["<b>Cloudflare Tunnel</b><br/>HTTPS до сървъра"]
+
+    subgraph Web["Plate.Web: ASP.NET Core MVC, контейнер plate-app"]
+        MW["<b>Middleware</b><br/>вход, роли, заглавки за сигурност, ограничаване на заявките"]
+        CT["<b>Контролери и изгледи</b><br/>приемат заявката и връщат HTML"]
+        CLI["<b>Команди (Cli)</b><br/>потребители, роли, покани"]
+        SV["<b>Услуги (Features)</b><br/>тренировки, храни, програми, измервания, справки"]
+        DB["<b>AppDbContext (EF Core)</b><br/>всеки вижда само своите данни"]
+        IN["<b>Клиенти (Integrations)</b><br/>заявки към външните услуги"]
     end
 
-    subgraph Server["Docker контейнер: plate-app (.NET 10, non-root, read-only FS)"]
-        subgraph Web["Plate.Web (ASP.NET Core MVC + Razor)"]
-            MW["Middleware\nIdentity + Passkeys, Antiforgery, CSP,\nRate Limiting, QueueOwnerMiddleware"]
-            Ctrl["MVC контролери\n(Today, Train, Food, Progress, Settings, Admin)"]
-            Feat["Feature услуги\n(SessionService, FoodLogService, NutritionTargets,\nFoodMatcher, RecipeService, DataExport)"]
-            Integ["Integrations/\n(OpenRouter клиенти, FakeFoodParser,\nOpenFoodFactsClient)"]
-            Cli["CLI команди\n(create-user, invite, role, ai, feedback, admin)"]
-            DbCtx["AppDbContext (EF Core)\nГлобални филтри: Owner + SoftDelete"]
-        end
-
-        subgraph Core["Plate.Core (чиста домейн библиотека без външни зависимости)"]
-            Domain["Домейн модели и правила\n(Training, Nutrition, UserProfile)"]
-            Math["Чисти изчисления\nProgression, PlateMath (DP), OneRepMax,\nWeeklyVolume, TrendWeight, AdaptiveMaintenance,\nGoalTargets, MacroTargets, RecipeMath"]
-            Ifaces["Интерфейси\nIFoodParser, IFoodMatchDecider,\nIOnboardingAssistant, IWeeklySummaryWriter"]
-        end
+    subgraph Core["Plate.Core: без база от данни и без мрежа"]
+        IF["<b>Интерфейси</b><br/>IFoodParser, IFoodDatabase и др."]
+        MA["<b>Изчисления</b><br/>Progression, TrendWeight, GoalTargets и др."]
+        DO["<b>Модели и правила</b><br/>FoodItem, WorkoutSession, ProfileRules и др."]
     end
 
-    subgraph Data["Docker контейнер: plate-db"]
-        PG[("PostgreSQL 18\npg_trgm (GIN индекси), jsonb,\n35 домейнови + Identity таблици")]
-    end
+    PG[("<b>PostgreSQL 18</b><br/>контейнер plate-db")]
+    OFF["<b>Open Food Facts</b><br/>продукти по баркод"]
+    OR["<b>OpenRouter</b><br/>езикови модели"]
+    TG["<b>Telegram</b><br/>известия за грешки"]
 
-    subgraph External["Външни услуги (опционални)"]
-        OR["OpenRouter API\n(LLM парсинг, визия, обобщения)"]
-        OFF["Open Food Facts API v3\n(баркод продукти)"]
-        TG["Telegram Bot API\n(известия за грешки и одит)"]
-    end
-
-    UI -- "HTTPS / HTTP" --> CF
-    JS -- "fetch + X-Gym-Queue" --> CF
-    CF --> MW
-    MW --> Ctrl
-    Ctrl --> Feat
-    Feat --> Math
-    Feat --> DbCtx
-    Feat --> Ifaces
-    Integ -. "имплементира" .-> Ifaces
-    Cli --> Feat
-    Cli --> DbCtx
-    DbCtx -- "Npgsql / параметризиран SQL" --> PG
-    Integ -- "HTTPS JSON" --> OR
-    Integ -- "HTTPS JSON" --> OFF
-    Feat -- "HTTPS JSON" --> TG
+    SW -. "зарежда" .-> UI
+    LS <--> JS
+    UI --> CF
+    JS --> CF
+    CF --> Web
+    MW --> CT --> SV
+    CLI --> SV
+    SV --> DB
+    SV --> IN
+    SV -- "извикват" --> Core
+    IN -. "реализират интерфейсите" .-> Core
+    DB --> PG
+    IN --> OFF
+    IN --> OR
+    SV --> TG

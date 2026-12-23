@@ -1,0 +1,68 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AspNetRoles {
+        text Id PK
+        varchar Name
+        varchar NormalizedName UK
+        text ConcurrencyStamp
+    }
+
+    AspNetUsers {
+        text Id PK
+        varchar UserName
+        varchar NormalizedUserName UK
+        varchar Email
+        varchar NormalizedEmail
+        bool EmailConfirmed
+        text PasswordHash
+        text SecurityStamp
+        text ConcurrencyStamp
+        varchar PhoneNumber
+        bool PhoneNumberConfirmed
+        bool TwoFactorEnabled
+        timestamptz LockoutEnd
+        bool LockoutEnabled
+        int AccessFailedCount
+    }
+
+    AspNetUserRoles {
+        text UserId PK,FK
+        text RoleId PK,FK
+    }
+
+    Invites {
+        int Id PK
+        bytea TokenHash UK
+        varchar Note
+        varchar CreatedByUserId
+        timestamptz CreatedAt
+        timestamptz ExpiresAt
+        timestamptz RevokedAt
+        timestamptz RedeemedAt
+        text RedeemedByUserId FK
+    }
+
+    PasswordResets {
+        int Id PK
+        bytea TokenHash UK
+        text UserId FK
+        varchar CreatedByUserId
+        timestamptz CreatedAt
+        timestamptz ExpiresAt
+        timestamptz UsedAt
+        timestamptz RevokedAt
+    }
+
+    AspNetUserPasskeys {
+        bytea CredentialId PK
+        text UserId FK
+        jsonb Data
+    }
+
+    AspNetRoles ||--o{ AspNetUserRoles : "дадена на"
+    AspNetUsers ||--o{ AspNetUserRoles : "има"
+    AspNetUsers |o--o{ Invites : "регистрира се с"
+    AspNetUsers ||--o{ PasswordResets : "сменя паролата с"
+    AspNetUsers ||--o{ AspNetUserPasskeys : "влиза с"

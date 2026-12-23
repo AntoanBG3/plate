@@ -1,0 +1,71 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    Profiles {
+        text UserId PK,FK
+        varchar DisplayName
+        varchar TimeZoneId
+        varchar Language
+        varchar Theme
+        varchar Sex
+        int BirthYear
+        int HeightCm
+        varchar ActivityLevel
+        int InitialMaintenanceKcal
+        varchar Goal
+        numeric TargetRatePercentPerWeek
+        numeric GoalWeightKg
+        numeric ProteinGramsPerKg
+        date CutStartedOn
+        date CutCheckDismissedUntil
+        date DietBreakUntil
+        date LastDietBreakStartedOn
+        date LastDietBreakEndedOn
+        numeric BarWeightKg
+        numeric[] PlatesKg
+        numeric DefaultWeightIncrementKg
+        int DefaultWorkingSets
+        int DefaultRestSeconds
+        bool WeeklySummaryEnabled
+        timestamptz OnboardedAt
+        timestamptz ChangelogSeenAt
+    }
+
+    Bodyweights {
+        int Id PK
+        text UserId FK
+        date Date
+        numeric WeightKg
+        numeric WaistCm
+    }
+
+    MaintenanceEstimates {
+        int Id PK
+        text UserId FK
+        date CalculatedOn
+        int EstimatedTdeeKcal
+        int TargetKcal
+        int TargetProteinG
+        numeric TrendWeightKg
+        int DaysOfData
+        numeric LoggingCompleteness
+        varchar Method
+        bool LowConfidence
+    }
+
+    NutritionTargetDays {
+        text UserId PK,FK
+        date Date PK
+        jsonb Values
+    }
+
+    Profiles |o--|| AspNetUsers : "описва"
+    AspNetUsers ||--o{ Bodyweights : "измерва се"
+    AspNetUsers ||--o{ MaintenanceEstimates : "има оценка"
+    AspNetUsers ||--o{ NutritionTargetDays : "има цел за"

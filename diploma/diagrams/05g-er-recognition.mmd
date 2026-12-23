@@ -1,0 +1,87 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    FoodItems {
+        int Id PK
+        varchar Name
+    }
+
+    ParseRuns {
+        int Id PK
+        text UserId FK
+        timestamptz CreatedAt
+        varchar Text
+        varchar AiModel
+        varchar MatchModel
+        jsonb Parsed
+        jsonb Resolved
+        jsonb Saved
+        int Corrections
+        timestamptz ConfirmedAt
+        varchar ParserError
+        int ParserMs
+        int MatchMs
+        int NamerMs
+        int EstimateMs
+        int TotalMs
+    }
+
+    LabelScans {
+        int Id PK
+        text UserId FK
+        int FoodItemId FK
+        timestamptz CreatedAt
+        varchar Model
+        int LatencyMs
+        varchar Error
+        jsonb Reading
+        jsonb Values
+        jsonb Saved
+        bool Edited
+    }
+
+    UsualFoods {
+        int Id PK
+        text UserId FK
+        varchar Phrase
+        int FoodItemId FK
+        timestamptz LastUsedAt
+    }
+
+    FoodShortNames {
+        int FoodItemId PK,FK
+        varchar Language PK
+        varchar SourceName
+        varchar ShortName
+        varchar Status
+    }
+
+    FoodLog {
+        int Id PK
+        varchar Description
+    }
+
+    LabelScanPhotos {
+        int Id PK
+        int LabelScanId FK
+        int Position
+        varchar ContentType
+        int Width
+        int Height
+        bytea Bytes
+    }
+
+    AspNetUsers ||--o{ ParseRuns : "описва храна"
+    AspNetUsers ||--o{ LabelScans : "снима етикет"
+    AspNetUsers ||--o{ UsualFoods : "има обичайни"
+    FoodItems |o--o{ LabelScans : "е от етикет"
+    FoodItems ||--o{ UsualFoods : "е обичайна"
+    FoodItems ||--o{ FoodShortNames : "има кратко име"
+    ParseRuns |o--o{ FoodLog : "дава"
+    LabelScans ||--o{ LabelScanPhotos : "съдържа"

@@ -1,0 +1,68 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 25, "rankSpacing": 70}}}%%
+classDiagram
+    direction TB
+
+    class UserProfile {
+        +string UserId
+        +string DisplayName
+        +string TimeZoneId
+        +Sex? Sex
+        +int? BirthYear
+        +int? HeightCm
+        +ActivityLevel? ActivityLevel
+        +Goal Goal
+        +decimal TargetRatePercentPerWeek
+        +decimal? GoalWeightKg
+        +decimal? ProteinGramsPerKg
+        +decimal BarWeightKg
+        +List~decimal~ PlatesKg
+    }
+
+    class Goal {
+        <<enumeration>>
+        Cut
+        Maintain
+        Bulk
+    }
+
+    class ActivityLevel {
+        <<enumeration>>
+        Inactive
+        LowActive
+        Active
+        VeryActive
+    }
+
+    class BodyweightEntry {
+        +int Id
+        +string UserId
+        +DateOnly Date
+        +decimal WeightKg
+        +decimal? WaistCm
+    }
+
+    class MaintenanceEstimate {
+        +int Id
+        +string UserId
+        +DateOnly CalculatedOn
+        +int EstimatedTdeeKcal
+        +int? TargetKcal
+        +int? TargetProteinG
+        +decimal? TrendWeightKg
+        +int DaysOfData
+        +decimal LoggingCompleteness
+        +MaintenanceMethod Method
+        +bool LowConfidence
+    }
+
+    class MaintenanceMethod {
+        <<enumeration>>
+        Initial
+        Adaptive
+    }
+
+    UserProfile "1" <-- BodyweightEntry : UserId
+    UserProfile "1" <-- MaintenanceEstimate : UserId
+    UserProfile ..> Goal
+    UserProfile ..> ActivityLevel
+    MaintenanceEstimate ..> MaintenanceMethod

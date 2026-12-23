@@ -1,0 +1,61 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    FoodItems {
+        int Id PK
+        text OwnerUserId FK
+        varchar Name
+        varchar NameBg
+        varchar Brand
+        varchar Barcode
+        varchar Category
+        numeric KcalPer100g
+        numeric ProteinPer100g
+        numeric CarbsPer100g
+        numeric FatPer100g
+        numeric FiberPer100g
+        numeric SaturatedFatPer100g
+        varchar Unit
+        numeric DefaultServingGrams
+        numeric PieceGrams
+        numeric PackGrams
+        varchar Source
+        bool ValuesEstimated
+        bool Unnamed
+        varchar AddedByUserId
+    }
+
+    FoodLog {
+        int Id PK
+        text UserId FK
+        int FoodItemId FK
+        int ParseRunId FK
+        int ParseItemIndex
+        date Date
+        varchar Meal
+        varchar Description
+        varchar Status
+        numeric Grams
+        varchar Unit
+        numeric Kcal
+        numeric ProteinG
+        numeric CarbsG
+        numeric FatG
+        numeric FiberG
+        numeric SaturatedFatG
+        varchar Source
+        varchar AiModel
+        varchar MatchModel
+        timestamptz CreatedAt
+        timestamptz DeletedAt
+    }
+
+    AspNetUsers |o--o{ FoodItems : "добавя"
+    AspNetUsers ||--o{ FoodLog : "записва"
+    FoodItems |o--o{ FoodLog : "е изядена в"

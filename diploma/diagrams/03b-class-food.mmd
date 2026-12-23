@@ -1,0 +1,104 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 10, "rankSpacing": 55}}}%%
+classDiagram
+    direction TB
+
+    class FoodItem {
+        +int Id
+        +string? OwnerUserId
+        +string Name
+        +string? NameBg
+        +string? Brand
+        +string? Barcode
+        +FoodCategory? Category
+        +FoodUnit Unit
+        +decimal KcalPer100g
+        +decimal ProteinPer100g
+        +decimal CarbsPer100g
+        +decimal FatPer100g
+        +decimal? FiberPer100g
+        +decimal? SaturatedFatPer100g
+        +FoodSource Source
+    }
+
+    class FoodCategory {
+        <<enumeration>>
+        Meat
+        FishAndSeafood
+        DairyAndEggs
+        BreadAndGrains
+        Legumes
+        Vegetables
+        Fruit
+        NutsAndSeeds
+        FatsAndOils
+        SweetsAndSnacks
+        Drinks
+        Dishes
+        SaucesAndSpices
+    }
+
+    class FoodLogEntry {
+        +int Id
+        +string UserId
+        +DateOnly Date
+        +Meal Meal
+        +string Description
+        +decimal Grams
+        +FoodUnit Unit
+        +decimal Kcal
+        +decimal ProteinG
+        +decimal CarbsG
+        +decimal FatG
+        +EntrySource Source
+    }
+
+    class Meal {
+        <<enumeration>>
+        Breakfast
+        Lunch
+        Dinner
+        Snack
+    }
+
+    class Recipe {
+        +decimal? YieldGrams
+        +DateTimeOffset UpdatedAt
+    }
+
+    class RecipeIngredient {
+        +int Id
+        +int SortOrder
+        +string Description
+        +decimal Grams
+        +decimal KcalPer100g
+        +decimal ProteinPer100g
+        +decimal CarbsPer100g
+        +decimal FatPer100g
+    }
+
+    class SavedMeal {
+        +int Id
+        +string UserId
+        +string Name
+        +DateTimeOffset CreatedAt
+    }
+
+    class SavedMealItem {
+        +int Id
+        +int SortOrder
+        +string Description
+        +decimal Grams
+        +decimal Kcal
+        +decimal ProteinG
+        +decimal CarbsG
+        +decimal FatG
+    }
+
+    SavedMeal *-- "0..*" SavedMealItem : Items
+    Recipe *-- "0..*" RecipeIngredient : Ingredients
+    FoodItem "0..1" <-- FoodLogEntry : FoodItem
+    FoodItem "0..1" <-- SavedMealItem : FoodItemId
+    FoodItem "0..1" <-- RecipeIngredient : FoodItemId
+    FoodItem "1" <-- Recipe : FoodItem
+    FoodLogEntry ..> Meal
+    FoodItem ..> FoodCategory

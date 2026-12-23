@@ -1,216 +1,58 @@
+%%{init: {"er": {"diagramPadding": 10, "nodeSpacing": 18, "rankSpacing": 70, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 34}}}%%
 erDiagram
-    AspNetUsers {
-        string Id PK
-        string Email UK
-        string PasswordHash
-        bool LockoutEnabled
-    }
+    direction LR
 
-    Profiles {
-        string UserId PK,FK
-        string DisplayName
-        string TimeZoneId
-        int HeightCm
-        string Sex
-        int BirthYear
-        string ActivityLevel
-        string Goal
-        decimal TargetRatePercentPerWeek
-        decimal BarWeightKg
-        decimal_array PlatesKg
-        string Language
-        string Theme
-    }
+    Profiles
+    AspNetRoles
+    AspNetUsers
+    AspNetUserRoles
+    Bodyweights
+    MaintenanceEstimates
+    NutritionTargetDays
+    SavedMeals
+    FoodItems
+    FoodLog
+    SavedMealItems
+    Recipes
+    RecipeIngredients
+    Programs
+    ProgramAssignments
+    Templates
+    Sessions
+    SessionExercises
+    Sets
+    TemplateExercises
+    Exercises
+    ExerciseSettings
 
-    Exercises {
-        int Id PK
-        string Name
-        string PrimaryMuscle
-        int_array SecondaryMuscles
-        string Equipment
-        string OwnerUserId FK
-        bool IsArchived
-    }
-
-    ExerciseSettings {
-        string UserId PK,FK
-        int ExerciseId PK,FK
-        string Note
-        decimal BarWeightKg
-    }
-
-    Templates {
-        int Id PK
-        string UserId FK
-        string Name
-        int SortOrder
-        bool IsArchived
-    }
-
-    TemplateExercises {
-        int Id PK
-        int TemplateId FK
-        int ExerciseId FK
-        int SortOrder
-        int WorkingSets
-        int RepMin
-        int RepMax
-        decimal WeightIncrementKg
-        int RestSeconds
-        timestamptz DeletedAt
-    }
-
-    Sessions {
-        int Id PK
-        string UserId FK
-        int TemplateId FK
-        timestamptz StartedAt
-        timestamptz EndedAt
-        string Notes
-    }
-
-    SessionExercises {
-        int Id PK
-        int SessionId FK
-        int ExerciseId FK
-        int SortOrder
-        int RepMin
-        int RepMax
-        int WorkingSets
-        decimal WeightIncrementKg
-        timestamptz DeletedAt
-    }
-
-    Sets {
-        int Id PK
-        int SessionExerciseId FK
-        int SetNumber
-        decimal WeightKg
-        int Reps
-        decimal Rpe
-        bool IsWarmup
-        timestamptz CompletedAt
-        uuid ClientId UK
-        timestamptz DeletedAt
-    }
-
-    Bodyweights {
-        int Id PK
-        string UserId FK
-        date Date
-        decimal WeightKg
-    }
-
-    FoodItems {
-        int Id PK
-        string OwnerUserId FK
-        string Name
-        string NameBg
-        string Brand
-        string Barcode
-        decimal KcalPer100g
-        decimal ProteinPer100g
-        decimal CarbsPer100g
-        decimal FatPer100g
-        string Unit
-        string Source
-    }
-
-    FoodLog {
-        int Id PK
-        string UserId FK
-        date Date
-        string Meal
-        string Description
-        decimal Grams
-        decimal Kcal
-        decimal ProteinG
-        decimal CarbsG
-        decimal FatG
-        int FoodItemId FK
-        string Source
-        timestamptz DeletedAt
-    }
-
-    Recipes {
-        int FoodItemId PK,FK
-        decimal YieldGrams
-        timestamptz UpdatedAt
-    }
-
-    RecipeIngredients {
-        int Id PK
-        int RecipeFoodItemId FK
-        int FoodItemId FK
-        int SortOrder
-        string Description
-        decimal Grams
-        decimal KcalPer100g
-        decimal ProteinPer100g
-    }
-
-    SavedMeals {
-        int Id PK
-        string UserId FK
-        string Name
-        timestamptz CreatedAt
-    }
-
-    SavedMealItems {
-        int Id PK
-        int SavedMealId FK
-        int FoodItemId FK
-        int SortOrder
-        string Description
-        decimal Grams
-        decimal Kcal
-        decimal ProteinG
-    }
-
-    MaintenanceEstimates {
-        int Id PK
-        string UserId FK
-        date CalculatedOn
-        int EstimatedTdeeKcal
-        int TargetKcal
-        int TargetProteinG
-        decimal TrendWeightKg
-        string Method
-    }
-
-    NutritionTargetDays {
-        string UserId PK,FK
-        date Date PK
-        jsonb Values
-    }
-
-    AspNetUsers ||--|| Profiles : "1:1 профил"
-    AspNetUsers ||--o{ Exercises : "лични упражнения"
-    AspNetUsers ||--o{ ExerciseSettings : "бележки"
-    Exercises ||--o{ ExerciseSettings : "настройки"
-
-    AspNetUsers ||--o{ Templates : "притежава"
-    Templates ||--o{ TemplateExercises : "съдържа"
-    Exercises ||--o{ TemplateExercises : "участва в"
-
-    AspNetUsers ||--o{ Sessions : "провежда"
-    Templates |o--o{ Sessions : "базирана на"
-    Sessions ||--o{ SessionExercises : "съдържа"
-    Exercises ||--o{ SessionExercises : "изпълнява"
-    SessionExercises ||--o{ Sets : "серии"
-
-    AspNetUsers ||--o{ Bodyweights : "измервания"
-    AspNetUsers ||--o{ MaintenanceEstimates : "седмични оценки"
-    AspNetUsers ||--o{ NutritionTargetDays : "дневни снимки"
-
-    AspNetUsers ||--o{ FoodItems : "лични храни"
-    AspNetUsers ||--o{ FoodLog : "дневник храна"
-    FoodItems |o--o{ FoodLog : "реферира"
-
-    FoodItems ||--o| Recipes : "рецепта 1:1"
-    Recipes ||--o{ RecipeIngredients : "съставки"
-    FoodItems |o--o{ RecipeIngredients : "източник"
-
-    AspNetUsers ||--o{ SavedMeals : "запазени ястия"
-    SavedMeals ||--o{ SavedMealItems : "елементи"
-    FoodItems |o--o{ SavedMealItems : "източник"
+    AspNetRoles ||--o{ AspNetUserRoles : ""
+    Profiles |o--|| AspNetUsers : ""
+    AspNetUsers ||--o{ AspNetUserRoles : ""
+    AspNetUsers ||--o{ Bodyweights : ""
+    AspNetUsers ||--o{ MaintenanceEstimates : ""
+    AspNetUsers ||--o{ NutritionTargetDays : ""
+    AspNetUsers ||--o{ SavedMeals : ""
+    AspNetUsers |o--o{ FoodItems : ""
+    AspNetUsers ||--o{ FoodLog : ""
+    AspNetUsers ||--o{ Programs : ""
+    AspNetUsers ||--o{ ProgramAssignments : ""
+    AspNetUsers ||--o{ Templates : ""
+    AspNetUsers ||--o{ Sessions : ""
+    AspNetUsers |o--o{ Exercises : ""
+    AspNetUsers ||--o{ ExerciseSettings : ""
+    SavedMeals ||--o{ SavedMealItems : ""
+    FoodItems |o--o{ FoodLog : ""
+    FoodItems |o--o{ SavedMealItems : ""
+    FoodItems ||--o| Recipes : ""
+    FoodItems |o--o{ RecipeIngredients : ""
+    Recipes ||--o{ RecipeIngredients : ""
+    Programs ||--o{ ProgramAssignments : ""
+    Programs |o--o{ Templates : ""
+    ProgramAssignments |o--o{ Templates : ""
+    Templates |o--o{ Sessions : ""
+    Templates ||--o{ TemplateExercises : ""
+    Sessions ||--o{ SessionExercises : ""
+    SessionExercises ||--o{ Sets : ""
+    Exercises ||--o{ SessionExercises : ""
+    Exercises ||--o{ TemplateExercises : ""
+    Exercises ||--o{ ExerciseSettings : ""

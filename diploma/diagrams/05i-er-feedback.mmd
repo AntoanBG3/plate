@@ -1,0 +1,83 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    ParseRuns {
+        int Id PK
+        varchar Text
+    }
+
+    ErrorEvents {
+        int Id PK
+        varchar Fingerprint UK
+        varchar Origin
+        varchar Type
+        varchar Message
+        varchar Path
+        varchar Stack
+        varchar UserId
+        timestamptz FirstSeenAt
+        timestamptz LastSeenAt
+        int Count
+        varchar LastTraceId
+        varchar FirstVersion
+        varchar LastVersion
+    }
+
+    Feedback {
+        int Id PK
+        uuid ClientId UK
+        text UserId FK
+        int ParseRunId FK
+        int ParseItemIndex
+        int ErrorEventId FK
+        timestamptz CreatedAt
+        varchar Source
+        varchar Kind
+        varchar Area
+        varchar Rating
+        int Reasons
+        varchar Message
+        jsonb Context
+        varchar Status
+        timestamptz StatusChangedAt
+        varchar FixedInVersion
+        varchar Reply
+        timestamptz ReplySeenAt
+    }
+
+    FeedbackAttachments {
+        int Id PK
+        int FeedbackId FK,UK
+        varchar ContentType
+        int Width
+        int Height
+        bytea Bytes
+    }
+
+    Changelog {
+        int Id PK
+        int FeedbackId FK
+        timestamptz CreatedAt
+        varchar TextEn
+        varchar TextBg
+        varchar Version
+    }
+
+    ErrorEventDays {
+        int ErrorEventId PK,FK
+        date Day PK
+        int Count
+    }
+
+    AspNetUsers ||--o{ Feedback : "изпраща"
+    ParseRuns |o--o{ Feedback : "е оценено с"
+    ErrorEvents |o--o{ Feedback : "е повод за"
+    ErrorEvents ||--o{ ErrorEventDays : "има брой за"
+    Feedback ||--o| FeedbackAttachments : "има снимка"
+    Feedback |o--o{ Changelog : "води до"

@@ -1,0 +1,84 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction LR
+
+    AdminAudit {
+        bigint Id PK
+        timestamptz At
+        varchar UserId
+        varchar Via
+        varchar Action
+        varchar Target
+        varchar Ip
+        varchar Detail
+    }
+
+    AppSettings {
+        varchar Name PK
+        varchar Value
+        timestamptz UpdatedAt
+        varchar UpdatedByUserId
+    }
+
+    DailyTotals {
+        date Day PK
+        varchar Kind PK
+        varchar Name PK
+        bigint Count
+        bigint Failures
+        bigint DurationMs
+        numeric Cost
+    }
+
+    OnboardingChats {
+        text UserId PK,FK
+        jsonb Draft
+        jsonb Messages
+        jsonb Rejected
+        jsonb QuickReplies
+        int Turns
+        varchar Model
+        timestamptz UpdatedAt
+    }
+
+    FoodLogRequests {
+        text UserId PK,FK
+        uuid RequestId PK
+        timestamptz CreatedAt
+        varchar Location
+    }
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    AiCalls {
+        bigint Id PK
+        text UserId FK
+        timestamptz At
+        varchar Task
+        varchar Model
+        int InputTokens
+        int OutputTokens
+        numeric Cost
+        int DurationMs
+        bool Failed
+    }
+
+    WeeklySummaries {
+        int Id PK
+        text UserId FK
+        date WeekStart
+        varchar Summary
+        text[] Tips
+        varchar Motivation
+        varchar Language
+        varchar Model
+        timestamptz CreatedAt
+    }
+
+    OnboardingChats |o--|| AspNetUsers : "разговор с"
+    FoodLogRequests }o--|| AspNetUsers : "заявка от"
+    AspNetUsers ||--o{ AiCalls : "вика модел"
+    AspNetUsers ||--o{ WeeklySummaries : "получава"

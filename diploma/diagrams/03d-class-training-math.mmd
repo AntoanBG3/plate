@@ -1,0 +1,88 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 15, "rankSpacing": 70}}}%%
+classDiagram
+    direction LR
+
+    class Progression {
+        <<static>>
+        +Suggest(rules, recentSessions)$ ProgressionSuggestion?
+        +RoundNearest(weight, increment)$ decimal
+        +RoundDown(weight, increment)$ decimal
+    }
+
+    class ProgressionRules {
+        <<record>>
+        +int RepMin
+        +int RepMax
+        +int WorkingSets
+        +decimal IncrementKg
+        +bool IsBodyweight
+    }
+
+    class LoggedSet {
+        <<record>>
+        +decimal WeightKg
+        +int Reps
+        +bool IsWarmup
+    }
+
+    class ProgressionSuggestion {
+        <<record>>
+        +ProgressionKind Kind
+        +IReadOnlyList~SetTarget~ Sets
+        +LocalText Reason
+    }
+
+    class ProgressionKind {
+        <<enumeration>>
+        Progress
+        Hold
+        Deload
+    }
+
+    class SetTarget {
+        <<record>>
+        +decimal WeightKg
+        +int Reps
+    }
+
+    class OneRepMax {
+        <<static>>
+        +Estimate(weightKg, reps)$ decimal?
+        +Best(sets)$ decimal?
+    }
+
+    class WeeklyVolume {
+        <<static>>
+        +Calculate(sets)$ Dictionary
+    }
+
+    class VolumeSet {
+        <<record>>
+        +DateOnly Date
+        +Muscle Primary
+        +IReadOnlyCollection~Muscle~ Secondary
+        +bool IsWarmup
+    }
+
+    class PlateMath {
+        <<static>>
+        +BarFor(equipment, exerciseBarKg, profileBarKg)$ decimal?
+        +PerSide(targetKg, barKg, platesKg)$ PlateLoad
+    }
+
+    class PlateLoad {
+        <<record>>
+        +IReadOnlyList~decimal~ PerSide
+        +decimal TotalKg
+        +bool Exact
+        +bool BelowBar
+    }
+
+    Progression ..> ProgressionRules
+    Progression ..> ProgressionSuggestion
+    Progression ..> LoggedSet
+    OneRepMax ..> LoggedSet
+    ProgressionSuggestion ..> ProgressionKind
+    ProgressionSuggestion --> "0..*" SetTarget : Sets
+    WeeklyVolume ..> VolumeSet
+    PlateMath ..> PlateLoad

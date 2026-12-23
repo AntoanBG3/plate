@@ -1,0 +1,61 @@
+%%{init: {"er": {"nodeSpacing": 30, "rankSpacing": 80, "entityPadding": 4, "minEntityWidth": 60, "minEntityHeight": 40}}}%%
+erDiagram
+    direction TB
+
+    AspNetUsers {
+        text Id PK
+        varchar Email
+    }
+
+    Templates {
+        int Id PK
+        varchar Name
+    }
+
+    Sessions {
+        int Id PK
+        text UserId FK
+        int TemplateId FK
+        timestamptz StartedAt
+        timestamptz EndedAt
+        varchar Notes
+    }
+
+    Exercises {
+        int Id PK
+        varchar Name
+    }
+
+    SessionExercises {
+        int Id PK
+        int SessionId FK
+        int ExerciseId FK
+        int SortOrder
+        int WorkingSets
+        int RepMin
+        int RepMax
+        numeric WeightIncrementKg
+        int RestSeconds
+        int WarmupSlots
+        int SupersetGroup
+        timestamptz DeletedAt
+    }
+
+    Sets {
+        int Id PK
+        int SessionExerciseId FK
+        int SetNumber
+        numeric WeightKg
+        int Reps
+        numeric Rpe
+        bool IsWarmup
+        timestamptz CompletedAt
+        uuid ClientId UK
+        timestamptz DeletedAt
+    }
+
+    AspNetUsers ||--o{ Sessions : "провежда"
+    Templates |o--o{ Sessions : "е основа за"
+    Sessions ||--o{ SessionExercises : "съдържа"
+    Exercises ||--o{ SessionExercises : "се изпълнява в"
+    SessionExercises ||--o{ Sets : "съдържа"

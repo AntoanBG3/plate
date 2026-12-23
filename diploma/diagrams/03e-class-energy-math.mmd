@@ -1,0 +1,103 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 25, "rankSpacing": 40}}}%%
+classDiagram
+    direction TB
+
+    class AdaptiveMaintenance {
+        <<static>>
+        +IsDue(lastCalculatedOn, today)$ bool
+        +Calculate(input)$ MaintenanceResult?
+    }
+
+    class MaintenanceInput {
+        <<record>>
+        +DateOnly Today
+        +int? PriorKcal
+        +int? LastAdaptiveKcal
+        +IReadOnlyCollection~WeighIn~ WeighIns
+        +IReadOnlyDictionary IntakeByDay
+    }
+
+    class MaintenanceResult {
+        <<record>>
+        +int TdeeKcal
+        +MaintenanceMethod Method
+        +int DaysOfData
+        +decimal LoggingCompleteness
+        +bool LowConfidence
+    }
+
+    class TrendWeight {
+        <<static>>
+        +Series(weighIns, through)$ List~TrendPoint~
+        +On(weighIns, day)$ decimal?
+    }
+
+    class WeighIn {
+        <<record>>
+        +DateOnly Date
+        +decimal WeightKg
+    }
+
+    class TrendPoint {
+        <<record>>
+        +DateOnly Date
+        +decimal? RawKg
+        +decimal TrendKg
+    }
+
+    class GoalTargets {
+        <<static>>
+        +MinKcal(sex)$ int
+        +DailyAdjustment(trendKg, ratePercentPerWeek)$ decimal
+        +Calculate(tdeeKcal, profile, trendKg, today)$ GoalTarget
+    }
+
+    class GoalTarget {
+        <<record>>
+        +int? Kcal
+        +int? ProteinG
+        +bool FloorApplied
+    }
+
+    class MacroTargets {
+        <<static>>
+        +Calculate(kcal, profile, trendKg, today)$ MacroTarget?
+        +ReferenceWeight(trendKg, heightCm)$ decimal
+        +AutoProteinPerKg(goal, ratePercentPerWeek)$ decimal
+        +ProteinAim(profile, trendKg, today)$ int?
+    }
+
+    class MacroTarget {
+        <<record>>
+        +int ProteinMinG
+        +int ProteinAimG
+        +int FatMinG
+        +int FatMaxG
+        +int CarbsMinG
+        +int CarbsMaxG
+        +int FiberMinG
+        +int SaturatedFatMaxG
+    }
+
+    class UserProfile {
+    }
+
+    class Maintenance {
+        <<static>>
+        +Nasem2023(sex, level, ageYears, heightCm, weightKg)$ decimal
+        +Prior(profile, weightKg, currentYear)$ int?
+    }
+
+    MaintenanceResult <.. AdaptiveMaintenance
+    AdaptiveMaintenance ..> MaintenanceInput
+    AdaptiveMaintenance ..> TrendWeight : извиква
+    MaintenanceInput --> "0..*" WeighIn : WeighIns
+    TrendWeight ..> WeighIn
+    TrendWeight ..> TrendPoint
+    Maintenance ..> UserProfile
+    UserProfile <.. GoalTargets
+    UserProfile <.. MacroTargets
+    GoalTargets ..> GoalTarget
+    GoalTargets ..> MacroTargets : извиква
+    GoalTarget --> "0..1" MacroTarget : Macros
+    MacroTargets ..> MacroTarget
