@@ -8,6 +8,7 @@
     var goal = string.Join(" · ", new[]
     {
         L.Enum(Model.Goal),
+        Model.Goal != Goal.Maintain && Model.GoalWeightKg is { } goalWeight ? L["to {0} kg", goalWeight.Kg()] : null,
         Model.Goal == Goal.Maintain ? null : L["{0}% a week", Model.TargetRatePercentPerWeek.Kg()],
         Model.ActivityLevel is { } level ? L.Enum(level) : null,
     }.Where(s => s is not null));

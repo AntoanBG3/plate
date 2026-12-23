@@ -70,6 +70,52 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         (await client.GetStringAsync("/settings/profile")).Should().Contain("name=\"heightCm\" value=\"175\"").And.NotContain("Profile saved.");
     }
 
+    [Fact]
+    public async Task The_goal_weight_is_saved_shown_in_the_hub_and_kept_while_maintaining()
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/goal");
+        async Task SaveAsync(string goal, string? goalWeight)
+        {
+            var form = new Dictionary<string, string> { ["activityLevel"] = "LowActive", ["goal"] = goal };
+            if (goal != "Maintain") form["targetRatePercentPerWeek"] = "0.5";
+            if (goalWeight is not null) form["goalWeightKg"] = goalWeight;
+            AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/settings/goal", token, form), "/settings/goal").Should().BeTrue();
+        }
+
+        async Task<string> HubAsync() => WebUtility.HtmlDecode(await client.GetStringAsync("/settings"));
+
+        await SaveAsync("Cut", "78,5");
+        (await client.GetStringAsync("/settings/goal")).Should().Contain("name=\"goalWeightKg\" value=\"78.5\"");
+        (await HubAsync()).Should().Contain("Cut · to 78.5 kg · 0.5% a week · Low active");
+
+        // The browser doesn't send the field on Maintain, which must not be taken for an emptied one.
+        await SaveAsync("Maintain", null);
+        (await HubAsync()).Should().Contain("Maintain · Low active");
+        await SaveAsync("Maintain", "90");
+        (await client.GetStringAsync("/settings/goal")).Should().Contain("name=\"goalWeightKg\" value=\"78.5\"");
+
+        await SaveAsync("Cut", "");
+        (await HubAsync()).Should().Contain("Cut · 0.5% a week · Low active");
+    }
+
+    [Theory]
+    [InlineData("29.9")]
+    [InlineData("300.1")]
+    public async Task A_goal_weight_nobody_can_weigh_in_at_is_refused(string goalWeight)
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/goal");
+
+        var response = await AppFactory.PostAsync(client, "/settings/goal", token, new()
+        {
+            ["activityLevel"] = "LowActive", ["goal"] = "Cut", ["targetRatePercentPerWeek"] = "0.5", ["goalWeightKg"] = goalWeight,
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Be("Goal weight must be between 30 and 300 kg.");
+    }
+
     // Each page posts only its own fields; the others must keep their values.
     [Fact]
     public async Task Saving_one_page_leaves_the_fields_of_the_others_alone()
@@ -78,7 +124,7 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         var token = await AppFactory.TokenAsync(client, "/settings");
         await AppFactory.PostAsync(client, "/settings/goal", token, new()
         {
-            ["activityLevel"] = "Active", ["goal"] = "Cut", ["targetRatePercentPerWeek"] = "0.5", ["proteinGramsPerKg"] = "2.2", ["initialMaintenanceKcal"] = "2600",
+            ["activityLevel"] = "Active", ["goal"] = "Cut", ["targetRatePercentPerWeek"] = "0.5", ["goalWeightKg"] = "78", ["proteinGramsPerKg"] = "2.2", ["initialMaintenanceKcal"] = "2600",
         });
         await AppFactory.PostAsync(client, "/settings/training", token, new() { ["defaultWeightIncrementKg"] = "5", ["defaultWorkingSets"] = "4", ["defaultRestSeconds"] = "90", ["barWeightKg"] = "15", ["platesKg"] = "10" });
         await AppFactory.PostAsync(client, "/settings/time-zone", token, new() { ["timeZoneId"] = "Europe/London" });
@@ -89,8 +135,8 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         await using var ctx = db.CreateContext(null);
         var id = await ctx.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var saved = await ctx.Profiles.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.UserId == id);
-        (saved.HeightCm, saved.ActivityLevel, saved.Goal, saved.TargetRatePercentPerWeek, saved.ProteinGramsPerKg, saved.InitialMaintenanceKcal)
-            .Should().Be((172, ActivityLevel.Active, Goal.Cut, 0.5m, 2.2m, 2600));
+        (saved.HeightCm, saved.ActivityLevel, saved.Goal, saved.TargetRatePercentPerWeek, saved.GoalWeightKg, saved.ProteinGramsPerKg, saved.InitialMaintenanceKcal)
+            .Should().Be((172, ActivityLevel.Active, Goal.Cut, 0.5m, 78m, 2.2m, 2600));
         (saved.DefaultWeightIncrementKg, saved.DefaultWorkingSets, saved.DefaultRestSeconds, saved.BarWeightKg, saved.TimeZoneId).Should().Be((5m, 4, 90, 15m, "Europe/London"));
         saved.PlatesKg.Should().Equal(10m);
     }

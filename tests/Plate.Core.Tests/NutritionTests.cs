@@ -251,6 +251,20 @@ public class ProfileRulesTests
         (ProfileRules.WaistError((decimal?)waist) is null).Should().Be(valid);
 
     [Theory]
+    [InlineData(null, true)]
+    [InlineData(30.0, true)]
+    [InlineData(29.9, false)]
+    [InlineData(300.0, true)]
+    [InlineData(300.1, false)]
+    public void The_goal_weight_is_optional_and_must_be_30_to_300_kg(double? goalWeight, bool valid)
+    {
+        var p = Valid();
+        p.Goal = Goal.Cut;
+        p.GoalWeightKg = (decimal?)goalWeight;
+        (ProfileRules.Validate(p, 2026) is null).Should().Be(valid);
+    }
+
+    [Theory]
     [InlineData(1200, true)]
     [InlineData(1199, false)]
     [InlineData(6000, true)]

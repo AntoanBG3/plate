@@ -17,6 +17,10 @@ public class UserProfile
     public int? InitialMaintenanceKcal { get; set; }
     public Goal Goal { get; set; } = Goal.Maintain;
     public decimal TargetRatePercentPerWeek { get; set; }
+
+    /// <summary>The weight a cut or bulk is meant to reach; null when none is set. Not used on Maintain (SPEC 14.3).</summary>
+    public decimal? GoalWeightKg { get; set; }
+
     /// <summary>The protein aim in g per kg of reference weight; null is Auto, set by goal (SPEC 5.6).</summary>
     public decimal? ProteinGramsPerKg { get; set; }
 

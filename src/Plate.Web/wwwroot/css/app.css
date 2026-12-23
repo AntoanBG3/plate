@@ -1261,7 +1261,7 @@ details > summary.section-title { cursor: pointer; }
 a.feedback-item { color: var(--label); text-decoration: none; }
 .field-row input.check-input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; }
 
-/* The weekly rate only applies to a cut or bulk (SPEC 10); site.js also disables it so it isn't sent. */
+/* The weekly rate and the goal weight only apply to a cut or bulk (SPEC 10, 14.3); site.js also disables them so they aren't sent. */
 form:has(:is(input, option)[name="goal"][value="Maintain"]:checked, select[name="goal"] option[value="Maintain"]:checked) [data-rate-row] { display: none; }
 
 /* ---------- Check foods (SPEC 7) ----------
