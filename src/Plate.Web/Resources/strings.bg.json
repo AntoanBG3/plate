@@ -1145,5 +1145,13 @@
   "Foods you share with other users aren't listed here, because others log them too.": "Храните, които споделяш с другите, ги няма тук, защото и те ги записват.",
   "New food": "Нова храна",
   "No food matches.": "Няма такава храна.",
-  "No foods of your own yet": "Още нямаш свои храни"
+  "No foods of your own yet": "Още нямаш свои храни",
+  "A workout or template uses this exercise. Archive it instead.": "Упражнението е в тренировка или в шаблон. Вместо това го архивирай.",
+  "All equipment": "Всички уреди",
+  "All muscles": "Всички мускули",
+  "Delete exercise": "Изтрий упражнението",
+  "Delete this exercise? This can't be undone.": "Да се изтрие ли упражнението? Това не може да се отмени.",
+  "Exercise deleted.": "Упражнението е изтрито.",
+  "Exercise saved.": "Упражнението е запазено.",
+  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие."
 }
