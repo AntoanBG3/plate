@@ -173,6 +173,16 @@ public sealed class Phone : IAsyncDisposable
     public static bool Overlap(LocatorBoundingBoxResult a, LocatorBoundingBoxResult b) =>
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
+    /// <summary>Opens a page and checks that it doesn't scroll sideways and that everything to tap on it is at least 44 px high.</summary>
+    public async Task FitsAsync(string path, string tapped = "main .row-link, main button, main .btn")
+    {
+        await GoAsync(path);
+        (await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - window.innerWidth")).Should().BeLessThanOrEqualTo(0, $"{path} does not scroll sideways");
+        // offsetHeight, because an entrance animation scales the box that getBoundingClientRect gives.
+        var targets = await Page.EvaluateAsync<double[]>("(s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => e.offsetHeight)", tapped);
+        targets.Should().NotBeEmpty().And.OnlyContain(h => h >= 44, $"everything to tap on {path} is a full touch target");
+    }
+
     // A console "Failed to load resource" doesn't say which; the failed responses are listed with it.
     public void ShouldHaveNoErrors() => Errors.Should().BeEmpty(
         $"the {Browser} console should stay clean (failed responses: {string.Join(", ", Responses.Where(r => r[0] is '4' or '5'))})");

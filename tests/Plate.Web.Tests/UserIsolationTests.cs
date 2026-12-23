@@ -12,7 +12,7 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
     private string userA = "";
     private BData b = null!;
 
-    private sealed record BData(int TemplateId, int TemplateExerciseId, int SessionId, int SessionExerciseId, int SetId, Guid SetClientId, int CustomExerciseId, DateOnly WeighInDate);
+    private sealed record BData(int TemplateId, int TemplateExerciseId, int SessionId, int SessionExerciseId, int SetId, Guid SetClientId, int CustomExerciseId, DateOnly WeighInDate, int WeighInId);
 
     public async Task InitializeAsync()
     {
@@ -35,9 +35,9 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
         var set = await asB.Sessions.LogSetAsync(new LogSetInput(clientId, session.Exercises[0].Id, 100, 5, null, false, null), default);
 
         var date = new DateOnly(2026, 10, 1);
-        await asB.Bodyweights.SetAsync(date, 90, default);
+        var weighIn = await asB.Bodyweights.SetAsync(date, 90, default);
 
-        b = new BData(template.Id, template.Exercises[0].Id, session.Id, session.Exercises[0].Id, set.Id, clientId, custom.Id, date);
+        b = new BData(template.Id, template.Exercises[0].Id, session.Id, session.Exercises[0].Id, set.Id, clientId, custom.Id, date, weighIn.Id);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -164,6 +164,24 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
         template.Name.Should().Be("B upper");
         template.IsArchived.Should().BeFalse();
         template.Exercises.Should().ContainSingle().Which.WorkingSets.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Cannot_see_or_modify_measurements()
+    {
+        await using (var a = AsA())
+        {
+            await a.Invoking(x => x.Measurements.GetAsync(b.WeighInId, default)).Should().ThrowAsync<NotFoundException>();
+            await a.Invoking(x => x.Measurements.UpdateAsync(b.WeighInId, new(b.WeighInDate, 70, 80), default)).Should().ThrowAsync<NotFoundException>();
+            await a.Invoking(x => x.Measurements.DeleteAsync(b.WeighInId, default)).Should().ThrowAsync<NotFoundException>();
+            (await a.Measurements.ListAsync(null, default)).Measurements.Should().BeEmpty();
+
+            // The day is free for A although B has a measurement on it.
+            await a.Measurements.AddAsync(new(b.WeighInDate, 70, 80), default);
+        }
+
+        await using var check = fixture.CreateContext(null);
+        (await check.Bodyweights.IgnoreQueryFilters().SingleAsync(w => w.Id == b.WeighInId)).Should().BeEquivalentTo(new { WeightKg = 90m, WaistCm = (decimal?)null });
     }
 
     [Fact]

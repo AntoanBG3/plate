@@ -30,6 +30,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.Sessions.CountAsync()).Should().Be(16);
         (await db.Bodyweights.CountAsync()).Should().Be(29);
         (await db.Bodyweights.MaxAsync(w => w.Date)).Should().Be(today);
+        (await db.Bodyweights.Where(w => w.WaistCm != null).OrderBy(w => w.Date).Select(w => w.WaistCm).ToListAsync()).Should().Equal([88.0m, 87.6m, 87.1m, 86.8m], "today's is left to add while showing the app");
         (await db.FoodLog.Select(f => f.Date).Distinct().CountAsync()).Should().Be(29);
         (await db.FoodLog.AnyAsync(f => f.Date == today)).Should().BeTrue();
         (await db.ExerciseSettings.SingleAsync(s => s.BarWeightKg != null)).WeightIncrementKg.Should().Be(5, "the leg press goes up in larger steps");
