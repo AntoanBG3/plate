@@ -48,6 +48,9 @@ public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<Workou
 
 public record ProgramEditViewModel(TrainingProgram Program, IReadOnlyList<Plate.Web.Features.Programs.AssignedPerson> People);
 
+/// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
+public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food);
+
 /// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Todays">For a new one, the measurement today already has, or null.</param>
 public record MeasurementViewModel(int? Id, DateOnly Date, decimal? WeightKg, decimal? WaistCm, DateOnly Today, BodyweightEntry? Todays = null);

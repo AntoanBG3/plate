@@ -520,28 +520,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     public async Task<FoodItem> CreateManualAsync(string? name, string? barcode, Per100g per100, decimal? servingGrams, bool share, CancellationToken ct,
         FoodUnit unit = FoodUnit.Grams, FoodCategory? category = null)
     {
-        if (!Enum.IsDefined(unit) || (category is { } chosen && !Enum.IsDefined(chosen)))
-        {
-            throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
-        }
-
-        name = name?.Trim() ?? "";
-        if (name.Length is 0 or > 200)
-        {
-            throw new ValidationException("Name must be 1 to 200 characters.", nameof(name));
-        }
-
-        if (FoodMath.Validate(servingGrams ?? 100, per100) is { } error)
-        {
-            throw new ValidationException(error);
-        }
-
-        barcode = string.IsNullOrWhiteSpace(barcode) ? null : Barcodes.Normalize(barcode);
-        if (barcode is not null && !Barcodes.IsValid(barcode))
-        {
-            throw new ValidationException("That isn't a valid EAN or UPC barcode.");
-        }
-
+        (name, barcode) = CheckManual(name, barcode, per100, servingGrams, unit, category);
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         var shared = barcode is not null && share;
         var taken = new ValidationException(shared
@@ -588,6 +567,37 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         }
 
         return item;
+    }
+
+    /// <summary>
+    /// What a food typed in by hand must satisfy, whether it is new or being changed. Returns the name trimmed and the
+    /// barcode as digits, or null when there is none.
+    /// </summary>
+    public static (string Name, string? Barcode) CheckManual(string? name, string? barcode, Per100g per100, decimal? servingGrams, FoodUnit unit, FoodCategory? category)
+    {
+        if (!Enum.IsDefined(unit) || (category is { } chosen && !Enum.IsDefined(chosen)))
+        {
+            throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
+        }
+
+        name = name?.Trim() ?? "";
+        if (name.Length is 0 or > 200)
+        {
+            throw new ValidationException("Name must be 1 to 200 characters.", nameof(name));
+        }
+
+        if (FoodMath.Validate(servingGrams ?? 100, per100) is { } error)
+        {
+            throw new ValidationException(error);
+        }
+
+        barcode = string.IsNullOrWhiteSpace(barcode) ? null : Barcodes.Normalize(barcode);
+        if (barcode is not null && !Barcodes.IsValid(barcode))
+        {
+            throw new ValidationException("That isn't a valid EAN or UPC barcode.");
+        }
+
+        return (name, barcode);
     }
 
     private static string Clip(string s) => s.Length > 200 ? s[..200] : s;
