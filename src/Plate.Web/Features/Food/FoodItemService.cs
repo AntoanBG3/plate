@@ -449,6 +449,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             PieceGrams = p.PieceGrams,
             PackGrams = p.PackGrams,
             Source = FoodSource.OpenFoodFacts,
+            Category = p.Category,
             Unnamed = p.Unnamed,
         };
         db.FoodItems.Add(item);
@@ -506,6 +507,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         existing.DefaultServingGrams = p.ServingGrams;
         existing.PieceGrams = p.PieceGrams;
         existing.PackGrams = p.PackGrams;
+        existing.Category ??= p.Category; // the seed's was checked by hand
         existing.Unnamed = p.Unnamed;
         await db.SaveChangesAsync(ct);
         return new BarcodeRefreshResult(LookupStatus.Found, existing, oldName, oldNameBg, true);

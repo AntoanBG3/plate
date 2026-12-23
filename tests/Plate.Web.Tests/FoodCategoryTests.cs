@@ -1,11 +1,14 @@
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Data.Seed;
+using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-/// <summary>Where a food's category comes from: the seed files (SPEC 14.4).</summary>
+/// <summary>Where a food's category comes from: the seed files and Open Food Facts (SPEC 14.4).</summary>
 public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     private static string TempCsv(params string[] lines)
@@ -81,5 +84,28 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
 
         categories.Count(c => c is not null).Should().BeGreaterThan((int)(categories.Count * share));
         categories.OfType<FoodCategory>().Distinct().Should().BeEquivalentTo(Enum.GetValues<FoodCategory>());
+    }
+
+    [Fact]
+    public async Task A_scanned_product_gets_its_category_from_Open_Food_Facts()
+    {
+        const string barcode = "5901234123457";
+        ProductInfo Read(string tags) => OpenFoodFactsClient.ReadProduct(JsonNode.Parse(
+            $"{{\"product_name\":\"x\",{tags}\"nutriments\":{{\"energy-kcal_100g\":60,\"proteins_100g\":3,\"carbohydrates_100g\":5,\"fat_100g\":3}}}}")!, barcode)!;
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        void Answer(string tags) => s.FoodDatabase.Products[barcode] = new ProductLookup(LookupStatus.Found, Read(tags));
+
+        Answer("\"categories_tags\":[\"en:dairies\",\"en:kefir\"],");
+        var kefir = (await s.Foods.LookupBarcodeAsync(barcode, default)).Item!;
+        kefir.Category.Should().Be(FoodCategory.DairyAndEggs);
+
+        // Read again later: the category it has stays, since those of the shipped foods were checked by hand.
+        Answer("\"categories_tags\":[\"en:beverages\"],");
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Category.Should().Be(FoodCategory.DairyAndEggs);
+        kefir.Category = null;
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Category.Should().Be(FoodCategory.Drinks);
+
+        Read("").Category.Should().BeNull("the product has no tags");
+        Read("\"categories_tags\":null,").Category.Should().BeNull();
     }
 }
