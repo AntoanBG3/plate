@@ -63,17 +63,20 @@ button, .tap, .tab, summary { -webkit-user-select: none; user-select: none; -web
 
 /* ---------- page shell ---------- */
 
+/* The width of the page and of the navigation beside it, which is 0 while it is a bar at the bottom. Both change in
+   "wide screens" at the end of this file. */
+:root { --page-w: 640px; --nav-w: 0px; }
 .page {
-    max-width: 640px;
+    max-width: var(--page-w);
     margin: 0 auto;
     padding: calc(env(safe-area-inset-top) + 44px) max(var(--gutter), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 49px + var(--s-9) + var(--s-6)) max(var(--gutter), env(safe-area-inset-left));
 }
 body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-7)); }
 
 .topbar {
-    position: fixed; z-index: 30; top: 0; left: 0; right: 0;
+    position: fixed; z-index: 30; top: 0; left: var(--nav-w); right: 0;
     height: calc(env(safe-area-inset-top) + 44px);
-    padding: env(safe-area-inset-top) max(var(--s-2), calc((100vw - 640px) / 2 + var(--s-2))) 0;
+    padding: env(safe-area-inset-top) max(var(--s-2), calc((100vw - var(--nav-w) - var(--page-w)) / 2 + var(--s-2))) 0;
     /* The sides share what the title leaves, and may shrink below their content: a long back label or title is cut
        with an ellipsis instead of running into the other (they overlapped with long template names). */
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center; gap: var(--s-2);
@@ -88,7 +91,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 }
 .topbar-title {
     /* Room is kept for a back label on either side (about "‹ Templates"). */
-    max-width: min(60vw, calc(min(100vw, 640px) - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: min(60vw, calc(min(100vw, var(--page-w)) - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-weight: var(--weight-semibold);
     opacity: 0; transform: translateY(4px);
     transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
@@ -120,7 +123,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .page-head .subhead { margin-top: var(--s-1); }
 
 .section { margin-top: var(--s-7); }
-.page-head + .section, .page-head + form > .section:first-child, .page > .section:first-child { margin-top: 0; }
+.page-head + :is(.section, form > .section:first-child, .columns > .section:first-child, .columns > :first-child > .section:first-child), .page > .section:first-child { margin-top: 0; }
 .section-title {
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3);
     margin: 0 var(--s-1) var(--s-2);
@@ -330,7 +333,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .banner.is-info .icon { color: var(--label-2); }
 
 .toast {
-    position: fixed; z-index: 60; left: var(--s-4); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3));
+    position: fixed; z-index: 60; left: calc(var(--nav-w) + var(--s-4)); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3));
     max-width: 560px; margin: 0 auto; padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator); font-size: var(--text-subhead);
@@ -567,7 +570,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 
 /* This week: the meal card's header and rows (Food and Progress). */
 .fd-week { margin-top: var(--s-6); }
-.page > .fd-week { margin-top: var(--s-7); }
+:is(.page, .page > .columns > .column) > .fd-week { margin-top: var(--s-7); }
 .fd-week-head { min-height: var(--tap); display: flex; flex-direction: column; justify-content: center; }
 .fd-week-rows { margin: var(--s-3) 0 calc(-1 * var(--s-3)); }
 .fd-week-row { min-height: var(--tap); padding: var(--s-3) 0; display: flex; align-items: center; gap: var(--s-3); border-top: 1px solid var(--separator); }
@@ -1015,7 +1018,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
-    position: fixed; z-index: 35; left: var(--gutter); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
+    position: fixed; z-index: 35; left: calc(var(--nav-w) + var(--gutter)); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
     max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto;
     display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-2);
     min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
@@ -1049,7 +1052,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
    page under its bottom edge. The transition on the closed state is the one that runs when closing. */
 .sheet-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--dur-sheet-out) var(--ease-out); }
 .sheet-panel {
-    position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); overflow: auto;
+    position: absolute; left: var(--nav-w); right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); overflow: auto;
     background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     padding: var(--s-2) var(--s-5) calc(env(safe-area-inset-bottom) + var(--s-6));
     transform: translateY(100%); transition: transform var(--dur-sheet-out) var(--ease-out);
@@ -1608,4 +1611,36 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .food-add .btn-secondary { border-radius: 14px; background: var(--fill); }
 @media (max-width: 359px) {
     .food-add .btn-with-info .btn, .food-add .fa-cta-secondary { font-size: var(--text-subhead); padding-inline: var(--s-2); gap: 6px; }
+}
+
+/* ---------- wide screens (SPEC 14.11) ---------- */
+
+/* On a phone the sections of a page follow one another. From 768 px (a tablet) those inside .columns stand in two
+   columns, and from 1024 px (a computer, or a tablet on its side) the navigation moves from the bottom to the left.
+   Inside .columns there are either sections, placed row by row, or .column blocks, each with its own sections. */
+@media (min-width: 768px) {
+    body:has(.columns) { --page-w: 1040px; }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-7) var(--s-6); align-items: start; margin-top: var(--s-7); }
+    .page-head + .columns { margin-top: 0; }
+    .columns > *, .columns > div > :first-child { margin-top: 0 !important; }
+    /* The day's totals and the week on the left, and the meals beside them. */
+    .food-day > .columns { grid-template-rows: auto 1fr; margin-top: var(--s-6); }
+    .food-day > .columns > .column { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1024px) {
+    body:not(.no-tabs) { --nav-w: 208px; padding-left: var(--nav-w); }
+    body:not(.no-tabs) .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
+    .tabbar {
+        top: 0; right: auto; width: var(--nav-w); grid-template-columns: 1fr; align-content: start; gap: var(--s-1);
+        padding: calc(env(safe-area-inset-top) + 52px) var(--s-3) var(--s-3) max(var(--s-3), env(safe-area-inset-left));
+        background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; border-right: 0.5px solid var(--separator);
+    }
+    .tab { flex-direction: row; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); font-size: var(--text-subhead); text-align: left; }
+    .tab.is-active { background: var(--accent-soft); }
+    .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    .rest-timer { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+    .tab:hover, .row-link:hover { background: var(--fill); }
 }

@@ -98,6 +98,7 @@
     </nav>
 </header>
 
+<div class="columns">
 <section class="fd-card fd-summary" aria-label="@L["Day"]">
     <div class="fd-kcal-row">
         <div><span class="fd-kcal" data-count="@kcal">@kcal</span><span class="fd-grey"> @L["kcal"]@if (targetKcal is { } tk)
@@ -151,6 +152,7 @@
     }
 </section>
 
+<div class="column">
 <div class="fd-meals">
 @foreach (var meal in Enum.GetValues<Meal>())
 {
@@ -226,11 +228,13 @@
         </a>
     </div>
 }
+</div>
 
 @if (Model.Week is { } week)
 {
-    <partial name="_WeekCard" model="week" />
+    <div><partial name="_WeekCard" model="week" /></div>
 }
+</div>
 </div>
 
 @section Overlays {
