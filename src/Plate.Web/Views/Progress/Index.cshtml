@@ -75,12 +75,15 @@
 <section class="section">
     <h2 class="section-title">@L["Bodyweight"]</h2>
     <div class="stack">
-    <nav class="segmented" aria-label="@L["Range"]">
-        @foreach (var (key, label) in Plate.Web.Features.Body.BodyAnalytics.Ranges)
-        {
-            <a class="segment@(key == Model.Weight.Range ? " is-active" : "")" aria-current="@(key == Model.Weight.Range ? "page" : null)" href="/progress?range=@key@(Model.Selected is null ? "" : $"&exerciseId={Model.Selected.Id}")">@L[label]</a>
-        }
-    </nav>
+    @if (Model.Weight.AnyWeighIn)
+    {
+        <nav class="segmented" aria-label="@L["Range"]">
+            @foreach (var (key, label) in Plate.Web.Features.Body.BodyAnalytics.Ranges)
+            {
+                <a class="segment@(key == Model.Weight.Range ? " is-active" : "")" aria-current="@(key == Model.Weight.Range ? "page" : null)" href="/progress?range=@key@(Model.Selected is null ? "" : $"&exerciseId={Model.Selected.Id}")">@L[label]</a>
+            }
+        </nav>
+    }
     <div class="card chart-card">
         @if (points.Count == 0)
         {

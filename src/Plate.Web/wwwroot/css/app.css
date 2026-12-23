@@ -63,13 +63,13 @@ button, .tap, .tab, summary { -webkit-user-select: none; user-select: none; -web
 
 /* ---------- page shell ---------- */
 
-/* The width of the page and of the navigation beside it, which is 0 while it is a bar at the bottom. Both change in
-   "wide screens" at the end of this file. */
-:root { --page-w: 640px; --nav-w: 0px; }
+/* The width of the page, the width of the navigation when it is beside the page and its height when it is a bar at the
+   bottom. They change in "wide screens" at the end of this file. */
+:root { --page-w: 640px; --nav-w: 0px; --tabs-h: 49px; }
 .page {
     max-width: var(--page-w);
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top) + 44px) max(var(--gutter), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 49px + var(--s-9) + var(--s-6)) max(var(--gutter), env(safe-area-inset-left));
+    padding: calc(env(safe-area-inset-top) + 44px) max(var(--gutter), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-9) + var(--s-6)) max(var(--gutter), env(safe-area-inset-left));
 }
 body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-7)); }
 
@@ -130,7 +130,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
     font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em;
 }
 .section-title .section-aside { font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2); letter-spacing: -0.015em; }
-.row > .menu-wrap .icon-btn { margin-right: -10px; }
+.row > .menu-wrap .icon-btn { margin-right: -11px; }
 a.section-aside { color: var(--accent-text) !important; }
 .search-field { position: relative; }
 .search-field .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
@@ -140,7 +140,7 @@ a.section-aside { color: var(--accent-text) !important; }
 /* The choices under a search field that narrow the same list. */
 .filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
 .filter-bar .select { min-width: 0; text-overflow: ellipsis; }
-.section-header { margin: 0 var(--s-4) var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
+.section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
 .section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
 
 /* ---------- surfaces and grouped lists ---------- */
@@ -191,7 +191,7 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 /* A field the browser scrolls to (a missing value on Save) stops below the top bar and above the tab bar. */
 :where(input, select, textarea, .segmented, fieldset) {
     scroll-margin-top: calc(env(safe-area-inset-top) + 64px);
-    scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-4));
+    scroll-margin-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-4));
 }
 
 /* Rows that hold a form field: label on the left, the value editable on the right. */
@@ -351,7 +351,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .banner.is-info .icon { color: var(--label-2); }
 
 .toast {
-    position: fixed; z-index: 60; left: calc(var(--nav-w) + var(--s-4)); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3));
+    position: fixed; z-index: 60; left: calc(var(--nav-w) + var(--s-4)); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3));
     max-width: 560px; margin: 0 auto; padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator); font-size: var(--text-subhead);
@@ -359,7 +359,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 body.no-tabs .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
 /* During a rest the toast sits above the timer, never on it: Undo and Skip were nearly the same spot. */
 :root { --rest-timer-h: 64px; }
-body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2) + var(--rest-timer-h) + var(--s-2)); }
+body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-2) + var(--rest-timer-h) + var(--s-2)); }
 .toast:has(.toast-action) { display: flex; align-items: center; gap: var(--s-3); padding-top: 0; padding-bottom: 0; padding-right: var(--s-2); }
 .toast:has(.toast-action) > span { padding: var(--s-3) 0; }
 .toast-action { margin-left: auto; }
@@ -385,7 +385,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .starter-plan-exercises { margin-top: 2px; color: var(--label-2); overflow-wrap: anywhere; }
 .starter-plan-action { margin-top: var(--s-4); }
 
-.last-workout-note { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface); color: var(--label-2); overflow-wrap: anywhere; white-space: pre-line; }
+.page-head .last-workout-note { margin-top: var(--s-3); padding: var(--s-2) var(--s-4); border-radius: var(--r-md); background: var(--surface); color: var(--label-2); overflow-wrap: anywhere; white-space: pre-line; }
 
 /* ---------- tab bar ---------- */
 
@@ -436,7 +436,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .switch-row { justify-content: space-between; min-height: 44px; cursor: pointer; }
 .switch { appearance: none; flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--fill-strong); position: relative; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.2); transition: transform 220ms var(--ease-snappy); }
-.field-row .switch { flex: none; width: 51px; min-width: 51px; height: 31px; min-height: 0; padding: 0; margin: 0; border: 0; text-align: initial; }
+.field-row .switch { flex: none; width: 51px; min-width: 51px; height: 31px; min-height: 0; padding: 0; margin: -4px 0; border: 0; text-align: initial; }
 .field-row .switch:not(:checked) { background: var(--fill-strong); }
 .switch:checked, .field-row .switch:checked { background: var(--success); }
 .switch:checked::after { transform: translateX(20px); }
@@ -758,7 +758,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
 .exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
 .ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
+.session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), 0 0 0 1.5px var(--accent-soft); }
 .ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
 .session-card.is-folded .ex-fold { display: flex; }
 .session-card.is-folded .ex-open { display: none; }
@@ -784,7 +784,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* The template editor's exercises: the name above its card. */
 .ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: 0 0 var(--s-2); }
 .ex-head > div:first-child { flex: 1; min-width: 0; }
-.ex-head .icon-btn { margin: -7px -11px 0 0; }
+.ex-head .icon-btn { margin: -7px -8px 0 0; }
 .ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
 /* A session's exercises: the name inside its card. */
 .ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
@@ -970,7 +970,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .pick-row:has(input:checked) { background: var(--accent-soft); }
 .pick-added { display: inline-flex; align-items: center; gap: 4px; }
 .pick-added .icon { width: 14px; height: 14px; color: var(--success); }
-.pick-bar { position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3)); margin-top: var(--s-5); }
+.pick-bar { position: sticky; z-index: 5; background: var(--bg); border-radius: var(--r-md); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3)); margin-top: var(--s-5); }
 /* Reorder mode: a handle to drag (no scrolling from it), and up and down buttons. */
 .reorder-list { padding: 0; }
 .reorder-item { gap: var(--s-2); padding-right: var(--s-2); touch-action: auto; }
@@ -1038,7 +1038,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
-    position: fixed; z-index: 35; left: calc(var(--nav-w) + var(--gutter)); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
+    position: fixed; z-index: 35; left: calc(var(--nav-w) + var(--gutter)); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-2));
     max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto;
     display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-2);
     min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
@@ -1089,7 +1089,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .sheet-panel .list :is(.row, .field-row) + :is(.row, .field-row)::before,
 .sheet-panel .list > * + :is(.row, .field-row)::before,
 .sheet-panel .list > * + * > :is(.row, .field-row):first-child::before { left: 0; }
-.sheet-panel .section-header, .sheet-panel .section-footer { margin-inline: 0; }
+.sheet-panel .section-footer { margin-inline: 0; }
 body.sheet-open .sheet-scrim { opacity: var(--sheet-progress, 1); transition-duration: var(--dur-medium); }
 body.sheet-open .sheet-panel { transform: none; transition-duration: var(--dur-sheet); }
 body.sheet-open { overflow: hidden; }
@@ -1313,7 +1313,7 @@ body:has(.food-review) {
     --rv-11: 0.647rem;
 }
 #main:has(.food-review) {
-    padding-bottom: calc(env(safe-area-inset-bottom) + 49px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h));
     background: var(--rv-bg); color: var(--rv-text);
 }
 :root:not([data-theme="light"]) body:has(.food-review) {
@@ -1331,7 +1331,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 /* A column as tall as the space between the bars, so on a short list the Save bar still sits on the tab bar. */
 .food-review {
     font-variant-numeric: tabular-nums; display: flex; flex-direction: column;
-    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .food-review > form { flex: 1; display: flex; flex-direction: column; }
 :where(.food-review) :where(p, h1, h2) { margin: 0; }
@@ -1448,7 +1448,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 
 /* Sticky above the tab bar; sticky rather than fixed, since #main is transformed while a sheet is open. */
 .review-bar {
-    position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px);
+    position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h));
     margin: auto calc(-1 * max(var(--gutter), env(safe-area-inset-right))) 0 calc(-1 * max(var(--gutter), env(safe-area-inset-left)));
     padding: var(--s-3) max(var(--gutter), env(safe-area-inset-right)) var(--s-3) max(var(--gutter), env(safe-area-inset-left));
     border-top: 1px solid var(--rv-bar-line); background: var(--rv-bg);
@@ -1464,7 +1464,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .review-save:disabled { background: var(--rv-control); color: var(--rv-muted); }
 
 /* The recipe editor: Add food's text card and search over Check foods' cards and Save bar. */
-.recipe-parse { margin-top: var(--s-3); }
+.recipe-parse { margin-top: var(--s-4); }
 .recipe-search { margin-top: var(--s-4); }
 .recipe-values { position: relative; padding: var(--s-3) var(--s-4) var(--s-4); }
 .recipe-values::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--rv-hairline); }
@@ -1569,7 +1569,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .fa-voice-btn.is-busy::after { animation: none; opacity: 0.6; }
 }
 .food-add .fa-cta { min-height: 52px; border-radius: 14px; }
-.fa-type-form .fa-cta { margin-top: var(--s-3); }
+.fa-type-form .fa-cta { margin-top: var(--s-4); }
 /* Type tab: the form is shown as its parts so the typed suggestions (a form per row) sit between the text and Read it. */
 .fa-type { display: flex; flex-direction: column; }
 .fa-type-form { display: contents; }
@@ -1593,10 +1593,10 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     --rv-bg: var(--bg); --rv-bar-line: var(--separator); --rv-text-2: var(--label-2); --rv-accent: var(--accent); --rv-on-accent: var(--on-accent);
     flex: 1; display: flex; flex-direction: column; overflow-anchor: none;
 }
-.page:has(.fa-search > .review-bar:not([hidden])) { padding-bottom: calc(env(safe-area-inset-bottom) + 49px); }
+.page:has(.fa-search > .review-bar:not([hidden])) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h)); }
 .food-add:has(> .fa-search) {
     display: flex; flex-direction: column;
-    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .fa-search > .review-bar[hidden] { display: none; }
 .fa-picks { margin-top: var(--s-5); }

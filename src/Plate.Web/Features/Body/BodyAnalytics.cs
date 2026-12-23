@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Body;
 
-public record WeightChart(string Range, IReadOnlyList<TrendPoint> Points);
+public record WeightChart(string Range, IReadOnlyList<TrendPoint> Points, bool AnyWeighIn);
 
 /// <param name="Kcal">Logged kcal, or null when nothing was logged that day.</param>
 /// <param name="TargetKcal">The target from the estimate in force that day.</param>
@@ -31,7 +31,7 @@ public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
             "12w" => today.AddDays(-83),
             _ => DateOnly.MinValue,
         };
-        return new WeightChart(range, TrendWeight.Series(weighIns, today).Where(p => p.Date >= from).ToList());
+        return new WeightChart(range, TrendWeight.Series(weighIns, today).Where(p => p.Date >= from).ToList(), weighIns.Count > 0);
     }
 
     /// <summary>Daily intake for the last 4 weeks with the target and maintenance in force each day.</summary>
