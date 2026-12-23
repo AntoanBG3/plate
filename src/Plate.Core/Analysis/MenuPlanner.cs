@@ -47,11 +47,14 @@ public record Menu(IReadOnlyList<MenuMeal> Meals)
 /// <summary>
 /// A sample menu for one day by a greedy algorithm (SPEC 14.9). First every meal gets one portion of each group of foods
 /// it must have. Then every step adds the portion that brings the day closest to the target, until no portion brings it
-/// closer. It is fast and easy to follow, but it never takes a portion back, so the result is close to the target and
-/// not always the closest possible.
+/// closer. It is fast and easy to follow, but it never takes a portion back, so a poor first choice stays, such as lentils
+/// at both main meals on a day with a high protein target. That is why several menus are made, each from other foods, and
+/// the closest one is taken. The result is close to the target and not always the closest possible.
 /// </summary>
 public static class MenuPlanner
 {
+    /// <summary>How many menus are made to choose from.</summary>
+    public const int Attempts = 20;
     /// <summary>How many foods of each category are offered for one meal; which ones depends on the menu's number.</summary>
     public const int FoodsPerCategory = 3;
     /// <summary>How many different foods of a category a meal can have, such as rice and bread. The main dish and the fat are always one.</summary>
@@ -76,6 +79,15 @@ public static class MenuPlanner
     {
         var random = new Random(number);
         var allowed = foods.Where(f => without is null || !without.Contains(f.Category)).ToList();
+        // The random numbers go on from one attempt to the next, so each one is offered other foods.
+        return Enumerable.Range(0, Attempts)
+            .Select(_ => Attempt(target, allowed, random))
+            .MinBy(menu => Distance(menu.Totals, target))!;
+    }
+
+    /// <summary>One menu by the greedy algorithm. The random numbers decide which foods it can be made of.</summary>
+    private static Menu Attempt(MenuTarget target, List<MenuFood> allowed, Random random)
+    {
         var day = new List<Portion>();
 
         // 1. What each meal must have. The first of the shuffled foods is taken and not the best one: otherwise most menus
@@ -96,10 +108,12 @@ public static class MenuPlanner
         }
 
         // 2. The best portion again and again, while it brings the day closer to the target.
-        while (offered.Where(p => Fits(p, day, target)).MinBy(p => Distance(Sum(day.Append(p)), target)) is { } best
-               && Distance(Sum(day.Append(best)), target) < Distance(Sum(day), target))
+        var total = Sum(day);
+        while (offered.Where(p => Fits(p, day, target)).MinBy(p => Distance(total.Add(p.Totals), target)) is { } best
+               && Distance(total.Add(best.Totals), target) < Distance(total, target))
         {
             day.Add(best);
+            total = total.Add(best.Totals);
         }
 
         return new Menu(Plan.Select(p => new MenuMeal(p.Meal, day

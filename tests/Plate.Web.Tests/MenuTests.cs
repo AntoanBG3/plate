@@ -70,7 +70,7 @@ public class MenuTests(PostgresFixture fixture) : IDisposable, IClassFixture<Pos
             var (menu, target) = (page.Menu!, page.Target!);
 
             menu.Totals.Kcal.Should().BeInRange(target.Kcal * 0.9m, target.Kcal * 1.1m, "menu {0}", number);
-            menu.Totals.ProteinG.Should().BeInRange(target.ProteinG * 0.6m, target.ProteinG * 1.5m, "menu {0}", number);
+            menu.Totals.ProteinG.Should().BeInRange(target.ProteinG * 0.9m, target.ProteinG * 1.25m, "menu {0}", number);
             menu.Meals.Should().OnlyContain(m => m.Items.Count > 0);
         }
 
@@ -80,6 +80,7 @@ public class MenuTests(PostgresFixture fixture) : IDisposable, IClassFixture<Pos
             var page = await menus.GetAsync(number, vegetarian, default);
             page.Menu!.Meals.SelectMany(m => m.Items).Should().NotContain(i => vegetarian.Contains(i.Food.Category));
             page.Menu.Totals.Kcal.Should().BeInRange(page.Target!.Kcal * 0.9m, page.Target.Kcal * 1.1m, "menu {0}", number);
+            page.Menu.Totals.ProteinG.Should().BeGreaterThan(page.Target.ProteinG * 0.8m, "menu {0}", number);
         }
     }
 

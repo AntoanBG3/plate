@@ -1,4 +1,4 @@
-%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 32, "wrappingWidth": 460, "padding": 10}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 460, "padding": 10}}}%%
 flowchart TB
     START(["Начало"])
     IN[/"Цел за деня: калории, протеин, въглехидрати, мазнини<br/>Храни с порция, хранения и най-голям брой порции"/]
@@ -10,12 +10,15 @@ flowchart TB
     BEST["Избира се порцията, с която денят<br/>е най-близо до целта"]
     CLOSER{"По-близо ли е,<br/>отколкото досега?"}
     ADD["Порцията се добавя"]
+    TEN{"Направени ли са<br/>20 менюта?"}
+    TAKE["Взема се менюто, което е най-близо до целта"]
     OUT[/"Меню: хранения, храни и грамове"/]
     END(["Край"])
 
     START --> IN --> LEFT --> MUST --> OFFER --> FIT --> ANY
     ANY -- "да" --> BEST --> CLOSER
     CLOSER -- "да" --> ADD --> FIT
-    ANY -- "не" --> OUT
-    CLOSER -- "не" --> OUT
-    OUT --> END
+    ANY -- "не" --> TEN
+    CLOSER -- "не" --> TEN
+    TEN -- "не" --> MUST
+    TEN -- "да" --> TAKE --> OUT --> END
