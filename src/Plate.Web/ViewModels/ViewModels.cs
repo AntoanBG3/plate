@@ -296,7 +296,8 @@ public record FoodAddViewModel(
     IReadOnlyDictionary<int, decimal>? LastGrams = null,
     ManualFoodFormModel? Manual = null,
     IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null,
-    bool VoiceAvailable = false);
+    bool VoiceAvailable = false,
+    FoodCategory? Category = null);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
 /// <param name="Rows">The draft's ingredients as cards.</param>

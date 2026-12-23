@@ -199,21 +199,22 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// (which also catches plurals: "banana" starts "Bananas, raw"), then the closest by similarity, shorter names
     /// first. The same food from two sources is listed once. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
-    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false)
+    /// <param name="category">Only foods of this category (SPEC 14.4). With it the search can be empty, to look through the category.</param>
+    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null)
     {
         var q = query.Trim();
-        if (q.Length < 2)
+        if (q.Length < 2 && category is null)
         {
             return [];
         }
 
-        var found = await PickAsync(q, take, excludeRecipes, ct);
+        var found = q.Length < 2 ? await InCategoryAsync(category!.Value, take, ct) : await PickAsync(q, take, excludeRecipes, category, ct);
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
-        if (!found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
+        if (q.Length >= 2 && !found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
-            var read = await PickAsync(reading, take, excludeRecipes, ct);
+            var read = await PickAsync(reading, take, excludeRecipes, category, ct);
             found = (read.Any(StartsWithQuery) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
@@ -266,9 +267,25 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return forms.Select(f => prefix.Length == 0 ? f : prefix + " " + f).ToArray();
     }
 
-    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, CancellationToken ct)
+    /// <summary>The first foods of a category: the user's own, then the ones with the shortest names, which are the plainest.</summary>
+    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
+        return db.FoodItems
+            .Where(f => f.Category == category)
+            .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Name.Length).ThenBy(f => f.Id)
+            .Take(take * 2)
+            .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
+                f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,
+                f.Source == FoodSource.Manual && f.OwnerUserId == null && f.AddedByUserId != null && f.AddedByUserId != userId,
+                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, null))
+            .ToListAsync(ct);
+    }
+
+    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? "";
+        var inCategory = category?.ToString();
         var lower = q.ToLowerInvariant();
         var heads = HeadForms(q);
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
@@ -289,6 +306,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
+                  AND ({inCategory}::text IS NULL OR f."Category" = {inCategory})
                   AND (NOT {indexed} OR f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
             )

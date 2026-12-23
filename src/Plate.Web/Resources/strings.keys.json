@@ -399,6 +399,9 @@
   "All": [
     "range"
   ],
+  "All categories": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "All equipment": [
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
@@ -725,6 +728,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Category": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
