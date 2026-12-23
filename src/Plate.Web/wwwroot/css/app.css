@@ -132,6 +132,9 @@ a.section-aside { color: var(--accent-text) !important; }
 .search-field { position: relative; }
 .search-field .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
 .search-field .input { padding-left: 36px; }
+/* The choices under a search field that narrow the same list. */
+.filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
+.filter-bar .select { min-width: 0; text-overflow: ellipsis; }
 .section-header { margin: 0 var(--s-4) var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
 .section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
 

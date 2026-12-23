@@ -311,7 +311,7 @@
         if (!link) {
             return;
         }
-        const search = document.querySelector("[data-filter]");
+        const search = document.querySelector("input[data-filter]");
         const url = new URL(link.getAttribute("href"), location.href);
         url.searchParams.set("name", search ? search.value.trim() : "");
         link.setAttribute("href", url.pathname + url.search);

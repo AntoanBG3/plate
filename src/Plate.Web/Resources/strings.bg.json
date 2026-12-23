@@ -1208,5 +1208,13 @@
   "Delete food": "Изтрий храната",
   "Food saved.": "Храната е запазена.",
   "Food deleted.": "Храната е изтрита.",
-  "Enter the energy, protein, carbs and fat.": "Въведи енергията, протеина, въглехидратите и мазнините."
+  "Enter the energy, protein, carbs and fat.": "Въведи енергията, протеина, въглехидратите и мазнините.",
+  "All muscles": "Всички мускули",
+  "All equipment": "Всякакво оборудване",
+  "Exercise saved.": "Упражнението е запазено.",
+  "Exercise deleted.": "Упражнението е изтрито.",
+  "A workout or template uses this exercise. Archive it instead.": "Упражнението е в тренировка или в шаблон. Вместо това го архивирай.",
+  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие.",
+  "Delete this exercise? This can't be undone.": "Да се изтрие ли упражнението? Това не може да се отмени.",
+  "Delete exercise": "Изтрий упражнението"
 }

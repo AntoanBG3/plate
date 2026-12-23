@@ -35,7 +35,7 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}/add-exercise");
 
-        await phone.Page.Locator("[data-filter]").FillAsync("Landmine press");
+        await phone.Page.Locator("input[data-filter]").FillAsync("Landmine press");
         await phone.NavigateByAsync(() => phone.Page.Locator("[data-create-exercise]").TapAsync());
         (await phone.Page.Locator("input[name=name]").InputValueAsync()).Should().Be("Landmine press");
         await phone.Page.Locator("select[name=primaryMuscle]").SelectOptionAsync("Shoulders");
@@ -48,7 +48,40 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
-    public async Task Custom_exercises_are_renamed_and_archived_in_settings()
+    public async Task The_list_is_narrowed_by_muscle_equipment_and_text_together()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.GoAsync($"/train/templates/{template}/add-exercise");
+        var rows = phone.Page.Locator("[data-filter-item]:visible");
+        var all = await rows.CountAsync();
+        var muscle = phone.Page.Locator("[data-filter-by=muscle]");
+        var equipment = phone.Page.Locator("[data-filter-by=equipment]");
+
+        await muscle.SelectOptionAsync("Back");
+        (await phone.Page.Locator("[data-filter-group]:visible").CountAsync()).Should().Be(1);
+        var back = await rows.CountAsync();
+        back.Should().BeInRange(2, all - 1);
+        await equipment.SelectOptionAsync("Barbell");
+        var barbellBack = (await rows.Locator(".row-title").AllTextContentsAsync()).Select(n => n.Trim()).ToList();
+        barbellBack.Should().Contain("Barbell row").And.NotContain("Lat pulldown").And.NotContain("Bench press");
+        barbellBack.Count.Should().BeLessThan(back);
+
+        await phone.Page.Locator("input[data-filter]").FillAsync("row");
+        (await rows.Locator(".row-title").AllTextContentsAsync()).Select(n => n.Trim()).Should().Contain("Barbell row").And.OnlyContain(n => n.Contains("row", StringComparison.OrdinalIgnoreCase));
+        await muscle.SelectOptionAsync("Calves");
+        (await rows.CountAsync()).Should().Be(0);
+        (await phone.Page.Locator("[data-filter-empty]").IsVisibleAsync()).Should().BeTrue();
+
+        await muscle.SelectOptionAsync("");
+        await equipment.SelectOptionAsync("");
+        await phone.Page.Locator("input[data-filter]").FillAsync("");
+        (await rows.CountAsync()).Should().Be(all);
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task Custom_exercises_are_changed_and_deleted_in_settings()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/settings");
@@ -61,11 +94,12 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.NavigateByAsync(() => phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push" }).TapAsync());
         await phone.Page.Locator("input[name=name]").FillAsync("Sled push, heavy");
-        await phone.NavigateByAsync(() => phone.Page.Locator("form[action$='/rename'] button[type=submit]").TapAsync());
-        (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).CountAsync()).Should().Be(1);
+        await phone.Page.Locator("select[name=primaryMuscle]").SelectOptionAsync("Glutes");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action^='/settings/exercises'] button.btn-primary").TapAsync());
+        (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).Locator(".row-sub").TextContentAsync()).Should().StartWith("Glutes");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).TapAsync());
-        await phone.Page.Locator("form[action$='/archive'] button").TapAsync();
+        await phone.Page.Locator("form[action$='/delete'] button").TapAsync();
         await phone.NavigateByAsync(() => phone.Page.Locator("#confirm-sheet [data-confirm-yes]").TapAsync());
         (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push" }).CountAsync()).Should().Be(0);
         phone.ShouldHaveNoErrors();

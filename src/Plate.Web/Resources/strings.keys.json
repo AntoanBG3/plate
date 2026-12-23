@@ -136,6 +136,9 @@
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "A workout or template uses this exercise. Archive it instead.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
   "AI estimate": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
@@ -382,6 +385,12 @@
   ],
   "All": [
     "range"
+  ],
+  "All equipment": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
+  "All muscles": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -897,11 +906,15 @@
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Programs/Edit.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
+  ],
+  "Delete exercise": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Delete food": [
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
@@ -917,6 +930,9 @@
   ],
   "Delete saved meal": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Delete this exercise? This can't be undone.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Delete this food? Days you logged it on keep it. This can't be undone.": [
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
@@ -1121,7 +1137,8 @@
     "extra"
   ],
   "Equipment": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Error": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -1148,8 +1165,14 @@
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Exercise deleted.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs"
+  ],
   "Exercise removed.": [
     "extra"
+  ],
+  "Exercise saved.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs"
   ],
   "Exercise settings": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -1695,7 +1718,8 @@
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
   "Main muscle": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Maintain": [
     "enum"
@@ -2463,8 +2487,7 @@
     "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Rename": [
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
   ],
   "Reorder": [
     "src/Plate.Web/Views/Shared/Reorder.cshtml"
@@ -2561,6 +2584,7 @@
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -3752,6 +3776,9 @@
   ],
   "Your voice goes to an AI model through OpenRouter and isn't kept.": [
     "wwwroot/js"
+  ],
+  "Your workouts or templates use it, so it can be hidden but not deleted.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
