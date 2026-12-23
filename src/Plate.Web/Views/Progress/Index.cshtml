@@ -113,7 +113,6 @@
     else
     {
         <form method="get" action="/progress" class="list" style="margin-bottom: var(--s-3)" data-autosubmit data-soft-get>
-            <input type="hidden" name="range" value="@Model.Weight.Range" />
             <div class="field-row">
                 <label for="exerciseId">@L["Exercise"]</label>
                 <select id="exerciseId" name="exerciseId">
@@ -123,6 +122,7 @@
                     }
                 </select>
             </div>
+            <input type="hidden" name="range" value="@Model.Weight.Range" />
             <noscript><button type="submit" class="btn btn-plain">@L["Show"]</button></noscript>
         </form>
         <div class="card chart-card">
