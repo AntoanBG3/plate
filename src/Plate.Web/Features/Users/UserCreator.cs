@@ -21,6 +21,11 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
             return new(null, [NameLength]);
         }
 
+        if (email.Trim().Length > MaxEmailLength)
+        {
+            return new(null, [InvalidEmail]);
+        }
+
         var user = new AppUser { UserName = email.Trim(), Email = email.Trim(), EmailConfirmed = true };
         var result = await users.CreateAsync(user, password);
         if (!result.Succeeded)
@@ -36,11 +41,16 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
 
     public static string NameLength => "Name must be 1 to 50 characters.";
 
+    public static string InvalidEmail => "Enter a valid email address.";
+
+    /// <summary>As the column in AspNetUsers; Identity itself doesn't check it.</summary>
+    public const int MaxEmailLength = 256;
+
     // Identity's own descriptions are English only; the errors a new account can hit get our sentences.
     public static string Message(IdentityError error) => error.Code switch
     {
         "DuplicateUserName" or "DuplicateEmail" => "An account with this email already exists.",
-        "InvalidUserName" or "InvalidEmail" => "Enter a valid email address.",
+        "InvalidUserName" or "InvalidEmail" => InvalidEmail,
         "PasswordTooShort" => "The password needs at least 12 characters.",
         _ => error.Description,
     };

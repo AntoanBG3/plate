@@ -7,6 +7,7 @@ using Plate.Core.Nutrition;
 using Plate.Web.Cli;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
+using Plate.Web.Features.Users;
 using Plate.Web.Integrations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -465,6 +466,23 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         AppFactory.IsRedirectTo(saved, "/admin/users").Should().BeTrue();
         (await db.Users.AnyAsync(u => u.Id == id && u.Email == longEmail)).Should().BeTrue();
         (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == longEmail.Substring(0, 99) + "…");
+    }
+
+    [Fact]
+    public async Task An_email_longer_than_its_own_column_is_refused_with_a_message()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var page = $"/admin/users/{await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync()}";
+        var tooLong = new string('a', 252) + "@b.cd";
+
+        var refused = await AppFactory.PostAsync(admin, page, await AppFactory.TokenAsync(admin, page), new() { ["name"] = "Name", ["email"] = tooLong });
+
+        ((int)refused.StatusCode).Should().BeLessThan(500);
+        (await db.Users.AnyAsync(u => u.Email == email)).Should().BeTrue("nothing has changed");
+        await using var scope = app.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<UserCreator>().CreateAsync(tooLong, "Name", "a long enough password", default)).Should().Equal(UserCreator.InvalidEmail);
     }
 
     [Fact]
