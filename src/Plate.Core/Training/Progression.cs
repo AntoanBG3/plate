@@ -45,7 +45,7 @@ public static class Progression
         if (rules.IsBodyweight && lastWeight == 0)
         {
             var reps = Enumerable.Range(0, count).Select(i => new SetTarget(0, RepsAt(last, i) + 1)).ToList();
-            return new ProgressionSuggestion(ProgressionKind.Hold, reps, "Bodyweight: one more rep per set");
+            return new ProgressionSuggestion(ProgressionKind.Hold, reps, new LocalText("Bodyweight: one more rep per set"));
         }
 
         // Deload only if there is a lower positive load on this increment.

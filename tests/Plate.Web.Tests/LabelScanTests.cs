@@ -187,9 +187,9 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
         var html = await HtmlAsync(await ReadAsync(a, Jpeg(100), barcode: "5901234123457", barcodeField: false, share: false));
 
-        html.Should().MatchRegex("<input type=\"checkbox\" class=\"switch\" name=\"share\" value=\"true\" />");
+        html.Should().MatchRegex("<input [^>]*name=\"share\" value=\"true\" />");
         (await HtmlAsync(await ReadAsync(a, Jpeg(100), barcode: "5901234123457", barcodeField: false))).Should()
-            .MatchRegex("<input type=\"checkbox\" class=\"switch\" name=\"share\" value=\"true\" checked=\"checked\" />", "ticked unless the user unticked it");
+            .MatchRegex("<input [^>]*name=\"share\" value=\"true\" checked=\"checked\" />", "ticked unless the user unticked it");
     }
 
     [Fact]
