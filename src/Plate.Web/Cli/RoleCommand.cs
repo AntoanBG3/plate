@@ -1,4 +1,5 @@
 using Plate.Web.Data;
+using Plate.Web.Features;
 using Plate.Web.Features.Admin;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Cli;
 
 /// <summary>
-/// <c>dotnet Plate.Web.dll role grant|revoke dev --email ...</c> and <c>role list</c>: the only way to give an
-/// account the admin area (SPEC 12). There is deliberately no web page for this.
+/// <c>dotnet Plate.Web.dll role grant|revoke dev|trainer --email ...</c> and <c>role list</c>. For Dev, which opens the
+/// admin area (SPEC 12), it is the only way: there is deliberately no web page for that role.
 /// </summary>
 public static class RoleCommand
 {
@@ -15,8 +16,8 @@ public static class RoleCommand
 
     private const string Usage = """
         Usage: role <command>
-          grant dev --email <email>
-          revoke dev --email <email>
+          grant dev|trainer --email <email>
+          revoke dev|trainer --email <email>
           list
         """;
 
@@ -26,22 +27,23 @@ public static class RoleCommand
         var rest = args.Skip(1).ToArray();
         using var scope = services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        var audit = scope.ServiceProvider.GetRequiredService<AdminAuditLog>();
         var ct = CancellationToken.None;
 
         if (rest is ["list", ..])
         {
-            var devs = await users.GetUsersInRoleAsync(AdminPolicy.Role);
             foreach (var user in await users.Users.OrderBy(u => u.Email).ToListAsync(ct))
             {
-                o.WriteLine($"{user.Email}{(devs.Any(d => d.Id == user.Id) ? "  " + AdminPolicy.Role : "")}");
+                // Dev first, whatever order the roles were given in.
+                var held = await users.GetRolesAsync(user);
+                var roles = string.Join(", ", AppRoles.All.Where(held.Contains));
+                o.WriteLine(roles.Length > 0 ? $"{user.Email}  {roles}" : user.Email);
             }
 
             return 0;
         }
 
-        if (rest is not [("grant" or "revoke") and var verb, var role, ..] || !string.Equals(role, AdminPolicy.Role, StringComparison.OrdinalIgnoreCase)
+        if (rest is not [("grant" or "revoke") and var verb, var name, ..]
+            || AppRoles.All.FirstOrDefault(r => string.Equals(r, name, StringComparison.OrdinalIgnoreCase)) is not { } role
             || CliArgs.Option(rest, "--email") is not { } email)
         {
             Console.Error.WriteLine(Usage);
@@ -55,24 +57,22 @@ public static class RoleCommand
             return 1;
         }
 
-        if (!await roles.RoleExistsAsync(AdminPolicy.Role))
+        try
         {
-            await roles.CreateAsync(new IdentityRole(AdminPolicy.Role));
+            await scope.ServiceProvider.GetRequiredService<RoleAdmin>().SetAsync(account, role, verb == "grant", ct);
         }
-
-        var result = verb == "grant"
-            ? await users.IsInRoleAsync(account, AdminPolicy.Role) ? IdentityResult.Success : await users.AddToRoleAsync(account, AdminPolicy.Role)
-            : await users.IsInRoleAsync(account, AdminPolicy.Role) ? await users.RemoveFromRoleAsync(account, AdminPolicy.Role) : IdentityResult.Success;
-        if (!result.Succeeded)
+        catch (ValidationException ex)
         {
-            Console.Error.WriteLine(string.Join(" ", result.Errors.Select(e => e.Description)));
+            Console.Error.WriteLine(ex.Message);
             return 1;
         }
 
-        await audit.WriteAsync(verb == "grant" ? AuditActions.RoleGrant : AuditActions.RoleRevoke, account.Email, AdminPolicy.Role, ct);
-        o.WriteLine(verb == "grant"
-            ? $"{account.Email} has the {AdminPolicy.Role} role. A signed-in phone picks it up within 5 minutes, or at the next sign-in."
-            : $"{account.Email} no longer has the {AdminPolicy.Role} role. The admin area is closed to it now.");
+        o.WriteLine((verb, role) switch
+        {
+            ("grant", _) => $"{account.Email} has the {role} role. A signed-in phone picks it up within 5 minutes, or at the next sign-in.",
+            (_, AppRoles.Dev) => $"{account.Email} no longer has the {role} role. The admin area is closed to it now.",
+            _ => $"{account.Email} no longer has the {role} role. A signed-in phone loses it within 5 minutes.",
+        });
         return 0;
     }
 }

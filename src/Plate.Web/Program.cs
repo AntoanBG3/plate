@@ -117,6 +117,7 @@ builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<UserDeleter>();
 builder.Services.AddScoped<AiAdmin>();
+builder.Services.AddScoped<RoleAdmin>();
 builder.Services.AddSingleton<EvalJobs>();
 builder.Services.Configure<CloudflareAccessOptions>(config.GetSection("Admin:CloudflareAccess"));
 builder.Services.AddSingleton<CloudflareAccess>();

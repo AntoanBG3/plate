@@ -411,7 +411,7 @@ public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draf
 public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
     DateTimeOffset? UnlockEnds);
 
-public record AdminUserRow(string Id, string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
+public record AdminUserRow(string Id, string Name, string Email, bool Dev, bool Trainer, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
     Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
 
 /// <summary>A password reset link just made: the only time its link can be shown.</summary>
