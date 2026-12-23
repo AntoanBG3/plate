@@ -162,7 +162,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 ### Body
 
 **BodyweightEntry**
-- `Id`, `UserId`, `Date` (unique per user and date; a second entry the same day overwrites), `WeightKg`
+- `Id`, `UserId`, `Date` (unique per user and date; a weight entered on Today overwrites that day's), `WeightKg`, `WaistCm` (nullable; section 7, Measurements)
 
 ### Nutrition
 
@@ -332,6 +332,7 @@ One set of limits in Core (`ProfileLimits`), used by profile validation, the wei
 | `BirthYear` | age 18 to 100 in the current year (the energy equations, the calorie floors and the rate caps are adult guidance) |
 | `HeightCm` | 120 to 230 |
 | Bodyweight | 30 to 300 kg |
+| Waist | empty or 40 to 250 cm |
 | `InitialMaintenanceKcal` | 1,200 to 6,000 |
 | `Sex`, `Goal`, `ActivityLevel` | a defined value (a posted number outside the enum is refused) |
 | `TargetRatePercentPerWeek` | 0 to 1.0 for Cut, 0 to 0.5 for Bulk (5.6) |
@@ -585,7 +586,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Under them, three small meters: fat (floor to ceiling), carbs (the range) and fiber (the minimum).
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
-- Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it.
+- Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it and a link to all measurements under it.
 - Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
@@ -639,11 +640,21 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Deleting a food entry or a set, and removing an exercise from a session or a template, happen at once with an Undo toast for 6 seconds (no confirm). Archiving a template, finishing or deleting a workout, removing a passkey, signing out everywhere and deleting a saved meal still ask first, in the app's own confirmation sheet (never the browser's `confirm`). The Undo toast belongs to the page it was shown on and goes away on another page; its timer pauses while it is pressed, and a failed undo says so.
 
 ### Progress
+- A link to the measurements at the top.
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
 - Weekly volume per muscle group as a bar chart for the current and previous week, with a shaded 10 to 20 sets band (visible in both dark and light themes) and the footnote "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."
 - Calories: daily intake versus target for the last 4 weeks, with the maintenance estimate as a line. The calorie and protein averages count completed days with at least 200 kcal logged.
 - Protein: daily intake against the minimum and aim for the same 4 weeks, and the This week card (5.8).
+
+### Measurements
+The history of bodyweight and waist (`/progress/measurements`, opened from Today and Progress): a measurement can be added, changed or deleted for any past day, not only for today.
+- A day has at most one measurement. Saving one for a day that already has one is refused instead of replacing it, so a wrong date can't erase an old measurement. The field on Today still replaces today's weight, and leaves the waist alone.
+- The day is from 1 January 2000 to today, in the user's time zone. The weight is required and the waist optional, with the limits in 5.7.
+- A new measurement starts at today. When today is already measured, the form starts at the last day without a measurement, with a link to today's above it.
+- The list goes by month, newest first, 100 to a page. Deleting asks first and can't be undone.
+- Changing an old measurement changes the trend and today's target, but past days keep the targets they were shown with, so `NutritionTargets.CaptureHistoryAsync` runs before every change, as it does when the profile changes.
+- The form says to measure the waist halfway between the lowest rib and the top of the hip bone, after breathing out, as the World Health Organization advises (Waist circumference and waist-hip ratio: report of a WHO expert consultation, Geneva, 2008).
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the custom exercise editor.
@@ -978,6 +989,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 21: Tablet and computer
 - The wide layout, the navigation on the left and the page transitions on a wide screen (section 7, "Tablet and computer"), and the same spacing for cards, rows and buttons on every page.
 - **Done when:** at 390 px the pages are in one column; at 768, 1024 and 1280 px neighbouring cards begin and end on the same lines, every page is as wide as a form and nothing scrolls sideways, with the navigation at the bottom or on the left, in Chromium and WebKit; on a computer every Settings page opens and closes with the same transition; a title keeps its size while the page changes; an open sheet doesn't cover the navigation (`WideScreenTests`).
+
+### Phase 22: Measurements, own foods and exercises
+- `BodyweightEntry.WaistCm`, `MeasurementService` and the measurement pages (section 7, Measurements), and the waist in `bodyweight.csv`.
+- **Done when:** at 390 px in Bulgarian a user opens the measurements from Today, adds a weight and waist for a past day, changes and deletes them, and a second one for the same day is refused without losing what was typed; of eight saved at once for a day one is kept; the targets of past days don't change; and nobody else's measurement can be opened, changed or deleted.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

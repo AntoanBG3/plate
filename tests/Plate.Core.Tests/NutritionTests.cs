@@ -242,6 +242,15 @@ public class ProfileRulesTests
         (ProfileRules.WeightError((decimal)weight) is null).Should().Be(valid);
 
     [Theory]
+    [InlineData(null, true)]
+    [InlineData(40.0, true)]
+    [InlineData(39.9, false)]
+    [InlineData(250.0, true)]
+    [InlineData(250.1, false)]
+    public void Waist_is_optional_and_must_be_40_to_250_cm(double? waist, bool valid) =>
+        (ProfileRules.WaistError((decimal?)waist) is null).Should().Be(valid);
+
+    [Theory]
     [InlineData(1200, true)]
     [InlineData(1199, false)]
     [InlineData(6000, true)]

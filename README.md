@@ -22,6 +22,7 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
   - **Label:** Up to three nutrition-label photos transcribed by a vision model, or the values typed by hand (per 100 g or per 100 ml), with optional barcode sharing.
   - **Search:** Live search across your own foods, shared foods, and USDA FoodData Central, plus on-demand Open Food Facts search, with Bulgarian Latin-to-Cyrillic matching and piece-weight defaults. Several foods can be picked and saved together.
   - **Recent, Saved meals, and Recipes:** Meal-aware recent foods, one-tap saved meals with live macro scaling, and private multi-ingredient recipes with cooked-weight yield calculations.
+- **Measurements:** Bodyweight and waist for any past day, each of which can be changed or deleted later.
 - **Adaptive targets and macros:** EMA trend weight, weekly adaptive maintenance estimate (falling back to NASEM 2023 adult energy equations until roughly three weeks of logs exist), cut/maintain/bulk calorie targets with safety floors, age- and BMI-aware macro ranges (protein minimum and aim, fat floor and ceiling, carbs, fiber, saturated fat, per-meal protein), cut check-ins, optional two-week diet breaks, and per-day target snapshots so historical days never rewrite when your profile changes.
 - **Onboarding and weekly summaries:** First-sign-in AI setup chat (with a plain form fallback) and an optional Monday summary of the previous week written from your numbers.
 - **Bilingual, made for a phone and fit for any screen:** Mobile-first, with pages that stand in two columns on a tablet or a computer. Full English and Bulgarian interface (informal "ти", dot decimals with comma input accepted), dark/light/system themes, passkey sign-in (Face ID / Touch ID) alongside passwords, soft delete with Undo, idempotent food-form submissions, and ZIP/CSV export of all account data.
@@ -533,7 +534,7 @@ cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
 
 ### Data export and offline safety
 
-- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, parse runs, an unfinished setup chat, feedback reports, label scans (without photos), AI call logs, and profile preferences.
+- **Export:** **Settings → Export all data** downloads a ZIP of CSV files readable in Excel or Numbers, covering workouts, sets, exercise notes and bar overrides, weigh-ins and waist measurements, food logs, private foods, saved meals, recipes, nutrition target history, food-request receipts, usual foods, parse runs, an unfinished setup chat, feedback reports, label scans (without photos), AI call logs, and profile preferences.
 - **Offline resilience:** Pending workout sets and feedback reports are queued per account in `localStorage` (falling back to in-memory with a warning if storage is unavailable) and retried automatically on reconnect, foregrounding, and a 15-second timer. Finishing a workout first sends its queued sets. Food submission forms carry single-use request IDs so retrying after a dropped connection never duplicates entries, and Check foods reviews can be reloaded or returned to without triggering another LLM call.
 
 ---

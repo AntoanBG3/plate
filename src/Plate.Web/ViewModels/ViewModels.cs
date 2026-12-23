@@ -45,6 +45,10 @@ public record TodayViewModel(
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
+/// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
+/// <param name="Todays">For a new one, the measurement today already has, or null.</param>
+public record MeasurementViewModel(int? Id, DateOnly Date, decimal? WeightKg, decimal? WaistCm, DateOnly Today, BodyweightEntry? Todays = null);
+
 public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
 
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
