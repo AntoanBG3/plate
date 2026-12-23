@@ -16,7 +16,9 @@
     </div>
 }
 
-<section class="section">
+<div class="columns">
+<section class="section wide">
+    <div class="stack">
     @if (Model.Templates.Count == 0)
     {
         <div class="card empty">
@@ -31,7 +33,7 @@
     }
     else
     {
-        <div class="list">
+        <div class="list in-two">
             @foreach (var template in Model.Templates)
             {
                 <div class="row">
@@ -52,14 +54,15 @@
     }
     @if (Model.ActiveSession is null)
     {
-        <form method="post" asp-antiforgery="true" action="/train/start" style="margin-top: var(--s-3)">
+        <form method="post" asp-antiforgery="true" action="/train/start">
             <button type="submit" class="btn btn-secondary btn-block">@Ui.Icon("plus")@L["Start an empty workout"]</button>
         </form>
     }
+    </div>
 </section>
 
-<section class="section">
-    <div class="list">
+<section class="section wide">
+    <div class="list in-a-row">
         <a class="row row-link" href="/train/history">
             <span class="row-icon neutral">@Ui.Icon("history")</span>
             <span class="row-main">@L["History"]</span>
@@ -75,3 +78,4 @@
         }
     </div>
 </section>
+</div>

@@ -63,17 +63,20 @@ button, .tap, .tab, summary { -webkit-user-select: none; user-select: none; -web
 
 /* ---------- page shell ---------- */
 
+/* The width of the page, the width of the navigation when it is beside the page and its height when it is a bar at the
+   bottom. They change in "wide screens" at the end of this file. */
+:root { --page-w: 640px; --nav-w: 0px; --tabs-h: 49px; }
 .page {
-    max-width: 640px;
+    max-width: var(--page-w);
     margin: 0 auto;
-    padding: calc(env(safe-area-inset-top) + 44px) max(var(--gutter), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 49px + var(--s-9) + var(--s-6)) max(var(--gutter), env(safe-area-inset-left));
+    padding: calc(env(safe-area-inset-top) + 44px) max(var(--gutter), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-9) + var(--s-6)) max(var(--gutter), env(safe-area-inset-left));
 }
 body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-7)); }
 
 .topbar {
-    position: fixed; z-index: 30; top: 0; left: 0; right: 0;
+    position: fixed; z-index: 30; top: 0; left: var(--nav-w); right: 0;
     height: calc(env(safe-area-inset-top) + 44px);
-    padding: env(safe-area-inset-top) max(var(--s-2), calc((100vw - 640px) / 2 + var(--s-2))) 0;
+    padding: env(safe-area-inset-top) max(var(--s-2), calc((100vw - var(--nav-w) - var(--page-w)) / 2 + var(--s-2))) 0;
     /* The sides share what the title leaves, and may shrink below their content: a long back label or title is cut
        with an ellipsis instead of running into the other (they overlapped with long template names). */
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: center; gap: var(--s-2);
@@ -88,7 +91,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 }
 .topbar-title {
     /* Room is kept for a back label on either side (about "‹ Templates"). */
-    max-width: min(60vw, calc(min(100vw, 640px) - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: min(60vw, calc(min(100vw, var(--page-w)) - 240px)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-weight: var(--weight-semibold);
     opacity: 0; transform: translateY(4px);
     transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
@@ -120,19 +123,21 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .page-head .subhead { margin-top: var(--s-1); }
 
 .section { margin-top: var(--s-7); }
-.page-head + .section, .page-head + form > .section:first-child, .page > .section:first-child { margin-top: 0; }
+.page-head + .section, .page-head + :is(form, .columns) > .section:first-child, .page-head + [hidden] + .columns > .section:first-child, .page-head + form > [type="hidden"] + .section, .page-head + [data-module="install-guide"] > .section, .page > .section:first-child { margin-top: 0; }
 .section-title {
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3);
-    margin: 0 var(--s-1) var(--s-2);
+    margin: 0 0 var(--s-2);
     font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em;
 }
 .section-title .section-aside { font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2); letter-spacing: -0.015em; }
-.row > .menu-wrap .icon-btn { margin-right: -10px; }
+.row > .menu-wrap .icon-btn { margin-right: -11px; }
 a.section-aside { color: var(--accent-text) !important; }
 .search-field { position: relative; }
-.search-field .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
-.search-field .input { padding-left: 36px; }
-.section-header { margin: 0 var(--s-4) var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
+.search-field .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
+.search-field .input { padding-left: 40px; background: var(--surface); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator); }
+.search-field .input:focus { box-shadow: var(--shadow-card), inset 0 0 0 2px var(--accent); }
+.search-field .input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.6); }
+.section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
 .section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
 
 /* ---------- surfaces and grouped lists ---------- */
@@ -155,6 +160,8 @@ a.section-aside { color: var(--accent-text) !important; }
 .list > * + [data-swipe-row] > .swipe-content::before {
     content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator);
 }
+/* A search in a list hides rows, and the first one left has nothing above it to be separated from. */
+.list > :nth-child(1 of :not([hidden]))[data-filter-item]::before { content: none; }
 .list :is(.row, .field-row) + .row:has(> .row-icon)::before,
 .list > * + .row:has(> .row-icon)::before,
 .list > * + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--s-4) + 30px + var(--s-3)); }
@@ -181,7 +188,7 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 /* A field the browser scrolls to (a missing value on Save) stops below the top bar and above the tab bar. */
 :where(input, select, textarea, .segmented, fieldset) {
     scroll-margin-top: calc(env(safe-area-inset-top) + 64px);
-    scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-4));
+    scroll-margin-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-4));
 }
 
 /* Rows that hold a form field: label on the left, the value editable on the right. */
@@ -194,20 +201,33 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
     text-align: right; color: var(--label); font-size: var(--text-body);
 }
 .field-row input::placeholder { color: var(--label-3); }
-.field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; cursor: pointer; }
+.field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; text-overflow: ellipsis; cursor: pointer; }
+/* A date is as wide as its text: Safari starts it at the left of its box, which left it in the middle of the row. */
+.field-row input[type="date"] { flex: 0 0 auto; -webkit-appearance: none; appearance: none; }
 /* Numbers, whole (type=number) or decimal (text with a decimal keypad, so a value shows with a dot as stored). */
 .field-row input:is([type="number"], [inputmode="decimal"]) { flex: 0 1 6ch; }
 /* Room for the "Optional" placeholder, "По желание" in Bulgarian; a typed value stays right-aligned, so nothing moves. */
 .field-row.is-optional input:is([type="number"], [inputmode="decimal"]) { flex-basis: 11ch; }
+/* As wide as what is in it, so the label beside it isn't put on two lines for nothing. */
+@supports (field-sizing: content) {
+    .field-row:not(.stacked) input:is([type="number"], [inputmode="decimal"]) { field-sizing: content; flex: 0 1 auto; min-width: 5ch; max-width: 11ch; }
+}
 .field-row.is-wide > label { flex: 0 0 auto; }
-.field-row.is-wide input { flex: 1 1 auto; }
+.field-row.is-wide :is(input, select) { flex: 1 1 auto; }
 .field-row .btn-plain { margin: -10px calc(-1 * var(--s-2)) -10px 0; }
 .row > .btn-plain:last-child { margin-right: calc(-1 * var(--s-2)); }
+/* A row that is only a button is as high as the button. */
+.row:not(:has(> :not(.btn-plain, [type="hidden"]))) { padding-block: 0; }
+.row:not(:has(> :not(.btn-plain, [type="hidden"]))) > .btn-plain:has(.row-icon) { min-height: 52px; }
+.row:not(:has(> :not(.btn-plain, [type="hidden"]))) > .btn-plain { flex: 1; justify-content: flex-start; text-align: left; gap: var(--s-3); margin: 0; padding: 0; }
 .field-row .unit { color: var(--label-2); flex: none; margin-left: -8px; }
 /* A saved meal's item: its numbers under its name, following the grams. */
 .saved-meal-item > label [data-totals] { display: block; color: var(--label-2); }
 .field-row.stacked { flex-direction: column; align-items: stretch; gap: var(--s-1); padding-top: var(--s-3); padding-bottom: var(--s-3); }
 .field-row.stacked input { text-align: left; color: var(--label); flex: none; margin: 0; }
+/* A label that can be seen is close above its value; the row is high enough to tap. Without one the row is as high as any other. */
+.field-row.stacked > label:not(.sr-only) + input { min-height: 24px; }
+.field-row.stacked:has(> label.sr-only + input) { padding-block: 0; }
 /* The scan button beside a barcode field: 44 px to tap, reaching into the row's padding so the row keeps its height. */
 .field-row .icon-btn { margin: -10px calc(-1 * var(--s-2)) -10px calc(-1 * var(--s-1)); }
 .known-food { margin-top: var(--s-3); }
@@ -251,12 +271,15 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 .input::placeholder, .textarea::placeholder { color: var(--label-3); }
 .input:focus, .textarea:focus, .select:focus { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
 .textarea { resize: none; line-height: 1.35; }
+/* On a card the card is its frame. */
+.textarea.in-card, .textarea.in-card:focus { background: none; padding: 0; box-shadow: none; }
 .select { -webkit-appearance: none; appearance: none; padding-right: var(--s-7);
     background-image: linear-gradient(45deg, transparent 50%, var(--label-2) 50%), linear-gradient(135deg, var(--label-2) 50%, transparent 50%);
     background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
 input[type="number"] { -moz-appearance: textfield; }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .stack { display: grid; gap: var(--s-3); }
+.stack > form:has(> .btn:first-child) { margin-top: var(--s-1); }
 .label { display: grid; gap: 6px; font-size: var(--text-subhead); color: var(--label-2); }
 .label > input, .label > select, .label > textarea { color: var(--label); }
 
@@ -325,7 +348,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .banner.is-info .icon { color: var(--label-2); }
 
 .toast {
-    position: fixed; z-index: 60; left: var(--s-4); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3));
+    position: fixed; z-index: 60; left: calc(var(--nav-w) + var(--s-4)); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3));
     max-width: 560px; margin: 0 auto; padding: var(--s-3) var(--s-4); border-radius: var(--r-md);
     background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
     box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator); font-size: var(--text-subhead);
@@ -333,7 +356,7 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 body.no-tabs .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
 /* During a rest the toast sits above the timer, never on it: Undo and Skip were nearly the same spot. */
 :root { --rest-timer-h: 64px; }
-body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2) + var(--rest-timer-h) + var(--s-2)); }
+body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-2) + var(--rest-timer-h) + var(--s-2)); }
 .toast:has(.toast-action) { display: flex; align-items: center; gap: var(--s-3); padding-top: 0; padding-bottom: 0; padding-right: var(--s-2); }
 .toast:has(.toast-action) > span { padding: var(--s-3) 0; }
 .toast-action { margin-left: auto; }
@@ -343,7 +366,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .empty .empty-icon { width: 56px; height: 56px; margin: 0 auto var(--s-4); border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--label-2); }
 .empty .empty-icon .icon { width: 28px; height: 28px; }
 .empty h2 { font-size: var(--text-title-3); font-weight: var(--weight-semibold); margin-bottom: var(--s-2); }
-.empty p { color: var(--label-2); font-size: var(--text-subhead); max-width: 30ch; margin: 0 auto; }
+.empty p { text-wrap: balance; color: var(--label-2); font-size: var(--text-subhead); max-width: 30ch; margin: 0 auto; }
 .empty .btn { margin-top: var(--s-5); }
 .empty-actions { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-5); }
 .empty-actions .btn { margin-top: 0; }
@@ -359,7 +382,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .starter-plan-exercises { margin-top: 2px; color: var(--label-2); overflow-wrap: anywhere; }
 .starter-plan-action { margin-top: var(--s-4); }
 
-.last-workout-note { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface); color: var(--label-2); overflow-wrap: anywhere; white-space: pre-line; }
+.page-head .last-workout-note { margin-top: var(--s-3); padding: var(--s-2) var(--s-4); border-radius: var(--r-md); background: var(--surface); color: var(--label-2); overflow-wrap: anywhere; white-space: pre-line; }
 
 /* ---------- tab bar ---------- */
 
@@ -404,14 +427,15 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .gauge-label { font-size: var(--text-footnote); line-height: 1.15; color: var(--label-2); margin-top: 4px; }
 .gauge .notch { stroke: var(--surface); stroke-width: 3; stroke-linecap: butt; }
 .mini-macros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-3); padding: var(--s-2) var(--s-4) 0; }
-.mini-macros .num { white-space: nowrap; }
+.mini-macros .num { display: block; white-space: nowrap; }
 .mini-macros .caption { margin-top: 4px; }
 .mini-macros > div { display: flex; flex-direction: column; justify-content: flex-end; }
 .switch-row { justify-content: space-between; min-height: 44px; cursor: pointer; }
 .switch { appearance: none; flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--fill-strong); position: relative; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.2); transition: transform 220ms var(--ease-snappy); }
-.field-row .switch { flex: none; width: 51px; min-width: 51px; height: 31px; min-height: 0; padding: 0; margin: 0; border: 0; text-align: initial; }
-.switch:checked { background: var(--success); }
+.field-row .switch { flex: none; width: 51px; min-width: 51px; height: 31px; min-height: 0; padding: 0; margin: -4px 0; border: 0; text-align: initial; }
+.field-row .switch:not(:checked) { background: var(--fill-strong); }
+.switch:checked, .field-row .switch:checked { background: var(--success); }
 .switch:checked::after { transform: translateX(20px); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .weekly-summary { margin-top: var(--s-3); display: grid; gap: var(--s-2); }
@@ -490,8 +514,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
     }
     :root[data-theme="system"] .fd-sheet { --surface: #1c1c1f; --separator: #2f2f34; }
 }
-/* 20 px screen margins on this page. */
-.page:has(> .food-day) { --gutter: var(--s-5); }
 
 .fd-card { display: block; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: var(--s-4); color: var(--label); }
 .fd-grey { color: var(--label-2); font-weight: var(--weight-regular); }
@@ -502,19 +524,18 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-value b { font-weight: var(--weight-semibold); }
 
 /* Header: the day is the title, the arrows sit level with it. */
-.fd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-2); }
+.fd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-2); }
 .fd-head-text { min-width: 0; }
-.fd-title { font-size: var(--text-title-1); line-height: 1.2143; font-weight: var(--weight-bold); letter-spacing: -0.4px; }
 .fd-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--text-subhead); line-height: 1.3333; color: var(--label-2); }
 .fd-to-today { position: relative; color: var(--accent-text); font-weight: var(--weight-semibold); }
 .fd-to-today::before { content: ""; position: absolute; inset: -12px -6px; }
-.fd-steps { flex: none; display: flex; margin: -5px -10px 0 0; }
+.fd-steps { flex: none; display: flex; margin: 0 -10px -2px 0; }
 .fd-step { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--label); }
 .fd-step svg, .fd-add svg, .fd-chevron svg, .fd-sheet svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fd-step.is-off { color: var(--fd-off, var(--fill-strong)); }
 
 /* Totals card. */
-.fd-summary { margin-top: var(--s-6); }
+.fd-summary { margin-top: var(--s-5); }
 .fd-kcal-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); font-size: var(--text-subhead); line-height: 1.3333; font-variant-numeric: tabular-nums; }
 .fd-kcal { font-size: var(--text-title-1); line-height: 1.2143; font-weight: var(--weight-bold); letter-spacing: -0.4px; }
 .fd-kcal-bar { margin-top: var(--s-3); height: 8px; border-radius: 4px; background: var(--meter-track); overflow: hidden; }
@@ -549,7 +570,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 /* Food rows run to the card's edges so a swipe shows Delete there; the hairline stays inside the padding. */
 .fd-entries { margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-3)); }
 .fd-entry { position: relative; display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: var(--s-3) var(--s-4); color: inherit; }
-.fd-entry::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: var(--s-4); border-top: 1px solid var(--separator); }
+.fd-entry::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
 .fd-entry-text { flex: 1; min-width: 0; }
 .fd-entry-name { display: block; font-size: var(--text-subhead); line-height: 1.3333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Line 2 stays one line: the amount and protein give way (ellipsis) before the status chip does. */
@@ -561,11 +582,14 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-chevron svg { stroke-width: 2.25; }
 
 /* This week: the meal card's header and rows (Food and Progress). */
-.fd-week { margin-top: var(--s-6); }
-.page > .fd-week { margin-top: var(--s-7); }
+.fd-week { margin-top: var(--s-7); }
+.section > .fd-week { margin-top: 0; }
+.section > .fd-week .fd-week-head { min-height: 0; }
 .fd-week-head { min-height: var(--tap); display: flex; flex-direction: column; justify-content: center; }
 .fd-week-rows { margin: var(--s-3) 0 calc(-1 * var(--s-3)); }
-.fd-week-row { min-height: var(--tap); padding: var(--s-3) 0; display: flex; align-items: center; gap: var(--s-3); border-top: 1px solid var(--separator); }
+.fd-week-row { min-height: var(--tap); padding: var(--s-3) 0; display: flex; align-items: center; gap: var(--s-3); position: relative; }
+.fd-week-row::before { content: ""; position: absolute; top: 0; left: 0; right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
+.food-day .row-chevron { margin-right: 9px; }
 .fd-week-text { flex: 1; min-width: 0; font-size: var(--text-subhead); line-height: 1.3333; }
 .fd-footnote { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 
@@ -686,13 +710,17 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* The typing bubble shows progress; the status line stays for screen readers only. */
 .setup-composer .thinking { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .setup-form { margin-top: var(--s-7); }
-.setup-form > .btn { margin-top: var(--s-6); }
+.page-head + .setup-form { margin-top: 0; }
+.setup-form > .btn { margin-top: var(--s-4); }
 .setup-preview-main { margin: 0 0 var(--s-1); font-size: var(--text-title-1); font-weight: var(--weight-semibold); }
 .setup-preview-main small { font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2); }
 .setup-preview .footnote { margin: 0; }
 
 .result { animation: appear var(--dur-medium) var(--ease-out) backwards; }
 .food-inline-action { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-2); color: var(--accent-text); }
+/* A name with a link at the end of its line; the link is 44 px to tap without making the line higher. */
+.name-with-action { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.name-with-action > .food-inline-action { flex: none; margin: -14px calc(-1 * var(--s-2)) -14px 0; }
 .entry-title { display: block; }
 .status-chip { margin-left: var(--s-2); vertical-align: 1px; }
 .result-notes { display: grid; gap: 2px; }
@@ -730,7 +758,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
 .exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
 .ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft); }
+.session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), 0 0 0 1.5px var(--accent-soft); }
 .ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
 .session-card.is-folded .ex-fold { display: flex; }
 .session-card.is-folded .ex-open { display: none; }
@@ -751,12 +779,12 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .ex-fold-main { flex: 1; min-width: 0; }
 .ex-fold-name { display: block; font-size: var(--text-body); line-height: 1.3; font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ex-fold-sub { display: block; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ex-fold-chevron { flex: none; width: 18px; height: 18px; margin-right: var(--s-3); color: var(--label-3); transform: rotate(90deg); }
+.ex-fold-chevron { flex: none; width: 18px; height: 18px; margin-right: var(--s-2); color: var(--label-3); transform: rotate(90deg); }
 .meal-section { scroll-margin-top: 60px; }
 /* The template editor's exercises: the name above its card. */
-.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: 0 0 var(--s-2) var(--s-1); }
+.ex-head { display: flex; align-items: flex-start; gap: var(--s-2); padding: 0 0 var(--s-2); }
 .ex-head > div:first-child { flex: 1; min-width: 0; }
-.ex-head .icon-btn { margin: -7px -10px 0 0; }
+.ex-head .icon-btn { margin: -7px -8px 0 0; }
 .ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
 /* A session's exercises: the name inside its card. */
 .ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
@@ -780,7 +808,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choice span { display: inline-grid; place-items: center; min-width: 52px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); background: var(--fill); color: var(--label); font-weight: var(--weight-semibold); }
 .plate-choice input:checked + span { background: var(--accent); color: var(--on-accent); }
 .plate-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.plates-result { padding: var(--s-4) var(--s-1) 0; display: grid; gap: var(--s-2); }
+.plates-result { padding: var(--s-4) 0 0; display: grid; gap: var(--s-2); }
 /* Plates as they look on the sleeve: big plates tall, small ones short, in IWF colours (25 red, 20 blue, 15 yellow,
    10 green, 5 white; the small change plates repeat them). Colours were checked for 4.5:1 text contrast. */
 .plate-stack { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding-left: var(--s-4); position: relative; }
@@ -938,11 +966,11 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .topbar .menu { z-index: 31; }
 /* The exercise picker when adding: tick several, the Add button stays in reach above the tab bar. */
 .pick-row { display: flex; align-items: center; gap: var(--s-3); cursor: pointer; }
-.pick-row .row-main { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.pick-row .row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); min-width: 0; }
 .pick-row:has(input:checked) { background: var(--accent-soft); }
 .pick-added { display: inline-flex; align-items: center; gap: 4px; }
 .pick-added .icon { width: 14px; height: 14px; color: var(--success); }
-.pick-bar { position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-3)); margin-top: var(--s-5); }
+.pick-bar { position: sticky; z-index: 5; background: var(--bg); border-radius: var(--r-md); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3)); margin-top: var(--s-5); }
 /* Reorder mode: a handle to drag (no scrolling from it), and up and down buttons. */
 .reorder-list { padding: 0; }
 .reorder-item { gap: var(--s-2); padding-right: var(--s-2); touch-action: auto; }
@@ -1010,7 +1038,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 
 /* Rest timer: a bar docked above the tab bar; tapping it opens the large ring. */
 .rest-timer {
-    position: fixed; z-index: 35; left: var(--gutter); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + 49px + var(--s-2));
+    position: fixed; z-index: 35; left: calc(var(--nav-w) + var(--gutter)); right: var(--gutter); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-2));
     max-width: calc(640px - 2 * var(--gutter)); margin: 0 auto;
     display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s-2);
     min-height: var(--rest-timer-h); padding: var(--s-2) var(--s-1) var(--s-2) var(--s-3); border-radius: var(--r-lg); overflow: hidden;
@@ -1044,7 +1072,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
    page under its bottom edge. The transition on the closed state is the one that runs when closing. */
 .sheet-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--dur-sheet-out) var(--ease-out); }
 .sheet-panel {
-    position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); overflow: auto;
+    position: absolute; left: var(--nav-w); right: 0; bottom: 0; max-width: 640px; margin: 0 auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); overflow: auto;
     background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     padding: var(--s-2) var(--s-5) calc(env(safe-area-inset-bottom) + var(--s-6));
     transform: translateY(100%); transition: transform var(--dur-sheet-out) var(--ease-out);
@@ -1061,7 +1089,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { p
 .sheet-panel .list :is(.row, .field-row) + :is(.row, .field-row)::before,
 .sheet-panel .list > * + :is(.row, .field-row)::before,
 .sheet-panel .list > * + * > :is(.row, .field-row):first-child::before { left: 0; }
-.sheet-panel .section-header, .sheet-panel .section-footer { margin-inline: 0; }
+.sheet-panel .section-footer { margin-inline: 0; }
 body.sheet-open .sheet-scrim { opacity: var(--sheet-progress, 1); transition-duration: var(--dur-medium); }
 body.sheet-open .sheet-panel { transform: none; transition-duration: var(--dur-sheet); }
 body.sheet-open { overflow: hidden; }
@@ -1202,7 +1230,7 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
 /* The field sits above the larger area, so a tap on it places the caret there instead of focusing it through the label. */
 .set-row.warmup .set-field input, .portion-line .grams input { position: relative; z-index: 1; }
 .send-btn::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
-.section-title .section-aside { padding: 12px 10px; margin: 0 -10px; }
+.section-title a.section-aside { padding: 12px 10px; margin: 0 -10px; }
 
 /* Soft navigation (nav.js): a hairline at the top when a page takes longer than 120 ms. */
 html.is-navigating::before {
@@ -1244,7 +1272,8 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 
 /* ---------- admin (SPEC 12) ---------- */
 .admin-nav { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-5); }
-.admin-nav .chip { min-height: 32px; padding: 6px var(--s-3); font-size: var(--text-footnote); }
+.admin-nav .chip { min-height: var(--tap); min-width: var(--tap); justify-content: center; padding: 0 var(--s-3); font-size: var(--text-footnote); }
+.admin-nav + .section { margin-top: 0; }
 .admin-pre {
     margin: 0; padding: var(--s-3) var(--s-4); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card);
     font: 12px/1.45 ui-monospace, "SF Mono", Menlo, monospace; color: var(--label); white-space: pre; overflow-x: auto; -webkit-overflow-scrolling: touch;
@@ -1272,8 +1301,7 @@ body:has(.food-review) {
     --rv-11: 0.647rem;
 }
 #main:has(.food-review) {
-    padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right));
-    padding-bottom: calc(env(safe-area-inset-bottom) + 49px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h));
     background: var(--rv-bg); color: var(--rv-text);
 }
 :root:not([data-theme="light"]) body:has(.food-review) {
@@ -1291,7 +1319,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 /* A column as tall as the space between the bars, so on a short list the Save bar still sits on the tab bar. */
 .food-review {
     font-variant-numeric: tabular-nums; display: flex; flex-direction: column;
-    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .food-review > form { flex: 1; display: flex; flex-direction: column; }
 :where(.food-review) :where(p, h1, h2) { margin: 0; }
@@ -1303,6 +1331,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .review-quote { margin-top: var(--s-1); font-size: var(--text-body); line-height: 1.2941; overflow-wrap: anywhere; }
 .review-section { margin-top: var(--s-6); font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); color: var(--rv-text-2); }
 .review-cards { margin-top: var(--s-2); display: flex; flex-direction: column; gap: var(--s-3); }
+.review-cards:not(:has(> *)) { display: none; }
 
 .food-card.result { padding: var(--s-4) var(--s-4) 0; border-radius: var(--r-lg); background: var(--rv-card); }
 .card-head { display: flex; gap: var(--s-3); align-items: flex-start; min-height: 40px; }
@@ -1362,7 +1391,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .macro-value { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); white-space: nowrap; }
 .macro-label { font-size: var(--text-footnote); line-height: 1.3846; color: var(--rv-text-2); }
 
-.card-actions { margin: var(--s-4) 0 0 36px; min-height: 52px; box-sizing: border-box; border-top: 1px solid var(--rv-hairline); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-2); }
+.card-actions { margin: var(--s-4) 0 0 36px; min-height: 52px; box-sizing: border-box; border-top: 0.5px solid var(--rv-hairline); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-2); }
 .card-action { height: var(--tap); display: flex; align-items: center; gap: var(--s-1); padding: 0; font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); color: var(--rv-accent-text); white-space: nowrap; }
 .card-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-small) var(--ease-out); }
 .card-action[aria-expanded="true"] .card-chevron { transform: rotate(180deg); }
@@ -1408,9 +1437,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 
 /* Sticky above the tab bar; sticky rather than fixed, since #main is transformed while a sheet is open. */
 .review-bar {
-    position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 49px);
-    margin: auto calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
-    padding: var(--s-3) max(20px, env(safe-area-inset-right)) var(--s-3) max(20px, env(safe-area-inset-left));
+    position: sticky; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h));
+    margin: auto calc(-1 * max(var(--gutter), env(safe-area-inset-right))) 0 calc(-1 * max(var(--gutter), env(safe-area-inset-left)));
+    padding: var(--s-3) max(var(--gutter), env(safe-area-inset-right)) var(--s-3) max(var(--gutter), env(safe-area-inset-left));
     border-top: 1px solid var(--rv-bar-line); background: var(--rv-bg);
 }
 .review-bar-gap { flex: none; height: var(--s-6); }
@@ -1418,18 +1447,18 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .review-bar-line > span:first-child { color: var(--rv-text-2); }
 .review-bar-kcal { font-weight: var(--weight-semibold); }
 .review-save {
-    margin-top: var(--s-3); width: 100%; height: 52px; border-radius: 14px; background: var(--rv-accent); color: var(--rv-on-accent);
+    margin-top: var(--s-3); width: 100%; height: 50px; border-radius: var(--r-md); background: var(--rv-accent); color: var(--rv-on-accent);
     font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold);
 }
 .review-save:disabled { background: var(--rv-control); color: var(--rv-muted); }
 
 /* The recipe editor: Add food's text card and search over Check foods' cards and Save bar. */
-.recipe-parse { margin-top: var(--s-3); }
+.recipe-parse { margin-top: var(--s-4); }
 .recipe-search { margin-top: var(--s-4); }
 .recipe-values { position: relative; padding: var(--s-3) var(--s-4) var(--s-4); }
-.recipe-values::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: var(--s-4); border-top: 1px solid var(--rv-hairline); }
+.recipe-values::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--rv-hairline); }
 .recipe-values .card-macros { margin-top: var(--s-2); }
-.recipe-delete { margin-top: var(--s-5); }
+.recipe-delete { margin-top: var(--s-4); }
 
 /* ---------- Add food (SPEC 7) ----------
    Shares the Food day / Check foods dark palette, 20 px margins on 360+ px phones, 28 px bold title and 16 px cards;
@@ -1450,15 +1479,14 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
         --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
     }
 }
-.page:has(> .food-add) { --gutter: var(--s-5); background: var(--bg); }
-@media (max-width: 359px) { .page:has(> .food-add) { --gutter: var(--s-4); } }
+.page:has(> .food-add) { background: var(--bg); }
 
 .food-add { font-variant-numeric: tabular-nums; }
-.fa-head { margin: var(--s-2) 0 var(--s-4); }
+.fa-head { margin: var(--s-2) 0 var(--s-5); }
+.fa-head:has(+ .mode-tabs) { margin-bottom: var(--s-4); }
 .fa-head .large-title { font-size: var(--text-title-1); line-height: 1.2143; font-weight: var(--weight-bold); letter-spacing: -0.4px; }
 .fa-date { margin-top: 2px; font-size: var(--text-subhead); line-height: 1.3333; color: var(--label-2); }
 .food-add .mode-tabs { margin-bottom: var(--s-5); }
-.food-add .mode-tabs::after { border-bottom-width: 1px; }
 
 /* Type tab: a multi-line card so long placeholders and descriptions never clip, with a full-width primary button. */
 .fa-type-card {
@@ -1529,8 +1557,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .fa-voice-bar { animation: none; }
     .fa-voice-btn.is-busy::after { animation: none; opacity: 0.6; }
 }
-.food-add .fa-cta { min-height: 52px; border-radius: 14px; }
-.fa-type-form .fa-cta { margin-top: var(--s-3); }
+.fa-type-form .fa-cta { margin-top: var(--s-4); }
 /* Type tab: the form is shown as its parts so the typed suggestions (a form per row) sit between the text and Read it. */
 .fa-type { display: flex; flex-direction: column; }
 .fa-type-form { display: contents; }
@@ -1541,7 +1568,6 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-type .fa-cta-secondary { order: 5; }
 .fa-suggest { margin-top: var(--s-4); }
 .fa-type-form.is-busy ~ .fa-suggestions { display: none; }
-.food-add .fa-cta-secondary { min-height: 50px; border-radius: 14px; background: var(--fill); }
 .fa-type .fa-cta-secondary { margin-top: var(--s-3); }
 
 /* Barcode tab */
@@ -1555,14 +1581,10 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     --rv-bg: var(--bg); --rv-bar-line: var(--separator); --rv-text-2: var(--label-2); --rv-accent: var(--accent); --rv-on-accent: var(--on-accent);
     flex: 1; display: flex; flex-direction: column; overflow-anchor: none;
 }
-.page:has(.fa-search) { padding-bottom: calc(env(safe-area-inset-bottom) + 49px); }
+.page:has(.fa-search > .review-bar:not([hidden])) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h)); }
 .food-add:has(> .fa-search) {
     display: flex; flex-direction: column;
-    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - 49px);
-}
-.fa-search > .review-bar {
-    margin-inline: calc(-1 * max(var(--gutter), env(safe-area-inset-left))) calc(-1 * max(var(--gutter), env(safe-area-inset-right)));
-    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+    min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .fa-search > .review-bar[hidden] { display: none; }
 .fa-picks { margin-top: var(--s-5); }
@@ -1575,23 +1597,129 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-pick-btn[aria-pressed="true"] span { visibility: hidden; }
 
 /* Shared polish across Label, Search and Recent tabs */
-.food-add .section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); color: var(--label-2); }
-.food-add .section-footer { margin: var(--s-2) 0 0; }
-.food-add .search-field .input { min-height: 48px; padding-left: 40px; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator); }
-.food-add .search-field .input:focus { box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent); }
-.food-add .search-field .icon { left: 12px; color: var(--label-2); }
 .food-add .portion { padding: var(--s-4); }
-.food-add .portion + .portion::before { left: var(--s-4); right: var(--s-4); border-top-width: 1px; }
 .food-add .portion-line { margin-top: var(--s-3); gap: var(--s-2); }
 .food-add .portion-line .grams { min-height: var(--tap); align-items: center; padding: 0 var(--s-3); border-radius: 10px; background: var(--fill); }
 .food-add .portion-line .grams::before { inset: 0; }
-.food-add .portion-line .btn { white-space: nowrap; border-radius: 10px; }
+.food-add .portion-line .btn { white-space: nowrap; }
 .food-add .fa-quick-plus { width: var(--tap); padding: 0; }
-.food-add .segmented { padding: 2px; border-radius: var(--r-md); background: var(--fill); }
-.food-add .segment { border-radius: 10px; }
-.food-add .segment:has(input:checked), .food-add .segment.is-active { background: var(--segment-thumb); color: var(--label); box-shadow: none; }
-.food-add .btn-primary { min-height: 52px; border-radius: 14px; }
-.food-add .btn-secondary { border-radius: 14px; background: var(--fill); }
 @media (max-width: 359px) {
     .food-add .btn-with-info .btn, .food-add .fa-cta-secondary { font-size: var(--text-subhead); padding-inline: var(--s-2); gap: 6px; }
+}
+
+/* ---------- wide screens (SPEC 7) ---------- */
+
+/* On a phone the sections of a page follow one another. From 768 px (a tablet) those inside .columns stand in two
+   columns, and from 1024 px (a computer, or a tablet on its side) the navigation moves from the bottom to the left.
+
+   Sections side by side share three rows of the grid (a subgrid): the title, the card and the small text under it. So
+   their titles are level, and their cards begin and end on the same lines, however much is in them. A section holds at
+   most one of each; more cards go in a .stack, whose last one takes the room that is left.
+   .wide goes across both columns. A list across the page puts its rows
+   in two columns (.in-two) or all in one row (.in-a-row), .even makes the rows of a list equally high, and .pairs puts
+   a page's cards two by two. */
+@media (max-width: 767.98px) {
+    .wide-only { display: none !important; }
+}
+@media (min-width: 768px) {
+    :root { --gap: var(--s-6); }
+    body:not(.no-tabs) { --page-w: 960px; }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin: var(--gap) 0 calc(-1 * var(--gap)); }
+    .page-head + .columns, .page-head + [hidden] + .columns { margin-top: 0; }
+    .fd-head + .columns { margin-top: var(--s-5); }
+    .wide > .stack > form:has(> .btn:first-child) { margin-top: 0; }
+    .fa-head .large-title, .review-title { font-size: var(--text-large-title); line-height: 1.2; letter-spacing: 0.011em; }
+    .columns > * { grid-column: 1 / -1; margin: 0 0 var(--gap) !important; }
+    /* The space under a section is its padding: with a margin Safari makes the shared rows too low. */
+    .columns > .section { grid-column: auto; grid-row: span 3; display: grid; grid-template: subgrid / minmax(0, 1fr); row-gap: 0; margin-bottom: 0 !important; padding-bottom: var(--gap); }
+    .columns > .section > * { grid-row: 2; }
+    .columns > .section > .section-title { grid-row: 1; }
+    .columns > .section > :is(.section-footer, .fd-footnote) { grid-row: 3; justify-self: start; }
+    .columns > .section.wide { grid-column: 1 / -1; }
+    .stack { display: flex; flex-direction: column; }
+    .stack > :is(.card, .list):last-child { flex: 1; }
+    .wide > .stack { gap: var(--gap); }
+
+    .even { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+    .in-two:has(> :nth-child(2)) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .in-two:has(> :nth-child(2))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
+    .in-two:has(> :nth-child(2)) > *::before, .in-two:has(> :nth-child(2)) .fd-entry::before { right: var(--s-4) !important; }
+    .in-two > :nth-child(2 of :not([hidden]))::before { content: none !important; }
+    .in-two > .portion { display: flex; flex-direction: column; }
+    .in-two > .portion > .portion-line { margin-top: auto; padding-top: var(--s-3); }
+    .list.in-two:has(.menu-wrap) > * { background: none; border-radius: 0; }
+
+    .pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin-top: var(--gap); margin-bottom: calc(-1 * var(--gap)); }
+    .page-head + .pairs { margin-top: 0; }
+    .pairs > * { margin: 0 0 var(--gap) !important; }
+    .pairs > :is(.superset-group, .superset-card, :only-child) { grid-column: 1 / -1; }
+    .pairs > .exercise:not(.ex-card) { grid-row: span 2; display: grid; grid-template: subgrid / minmax(0, 1fr); margin: 0 !important; padding-bottom: var(--gap); }
+    .pairs > .ex-card, .pairs > .ex-card > .ex-open, .pairs > .ex-card .ex-body { display: flex; flex-direction: column; }
+    .pairs > .ex-card :is(.ex-open, .ex-body) { flex: 1; }
+    .pairs > .ex-card .ex-actions { margin-top: auto; }
+    .session-card.is-foldable { --set-cols: 1.6rem repeat(3, minmax(0, 1fr)) 44px; }
+    .review-cards:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+    .in-a-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .in-a-row > .row::before { inset: var(--s-3) auto var(--s-3) 0 !important; border: 0; border-left: 0.5px solid var(--separator); }
+
+    /* The words over Add food start at the left like everything else, and the bar with Save is as wide as the cards. */
+    .mode-tabs { gap: var(--s-6); }
+    .mode-tab, .mode-tab:first-child, .mode-tab:last-child { flex: none; }
+    .mode-tab::before { content: none !important; }
+    .review-bar { margin-inline: 0; padding-inline: 0; }
+
+    /* A chart is as high as its card leaves it. */
+    .columns .chart-card { display: flex; flex-direction: column; }
+    .columns .chart { flex: 1 0 210px; }
+    .columns .chart > canvas { position: absolute; inset: 0; }
+    .columns .chart-card > .chart-sparse:only-child { margin: auto; }
+    .columns .card.empty { display: flex; flex-direction: column; justify-content: center; }
+    .empty :is(.empty-actions, .btn-block) { width: 100%; max-width: 320px; margin-inline: auto; }
+    .empty-actions .btn-block { max-width: none; }
+
+    /* Progress: weight beside strength, calories beside protein, the week's sets beside the week's food. */
+    [data-weekly-sets] { order: 1; }
+    [data-week] { order: 2; }
+    .columns:has(#protein-chart):not(:has(> [data-week])) > [data-weekly-sets] { grid-column: 1 / -1; }
+    .stack > .segmented:first-child, .stack > .list:first-child:not(:last-child) { min-height: var(--tap); }
+    .columns .fd-week { display: flex; flex-direction: column; margin-top: 0; }
+    .columns .fd-week-rows { flex: 1; display: grid; grid-auto-rows: 1fr; }
+    .columns > :not(.section) > .fd-week .fd-week-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--gap) + 2 * var(--s-4)); }
+    .columns > :not(.section) > .fd-week .fd-week-row::before { right: 0; }
+
+    /* Today: what was eaten beside the body, then the checks on the cut, and what to do next across the page. */
+    .columns > [data-body] { order: -1; }
+    .columns:has(> [data-body]) > .section:first-child { order: -2; }
+    .columns > [data-workout] { order: 1; }
+    [data-up-next].card { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+    [data-up-next].card > :not(form) { grid-column: 1; margin-bottom: 0 !important; }
+    [data-up-next].card > form { grid-area: 1 / 2 / span 3; min-width: 240px; }
+    [data-body] .list { display: grid; grid-template-rows: 1fr; }
+    .spark { width: 184px; height: 75px; }
+
+    /* Food: the day's totals and every meal across, with the foods of a meal in two columns. */
+    .columns > .fd-summary .fd-nutrients { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: var(--gap); }
+    .columns > .fd-summary .fd-line { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .fd-meals { gap: var(--gap); }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    /* On a tablet the longest name of a value gets more room, so it doesn't take two lines. */
+    .columns > .fd-summary .fd-nutrients { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: var(--s-3); }
+}
+@media (min-width: 1024px) {
+    body:not(.no-tabs) { --nav-w: 208px; --tabs-h: 0px; padding-left: var(--nav-w); }
+    body:not(.no-tabs) .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
+    .tabbar {
+        top: 0; right: auto; width: var(--nav-w); grid-template-columns: 1fr; align-content: start; gap: var(--s-1);
+        padding: calc(env(safe-area-inset-top) + 52px) var(--s-3) var(--s-3) max(var(--s-3), env(safe-area-inset-left));
+        background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; border-right: 0.5px solid var(--separator);
+    }
+    .tab { flex-direction: row; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); font-size: var(--text-subhead); text-align: left; }
+    .tab.is-active { background: var(--accent-soft); }
+    .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    .rest-timer { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+    .tab:hover, .row-link:hover { background: var(--fill); }
 }

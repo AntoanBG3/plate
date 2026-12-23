@@ -50,7 +50,7 @@
             <p class="section-footer" data-last-time>@L["Last time"]</p>
         }
         <p class="section-footer num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(item.KcalPer100g * amount / 100), (item.ProteinPer100g * amount / 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</p>
-        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@(Model.SearchQuery is null ? L[AddTo[Model.Meal]] : L["Add"])</button>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(Model.SearchQuery is null ? L[AddTo[Model.Meal]] : L["Add"])</button>
         @if (Model.SearchQuery is null)
         {
             <button type="submit" name="next" value="scan" class="btn btn-secondary btn-block" style="margin-top: var(--s-2)">@Ui.Icon("barcode")@L["Add and scan another"]</button>

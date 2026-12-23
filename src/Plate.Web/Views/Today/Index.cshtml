@@ -61,6 +61,9 @@
     </div>
 </section>
 
+<div class="columns">
+<section class="section" style="margin-top: 0">
+<h2 class="section-title wide-only">@L["Food today"]</h2>
 <a class="card tap" href="/food" aria-label="@L["Food today"]">
     @if (t.Kcal is { } kcal && t.ProteinG is { } protein)
     {
@@ -138,6 +141,7 @@
         </div>
     }
 </a>
+</section>
 
 @if (Model.DietBreakUntil is { } breakUntil)
 {
@@ -187,7 +191,7 @@ else if (Model.Weekly.CanWrite)
     </section>
 }
 
-<section class="section">
+<section class="section wide" data-workout>
     <h2 class="section-title">@L["Workout"]</h2>
     @if (Model.ActiveSession is { } active)
     {
@@ -251,7 +255,7 @@ else if (Model.Weekly.CanWrite)
     }
 </section>
 
-<section class="section">
+<section class="section" data-body>
     <h2 class="section-title">@L["Body"]</h2>
     <div class="list">
         @if (trendNow is { } trend)
@@ -296,7 +300,7 @@ else if (Model.Weekly.CanWrite)
     }
 </section>
 
-<section class="section">
+<section class="section wide" data-log-food>
     <div class="list">
         <a class="row row-link" href="/food/add?date=@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)&amp;meal=@Ui.MealAt(localNow)">
             <span class="row-icon">@Ui.Icon("food")</span>
@@ -306,11 +310,9 @@ else if (Model.Weekly.CanWrite)
             @Ui.Icon("chevron", "row-chevron")
         </a>
     </div>
-</section>
-
 @if (t.Estimate is { } estimate)
 {
-    <div class="section-footer info-row" style="margin-top: var(--s-6)">
+    <div class="section-footer info-row">
         <span class="num">@L["Maintenance: {0} kcal", estimate.EstimatedTdeeKcal]</span>
         @if (t.FloorApplied)
         {
@@ -345,3 +347,5 @@ else if (Model.Weekly.CanWrite)
         </span>
     </div>
 }
+</section>
+</div>

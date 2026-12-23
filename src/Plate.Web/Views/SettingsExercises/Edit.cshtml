@@ -62,7 +62,7 @@ else
         </div>
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Rename"]</button>
     </form>
-    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/archive" data-confirm="@L["Archive this exercise? Workouts and templates that use it keep it."]" data-confirm-action="@L["Archive"]" style="margin-top: var(--s-6)">
-        <button type="submit" class="btn btn-plain btn-block" style="color: var(--destructive)">@L["Archive exercise"]</button>
+    <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/archive" data-confirm="@L["Archive this exercise? Workouts and templates that use it keep it."]" data-confirm-action="@L["Archive"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Archive exercise"]</button>
     </form>
 }
