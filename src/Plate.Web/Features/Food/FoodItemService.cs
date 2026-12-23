@@ -518,9 +518,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// product get it; otherwise it belongs to this user only (SPEC 4).
     /// </summary>
     public async Task<FoodItem> CreateManualAsync(string? name, string? barcode, Per100g per100, decimal? servingGrams, bool share, CancellationToken ct,
-        FoodUnit unit = FoodUnit.Grams)
+        FoodUnit unit = FoodUnit.Grams, FoodCategory? category = null)
     {
-        if (!Enum.IsDefined(unit))
+        if (!Enum.IsDefined(unit) || (category is { } chosen && !Enum.IsDefined(chosen)))
         {
             throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
         }
@@ -573,6 +573,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             DefaultServingGrams = servingGrams,
             Unit = unit,
             Source = FoodSource.Manual,
+            Category = category,
         };
         db.FoodItems.Add(item);
         try

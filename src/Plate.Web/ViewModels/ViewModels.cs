@@ -393,7 +393,8 @@ public record ManualFoodFormModel(
     FoodUnit? Unit = null,
     string? DeclinedBarcode = null,
     string? AttemptedGrams = null,
-    string? AttemptedServing = null);
+    string? AttemptedServing = null,
+    FoodCategory? Category = null);
 
 /// <summary>A food the app already has for a barcode in the manual form, offered instead of a new one (SPEC 7).</summary>
 /// <param name="Own">The user's own private food; rejecting it clears the barcode, since one account can't have two foods with it.</param>

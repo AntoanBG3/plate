@@ -1183,5 +1183,19 @@
   "Waist must be between {0} and {1} cm.": "Талията трябва да е между {0} и {1} см.",
   "Goal weight": "Целево тегло",
   "to {0} kg": "до {0} кг",
-  "Goal weight must be between {0} and {1} kg.": "Целевото тегло трябва да е между {0} и {1} кг."
+  "Goal weight must be between {0} and {1} kg.": "Целевото тегло трябва да е между {0} и {1} кг.",
+  "Category": "Категория",
+  "Meat": "Месо и колбаси",
+  "Fish and seafood": "Риба и морски дарове",
+  "Dairy and eggs": "Млечни продукти и яйца",
+  "Bread and grains": "Хляб и зърнени храни",
+  "Legumes": "Бобови храни",
+  "Vegetables": "Зеленчуци",
+  "Fruit": "Плодове",
+  "Nuts and seeds": "Ядки и семена",
+  "Fats and oils": "Мазнини и масла",
+  "Sweets and snacks": "Сладости и снаксове",
+  "Drinks": "Напитки",
+  "Dishes": "Ястия и салати",
+  "Sauces and spices": "Сосове и подправки"
 }

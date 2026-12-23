@@ -499,12 +499,12 @@ BEGIN
         "OwnerUserId", "AddedByUserId", "Name", "NameBg", "Brand", "Barcode",
         "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g",
         "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams",
-        "PieceGrams", "PackGrams", "ValuesEstimated", "Unit", "Source", "Unnamed"
+        "PieceGrams", "PackGrams", "ValuesEstimated", "Unit", "Source", "Category", "Unnamed"
     ) VALUES (
         v_uid, v_uid, 'Домашна мусака с пуешка кайма', 'Домашна мусака с пуешка кайма', NULL, NULL,
         122.04, 10.31, 11.23, 4.05,
         1.30, 1.33, 350.0,
-        NULL, NULL, false, 'Grams', 'Recipe', false
+        NULL, NULL, false, 'Grams', 'Recipe', 'Dishes', false
     ) RETURNING "Id" INTO v_recipe_fi;
 
     INSERT INTO "Recipes" ("FoodItemId", "YieldGrams", "UpdatedAt")

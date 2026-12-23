@@ -35,6 +35,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (await db.FoodLog.Select(f => f.Date).Distinct().CountAsync()).Should().Be(29);
         (await db.FoodLog.AnyAsync(f => f.Date == today)).Should().BeTrue();
         (await db.ExerciseSettings.SingleAsync(s => s.BarWeightKg != null)).WeightIncrementKg.Should().Be(5, "the leg press goes up in larger steps");
+        (await db.Recipes.Select(r => r.FoodItem.Category).SingleAsync()).Should().Be(FoodCategory.Dishes, "as when a recipe is saved in the app");
         (await db.Recipes.SelectMany(r => r.Ingredients).ToListAsync()).Should().HaveCount(4)
             .And.OnlyContain(i => i.FoodItemId != null, "an ingredient that isn't in the food database is shown as an AI estimate");
 

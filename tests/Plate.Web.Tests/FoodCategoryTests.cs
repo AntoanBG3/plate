@@ -1,16 +1,22 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Web.Data;
 using Plate.Web.Data.Seed;
+using Plate.Web.Features.Export;
+using Plate.Web.Features.Food;
 using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-/// <summary>Where a food's category comes from: the seed files and Open Food Facts (SPEC 14.4).</summary>
+/// <summary>Where a food's category comes from: the seed files, Open Food Facts, the food form and recipes (SPEC 14.4).</summary>
 public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
+    private const string AddPage = "/food/add?date=2026-10-05&meal=Lunch&tab=manual";
+
     private static string TempCsv(params string[] lines)
     {
         var path = Path.Combine(Path.GetTempPath(), $"gym-seed-{Guid.NewGuid():N}.csv");
@@ -107,5 +113,44 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
 
         Read("").Category.Should().BeNull("the product has no tags");
         Read("\"categories_tags\":null,").Category.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_food_form_saves_the_chosen_category_and_it_is_exported()
+    {
+        await using var app = new AppFactory(fixture);
+        var (client, email) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, AddPage);
+        Task<HttpResponseMessage> SaveAsync(string name, string? category, string grams = "150") =>
+            client.PostAsync("/food/items", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["date"] = "2026-10-05", ["meal"] = "Lunch", ["name"] = name, ["kcal"] = "45", ["protein"] = "0.7", ["carbs"] = "10", ["fat"] = "0.2",
+                ["grams"] = grams, ["category"] = category ?? "", ["requestId"] = Guid.NewGuid().ToString(), ["__RequestVerificationToken"] = token,
+            }));
+
+        (await SaveAsync("Juice of the day", "Drinks")).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await SaveAsync("Mystery", null)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        await SaveAsync("Forged", "99"); // refused, so it isn't among the foods below
+        var refused = WebUtility.HtmlDecode(await (await SaveAsync("Too much", "Fruit", grams: "3001")).Content.ReadAsStringAsync());
+
+        refused.Should().MatchRegex("<option value=\"Fruit\" selected=\"selected\">", "the choice is kept with an error");
+        await using var find = fixture.CreateContext(null);
+        var userId = await find.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        await using var db = fixture.CreateContext(userId);
+        (await db.FoodItems.Where(f => f.OwnerUserId == userId).OrderBy(f => f.Id).Select(f => new { f.Name, f.Category }).ToListAsync())
+            .Should().BeEquivalentTo([new { Name = "Juice of the day", Category = (FoodCategory?)FoodCategory.Drinks }, new { Name = "Mystery", Category = (FoodCategory?)null }]);
+        var files = ExportTests.Unzip(await new DataExport(db).ZipAsync(default));
+        files["private_foods.csv"].Should().Contain(",Manual,g,Drinks\r\n").And.Contain(",Manual,g,\r\n");
+    }
+
+    [Fact]
+    public async Task A_new_recipe_is_a_dish()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var recipes = new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods);
+
+        var recipe = await recipes.SaveAsync(null, "Мусака", null, [new("Картофи", 500, null, new Per100g(77, 2, 17, 0.1m))], default);
+
+        recipe.Category.Should().Be(FoodCategory.Dishes);
     }
 }

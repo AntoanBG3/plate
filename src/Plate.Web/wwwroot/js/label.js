@@ -195,6 +195,7 @@ window.gymModule("label", (root) => {
                     data.set(field, value.replace(",", "."));
                 }
             }
+            data.set("category", form.elements.category?.value ?? "");
             const share = form.querySelector("input[type=checkbox][name=share]");
             if (share) {
                 data.set("share", String(share.checked));
