@@ -1,4 +1,4 @@
-%%{init: {"flowchart": {"nodeSpacing": 14, "rankSpacing": 45, "wrappingWidth": 330}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 14, "rankSpacing": 22, "wrappingWidth": 330}}}%%
 flowchart LR
     User(["Потребител"])
     OpenRouter(["OpenRouter AI API"])
@@ -13,11 +13,11 @@ flowchart LR
             UC_Feedback(["Подаване на обратна връзка"])
         end
 
-        subgraph Train["Тренировки и аналитика"]
-            UC_Templates(["Управление на шаблони и начални планове"])
-            UC_Accept(["Приемане или отказ на програма от треньор"])
-            UC_Session(["Провеждане на тренировка и запис на серии"])
-            UC_TrainStats(["Преглед на e1RM и седмичен обем"])
+        subgraph Train["Тренировки"]
+            UC_Templates(["Шаблони и начални планове"])
+            UC_Accept(["Отговор на програма от треньор"])
+            UC_Session(["Тренировка и запис на серии"])
+            UC_Exercises(["Търсене и филтриране на упражнения"])
             UC_Offline(["Офлайн запис на серии"])
             UC_Plate(["Калкулатор за дискове и таймер"])
         end
@@ -27,7 +27,15 @@ flowchart LR
             UC_FoodSearch(["Търсене, ръчно въвеждане и етикети"])
             UC_Barcode(["Сканиране на баркод (WASM)"])
             UC_Meals(["Запазени ястия и домашни рецепти"])
+            UC_OwnFoods(["Собствени храни и упражнения"])
             UC_Weight(["Измерване на тегло и талия"])
+        end
+
+        subgraph Analysis["Интелигентен анализ"]
+            UC_Progress(["Графики на теглото и тренировките"])
+            UC_Analysis(["BMI, нужда, прогноза и препоръки"])
+            UC_Report(["Справка за избран период"])
+            UC_Menu(["Примерно меню според целта"])
         end
     end
 
@@ -39,12 +47,17 @@ flowchart LR
     User --> UC_Templates
     User --> UC_Accept
     User --> UC_Session
-    User --> UC_TrainStats
+    User --> UC_Exercises
     User --> UC_FoodText
     User --> UC_FoodSearch
     User --> UC_Barcode
     User --> UC_Meals
+    User --> UC_OwnFoods
     User --> UC_Weight
+    User --> UC_Progress
+    User --> UC_Analysis
+    User --> UC_Report
+    User --> UC_Menu
 
     UC_Session ~~~ UC_Offline
     UC_Offline -. "&lt;&lt;extend&gt;&gt;" .-> UC_Session

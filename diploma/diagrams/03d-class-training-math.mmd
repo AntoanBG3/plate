@@ -78,6 +78,16 @@ classDiagram
         +bool BelowBar
     }
 
+    class EnergyBurned {
+        <<static>>
+        +Kcal(weightKg, duration)$ int
+    }
+
+    class Tonnage {
+        <<static>>
+        +Of(sets)$ decimal
+    }
+
     Progression ..> ProgressionRules
     Progression ..> ProgressionSuggestion
     Progression ..> LoggedSet
@@ -86,3 +96,4 @@ classDiagram
     ProgressionSuggestion --> "0..*" SetTarget : Sets
     WeeklyVolume ..> VolumeSet
     PlateMath ..> PlateLoad
+    Tonnage ..> LoggedSet
