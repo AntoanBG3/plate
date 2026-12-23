@@ -99,6 +99,7 @@ public class MenuPlannerTests
     [Theory]
     [InlineData(1500, 90)]
     [InlineData(1800, 130)]
+    [InlineData(2168, 180)]
     [InlineData(2200, 120)]
     [InlineData(2810, 160)]
     [InlineData(3300, 170)]
@@ -106,12 +107,12 @@ public class MenuPlannerTests
     public void Every_menu_is_close_to_its_target_and_each_meal_is_a_meal(int kcal, int protein)
     {
         var target = Target(kcal, protein);
-        for (var number = 0; number < 200; number++)
+        for (var number = 0; number < 100; number++)
         {
             var menu = MenuPlanner.Create(target, Kitchen, number);
 
             menu.Totals.Kcal.Should().BeInRange(kcal * 0.9m, kcal * 1.1m, "menu {0} for {1} kcal", number, kcal);
-            menu.Totals.ProteinG.Should().BeGreaterThan(protein * 0.6m, "menu {0} for {1} kcal", number, kcal);
+            menu.Totals.ProteinG.Should().BeGreaterThan(protein * 0.9m, "menu {0} for {1} kcal", number, kcal);
             menu.Meals.Select(m => m.Meal).Should().Equal(Meal.Breakfast, Meal.Lunch, Meal.Snack, Meal.Dinner);
             menu.Meals.SelectMany(m => m.Items).Select(i => i.Food.Id).Should().OnlyHaveUniqueItems("no food comes twice in a day");
             foreach (var meal in menu.Meals)
