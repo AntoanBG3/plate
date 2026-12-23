@@ -2,7 +2,7 @@ using FluentAssertions;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>The layout on a tablet and a computer (SPEC 14.11): two columns, and the navigation at the bottom or on the left.</summary>
+/// <summary>The layout on a tablet and a computer (SPEC 14.11): two columns, the navigation at the bottom or on the left, and the page transitions.</summary>
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
@@ -34,6 +34,14 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
         """;
 
+    // Remembers the last page transition: nav.js and motion.js take data-nav away when it ends.
+    private const string RememberTransition = """
+        new MutationObserver(() => {
+            const nav = document.documentElement.dataset.nav;
+            if (nav) sessionStorage.setItem("transition", nav);
+        }).observe(document, { attributes: true, attributeFilter: ["data-nav"], subtree: true });
+        """;
+
     [Theory]
     [InlineData(E2EFixture.Chromium, 390, false, false)]
     [InlineData(E2EFixture.WebKit, 768, true, false)]
@@ -63,6 +71,27 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
 
         screen.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(1280, "tab", "tab")]
+    [InlineData(390, "forward", "back")]
+    public async Task Every_page_of_the_settings_opens_and_closes_in_the_same_way(int width, string opens, string closes)
+    {
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, width);
+        await screen.Page.AddInitScriptAsync(RememberTransition);
+        foreach (var path in new[] { "/settings/profile", "/feedback/new", "/feedback" })
+        {
+            await screen.GoAsync("/settings");
+            await screen.NavigateByAsync(() => screen.Page.ClickAsync($"#main a[href='{path}']"), path);
+            (await TransitionAsync()).Should().Be(opens, $"{path} opens at {width} px");
+            await screen.NavigateByAsync(() => screen.Page.ClickAsync(".topbar-back"), "/settings");
+            (await TransitionAsync()).Should().Be(closes, $"{path} closes at {width} px");
+        }
+
+        screen.ShouldHaveNoErrors();
+
+        Task<string> TransitionAsync() => screen.Page.EvaluateAsync<string>("() => sessionStorage.getItem('transition')");
     }
 
     [Fact]
