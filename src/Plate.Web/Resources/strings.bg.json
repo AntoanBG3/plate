@@ -1425,5 +1425,12 @@
   "{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.": "{0} вече е треньор. Ако в момента е в приложението, промяната се вижда до 5 минути или при следващото влизане.",
   "{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.": "{0} вече не е треньор. Ако в момента е в приложението, промяната се вижда до 5 минути.",
   "{0} of {1} open invites. Each link makes one account, then the person goes through the setup chat.": "Отворени покани: {0} от {1}. С всеки линк се създава един профил, а после човекът минава през чата за настройка.",
-  "{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.": "Запазени: {0}, поправени преди запазване: {1}. Оценки: {2} добри, {3} лоши."
+  "{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.": "Запазени: {0}, поправени преди запазване: {1}. Оценки: {2} добри, {3} лоши.",
+  "Food parser": "Разчитане на храна",
+  "Food matcher": "Избор на храна",
+  "Setup chat": "Чат за настройка",
+  "Label reader": "Четене на етикети",
+  "Food estimator": "Оценка на храна",
+  "Voice input": "Гласово въвеждане",
+  "Off": "Изключено"
 }

@@ -48,7 +48,17 @@
         </a>
         @foreach (var m in Model.Models)
         {
-            <div class="row"><span class="row-main">@m.Task</span><span class="row-value">@m.Model</span></div>
+            var task = m.Task switch
+            {
+                AiTask.Parser => L["Food parser"],
+                AiTask.Matcher => L["Food matcher"],
+                AiTask.Onboarding => L["Setup chat"],
+                AiTask.Label => L["Label reader"],
+                AiTask.Estimator => L["Food estimator"],
+                AiTask.Transcriber => L["Voice input"],
+                _ => L["Weekly summary"],
+            };
+            <div class="row"><span class="row-main">@task</span><span class="row-value">@(m.Model == AiTasks.Off ? L["Off"] : m.Model)</span></div>
         }
     </div>
 </section>

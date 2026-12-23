@@ -1487,12 +1487,21 @@
   "Food deleted.": [
     "src/Plate.Web/Controllers/OwnFoodsController.cs"
   ],
+  "Food estimator": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Food is counted on the days with at least {0} kcal logged, without today.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "Food matcher": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Food name, e.g. Кисело мляко 2%": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Food parser": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Food saved.": [
     "src/Plate.Web/Controllers/OwnFoodsController.cs"
@@ -1815,6 +1824,9 @@
   ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Label reader": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Labels": [
     "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
@@ -2444,6 +2456,9 @@
   ],
   "Obesity, class 3": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Off": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Offline and sending": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -3213,6 +3228,9 @@
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
+  ],
+  "Setup chat": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Sex": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -4054,6 +4072,9 @@
   "Very active": [
     "enum"
   ],
+  "Voice input": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Voice input has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
@@ -4096,6 +4117,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weekly summary": [
+    "src/Plate.Web/Views/Admin/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
