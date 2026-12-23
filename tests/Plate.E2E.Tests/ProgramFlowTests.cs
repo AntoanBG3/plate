@@ -77,36 +77,27 @@ public class ProgramFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var trainer = await TrainerPhoneAsync(320);
         await using var person = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 320);
         await person.WithTargetsAsync(app, bulgarian: true);
-        async Task FitsAsync(Phone phone, string path, string tapped = "main .row-link, main button, main .btn")
-        {
-            await phone.GoAsync(path);
-            (await phone.Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - window.innerWidth")).Should().BeLessThanOrEqualTo(0, $"{path} does not scroll sideways");
-            // offsetHeight, because an entrance animation scales the box that getBoundingClientRect gives.
-            var targets = await phone.Page.EvaluateAsync<double[]>("(s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => e.offsetHeight)", tapped);
-            targets.Should().NotBeEmpty().And.OnlyContain(h => h >= 44, $"everything to tap on {path} is a full touch target");
-        }
-
         await trainer.GoAsync("/train");
         var program = new Uri(await trainer.PostAsync("/train/programs", new() { ["name"] = "Горна и долна част за напреднали, четири дни седмично" })).AbsolutePath;
         var workout = new Uri(await trainer.PostAsync($"{program}/workouts", new() { ["name"] = "Горна част с тежки преси и допълнителна работа за ръце" })).AbsolutePath;
         await trainer.PostAsync($"{workout}/exercises", new() { ["exerciseId"] = (await app.ExerciseIdAsync("Incline dumbbell press")).ToString() });
         await trainer.PostAsync($"{program}/people", new() { ["email"] = person.Email });
 
-        await FitsAsync(trainer, "/train/programs");
-        await FitsAsync(trainer, workout);
-        await FitsAsync(trainer, program);
+        await trainer.FitsAsync("/train/programs");
+        await trainer.FitsAsync(workout);
+        await trainer.FitsAsync(program);
         // The email stays in the field, so a typing mistake is easy to correct.
         await trainer.Page.FillAsync("#email", "nikoi@test.local");
         await trainer.TapAsync($"form[action='{program}/people'] button[type=submit]");
         await trainer.Page.Locator("#toast", new() { HasTextString = "Няма профил с имейл nikoi@test.local." }).WaitForAsync();
         (await trainer.Page.InputValueAsync("#email")).Should().Be("nikoi@test.local");
 
-        await FitsAsync(person, "/today", "[data-new-program]");
+        await person.FitsAsync("/today", "[data-new-program]");
         var link = (await person.Page.Locator("[data-new-program]").GetAttributeAsync("href"))!;
-        await FitsAsync(person, "/train", "main .row-link");
-        await FitsAsync(person, link);
+        await person.FitsAsync("/train", "main .row-link");
+        await person.FitsAsync(link);
         await person.PostAsync($"{link}/accept");
-        await FitsAsync(person, link);
+        await person.FitsAsync(link);
         // The refused request above is the one error the console may hold.
         trainer.Errors.Should().OnlyContain(e => e.Contains("400"));
         person.ShouldHaveNoErrors();
