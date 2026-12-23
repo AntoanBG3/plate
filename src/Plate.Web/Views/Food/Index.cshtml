@@ -214,6 +214,19 @@
 }
 </div>
 
+@if (isToday)
+{
+    <div class="list" style="margin-top: var(--s-5)">
+        <a class="row row-link" href="/food/menu">
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Sample menu"]</span>
+                <span class="row-sub" style="display: block">@L["A day of meals for your calorie target"]</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    </div>
+}
+
 @if (Model.Week is { } week)
 {
     <partial name="_WeekCard" model="week" />

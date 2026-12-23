@@ -100,6 +100,10 @@
   "A cut can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "A day of meals for your calorie target": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "A description can be at most {0} characters.": [
     "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
@@ -429,6 +433,9 @@
   "An estimate, no database food": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log.": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
+  ],
   "An exercise keeps at least one set.": [
     "src/Plate.Web/Controllers/TrainController.cs"
   ],
@@ -439,6 +446,9 @@
   "Another food already shares this barcode, so this one is kept for you only.": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
+  "Another menu": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
   ],
   "Anything else?": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
@@ -664,6 +674,7 @@
   "Calories": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
@@ -705,6 +716,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -1269,6 +1281,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -1340,6 +1353,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
   "Food changed.": [
@@ -1378,6 +1392,9 @@
   ],
   "For example: three times a week, with a day of rest between": [
     "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "For your target of {0} kcal": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
   ],
   "For {0} kg, measured on {1}.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -1698,6 +1715,9 @@
   "Leave maintenance empty to estimate it from sex, age, height, weight and activity. It adapts to your logged data later.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Leave out": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
+  ],
   "Leave protein empty for Auto: 1.8 g per kg, 2.2 on a cut and 2.4 on a cut faster than 0.75% a week.": [
     "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
   ],
@@ -2010,6 +2030,9 @@
   ],
   "No barcode found in that photo. Try again closer, or type the digits.": [
     "wwwroot/js"
+  ],
+  "No calorie target yet": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
   ],
   "No connection. Remove the screenshot to keep the message on this phone, or try again with signal.": [
     "wwwroot/js"
@@ -2454,6 +2477,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -2696,6 +2720,11 @@
   "Russian twist": [
     "exercise"
   ],
+  "Sample menu": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml"
+  ],
   "Saturated fat": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
@@ -2833,6 +2862,9 @@
   "Secondary muscles count as half a set.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "See what is missing": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
+  ],
   "Seems off?": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -2913,6 +2945,7 @@
     "enum"
   ],
   "Show": [
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Show me how": [
@@ -3115,6 +3148,9 @@
   ],
   "Target for your goal": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Target {0}": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
   ],
   "Targets and progress": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -3345,6 +3381,9 @@
   "The list changed while you were reordering. Try again.": [
     "src/Plate.Web/Features/Training/TemplateService.cs"
   ],
+  "The menu is made for your calorie target. It needs your weight, sex, height and birth year.": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
+  ],
   "The model gave no usable estimate for a sample food.": [
     "src/Plate.Web/Integrations/OpenRouterFoodEstimator.cs"
   ],
@@ -3523,6 +3562,9 @@
   ],
   "Total": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Total for the day": [
+    "src/Plate.Web/Views/Menu/Index.cshtml"
   ],
   "Train": [
     "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
@@ -4176,6 +4218,7 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "wwwroot/js"
@@ -4211,6 +4254,7 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
+    "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
