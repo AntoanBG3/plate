@@ -36,6 +36,7 @@
     }
 }
 
+<div class="columns">
 <section class="section">
     <div class="list">
         @{ Row("/settings/profile", "person", L["Profile"], profile); }
@@ -106,3 +107,4 @@
     </div>
     <p class="section-footer">@L["Account: {0}", ViewData["Email"] ?? ""]</p>
 </section>
+</div>

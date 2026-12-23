@@ -24,6 +24,7 @@
 }
 else
 {
+    <div class="columns">
     @foreach (var meal in menu.Meals.Where(m => m.Items.Count > 0))
     {
         <section class="section" data-menu-meal="@meal.Meal">
@@ -67,11 +68,10 @@ else
                 </div>
             }
         </div>
+        <div class="btn-stack" style="margin-top: var(--s-3)">
+            <a class="btn btn-secondary" href="/food/menu?number=@(Model.Number + 1)@Html.Raw(without)" data-another-menu>@Ui.Icon("swap")@L["Another menu"]</a>
+        </div>
     </section>
-
-    <div class="btn-stack" style="margin-top: var(--s-5)">
-        <a class="btn btn-secondary" href="/food/menu?number=@(Model.Number + 1)@Html.Raw(without)" data-another-menu>@Ui.Icon("swap")@L["Another menu"]</a>
-    </div>
 
     <form method="get" action="/food/menu" class="section" data-autosubmit data-soft-get>
         <h2 class="section-title">@L["Leave out"]</h2>
@@ -88,4 +88,5 @@ else
         <noscript><button type="submit" class="btn btn-plain">@L["Show"]</button></noscript>
         <p class="section-footer">@L["An example, not a diet. Amounts are for the food as named: boiled rice is weighed boiled. Nothing here is added to your food log."]</p>
     </form>
+    </div>
 }

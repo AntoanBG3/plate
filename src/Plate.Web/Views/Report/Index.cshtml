@@ -63,29 +63,31 @@
     <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[error]</span></div>
 }
 
-<nav class="segmented" aria-label="@L["Range"]" style="margin-bottom: var(--s-3)">
-    @foreach (var (length, label) in ranges)
-    {
-        var active = Model.To == Model.Today && Model.From == Model.Today.AddDays(-length);
-        <a class="segment@(active ? " is-active" : "")" aria-current="@(active ? "page" : null)" href="/progress/report?from=@Iso(Model.Today.AddDays(-length))&to=@Iso(Model.Today)">@label</a>
-    }
-</nav>
-<form method="get" action="/progress/report">
-    <div class="list">
-        <div class="field-row">
-            <label for="from">@L["From"]</label>
-            <input id="from" type="date" name="from" value="@Iso(Model.From)" max="@Iso(Model.Today)" required />
+<div class="columns">
+<section class="section">
+    <nav class="segmented" aria-label="@L["Range"]" style="margin-bottom: var(--s-3)">
+        @foreach (var (length, label) in ranges)
+        {
+            var active = Model.To == Model.Today && Model.From == Model.Today.AddDays(-length);
+            <a class="segment@(active ? " is-active" : "")" aria-current="@(active ? "page" : null)" href="/progress/report?from=@Iso(Model.Today.AddDays(-length))&to=@Iso(Model.Today)">@label</a>
+        }
+    </nav>
+    <form method="get" action="/progress/report">
+        <div class="list">
+            <div class="field-row">
+                <label for="from">@L["From"]</label>
+                <input id="from" type="date" name="from" value="@Iso(Model.From)" max="@Iso(Model.Today)" required />
+            </div>
+            <div class="field-row">
+                <label for="to">@L["To"]</label>
+                <input id="to" type="date" name="to" value="@Iso(Model.To)" max="@Iso(Model.Today)" required />
+            </div>
         </div>
-        <div class="field-row">
-            <label for="to">@L["To"]</label>
-            <input id="to" type="date" name="to" value="@Iso(Model.To)" max="@Iso(Model.Today)" required />
-        </div>
-    </div>
-    <div class="btn-stack" style="margin-top: var(--s-3)"><button type="submit" class="btn btn-secondary">@L["Show"]</button></div>
-</form>
+        <div class="btn-stack" style="margin-top: var(--s-3)"><button type="submit" class="btn btn-secondary">@L["Show"]</button></div>
+    </form>
+</section>
 
-<div class="report-grid">
-<section class="section is-wide" data-statistics>
+<section class="section" data-statistics>
     <h2 class="section-title">@L["Statistics"]</h2>
     <div class="card table-card">
         <table class="data-table num">
