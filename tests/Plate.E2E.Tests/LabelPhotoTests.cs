@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Microsoft.Playwright;
+using Plate.Core.Domain;
 
 namespace Plate.E2E.Tests;
 
@@ -9,7 +10,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private const string Manual = "/food/add?meal=Lunch&tab=manual";
 
-    private static string Today => Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
+    private static string Today => Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
 
     private static string Fixture(string name) => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", name));
 
@@ -33,10 +34,12 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.WithTargetsAsync(app, bulgarian: true);
         await phone.GoAsync(Manual);
+        await phone.Page.SelectOptionAsync("#m-category", new SelectOptionValue { Label = "Напитки" });
 
         await PickAsync(phone, "label.jpg");
         await phone.Page.Locator("[data-label-form] .banner").First.WaitForAsync();
 
+        (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "a label doesn't say it, so the choice stays");
         (await phone.Page.InputValueAsync("#m-kcal")).Should().Be("38");
         (await phone.Page.InputValueAsync("#m-protein")).Should().Be("1.8");
         (await phone.Page.InputValueAsync("#m-name")).Should().Be("Айрян");
@@ -55,6 +58,9 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("[data-label-form] button[type=submit]").TapAsync());
         new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food");
         (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("Айрян").And.Contain("250 мл");
+        await using var db = app.Db.CreateContext(null);
+        var userId = await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
+        (await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.AddedByUserId == userId)).Category.Should().Be(FoodCategory.Drinks);
         phone.ShouldHaveNoErrors();
     }
 
@@ -261,6 +267,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         var page = phone.Page;
         await page.FillAsync("#m-name", "Audit portion");
         await page.FillAsync("#m-barcode", "4006381333931");
+        await page.SelectOptionAsync("#m-category", "Fruit");
         await page.Locator("input[name=share][type=checkbox]").UncheckAsync();
         await page.FillAsync("#m-kcal", "100");
         await page.FillAsync("#m-protein", "0");
@@ -274,6 +281,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await page.Locator("#m-grams").InputValueAsync()).Should().Be("3001");
         (await page.Locator("#m-grams").GetAttributeAsync("aria-invalid")).Should().Be("true");
         (await page.Locator("#m-barcode").InputValueAsync()).Should().Be("4006381333931");
+        (await page.Locator("#m-category").InputValueAsync()).Should().Be("Fruit");
         (await page.Locator("input[name=share][type=checkbox]").IsCheckedAsync()).Should().BeFalse();
     }
 }

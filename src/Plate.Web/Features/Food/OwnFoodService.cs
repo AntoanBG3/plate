@@ -7,11 +7,11 @@ using Plate.Web.Data;
 namespace Plate.Web.Features.Food;
 
 /// <summary>A food as typed in the form of Your foods; null is a field left empty.</summary>
-public record OwnFoodInput(string? Name, string? Barcode, FoodUnit Unit,
+public record OwnFoodInput(string? Name, string? Barcode, FoodCategory? Category, FoodUnit Unit,
     decimal? Kcal, decimal? Protein, decimal? Carbs, decimal? Fat, decimal? SaturatedFat, decimal? Fiber, decimal? ServingGrams)
 {
     /// <summary>The form filled in with a food's values.</summary>
-    public static OwnFoodInput From(FoodItem food) => new(food.Name, food.Barcode, food.Unit,
+    public static OwnFoodInput From(FoodItem food) => new(food.Name, food.Barcode, food.Category, food.Unit,
         food.KcalPer100g, food.ProteinPer100g, food.CarbsPer100g, food.FatPer100g, food.SaturatedFatPer100g, food.FiberPer100g, food.DefaultServingGrams);
 }
 
@@ -33,7 +33,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
 
     /// <summary>Adds a food only this account sees.</summary>
     public Task<FoodItem> AddAsync(OwnFoodInput input, CancellationToken ct) =>
-        foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit);
+        foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit, input.Category);
 
     /// <summary>
     /// Changes the food for later entries. What is already logged keeps the name, amount, totals and raw or cooked label
@@ -43,7 +43,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     {
         var food = await GetAsync(id, ct);
         var per100 = Per100(input);
-        var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit);
+        var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit, input.Category);
 
         if (FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg))
         {
@@ -52,6 +52,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
 
         food.Name = name;
         food.Barcode = barcode;
+        food.Category = input.Category;
         food.Unit = input.Unit;
         food.KcalPer100g = per100.Kcal;
         food.ProteinPer100g = per100.Protein;

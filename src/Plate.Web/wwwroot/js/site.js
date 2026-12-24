@@ -429,26 +429,52 @@
         document.title = name + " · Plate";
     });
 
-    // The weekly rate only applies to a cut or bulk (SPEC 10): for Maintain the row is hidden (app.css) and the field
-    // disabled, so it is neither required nor sent; otherwise it is required, with a typical rate as the hint.
+    // The weekly rate and the goal weight only apply to a cut or bulk (SPEC 7, 10): for Maintain the rows are hidden
+    // (app.css) and the fields disabled, so they are neither checked nor sent. Otherwise the rate, which is the first of
+    // the two, is required, with a typical one as the hint.
     const syncRate = (form) => {
         const rate = form.querySelector("[data-rate-row] input");
         const goal = form.elements.goal && form.elements.goal.value;
         if (!rate || !goal) {
             return;
         }
-        rate.disabled = goal === "Maintain";
+        form.querySelectorAll("[data-rate-row] input").forEach((input) => { input.disabled = goal === "Maintain"; });
         rate.max = goal === "Bulk" ? "0.5" : "1";
         if (rate.disabled) rate.setCustomValidity("");
         else validateDecimal(rate);
         rate.required = !rate.disabled;
         rate.placeholder = rate.dataset["hint" + goal] || "";
     };
+    // A goal weight belongs to its direction: on a turn from a cut to a bulk the field is emptied, and so is a weight kept
+    // through Maintain that is behind or under 1 kg away (CutCheck.KeepsGoalWeight). Turning back brings the first one back.
+    const syncGoalWeight = (form) => {
+        const field = form.elements.goalWeightKg;
+        const goal = form.elements.goal.value;
+        if (!field || goal === "Maintain" || goal === field.dataset.goal) {
+            return;
+        }
+        const before = field.dataset.goal;
+        const kept = field.dataset["kept" + goal];
+        const [now, target] = [decimal(field.dataset.weight), decimal(field.value)];
+        const fits = (goal) => !(now > 0 && target > 0) || (goal === "Cut" ? now - target : target - now) >= 1;
+        const other = goal === "Cut" ? "Bulk" : "Cut";
+        if (before) field.dataset["kept" + before] = field.value;
+        if (kept !== undefined) field.value = kept;
+        else if (before) field.value = "";
+        else if (!fits(goal)) {
+            // Kept through Maintain for the other direction, so that one gets it back.
+            if (fits(other)) field.dataset["kept" + other] = field.value;
+            field.value = "";
+        }
+        field.dataset.goal = goal;
+        validateDecimal(field);
+    };
     const syncRates = () => document.querySelectorAll("form:has([data-rate-row])").forEach(syncRate);
     document.addEventListener("change", (event) => {
         if (event.target.name === "goal" && event.target.form) {
             const form = event.target.form;
             syncRate(form);
+            syncGoalWeight(form);
             const rate = form.querySelector("[data-rate-row] input");
             if (form.id === "goal-form" && rate?.required && !rate.value) rate.focus();
         }

@@ -24,6 +24,8 @@ const dishes = fs.existsSync(path.join(raw, "dishes.csv")) ? readCsv(path.join(r
 // retired-products.csv); the app removes them from databases seeded before (DataFixups).
 const retired = new Set(readCsv(path.join(seedDir, "retired-products.csv")).map((r) => r.barcode));
 const off = readCsv(path.join(raw, "off-bg.csv")).filter((p) => !retired.has(p.barcode));
+// Categories are given by hand, so a product keeps the one it has in the committed file and a new one starts without.
+const categories = new Map(readCsv(path.join(seedDir, "bg-foods.csv")).map((r) => [r.barcode, r.category]));
 
 const generic = [...dishes, ...tables].map((r, i) => ({ ...r, id: "b" + i }));
 console.log(`generic ${generic.length} (dishes ${dishes.length}, tables ${tables.length}), products ${off.length}, usda ${usda.length}`);
@@ -136,10 +138,10 @@ for (const g of keptGeneric) {
     const key = clean(g.name_bg).toLowerCase();
     if (seenNames.has(key)) continue;
     seenNames.add(key);
-    out.push({ kind: "generic", barcode: "", name_bg: clean(g.name_bg), name_en: english[g.name_bg] || "", brand: "", kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, serving_g: "", source: g.source, fiber: "", satfat: "", piece_g: "", basis: "" });
+    out.push({ kind: "generic", barcode: "", name_bg: clean(g.name_bg), name_en: english[g.name_bg] || "", brand: "", kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, serving_g: "", source: g.source, fiber: "", satfat: "", piece_g: "", basis: "", category: g.origin === "dish" ? "Dishes" : "" });
 }
 for (const p of off) {
-    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: p.brand, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "" });
+    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: p.brand, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "", category: categories.get(p.barcode) ?? "" });
 }
 // Corrections from the reference audit (reports/reference-foods-audit.md), by Bulgarian name; the app applies the same
 // file to databases seeded before it (DataFixups).
@@ -173,9 +175,10 @@ for (const row of [...out, ...curatedRows]) {
     row.brand = mixedScript(row.brand);
 }
 
-const columns = ["kind", "barcode", "name_bg", "name_en", "brand", "kcal", "protein", "carbs", "fat", "serving_g", "source", "fiber", "satfat", "piece_g", "basis"];
+const columns = ["kind", "barcode", "name_bg", "name_en", "brand", "kcal", "protein", "carbs", "fat", "serving_g", "source", "fiber", "satfat", "piece_g", "basis", "category"];
 writeCsv(path.join(seedDir, "bg-foods.csv"), columns, [...out.filter((r) => r.kind === "product"), ...curatedRows]);
 fs.mkdirSync(path.dirname(dishesFile), { recursive: true });
 writeCsv(dishesFile, columns, out.filter((r) => r.kind !== "product"));
 writeCsv(path.join(raw, "usda-bg-names.csv"), ["fdc_id", "name_bg"], [...usdaNames].map(([fdc_id, name_bg]) => ({ fdc_id, name_bg })));
 console.log(`kept ${keptGeneric.length} generic (${generic.length - keptGeneric.length} duplicates removed, ${usdaNames.size} of them matched USDA), ${off.length} products`);
+console.log(`${out.filter((r) => r.kind === "product" && !r.category).length} products have no category; fill the last column by hand`);

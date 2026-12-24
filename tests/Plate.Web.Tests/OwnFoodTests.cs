@@ -23,7 +23,7 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
 
     private async Task<UserScope> UserAsync() => new(fixture, await fixture.CreateUserAsync());
 
-    private static OwnFoodInput Lentils => new("Леща на мама", null, FoodUnit.Grams, 95, 6, 12, 2.5m, 0.4m, 4, 350);
+    private static OwnFoodInput Lentils => new("Леща на мама", null, FoodCategory.Dishes, FoodUnit.Grams, 95, 6, 12, 2.5m, 0.4m, 4, 350);
 
     [Fact]
     public async Task A_food_is_added_without_logging_it_then_changed_and_deleted()
@@ -32,12 +32,12 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         var food = await s.OwnFoods.AddAsync(Lentils, default);
         (await s.Db.FoodLog.CountAsync()).Should().Be(0);
 
-        await s.OwnFoods.UpdateAsync(food.Id, new OwnFoodInput(" Айран ", "3800 0654 02026", FoodUnit.Millilitres, 38.5m, 1.9m, 2.8m, 2, null, null, null), default);
+        await s.OwnFoods.UpdateAsync(food.Id, new OwnFoodInput(" Айран ", "3800 0654 02026", FoodCategory.Drinks, FoodUnit.Millilitres, 38.5m, 1.9m, 2.8m, 2, null, null, null), default);
 
         await using (var db = fixture.CreateContext(s.UserId))
         {
             var saved = (await db.FoodItems.Where(f => f.OwnerUserId == s.UserId).ToListAsync()).Should().ContainSingle().Subject;
-            OwnFoodInput.From(saved).Should().Be(new OwnFoodInput("Айран", "3800065402026", FoodUnit.Millilitres, 38.5m, 1.9m, 2.8m, 2, null, null, null));
+            OwnFoodInput.From(saved).Should().Be(new OwnFoodInput("Айран", "3800065402026", FoodCategory.Drinks, FoodUnit.Millilitres, 38.5m, 1.9m, 2.8m, 2, null, null, null));
             saved.Source.Should().Be(FoodSource.Manual);
         }
 
@@ -102,7 +102,7 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         { Lentils with { ServingGrams = 0 }, "The amount must be between 0.1 and 3000." },
         { Lentils with { Barcode = "3800065402021" }, "That isn't a valid EAN or UPC barcode." },
         { Lentils with { Barcode = "3800065402040" }, "You already have a food with that barcode." },
-        { Lentils with { Unit = (FoodUnit)99 }, "This food form is out of date*" },
+        { Lentils with { Category = (FoodCategory)99 }, "This food form is out of date*" },
     };
 
     [Theory]
@@ -127,9 +127,9 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/settings/foods/new");
         async Task<string> PageAsync(string path) => WebUtility.HtmlDecode(await client.GetStringAsync(path));
-        Task<HttpResponseMessage> PostAsync(string path, string kcal, string unit = "Grams") => AppFactory.PostAsync(client, path, token, new()
+        Task<HttpResponseMessage> PostAsync(string path, string kcal, string category = "Dishes") => AppFactory.PostAsync(client, path, token, new()
         {
-            ["name"] = "Мусака", ["barcode"] = "", ["unit"] = unit,
+            ["name"] = "Мусака", ["barcode"] = "", ["category"] = category, ["unit"] = "Grams",
             ["kcal"] = kcal, ["protein"] = "7,5", ["carbs"] = "9", ["fat"] = "8", ["saturatedFat"] = "", ["fiber"] = "", ["servingGrams"] = "300",
         });
 
@@ -138,12 +138,12 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
 
         AppFactory.IsRedirectTo(await PostAsync("/settings/foods", "140,5"), "/settings/foods").Should().BeTrue();
         var list = await PageAsync("/settings/foods");
-        list.Should().Contain("Food saved.").And.Contain("Мусака").And.Contain("Per 100 g").And.Contain("140 kcal");
+        list.Should().Contain("Food saved.").And.Contain("Мусака").And.Contain("Dishes · Per 100 g").And.Contain("140 kcal");
         var food = Regex.Match(list, "href=\"(/settings/foods/\\d+)\"").Groups[1].Value;
-        (await PageAsync(food)).Should().Contain("value=\"140.5\"").And.Contain("value=\"7.5\"").And.MatchRegex("value=\"Grams\"[^>]* checked");
+        (await PageAsync(food)).Should().Contain("value=\"140.5\"").And.Contain("value=\"7.5\"").And.Contain("<option value=\"Dishes\" selected");
 
         (await PostAsync(food, "")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await PostAsync(food, "150", "Stones")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await PostAsync(food, "150", "Gravel")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         AppFactory.IsRedirectTo(await PostAsync(food, "150"), "/settings/foods").Should().BeTrue();
         (await PageAsync("/settings/foods")).Should().Contain("150 kcal");
 

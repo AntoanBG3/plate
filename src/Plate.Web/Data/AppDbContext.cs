@@ -68,6 +68,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(p => p.Goal).HasConversion<string>().HasMaxLength(10);
             e.Property(p => p.ActivityLevel).HasConversion<string>().HasMaxLength(12);
             e.Property(p => p.TargetRatePercentPerWeek).HasPrecision(4, 2);
+            e.Property(p => p.GoalWeightKg).HasPrecision(6, 2);
+            e.Property(p => p.GoalBeforeChange).HasConversion<string>().HasMaxLength(10);
+            e.Property(p => p.RateBeforeChange).HasPrecision(4, 2);
             e.Property(p => p.ProteinGramsPerKg).HasPrecision(4, 2);
             e.Property(p => p.DefaultWeightIncrementKg).HasPrecision(6, 2);
             e.Property(p => p.BarWeightKg).HasPrecision(5, 2);
@@ -162,6 +165,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.Brand).HasMaxLength(200);
             e.Property(x => x.Barcode).HasMaxLength(32);
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Unit).HasConversion<string>().HasMaxLength(12);
             e.Property(x => x.KcalPer100g).HasPrecision(7, 2);
             e.Property(x => x.ProteinPer100g).HasPrecision(6, 2);

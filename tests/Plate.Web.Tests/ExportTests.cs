@@ -54,6 +54,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await s.Bodyweights.SetAsync(new DateOnly(2026, 10, 1), 82.4m, default);
         s.Db.Bodyweights.Add(new BodyweightEntry { UserId = s.UserId, Date = new DateOnly(2026, 10, 2), WeightKg = 82.1m, WaistCm = 88.5m });
+        (await s.Db.Profiles.SingleAsync()).GoalWeightKg = 78.5m;
         s.Db.FoodLog.Add(new FoodLogEntry
         {
             UserId = s.UserId, Date = new DateOnly(2026, 10, 1), Meal = Meal.Breakfast, Description = "Баница, 2 парчета",
@@ -67,6 +68,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
             "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv",
             "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
             "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv");
+        files["profile.csv"].Should().Contain(",goal_weight_kg,goal_changed_on\r\n").And.EndWith(",78.5,\r\n");
         files["bodyweight.csv"].Should().Be("date,weight_kg,waist_cm\r\n2026-10-01,82.4,\r\n2026-10-02,82.1,88.5\r\n");
         files["food_log.csv"].Should().StartWith("date,meal,description,status,grams,kcal,protein_g,carbs_g,fat_g,fiber_g,saturated_fat_g,source,ai_model,match_model,created_at_utc,unit,parse_run_id,parse_item_index\r\n");
         files["food_log.csv"].Should().Contain("2026-10-01,Breakfast,\"Баница, 2 парчета\",,200,640,20,60,35,,,Ai,test,typesafe/jev-1.13-20260917,");

@@ -118,6 +118,49 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task The_goal_weight_goes_with_a_cut_and_a_wrong_one_does_not_stop_maintain()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, width: 320);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        var goalWeight = phone.Page.Locator("#goalWeightKg");
+        Task ChooseAsync(string goal) => phone.Page.Locator($"label.segment:has(input[name=goal][value={goal}])").TapAsync();
+
+        await phone.GoAsync("/settings/goal");
+        (await goalWeight.IsHiddenAsync()).Should().BeTrue("there is nothing to reach on Maintain");
+        await ChooseAsync("Cut");
+        await phone.Page.FillAsync("#rate", "0,5");
+        await goalWeight.FillAsync("78,5");
+        await goalWeight.BlurAsync();
+        await SavedAsync(phone, "#goal-form");
+        (await ProfileAsync(phone)).GoalWeightKg.Should().Be(78.5m);
+        await phone.GoAsync("/settings");
+        (await phone.Page.Locator("a[href='/settings/goal']").TextContentAsync()).Should().Contain("Отслабване · до 78.5 кг · 0.5% на седмица");
+
+        // The wrong value is hidden together with its field, so it can't be what keeps Maintain from being saved.
+        await phone.FitsAsync("/settings/goal", "#goal-form input:is(#rate, #goalWeightKg)");
+        await goalWeight.FillAsync("7");
+        await goalWeight.BlurAsync();
+        await phone.Page.Locator("#goal-form.has-error").WaitForAsync();
+        await ChooseAsync("Maintain");
+        await SavedAsync(phone, "#goal-form");
+        (await goalWeight.IsHiddenAsync()).Should().BeTrue();
+        var saved = await ProfileAsync(phone);
+        (saved.Goal, saved.GoalWeightKg).Should().Be((Plate.Core.Domain.Goal.Maintain, 78.5m), "it is kept for the next cut");
+
+        // On a bulk it would be behind already, so the field is emptied, and filled in again on the way back.
+        await phone.GoAsync("/settings/goal");
+        await ChooseAsync("Bulk");
+        (await goalWeight.InputValueAsync()).Should().BeEmpty();
+        await ChooseAsync("Cut");
+        (await goalWeight.InputValueAsync()).Should().Be("78.5", "1.5 kg are still ahead");
+        await ChooseAsync("Bulk");
+        (await goalWeight.InputValueAsync()).Should().BeEmpty();
+        await ChooseAsync("Cut");
+        (await goalWeight.InputValueAsync()).Should().Be("78.5");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
     public async Task A_passkey_is_added_signs_in_and_unlocks_the_admin_area()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);

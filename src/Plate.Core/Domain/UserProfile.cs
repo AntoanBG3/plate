@@ -17,6 +17,25 @@ public class UserProfile
     public int? InitialMaintenanceKcal { get; set; }
     public Goal Goal { get; set; } = Goal.Maintain;
     public decimal TargetRatePercentPerWeek { get; set; }
+
+    /// <summary>The weight a cut or bulk is meant to reach; null when none is set. Not used on Maintain (SPEC 5.6).</summary>
+    public decimal? GoalWeightKg { get; set; }
+
+    /// <summary>
+    /// The day the goal or its pace last changed; null when it never has. The weight before it moved by another plan, so
+    /// the recommendations don't judge the new one by it (SPEC 5.13).
+    /// </summary>
+    public DateOnly? GoalChangedOn { get; set; }
+
+    /// <summary>
+    /// The plan as it was before today's first change, so that going back to it the same day (a wrong tap saves at once)
+    /// counts as no change. Read only while <see cref="GoalChangedOn"/> is today.
+    /// </summary>
+    public Goal? GoalBeforeChange { get; set; }
+    public decimal? RateBeforeChange { get; set; }
+    public DateOnly? GoalChangedOnBefore { get; set; }
+    public DateOnly? CutStartedOnBefore { get; set; }
+
     /// <summary>The protein aim in g per kg of reference weight; null is Auto, set by goal (SPEC 5.6).</summary>
     public decimal? ProteinGramsPerKg { get; set; }
 

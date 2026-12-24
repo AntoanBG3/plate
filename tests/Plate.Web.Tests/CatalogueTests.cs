@@ -98,7 +98,7 @@ public partial class CatalogueTests(ITestOutputHelper output)
             Add(key, "wwwroot/js");
         }
 
-        foreach (var name in Enum.GetNames<Meal>().Concat(Enum.GetNames<Muscle>()).Concat(Enum.GetNames<Equipment>()).Concat(Enum.GetNames<Goal>()).Concat(Enum.GetNames<ActivityLevel>()))
+        foreach (var name in Enum.GetNames<Meal>().Concat(Enum.GetNames<Muscle>()).Concat(Enum.GetNames<Equipment>()).Concat(Enum.GetNames<Goal>()).Concat(Enum.GetNames<ActivityLevel>()).Concat(Enum.GetNames<FoodCategory>()))
         {
             Add(Localizer.Humanize(name), "enum");
         }

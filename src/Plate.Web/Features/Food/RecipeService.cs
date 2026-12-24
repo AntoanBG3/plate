@@ -202,6 +202,7 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
 
         var values = RecipeMath.Calculate(parts, cooked).Per100;
         var item = recipe?.FoodItem ?? new FoodItem { OwnerUserId = userId, AddedByUserId = userId, Source = FoodSource.Recipe };
+        item.Category = FoodCategory.Dishes;
         item.Name = name;
         (item.KcalPer100g, item.ProteinPer100g, item.CarbsPer100g, item.FatPer100g) = (values.Kcal, values.Protein, values.Carbs, values.Fat);
         (item.FiberPer100g, item.SaturatedFatPer100g) = (values.Fiber, values.SaturatedFat);

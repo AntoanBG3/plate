@@ -115,6 +115,9 @@
   "A starting point, not a prescription. Swap or remove anything.": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
+  "A straight line is drawn as close as possible to your weigh-ins of the last four weeks (linear regression). The date is where the line reaches your goal weight.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
@@ -170,6 +173,9 @@
   ],
   "About the error on the previous page ({0}).": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
+  ],
+  "About the forecast": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "About weekly sets": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -303,6 +309,9 @@
   "Add to {0}": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
   ],
+  "Add your weight": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Add {0}": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "wwwroot/js"
@@ -355,6 +364,9 @@
   "All": [
     "range"
   ],
+  "All categories": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "All equipment": [
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
@@ -391,6 +403,10 @@
   ],
   "An exercise keeps at least one set.": [
     "src/Plate.Web/Controllers/TrainController.cs"
+  ],
+  "Analysis": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Another food already shares this barcode, so this one is kept for you only.": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml",
@@ -430,8 +446,14 @@
   "Arnold press": [
     "exercise"
   ],
+  "At complete rest, a day": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "At least {0} g protein in this meal": [
     "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "At this pace the goal is more than two years away.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Attach a photo (JPEG, PNG or WebP).": [
     "src/Plate.Web/Controllers/FoodController.cs",
@@ -453,6 +475,12 @@
   ],
   "Average per day, from {0} logged days": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+  ],
+  "BMI is your weight in kg divided by the square of your height in metres. It doesn't tell muscle from fat, so it can be high in people who lift.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "BMI, daily need, forecast and recommendations": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Back": [
     "enum"
@@ -513,6 +541,12 @@
   "Barcode {0}": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
+  "Basal metabolism": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Basal metabolism is what your body uses at complete rest, by the Mifflin-St Jeor equation: from sex, weight, height and age.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Based on {0} kg, a healthy weight for your height.": [
     "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
   ],
@@ -541,12 +575,21 @@
   "Body": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Body and energy": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Body mass index (BMI)": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Bodyweight": [
     "enum",
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Bodyweight: one more rep per set": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Bread and grains": [
+    "enum"
   ],
   "Breakfast": [
     "enum"
@@ -559,6 +602,9 @@
   ],
   "Bulk": [
     "enum"
+  ],
+  "By your weigh-ins you are at {0} kg, and the goal is {1} kg.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Cable": [
     "enum"
@@ -632,6 +678,11 @@
   "Carbs: whatever calories are left after protein and fat.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Category": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
   "Change a quick entry's calories instead of its amount.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
@@ -655,6 +706,9 @@
   "Check the details and change anything that's off. Nothing is saved until you tap Save.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
+  "Check what isn't logged: oil, drinks, bites between meals.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Chest": [
     "enum"
   ],
@@ -664,8 +718,23 @@
   "Chin-up": [
     "exercise"
   ],
+  "Choose Bulk and gain a little, slowly.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Choose Cut or Maintain before you bulk.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Choose Maintain: you are at your goal weight.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Choose Maintain: your target can't go any lower.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
+  "Choose a slower rate, about {0}% a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
@@ -816,8 +885,14 @@
   "Daily life plus ~1 hour of brisk walking (~11,000–14,000 steps).": [
     "src/Plate.Core/Nutrition/ActivityLevels.cs"
   ],
+  "Daily need": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Daily protein against the aim and minimum for the last 4 weeks": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Dairy and eggs": [
+    "enum"
   ],
   "Dark": [
     "extra"
@@ -835,6 +910,9 @@
   ],
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Deadlift": [
     "exercise"
@@ -935,6 +1013,9 @@
   "Dip": [
     "exercise"
   ],
+  "Dishes": [
+    "enum"
+  ],
   "Dismiss for a week": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -946,6 +1027,9 @@
   ],
   "Done today: {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Drinks": [
+    "enum"
   ],
   "Dumbbell": [
     "enum"
@@ -990,6 +1074,21 @@
   "Each ingredient needs at least 1 g.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs",
     "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
+  "Eat about {0} g more protein a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat about {0} kcal less a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat about {0} kcal more a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat to your target: about {0} kcal less a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat to your target: about {0} kcal more a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Eaten": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -1132,6 +1231,9 @@
   "Fat: at least 20% of calories and 0.5 g per kg, up to 35%. Very low fat lowers testosterone. Whittaker 2021, ACSM.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Fats and oils": [
+    "enum"
+  ],
   "Female": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -1158,6 +1260,9 @@
   "Fill in every field to finish, or skip for now.": [
     "src/Plate.Web/Features/Onboarding/OnboardingService.cs"
   ],
+  "Fill in sex, height and birth year": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Fill in sex, height and birth year (or a starting maintenance) in Settings to get a calorie target.": [
     "src/Plate.Web/Features/Food/NutritionTargets.cs"
   ],
@@ -1178,6 +1283,9 @@
   ],
   "First time: pick a weight you could lift 2 or 3 more times.": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "Fish and seafood": [
+    "enum"
   ],
   "Fixed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -1217,11 +1325,20 @@
   "Foods you share with other users aren't listed here, because others log them too.": [
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
+  "For a height of {0} cm": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "For {0} kg, measured on {1}.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Forearms": [
     "enum"
+  ],
+  "Forecast": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Forgot your email or password? Ask Antoan for a reset link.": [
     "src/Plate.Web/Views/Account/Login.cshtml"
@@ -1253,11 +1370,20 @@
   "From your history": [
     "src/Plate.Web/Views/Food/_TypeSuggestions.cshtml"
   ],
+  "From your profile": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "From your weigh-ins and food": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Front raise": [
     "exercise"
   ],
   "Front squat": [
     "exercise"
+  ],
+  "Fruit": [
+    "enum"
   ],
   "Full body A": [
     "starter-plan"
@@ -1298,6 +1424,12 @@
   "Goal & nutrition": [
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "Goal weight": [
+    "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "Goal weight must be between {0} and {1} kg.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Goblet squat": [
     "exercise"
@@ -1355,6 +1487,9 @@
   ],
   "How much?": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
+  ],
+  "How these are calculated": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "How to add": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1429,6 +1564,9 @@
   "It adapts weekly once you have 2 weeks of weigh-ins on most days and food logged on 80% of days.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "It holds only if you go on as you have. Weight usually changes more slowly with time.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "It opens from its own icon, full screen, like any other app.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1443,6 +1581,9 @@
   ],
   "Keep a message under {0} characters.": [
     "src/Plate.Web/Features/Onboarding/OnboardingService.cs"
+  ],
+  "Keep going as you are.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Keep it under {0} characters.": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
@@ -1521,6 +1662,9 @@
   "Leg press calf raise": [
     "exercise"
   ],
+  "Legumes": [
+    "enum"
+  ],
   "Let's set you up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -1538,6 +1682,9 @@
   ],
   "Log a set with added weight and 1 to 12 reps to see an estimate.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Log everything you eat, every day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Log food": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -1674,6 +1821,9 @@
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Meat": [
+    "enum"
   ],
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
@@ -1830,6 +1980,9 @@
   "No nutrition data": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
+  "No products in this category.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "No products with nutrition data found.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -1870,11 +2023,20 @@
   "No, something is wrong": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
+  "Normal weight": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Normal weight range": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Not all of what you said fit in the text box.": [
     "wwwroot/js"
   ],
   "Not enough known yet": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+  ],
+  "Not enough weigh-ins yet": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Not found": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -1925,6 +2087,9 @@
   "Nothing sent yet": [
     "src/Plate.Web/Views/Feedback/Index.cshtml"
   ],
+  "Nothing to change for now.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Nothing was logged for breakfast the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
@@ -1943,11 +2108,23 @@
   "Nutrition values can't be negative.": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
   ],
+  "Nuts and seeds": [
+    "enum"
+  ],
   "OK": [
     "wwwroot/js"
   ],
   "Oats, skyr, cheddar…": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Obesity, class 1": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Obesity, class 2": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Obesity, class 3": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Offline and sending": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2011,7 +2188,8 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
-    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
+    "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Or type the digits": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2037,6 +2215,9 @@
   ],
   "Overhead press": [
     "exercise"
+  ],
+  "Overweight": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
@@ -2158,6 +2339,7 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "Progress": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
@@ -2294,6 +2476,9 @@
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Recommendations": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Record up to a minute at a time.": [
     "src/Plate.Core/Speech/Dictation.cs",
     "wwwroot/js"
@@ -2414,6 +2599,9 @@
   ],
   "Saturated fat is more than fat. Check both.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
+  ],
+  "Sauces and spices": [
+    "enum"
   ],
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
@@ -2561,6 +2749,9 @@
   ],
   "Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone.": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
+  ],
+  "Set a goal weight": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Set deleted.": [
     "wwwroot/js"
@@ -2748,6 +2939,9 @@
   "Stop and read it": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Stop cutting and choose Maintain or Bulk.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Straight-arm pulldown": [
     "exercise"
   ],
@@ -2776,6 +2970,9 @@
   ],
   "Swap {0}": [
     "src/Plate.Web/Controllers/TrainController.cs"
+  ],
+  "Sweets and snacks": [
+    "enum"
   ],
   "T-bar row": [
     "exercise"
@@ -2807,6 +3004,9 @@
   "Target": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
+  ],
+  "Target for your goal": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Targets and progress": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2957,6 +3157,9 @@
   "The calories don't match the protein, carbs and fat. Check the energy row.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
+  "The categories are for people of 20 and over.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "The chart appears after a few more sessions.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -3015,6 +3218,9 @@
   "The foods you selected in Search aren't saved yet.": [
     "wwwroot/js"
   ],
+  "The forecast needs at least {0} weigh-ins in the last four weeks, over {1} days or more.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "The label gives values per 100 ml, so amounts of this food are in ml.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
@@ -3023,6 +3229,9 @@
   ],
   "The label's kJ and kcal disagree; the kcal value was used.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
+  ],
+  "The line explains {0}% of the changes.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "The list changed while you were reordering. Try again.": [
     "src/Plate.Web/Features/Training/TemplateService.cs"
@@ -3083,12 +3292,18 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "These are general rules, not medical advice. Talk to a doctor before a big change.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "These foods were already saved.": [
     "src/Plate.Web/Features/Localization/Notices.cs"
   ],
   "These values are estimated from the recipe, not read from a label.": [
     "extra",
     "wwwroot/js"
+  ],
+  "They are scattered, so this is only a rough guess.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
@@ -3197,6 +3412,9 @@
     "src/Plate.Web/Views/Train/Session.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
+  "Train at least {0} times a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Training": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -3255,6 +3473,9 @@
   "Under {0} reps twice at {1} kg, deload to {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Underweight": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "Undo": [
     "wwwroot/js"
   ],
@@ -3310,6 +3531,9 @@
   "Values per 100 g are impossible (over 900 kcal or over 100 g of macros).": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
   ],
+  "Vegetables": [
+    "enum"
+  ],
   "Very active": [
     "enum"
   ],
@@ -3354,12 +3578,18 @@
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
+  "Weigh yourself at least 3 times a week, in the morning.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Weigh-in": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
   ],
   "Weigh-ins and trend weight": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Weigh-ins in the last 4 weeks: {0}. The forecast needs at least {1}, over 2 weeks or more.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Weight": [
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
@@ -3426,6 +3656,9 @@
   "When did you weigh it?": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
+  "With Cut or Bulk, to see when you will reach it": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "With this cooked weight the dish would have impossible values per 100 g. Check the weights.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs"
   ],
@@ -3452,6 +3685,9 @@
   ],
   "Workout finished": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "Workouts in the last 4 weeks: {0}. The World Health Organization recommends strength training on 2 or more days a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Wrist curl": [
     "exercise"
@@ -3514,11 +3750,20 @@
   "You are already signed in. Log out first to use this reset link.": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
   ],
+  "You are at your goal weight.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "You ate": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "You average {0} g and your minimum is {1} g. Protein keeps the muscle you have and builds new.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "You can't log food for a future day.": [
     "src/Plate.Web/Features/Food/FoodDays.cs"
+  ],
+  "You reach {0} kg if you go on like this.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "You reported this": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -3538,8 +3783,17 @@
   "You've been cutting for 12 weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Your BMI is {0}. From 30 up, more weight raises the risk of heart disease and diabetes.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Your BMI is {0}. Under 18.5 is underweight.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Your answer": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
+  ],
+  "Your daily need also covers moving, training and digesting food. It comes from your weigh-ins and the food you log, or from your profile until there is enough of both.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Your email is only for signing in. Nothing is ever sent to it.": [
     "src/Plate.Web/Views/Join/Index.cshtml"
@@ -3561,6 +3815,9 @@
     "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "Your goal is to maintain, and your weight changes by {0}% a week. Up to {1}% is normal.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Your profile": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -3576,6 +3833,9 @@
   "Your summary": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
+  "Your target was raised to the {0} kcal minimum. With a daily need of {1} kcal that is about {2}% a week, and the plan is {3}%.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Your usual": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
@@ -3587,6 +3847,21 @@
   ],
   "Your voice goes to an AI model through OpenRouter and isn't kept.": [
     "wwwroot/js"
+  ],
+  "Your weight changes by {0}% a week, and the plan is {1}%.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Your weight changes by {0}% a week, and the plan is {1}%. Losing over 1% a week costs muscle too.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Your weight changes by {0}% a week, and the plan is {1}%. Over 0.5% a week most of the gain is fat.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Your weight is steady: {0}% a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Your weight isn't moving towards your goal.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Your workouts or templates use it, so it can be hidden but not deleted.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
@@ -3678,10 +3953,12 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "kg": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
@@ -3740,6 +4017,9 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "to {0} kg": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "{0} (copy)": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
   ],
@@ -3794,6 +4074,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "{0} kcal": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
@@ -3828,6 +4109,9 @@
   "{0} kg": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} kg a week over the last four weeks, from {1} weigh-ins.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "{0} kg in total": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"

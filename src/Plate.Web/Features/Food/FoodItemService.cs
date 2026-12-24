@@ -29,6 +29,10 @@ public record BarcodeResult(LookupStatus Status, FoodItem? Item);
 /// <param name="Own">The account's own food (a manual food or recipe it keeps for itself).</param>
 public record ReviewFood(FoodUnit Unit, FoodSource Source, bool Own, UnitWeights Weights);
 
+/// <param name="Missing">Products without a category before this run.</param>
+/// <param name="Asked">Those Open Food Facts was asked about.</param>
+public record CategoryFill(int Missing, int Asked, int Filled, bool RateLimited);
+
 public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? OldName, string? OldNameBg, bool Updated);
 
 public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase)
@@ -241,21 +245,22 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// (which also catches plurals: "banana" starts "Bananas, raw"), then the closest by similarity, shorter names
     /// first. The same food from two sources is listed once. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
-    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false)
+    /// <param name="category">Only foods of this category (SPEC 6.8). With it the search can be empty, to look through the category.</param>
+    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null)
     {
         var q = query.Trim();
-        if (q.Length < 2)
+        if (q.Length < 2 && category is null)
         {
             return [];
         }
 
-        var found = await PickAsync(q, take, excludeRecipes, ct);
+        var found = q.Length < 2 ? await InCategoryAsync(category!.Value, take, excludeRecipes, ct) : await PickAsync(q, take, excludeRecipes, category, ct);
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
-        if (!found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
+        if (q.Length >= 2 && !found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
-            var read = await PickAsync(reading, take, excludeRecipes, ct);
+            var read = await PickAsync(reading, take, excludeRecipes, category, ct);
             found = (read.Any(StartsWithQuery) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
@@ -308,9 +313,26 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return forms.Select(f => prefix.Length == 0 ? f : prefix + " " + f).ToArray();
     }
 
-    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, CancellationToken ct)
+    /// <summary>The first foods of a category: the user's own, then the plain ones before those of a brand, the shortest names (as shown) first.</summary>
+    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, bool excludeRecipes, CancellationToken ct)
     {
         var userId = currentUser.UserId ?? "";
+        var bulgarian = Localization.Localizer.IsBulgarian;
+        return db.FoodItems
+            .Where(f => f.Category == category && (!excludeRecipes || f.Source != FoodSource.Recipe))
+            .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Brand != null).ThenBy(f => (bulgarian ? f.NameBg ?? f.Name : f.Name).Length).ThenBy(f => f.Id)
+            .Take(take * 2)
+            .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
+                f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,
+                f.Source == FoodSource.Manual && f.OwnerUserId == null && f.AddedByUserId != null && f.AddedByUserId != userId,
+                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, f.Source.ToString()))
+            .ToListAsync(ct);
+    }
+
+    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    {
+        var userId = currentUser.UserId ?? "";
+        var inCategory = category?.ToString() ?? "";
         var lower = q.ToLowerInvariant();
         var heads = HeadForms(q);
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
@@ -331,6 +353,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
+                  AND ({inCategory} = '' OR f."Category" = {inCategory})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
             )
@@ -493,11 +516,48 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             PieceGrams = p.PieceGrams,
             PackGrams = p.PackGrams,
             Source = FoodSource.OpenFoodFacts,
+            Category = p.Category,
             Unnamed = p.Unnamed,
         };
         db.FoodItems.Add(item);
         await db.SaveChangesAsync(ct);
         return item;
+    }
+
+    /// <summary>
+    /// Asks Open Food Facts for the category of every scanned product stored without one, such as those from before the
+    /// column (SPEC 6.8), and changes nothing else about them. Stops when it is told to slow down; run again, it goes on with
+    /// the rest.
+    /// </summary>
+    public async Task<CategoryFill> FillCategoriesAsync(TimeSpan pause, CancellationToken ct)
+    {
+        var items = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.Source == FoodSource.OpenFoodFacts && f.OwnerUserId == null && f.Category == null && f.Barcode != null)
+            .OrderBy(f => f.Id).ToListAsync(ct);
+        var (asked, filled) = (0, 0);
+        foreach (var item in items)
+        {
+            if (asked > 0)
+            {
+                await Task.Delay(pause, ct);
+            }
+
+            var lookup = await foodDatabase.GetByBarcodeAsync(item.Barcode!, ct);
+            if (lookup.Status == LookupStatus.RateLimited)
+            {
+                return new CategoryFill(items.Count, asked, filled, RateLimited: true);
+            }
+
+            asked++;
+            if (lookup.Product?.Category is { } category)
+            {
+                item.Category = category;
+                await db.SaveChangesAsync(ct);
+                filled++;
+            }
+        }
+
+        return new CategoryFill(items.Count, asked, filled, RateLimited: false);
     }
 
     /// <summary>
@@ -550,6 +610,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         existing.DefaultServingGrams = p.ServingGrams;
         existing.PieceGrams = p.PieceGrams;
         existing.PackGrams = p.PackGrams;
+        existing.Category ??= p.Category; // the seed's was checked by hand
         existing.Unnamed = p.Unnamed;
         await db.SaveChangesAsync(ct);
         return new BarcodeRefreshResult(LookupStatus.Found, existing, oldName, oldNameBg, true);
@@ -560,9 +621,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// product get it; otherwise it belongs to this user only (SPEC 4).
     /// </summary>
     public async Task<FoodItem> CreateManualAsync(string? name, string? barcode, Per100g per100, decimal? servingGrams, bool share, CancellationToken ct,
-        FoodUnit unit = FoodUnit.Grams)
+        FoodUnit unit = FoodUnit.Grams, FoodCategory? category = null)
     {
-        (name, barcode) = CheckManual(name, barcode, per100, servingGrams, unit);
+        (name, barcode) = CheckManual(name, barcode, per100, servingGrams, unit, category);
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         var shared = barcode is not null && share;
         var taken = new ValidationException(shared
@@ -594,6 +655,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             DefaultServingGrams = servingGrams,
             Unit = unit,
             Source = FoodSource.Manual,
+            Category = category,
         };
         db.FoodItems.Add(item);
         try
@@ -614,9 +676,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// What a food typed in by hand must satisfy, whether it is new or being changed. Returns the name trimmed and the
     /// barcode as digits, or null when there is none.
     /// </summary>
-    public static (string Name, string? Barcode) CheckManual(string? name, string? barcode, Per100g per100, decimal? servingGrams, FoodUnit unit)
+    public static (string Name, string? Barcode) CheckManual(string? name, string? barcode, Per100g per100, decimal? servingGrams, FoodUnit unit, FoodCategory? category)
     {
-        if (!Enum.IsDefined(unit))
+        if (!Enum.IsDefined(unit) || (category is { } chosen && !Enum.IsDefined(chosen)))
         {
             throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
         }
