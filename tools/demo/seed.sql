@@ -25,7 +25,7 @@ DECLARE
     v_assignment int;
     v_workout    int;
 
-    -- Exercise IDs (from ExerciseSeed.cs)
+    -- Exercise IDs (from ExerciseCatalogue.cs)
     v_ex_bench   int;
     v_ex_row     int;
     v_ex_incdb   int;
@@ -147,7 +147,7 @@ BEGIN
         "ChangelogSeenAt"          = NOW()
     WHERE "UserId" = v_uid;
 
-    -- 3. Resolve shared exercise IDs (seeded by ExerciseSeed.cs)
+    -- 3. Resolve shared exercise IDs (seeded by ExerciseCatalogue.cs)
     SELECT "Id" INTO v_ex_bench   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Bench press';
     SELECT "Id" INTO v_ex_row     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Barbell row';
     SELECT "Id" INTO v_ex_incdb   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Incline dumbbell press';
@@ -264,7 +264,7 @@ BEGIN
     INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt")
     VALUES (v_program, v_uid, 'Pending', NOW());
 
-    -- 6. 4 weeks of completed sessions (16 workouts) with real double-progression history.
+    -- 6. 4 weeks of completed sessions (16 workouts of the program and 4 runs) with real double-progression history.
     -- Last completed session is Lower B (v_today - 1), so NextWorkout suggests Upper A today,
     -- and Upper A's last bench press hit 72.5 kg x 8,8,8 -> today's live demo suggests +2.5 kg (75 kg)!
     FOR v_w IN 0..3 LOOP
@@ -440,6 +440,23 @@ BEGIN
             (v_se_id, 1, 13.00 + (v_w / 2), 11 + (v_w % 2), 8.0, false, v_start + INTERVAL '51 minutes', gen_random_uuid()),
             (v_se_id, 2, 13.00 + (v_w / 2), 11 + (v_w % 2), 8.5, false, v_start + INTERVAL '52 minutes', gen_random_uuid()),
             (v_se_id, 3, 13.00 + (v_w / 2), 10 + (v_w % 2), 9.0, false, v_start + INTERVAL '53 minutes', gen_random_uuid());
+
+        -- === A run with stretching after it (23, 16, 9, 2 days ago), a workout of its own ===
+        v_start := ((v_today - (23 - v_w * 7))::timestamp + TIME '09:30:00') AT TIME ZONE 'Europe/Sofia';
+        INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt", "Notes")
+        VALUES (v_uid, NULL, v_start, v_start + (32 + v_w * 3) * INTERVAL '1 minute', CASE v_w WHEN 3 THEN 'Южният парк, спокойно темпо.' ELSE NULL END)
+        RETURNING "Id" INTO v_sess_id;
+
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds", "DurationSeconds")
+        SELECT v_sess_id, "Id", 0, 8, 12, 1, 0, 2.50, 60, 1500 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Running' RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId", "DurationSeconds") VALUES
+            (v_se_id, 1, 0, 0, NULL, false, v_start + (25 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), (25 + v_w * 3) * 60);
+
+        INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds", "DurationSeconds")
+        SELECT v_sess_id, "Id", 1, 8, 12, 2, 0, 2.50, 30, 45 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Hamstring stretch' RETURNING "Id" INTO v_se_id;
+        INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId", "DurationSeconds") VALUES
+            (v_se_id, 1, 0, 0, NULL, false, v_start + (28 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), 45),
+            (v_se_id, 2, 0, 0, NULL, false, v_start + (30 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), 45);
 
         -- === Lower B (22, 15, 8, 1 days ago) ===
         v_start := ((v_today - (22 - v_w * 7))::timestamp + TIME '18:10:00') AT TIME ZONE 'Europe/Sofia';
