@@ -314,7 +314,8 @@ jobs:
         (github.event_name == 'workflow_dispatch' && inputs.image_tag != '')
       )
     runs-on: [self-hosted, wizard]
-    timeout-minutes: 10
+    # Starting the containers and waiting for the site can take 9 minutes, and a rollback as long again.
+    timeout-minutes: 25
     concurrency:
       group: plate-production-deploy
       cancel-in-progress: false
@@ -335,77 +336,4 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_TAG: ${{ inputs.image_tag != '' && inputs.image_tag || needs.publish.outputs.image_tag }}
           EXPECTED_VERSION: ${{ inputs.image_tag != '' && '' || needs.publish.outputs.version }}
-        run: |
-          set -euo pipefail
-
-          if [[ ! "$IMAGE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]; then
-            echo "Invalid IMAGE_TAG: $IMAGE_TAG" >&2
-            exit 1
-          fi
-
-          IMAGE_REF="ghcr.io/antoanbg3/plate:${IMAGE_TAG}"
-          LIVE_REF="ghcr.io/antoanbg3/plate:main"
-          STACK_DIR="$HOME/docker/plate"
-          mkdir -p "$STACK_DIR/docker" "$STACK_DIR/tools" "$STACK_DIR/db" "$STACK_DIR/keys" "$STACK_DIR/data"
-
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"
-          mkdir -p "$DOCKER_CONFIG"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-
-          echo "Pulling $IMAGE_REF"
-          docker pull "$IMAGE_REF"
-
-          PREV_IMAGE_ID=$(docker inspect -f '{{.Image}}' plate-app 2>/dev/null || true)
-          if [ -n "$PREV_IMAGE_ID" ]; then
-            docker tag "$PREV_IMAGE_ID" "rollback/plate-app:pre-${IMAGE_TAG}" || true
-          fi
-
-          # Pre-deploy Postgres backup + verification
-          if docker ps --format '{{.Names}}' | grep -qx plate-db; then
-            DUMP="$HOME/plate-pre-${IMAGE_TAG}-$(date +%Y%m%d-%H%M).dump"
-            echo "Dumping live database to $DUMP"
-            docker exec plate-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$DUMP"
-            docker exec -i plate-db pg_restore --list < "$DUMP" > /dev/null
-          fi
-
-          cp docker/docker-compose.yml "$STACK_DIR/docker/docker-compose.yml"
-          cp tools/prune-predeploy-dumps.sh "$STACK_DIR/tools/prune-predeploy-dumps.sh"
-          chmod +x "$STACK_DIR/tools/prune-predeploy-dumps.sh"
-
-          docker tag "$IMAGE_REF" "$LIVE_REF"
-          (cd "$STACK_DIR" && docker compose -f docker/docker-compose.yml up -d --no-build)
-
-          # Verify live site serves the expected version (migrations run at startup)
-          healthy=false
-          for _ in $(seq 60); do
-            body=$(curl -fsS --max-time 10 https://plate.peychev.uk/account/login 2>/dev/null || true)
-            if [ -n "$body" ]; then
-              if [ -z "$EXPECTED_VERSION" ] || echo "$body" | grep -q "data-version=\"${EXPECTED_VERSION}\""; then
-                healthy=true
-                break
-              fi
-            fi
-            sleep 5
-          done
-
-          if [ "$healthy" != "true" ]; then
-            echo "Health check failed for $IMAGE_REF; rolling back!" >&2
-            if [ -n "$PREV_IMAGE_ID" ]; then
-              docker tag "$PREV_IMAGE_ID" "$LIVE_REF"
-              (cd "$STACK_DIR" && docker compose -f docker/docker-compose.yml up -d --no-build) || true
-            fi
-            if [ -x /usr/local/bin/homeserver-notify ]; then
-              /usr/local/bin/homeserver-notify "Plate deploy FAILED ($IMAGE_TAG)" "Health check failed; rolled back to previous image." || true
-            fi
-            # Only pointed to, not printed: anyone can read this run's log, and the app's log is private.
-            echo "The app's log is on wizard: journalctl CONTAINER_NAME=plate-app --since '15 minutes ago' --no-pager -o cat" >&2
-            exit 1
-          fi
-
-          echo "plate.peychev.uk is live on $IMAGE_TAG"
-          if [ -x /usr/local/bin/homeserver-notify ]; then
-            /usr/local/bin/homeserver-notify "Plate deployed ($IMAGE_TAG)" "plate.peychev.uk is live on $IMAGE_TAG." || true
-          fi
-          bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
-          docker image prune -f --filter "until=168h" > /dev/null 2>&1 || true
+        run: bash tools/ci-deploy.sh
