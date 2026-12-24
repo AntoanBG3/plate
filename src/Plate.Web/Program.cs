@@ -408,8 +408,10 @@ app.Logger.LogInformation("GC: server={Server}, latency={Latency}, heap limit={L
     System.Runtime.GCSettings.IsServerGC, System.Runtime.GCSettings.LatencyMode,
     GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024 / 1024);
 
-await using (var scope = app.Services.CreateAsyncScope())
+// Off only for a test app whose database is a copy of one that this already ran on (AppFactory).
+if (app.Configuration.GetValue("Startup:PrepareData", true))
 {
+    await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await StartupData.PrepareAsync(db, app.Configuration, app.Environment.ContentRootPath, app.Logger, CancellationToken.None);
 }
