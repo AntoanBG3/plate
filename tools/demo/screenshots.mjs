@@ -112,6 +112,9 @@ const screens = {
         }), [`${workout}/exercises`, id]);
         await page.goto(workout);
     }],
+    "history": ["demo", async (page) => {
+        await page.goto("/train/history?sort=Longest");
+    }],
     "workout-calories": ["demo", async (page) => {
         await page.goto("/train/history");
         await page.goto(await page.locator("main a[href$='/summary']").nth(1).getAttribute("href")); // the last run, before yesterday's workout
