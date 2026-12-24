@@ -140,7 +140,7 @@ public static class MenuPlanner
     /// </summary>
     private static bool Fits(Portion portion, List<Portion> day, MenuTarget target)
     {
-        // One pass and no lists on the way: every step asks this about each portion on offer, thousands of times for a menu.
+        // One pass over the day: every step asks this about each portion on offer, thousands of times for a menu.
         var portions = 0;
         var kcal = portion.Totals.Kcal;
         List<MenuFood>? othersLikeIt = null;
