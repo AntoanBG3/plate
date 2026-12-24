@@ -20,6 +20,8 @@
     };
     // At least as many decimals as asked for, so the numbers of a column line up.
     static string Number(decimal value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero).ToString("F" + decimals, System.Globalization.CultureInfo.InvariantCulture);
+    // The time of the sets is in seconds; rounded like the chart of it and the table.
+    TimeSpan Time(TimeSpan time) => Model.Query.Timed ? TimeSpan.FromMinutes((double)Math.Round((decimal)time.TotalMinutes, MidpointRounding.AwayFromZero)) : time;
     var groupings = new[] { (PeriodGrouping.Day, L["By day"]), (PeriodGrouping.Week, L["By week"]), (PeriodGrouping.Month, L["By month"]) };
     var ranges = new[] { (ReportService.DefaultDays, L["4 weeks"]), (84, L["12 weeks"]), (365, L["A year"]) };
 }
@@ -157,7 +159,7 @@
         {
             <div class="chart-head">
                 <div>
-                    <div class="chart-value num" data-balance>@Signed(Math.Round(meanBalance), 0)<small>@L["kcal"]</small></div>
+                    <div class="chart-value num" data-balance>@Signed(Math.Round(meanBalance, MidpointRounding.AwayFromZero), 0)<small>@L["kcal"]</small></div>
                     <div class="footnote">@L["A day on average"]</div>
                 </div>
             </div>
@@ -178,12 +180,12 @@
         {
             <div class="chart-head">
                 <div>
-                    <div class="chart-value num">@Signed(Math.Round(offTarget.MeanKcal), 0)<small>@L["kcal"]</small></div>
+                    <div class="chart-value num">@Signed(Math.Round(offTarget.MeanKcal, MidpointRounding.AwayFromZero), 0)<small>@L["kcal"]</small></div>
                     <div class="footnote">@L["A day on average"]</div>
                 </div>
             </div>
             <div class="chart"><canvas id="target-chart" role="img" aria-label="@L["Calories eaten minus the target"]"></canvas></div>
-            <p class="footnote" style="margin-top: var(--s-2)">@L["A day is usually {0} kcal off, above or below. Days within {1}% of the target: {2} of {3}.", Math.Round(offTarget.MeanAbsoluteKcal), (int)(Recommendations.TargetTolerance * 100), offTarget.DaysOnTarget, offTarget.Days]</p>
+            <p class="footnote" style="margin-top: var(--s-2)">@L["A day is usually {0} kcal off, above or below. Days within {1}% of the target: {2} of {3}.", Math.Round(offTarget.MeanAbsoluteKcal, MidpointRounding.AwayFromZero), (int)(Recommendations.TargetTolerance * 100), offTarget.DaysOnTarget, offTarget.Days]</p>
         }
     </div>
 </section>
@@ -232,12 +234,12 @@
                 <div>
                     @if (query.Timed)
                     {
-                        <div class="chart-value num">@L.Duration(Model.Training.Duration!.Value)</div>
+                        <div class="chart-value num">@L.Duration(Time(Model.Training.Duration!.Value))</div>
                         <div class="footnote">@L["The logged time of the sets"]</div>
                     }
                     else
                     {
-                        <div class="chart-value num">@Math.Round(Model.Training.TonnageKg)<small>@L["kg"]</small></div>
+                        <div class="chart-value num">@Math.Round(Model.Training.TonnageKg, MidpointRounding.AwayFromZero)<small>@L["kg"]</small></div>
                         <div class="footnote">@L["Volume: weight × reps of the working sets"]</div>
                     }
                 </div>
@@ -256,7 +258,7 @@
             <div class="row"><span class="row-main">@L["Workouts"]</span><span class="row-value num">@Model.Training.Workouts</span></div>
             @if (Model.Training.Duration is { } duration)
             {
-                <div class="row"><span class="row-main">@L["Duration"]</span><span class="row-value num">@L.Duration(duration)</span></div>
+                <div class="row"><span class="row-main">@L["Duration"]</span><span class="row-value num">@L.Duration(Time(duration))</span></div>
             }
             <div class="row"><span class="row-main">@L["Working sets"]</span><span class="row-value num">@Model.Training.WorkingSets</span></div>
             @if (Model.Training.BurnedKcal is { } burned)

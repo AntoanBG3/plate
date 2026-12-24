@@ -273,6 +273,13 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         data["labels"]!.AsArray().Should().HaveCount(6);
         data["line"]!.AsArray().Select(v => v is null).Should().Equal(true, false, false, false, false, true);
         (await PageAsync("/progress")).Should().Contain("href=\"/progress/report\"");
+
+        var stretch = Workout(userId, Today.AddDays(-2), s.Db.Exercises.First(e => e.Category == ExerciseCategory.Stretching).Id, sets: (0, 0, false));
+        stretch.Exercises[0].Sets[0].DurationSeconds = 150;
+        s.Db.Sessions.Add(stretch);
+        await s.Db.SaveChangesAsync();
+        (await PageAsync($"/progress/report?{period}&kind=Stretching&by=week")).Should().Contain("3 min").And.NotContain("2 min");
+        JsonNode.Parse(await client.GetStringAsync($"/progress/report/data?{period}&kind=Stretching&by=week"))!["training"]!["values"]!.AsArray().Sum(v => (decimal)v!).Should().Be(3);
         (await PageAsync("/progress/report?from=2020-01-01&to=2027-01-01")).Should().Contain("Choose a period of a year or less.");
     }
 }

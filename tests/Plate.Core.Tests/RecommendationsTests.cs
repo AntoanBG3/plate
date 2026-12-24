@@ -161,6 +161,7 @@ public class RecommendationsTests
         list[1].Reason.ToString().Should().StartWith("You average 108 g and your minimum is 130 g.");
         list[2].Reason.ToString().Should().StartWith("Workouts in the last 4 weeks: 7.");
         Kinds(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 129.5m, Workouts = 8 }).Should().Equal([RecommendationKind.OnTrack], "129.5 g is shown as 130 g");
+        Kinds(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 124.5m, ProteinMinG = 125, Workouts = 8 }).Should().Equal([RecommendationKind.OnTrack], "and 124.5 g as 125 g");
     }
 
     [Fact]

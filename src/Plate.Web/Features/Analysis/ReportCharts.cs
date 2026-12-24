@@ -48,7 +48,7 @@ public record ReportCharts(
         ChartSeries Mean(Func<CalorieDay, decimal?> value)
         {
             var known = Statistics.Means(report.Logged.Where(d => value(d) is not null).Select(d => new DayValue(d.Date, value(d)!.Value)), by)
-                .ToDictionary(v => v.Date, v => decimal.Round(v.Value));
+                .ToDictionary(v => v.Date, v => Whole(v.Value));
             return new ChartSeries(labels, starts.Select(d => known.TryGetValue(d, out var v) ? v : (decimal?)null).ToList());
         }
 
@@ -56,7 +56,7 @@ public record ReportCharts(
             ? report.Logged.ToDictionary(d => d.Date, d => (Protein: d.ProteinG!.Value, Carbs: d.CarbsG!.Value, Fat: d.FatG!.Value))
             : report.FoodGroups.ToDictionary(g => g.Start, g => (Protein: g.ProteinG, Carbs: g.CarbsG, Fat: g.FatG));
         List<decimal?> Macro(Func<(decimal Protein, decimal Carbs, decimal Fat), decimal> value) =>
-            starts.Select(d => food.TryGetValue(d, out var v) ? decimal.Round(value(v)) : (decimal?)null).ToList();
+            starts.Select(d => food.TryGetValue(d, out var v) ? Whole(value(v)) : (decimal?)null).ToList();
 
         var line = report.Line is { } fitted
             ? days.Where(d => d >= report.WeighIns[0].Date && d <= report.WeighIns[^1].Date).Select(d => new DayValue(d, fitted.On(d)))
@@ -67,12 +67,15 @@ public record ReportCharts(
             Mean(PeriodReport.Balance),
             Mean(PeriodReport.OffTarget),
             new MacroSeries(labels, Macro(v => v.Protein), Macro(v => v.Carbs), Macro(v => v.Fat)),
-            shares is null ? null : [decimal.Round(shares.Protein), decimal.Round(shares.Carbs), decimal.Round(shares.Fat)],
+            shares is null ? null : [Whole(shares.Protein), Whole(shares.Carbs), Whole(shares.Fat)],
             new TrainingSeries(
                 Labels(report.TrainingGroups.Select(g => g.Start), by),
-                report.TrainingGroups.Select(g => report.Query.Timed ? decimal.Round(g.Seconds / 60m) : (decimal?)g.TonnageKg).ToList(),
+                report.TrainingGroups.Select(g => report.Query.Timed ? Whole(g.Seconds / 60m) : (decimal?)g.TonnageKg).ToList(),
                 report.Query.Timed ? "min" : "kg"));
     }
+
+    /// <summary>Halves go up, as in the numbers next to the charts.</summary>
+    private static decimal Whole(decimal value) => decimal.Round(value, MidpointRounding.AwayFromZero);
 
     private static List<string> Labels(IEnumerable<DateOnly> starts, PeriodGrouping by) =>
         starts.Select(d => Label(d, by)).ToList();
