@@ -257,9 +257,10 @@ public class TrainController(
     [HttpPost("sets/{id:int}/update")]
     public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, decimal? rpe, decimal? minutes, int? seconds, CancellationToken ct)
     {
-        if (SetText.Seconds(minutes, seconds) is { } duration)
+        if (Request.HasFormContentType && (Request.Form.ContainsKey("minutes") || Request.Form.ContainsKey("seconds")))
         {
-            await sessions.UpdateSetAsync(id, weightKg ?? 0, reps ?? 0, rpe, duration, ct);
+            // A cleared field counts as 0, which is refused with the message about the time.
+            await sessions.UpdateSetAsync(id, weightKg ?? 0, reps ?? 0, rpe, SetText.Seconds(minutes, seconds) ?? 0, ct);
             return NoContent();
         }
 

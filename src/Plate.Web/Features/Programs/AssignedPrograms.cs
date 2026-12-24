@@ -132,15 +132,19 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
     /// </summary>
     public async Task DeclineAsync(int id, CancellationToken ct)
     {
-        var assignment = await FindAsync(id, ct);
-        assignment.Status = AssignmentStatus.Declined;
-        assignment.RespondedAt = time.GetUtcNow();
-        foreach (var copy in await db.Templates.Where(t => t.AssignmentId == id).ToListAsync(ct))
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // The status first: it waits for an accept that is still copying, so its workouts are there to be cut off.
+        var declined = await db.ProgramAssignments.Where(a => a.Id == id && a.Status != AssignmentStatus.Declined)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(a => a.Status, AssignmentStatus.Declined)
+                .SetProperty(a => a.RespondedAt, time.GetUtcNow()), ct);
+        if (declined == 0)
         {
-            copy.AssignmentId = null;
+            throw new NotFoundException();
         }
 
-        await db.SaveChangesAsync(ct);
+        await db.Templates.Where(t => t.AssignmentId == id).ExecuteUpdateAsync(s => s.SetProperty(t => t.AssignmentId, (int?)null), ct);
+        await transaction.CommitAsync(ct);
     }
 
     private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");

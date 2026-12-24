@@ -58,7 +58,10 @@ public static class ExerciseCatalogue
     /// </summary>
     public static async Task SeedAsync(AppDbContext db, CancellationToken ct)
     {
-        var existing = await db.Exercises.IgnoreQueryFilters().Where(e => e.OwnerUserId == null).ToDictionaryAsync(e => e.SeedName ?? e.Name, ct);
+        // An added exercise can have the first name of a renamed one; then the renamed one is the seed's.
+        var existing = (await db.Exercises.IgnoreQueryFilters().Where(e => e.OwnerUserId == null).ToListAsync(ct))
+            .GroupBy(e => e.SeedName ?? e.Name)
+            .ToDictionary(g => g.Key, g => g.OrderBy(e => e.SeedName is null).First());
         foreach (var exercise in All())
         {
             if (!existing.TryGetValue(exercise.Name, out var known))

@@ -216,6 +216,43 @@ public class ExerciseCatalogueTests(PostgresFixture fixture) : IDisposable, ICla
     }
 
     [Fact]
+    public async Task An_own_exercise_can_be_changed_after_the_library_gets_its_name()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var own = await s.Exercises.CreateAsync("Tyre flip", Muscle.Back, Equipment.Other, [], new ExerciseInfo(), default);
+        s.Db.Exercises.Add(new Exercise { Name = "Tyre flip", Description = "Flip it.", PrimaryMuscle = Muscle.Back, Equipment = Equipment.Other });
+        await s.Db.SaveChangesAsync();
+
+        await s.Exercises.UpdateAsync(own.Id, "Tyre flip", Muscle.Back, Equipment.Other, [], new ExerciseInfo(Description: "Lift with the legs."), default);
+        (await s.Exercises.GetAsync(own.Id, default)).Description.Should().Be("Lift with the legs.");
+        await s.Invoking(x => x.Exercises.CreateAsync("Tyre flip", Muscle.Back, Equipment.Other, [], new ExerciseInfo(), default)).Should().ThrowAsync<ValidationException>();
+    }
+
+    [Fact]
+    public async Task The_settings_of_a_timed_exercise_have_no_weights()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        (await client.GetStringAsync($"/train/exercises/{await IdAsync(s, "Leg press")}/settings")).Should().Contain("weightIncrementKg").And.Contain("barWeightKg");
+        (await client.GetStringAsync($"/train/exercises/{await IdAsync(s, "Running")}/settings")).Should().Contain("name=\"note\"").And.NotContain("weightIncrementKg").And.NotContain("barWeightKg");
+    }
+
+    [Fact]
+    public async Task Clearing_the_time_of_a_set_asks_for_a_time_and_not_for_a_weight()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var session = await s.Sessions.StartAsync(null, default);
+        var running = await s.Sessions.AddExerciseAsync(session.Id, await IdAsync(s, "Running"), default);
+        var set = await s.Sessions.LogSetAsync(Set(running, seconds: 1500), default);
+        var token = await AppFactory.TokenAsync(client, "/settings/exercises/new");
+
+        var refused = await AppFactory.PostAsync(client, $"/train/sets/{set.Id}/update", token, new() { ["minutes"] = "" });
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("Enter a time");
+    }
+
+    [Fact]
     public async Task Back_from_an_exercise_only_goes_within_the_app()
     {
         var (client, userId) = await app.SignedInUserAsync();

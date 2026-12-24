@@ -179,33 +179,33 @@ BEGIN
     WHERE "UserId" = v_uid;
 
     -- 3. Resolve shared exercise IDs (seeded by ExerciseCatalogue.cs)
-    SELECT "Id" INTO v_ex_bench   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Bench press';
-    SELECT "Id" INTO v_ex_row     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Barbell row';
-    SELECT "Id" INTO v_ex_incdb   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Incline dumbbell press';
-    SELECT "Id" INTO v_ex_lat     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lat pulldown';
-    SELECT "Id" INTO v_ex_latr    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lateral raise';
-    SELECT "Id" INTO v_ex_tri     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Triceps pushdown';
+    SELECT "Id" INTO v_ex_bench   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Bench press';
+    SELECT "Id" INTO v_ex_row     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Barbell row';
+    SELECT "Id" INTO v_ex_incdb   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Incline dumbbell press';
+    SELECT "Id" INTO v_ex_lat     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Lat pulldown';
+    SELECT "Id" INTO v_ex_latr    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Lateral raise';
+    SELECT "Id" INTO v_ex_tri     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Triceps pushdown';
 
-    SELECT "Id" INTO v_ex_squat   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Squat';
-    SELECT "Id" INTO v_ex_rdl     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Romanian deadlift';
-    SELECT "Id" INTO v_ex_legp    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Leg press';
-    SELECT "Id" INTO v_ex_lcurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Lying leg curl';
-    SELECT "Id" INTO v_ex_scalf   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Standing calf raise';
-    SELECT "Id" INTO v_ex_crunch  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Cable crunch';
+    SELECT "Id" INTO v_ex_squat   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Squat';
+    SELECT "Id" INTO v_ex_rdl     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Romanian deadlift';
+    SELECT "Id" INTO v_ex_legp    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Leg press';
+    SELECT "Id" INTO v_ex_lcurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Lying leg curl';
+    SELECT "Id" INTO v_ex_scalf   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Standing calf raise';
+    SELECT "Id" INTO v_ex_crunch  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Cable crunch';
 
-    SELECT "Id" INTO v_ex_ohp     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Overhead press';
-    SELECT "Id" INTO v_ex_pullup  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Pull-up';
-    SELECT "Id" INTO v_ex_dbbench FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Dumbbell bench press';
-    SELECT "Id" INTO v_ex_crow    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated cable row';
-    SELECT "Id" INTO v_ex_face    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Face pull';
-    SELECT "Id" INTO v_ex_curl    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Dumbbell curl';
+    SELECT "Id" INTO v_ex_ohp     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Overhead press';
+    SELECT "Id" INTO v_ex_pullup  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Pull-up';
+    SELECT "Id" INTO v_ex_dbbench FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Dumbbell bench press';
+    SELECT "Id" INTO v_ex_crow    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Seated cable row';
+    SELECT "Id" INTO v_ex_face    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Face pull';
+    SELECT "Id" INTO v_ex_curl    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Dumbbell curl';
 
-    SELECT "Id" INTO v_ex_dead    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Deadlift';
-    SELECT "Id" INTO v_ex_bss     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Bulgarian split squat';
-    SELECT "Id" INTO v_ex_legext  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Leg extension';
-    SELECT "Id" INTO v_ex_scurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated leg curl';
-    SELECT "Id" INTO v_ex_seatc   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Seated calf raise';
-    SELECT "Id" INTO v_ex_hleg    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Hanging leg raise';
+    SELECT "Id" INTO v_ex_dead    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Deadlift';
+    SELECT "Id" INTO v_ex_bss     FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Bulgarian split squat';
+    SELECT "Id" INTO v_ex_legext  FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Leg extension';
+    SELECT "Id" INTO v_ex_scurl   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Seated leg curl';
+    SELECT "Id" INTO v_ex_seatc   FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Seated calf raise';
+    SELECT "Id" INTO v_ex_hleg    FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Hanging leg raise';
 
     IF v_ex_bench IS NULL OR v_ex_squat IS NULL OR v_ex_dead IS NULL THEN
         RAISE EXCEPTION 'Shared exercises are not seeded yet. Start the app once first.';
@@ -298,7 +298,7 @@ BEGIN
     INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds")
     SELECT v_workout, e."Id", w."Order", 3, w."Min", w."Max", 60
     FROM (VALUES (0, 'Crunch', 12, 15), (1, 'Lying leg raise', 10, 12), (2, 'Russian twist', 15, 20), (3, 'Glute bridge', 12, 15)) AS w ("Order", "Name", "Min", "Max")
-    JOIN "Exercises" e ON e."OwnerUserId" IS NULL AND e."Name" = w."Name";
+    JOIN "Exercises" e ON e."OwnerUserId" IS NULL AND e."SeedName" = w."Name";
     INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt")
     VALUES (v_program, v_uid, 'Pending', NOW());
 
@@ -491,12 +491,12 @@ BEGIN
         RETURNING "Id" INTO v_sess_id;
 
         INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds", "DurationSeconds")
-        SELECT v_sess_id, "Id", 0, 8, 12, 1, 0, 2.50, 60, 1500 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Running' RETURNING "Id" INTO v_se_id;
+        SELECT v_sess_id, "Id", 0, 8, 12, 1, 0, 2.50, 60, 1500 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Running' RETURNING "Id" INTO v_se_id;
         INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId", "DurationSeconds") VALUES
             (v_se_id, 1, 0, 0, NULL, false, v_start + (25 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), (25 + v_w * 3) * 60);
 
         INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds", "DurationSeconds")
-        SELECT v_sess_id, "Id", 1, 8, 12, 2, 0, 2.50, 30, 45 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "Name" = 'Hamstring stretch' RETURNING "Id" INTO v_se_id;
+        SELECT v_sess_id, "Id", 1, 8, 12, 2, 0, 2.50, 30, 45 FROM "Exercises" WHERE "OwnerUserId" IS NULL AND "SeedName" = 'Hamstring stretch' RETURNING "Id" INTO v_se_id;
         INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "Rpe", "IsWarmup", "CompletedAt", "ClientId", "DurationSeconds") VALUES
             (v_se_id, 1, 0, 0, NULL, false, v_start + (28 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), 45),
             (v_se_id, 2, 0, 0, NULL, false, v_start + (30 + v_w * 3) * INTERVAL '1 minute', gen_random_uuid(), 45);
@@ -839,14 +839,14 @@ SELECT * FROM (VALUES
     ('Вкъщи с дъмбели', 1, 'Вкъщи B', 1, 'Seated dumbbell shoulder press', 3, 10, 12, 90, NULL),
     ('Вкъщи с дъмбели', 1, 'Вкъщи B', 2, 'Hammer curl', 3, 10, 12, 60, NULL),
     ('Вкъщи с дъмбели', 1, 'Вкъщи B', 3, 'Glute bridge', 3, 12, 15, 60, NULL),
-    ('Подготовка за 5 км', 0, 'Бягане с ходене', 0, 'Brisk walking', 1, 0, 0, 0, 300),
-    ('Подготовка за 5 км', 0, 'Бягане с ходене', 1, 'Running', 4, 0, 0, 90, 300),
-    ('Подготовка за 5 км', 0, 'Бягане с ходене', 2, 'Hamstring stretch', 2, 0, 0, 30, 45),
-    ('Подготовка за 5 км', 0, 'Бягане с ходене', 3, 'Calf stretch', 2, 0, 0, 30, 45),
-    ('Разтягане за всеки ден', 0, 'Разтягане', 0, 'Cat-cow', 2, 0, 0, 30, 60),
-    ('Разтягане за всеки ден', 0, 'Разтягане', 1, 'Hip flexor stretch', 2, 0, 0, 30, 45),
-    ('Разтягане за всеки ден', 0, 'Разтягане', 2, 'Hamstring stretch', 2, 0, 0, 30, 45),
-    ('Разтягане за всеки ден', 0, 'Разтягане', 3, 'Chest stretch', 2, 0, 0, 30, 45),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 0, 'Brisk walking', 1, 8, 12, 0, 300),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 1, 'Running', 4, 8, 12, 90, 300),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 2, 'Hamstring stretch', 2, 8, 12, 30, 45),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 3, 'Calf stretch', 2, 8, 12, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 0, 'Cat-cow', 2, 8, 12, 30, 60),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 1, 'Hip flexor stretch', 2, 8, 12, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 2, 'Hamstring stretch', 2, 8, 12, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 3, 'Chest stretch', 2, 8, 12, 30, 45),
     ('Сила с основни движения', 0, 'Клек', 0, 'Squat', 5, 4, 5, 180, NULL),
     ('Сила с основни движения', 0, 'Клек', 1, 'Leg press', 3, 8, 10, 120, NULL),
     ('Сила с основни движения', 0, 'Клек', 2, 'Seated leg curl', 3, 8, 10, 90, NULL),
@@ -862,11 +862,11 @@ SELECT * FROM (VALUES
     ('Гръб и стойка', 0, 'Гръб и стойка', 0, 'Chest-supported row', 3, 10, 12, 90, NULL),
     ('Гръб и стойка', 0, 'Гръб и стойка', 1, 'Face pull', 3, 12, 15, 60, NULL),
     ('Гръб и стойка', 0, 'Гръб и стойка', 2, 'Back extension', 3, 12, 15, 60, NULL),
-    ('Гръб и стойка', 0, 'Гръб и стойка', 3, 'Chest stretch', 2, 0, 0, 30, 45),
-    ('Кондиция на уреди', 0, 'Уреди', 0, 'Rowing machine', 1, 0, 0, 0, 480),
-    ('Кондиция на уреди', 0, 'Уреди', 1, 'Exercise bike', 1, 0, 0, 0, 600),
-    ('Кондиция на уреди', 0, 'Уреди', 2, 'Stair climber', 1, 0, 0, 0, 360),
-    ('Кондиция на уреди', 0, 'Уреди', 3, 'Elliptical trainer', 1, 0, 0, 0, 600),
+    ('Гръб и стойка', 0, 'Гръб и стойка', 3, 'Chest stretch', 2, 8, 12, 30, 45),
+    ('Кондиция на уреди', 0, 'Уреди', 0, 'Rowing machine', 1, 8, 12, 0, 480),
+    ('Кондиция на уреди', 0, 'Уреди', 1, 'Exercise bike', 1, 8, 12, 0, 600),
+    ('Кондиция на уреди', 0, 'Уреди', 2, 'Stair climber', 1, 8, 12, 0, 360),
+    ('Кондиция на уреди', 0, 'Уреди', 3, 'Elliptical trainer', 1, 8, 12, 0, 600),
     ('Ръце и рамене', 0, 'Ръце и рамене', 0, 'Seated dumbbell shoulder press', 3, 8, 10, 120, NULL),
     ('Ръце и рамене', 0, 'Ръце и рамене', 1, 'Lateral raise', 4, 12, 15, 60, NULL),
     ('Ръце и рамене', 0, 'Ръце и рамене', 2, 'Barbell curl', 3, 8, 10, 90, NULL),

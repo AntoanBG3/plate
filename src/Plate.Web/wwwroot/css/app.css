@@ -1711,10 +1711,12 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .empty :is(.empty-actions, .btn-block) { width: 100%; max-width: 320px; margin-inline: auto; }
     .empty-actions .btn-block { max-width: none; }
 
-    /* Progress: weight beside strength, calories beside protein, the week's sets beside the week's food. */
+    /* Progress: weight beside strength, the volume across the page, calories beside their balance, protein beside the
+       share of the macros, the week's sets beside the week's food. */
     [data-weekly-sets] { order: 1; }
     [data-week] { order: 2; }
-    .columns:has(#protein-chart):not(:has(> [data-week])) > [data-weekly-sets] { grid-column: 1 / -1; }
+    .columns:has(#protein-chart):not(:has(> [data-week])) > [data-weekly-sets],
+    .columns:has(#protein-chart):not(:has(#balance-chart)) > [data-shares] { grid-column: 1 / -1; }
     .stack > .segmented:first-child, .stack > .list:first-child:not(:last-child) { min-height: var(--tap); }
     .columns .fd-week { display: flex; flex-direction: column; margin-top: 0; }
     .columns .fd-week-rows { flex: 1; display: grid; grid-auto-rows: 1fr; }

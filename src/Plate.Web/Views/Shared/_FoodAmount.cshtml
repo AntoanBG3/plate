@@ -1,8 +1,9 @@
 @model FoodAmountViewModel
+@using Plate.Core.Nutrition
 @* One amount in the form of an own or a shared food. Numbers are written with a dot in both languages (SPEC 8). *@
 <div class="field-row@(Model.Required ? "" : " is-optional")">
     <label for="@Model.Name">@Model.Label</label>
-    <input id="@Model.Name" class="num" type="text" name="@Model.Name" value="@Model.Value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" min="0" max="@Model.Max" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required="@Model.Required" placeholder="@(Model.Required ? null : L["Optional"])" />
+    <input id="@Model.Name" class="num" type="text" name="@Model.Name" value="@Model.Value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" min="@(Model.Name.EndsWith("Grams", StringComparison.Ordinal) ? FoodMath.MinGrams.Kg() : "0")" max="@Model.Max" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required="@Model.Required" placeholder="@(Model.Required ? null : L["Optional"])" />
     @if (Model.Name == "kcal")
     {
         <span class="unit">@L["kcal"]</span>

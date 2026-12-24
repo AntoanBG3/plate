@@ -123,7 +123,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         // Sunday 31 May 2026 ends a week and a month, and Monday 1 June begins both.
         var (sunday, monday) = (new DateOnly(2026, 5, 31), new DateOnly(2026, 6, 1));
         s.Db.FoodLog.AddRange(
-            Eaten(s.UserId, sunday, 2000, 100, 200, 80),
+            Eaten(s.UserId, sunday, 2000.5m, 100, 200, 80), // the half goes up in the days and in the weeks
             Eaten(s.UserId, monday, 1000, 50, 100, 40), Eaten(s.UserId, monday, 1200, 70, 120, 40),
             Eaten(s.UserId, monday.AddDays(6), 2600, 140, 300, 90),
             Eaten(s.UserId, monday.AddDays(2), 150, 5, 5, 5), // too little to count
@@ -140,7 +140,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         var weeks = await Reports(s).GetAsync(new(sunday, monday.AddDays(20), PeriodGrouping.Week), default);
 
         weeks.FoodGroups.Should().Equal(
-            new FoodGroup(sunday.AddDays(-6), 1, 2000, 100, 200, 80),
+            new FoodGroup(sunday.AddDays(-6), 1, 2001, 100, 200, 80),
             new FoodGroup(monday, 2, 2400, 130, 260, 85),
             new FoodGroup(monday.AddDays(7), 1, 1800, 90, 180, 60));
         // 22:30 UTC on Sunday is already Monday in Sofia.
@@ -149,7 +149,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
             new TrainingGroup(monday.AddDays(7), 0, 0, 0), new TrainingGroup(monday.AddDays(14), 0, 0, 0));
 
         var months = await Reports(s).GetAsync(new(sunday, monday.AddDays(20), PeriodGrouping.Month), default);
-        months.FoodGroups.Select(g => (g.Start, g.Days, g.Kcal)).Should().Equal((new DateOnly(2026, 5, 1), 1, 2000m), (monday, 3, 2200m));
+        months.FoodGroups.Select(g => (g.Start, g.Days, g.Kcal)).Should().Equal((new DateOnly(2026, 5, 1), 1, 2001m), (monday, 3, 2200m));
         months.TrainingGroups.Select(g => (g.Start, g.Workouts, g.TonnageKg)).Should().Equal((new DateOnly(2026, 5, 1), 1, 500m), (monday, 2, 1000m));
         months.TrainingGroups.Sum(g => g.TonnageKg).Should().Be(months.Training.TonnageKg);
 
@@ -243,6 +243,26 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
     }
 
     [Fact]
+    public async Task Progress_has_the_balance_the_macros_and_the_weekly_volume_of_the_last_four_weeks()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        string[] charts = ["balance-chart", "shares-chart", "training-chart"];
+        (await client.GetStringAsync("/progress")).Should().NotContainAny(charts, "a new account isn't shown empty cards");
+
+        s.Db.MaintenanceEstimates.Add(new MaintenanceEstimate { UserId = userId, CalculatedOn = Today.AddDays(-40), EstimatedTdeeKcal = 2500, TargetKcal = 2300 });
+        s.Db.FoodLog.AddRange(Eaten(userId, Today.AddDays(-2), 2000, 100, 200, 60), Eaten(userId, Today.AddDays(-35), 4000, 1, 1, 1));
+        s.Db.Sessions.Add(Workout(userId, Today.AddDays(-3), s.Db.Exercises.First(e => e.Category == ExerciseCategory.Strength).Id, sets: (50, 10, false)));
+        await s.Db.SaveChangesAsync();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
+        html.Should().ContainAll(charts).And.Contain("−500").And.Contain("Protein 23%");
+        var data = JsonNode.Parse(Regex.Match(html, "id=\"report-data\">(.*?)</script>", RegexOptions.Singleline).Groups[1].Value)!;
+        data["balance"]!["values"]!.AsArray().Where(v => v is not null).Should().ContainSingle().Which!.GetValue<decimal>().Should().Be(-500);
+        data["training"]!["values"]!.AsArray().Sum(v => (decimal)v!).Should().Be(500);
+    }
+
+    [Fact]
     public async Task The_page_shows_the_statistics_and_a_value_for_every_day_in_the_charts()
     {
         var (client, userId) = await app.SignedInUserAsync();
@@ -273,6 +293,13 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         data["labels"]!.AsArray().Should().HaveCount(6);
         data["line"]!.AsArray().Select(v => v is null).Should().Equal(true, false, false, false, false, true);
         (await PageAsync("/progress")).Should().Contain("href=\"/progress/report\"");
+
+        var stretch = Workout(userId, Today.AddDays(-2), s.Db.Exercises.First(e => e.Category == ExerciseCategory.Stretching).Id, sets: (0, 0, false));
+        stretch.Exercises[0].Sets[0].DurationSeconds = 150;
+        s.Db.Sessions.Add(stretch);
+        await s.Db.SaveChangesAsync();
+        (await PageAsync($"/progress/report?{period}&kind=Stretching&by=week")).Should().Contain("3 min").And.NotContain("2 min");
+        JsonNode.Parse(await client.GetStringAsync($"/progress/report/data?{period}&kind=Stretching&by=week"))!["training"]!["values"]!.AsArray().Sum(v => (decimal)v!).Should().Be(3);
         (await PageAsync("/progress/report?from=2020-01-01&to=2027-01-01")).Should().Contain("Choose a period of a year or less.");
     }
 }

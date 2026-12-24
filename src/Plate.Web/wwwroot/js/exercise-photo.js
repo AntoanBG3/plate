@@ -32,7 +32,7 @@ window.gymModule("exercise-photo", (form) => {
             show(URL.createObjectURL(blob));
         } catch {
             input.value = "";
-            toast(t("Couldn't read that picture. Try another photo."));
+            window.gymToast(t("Couldn't read that picture. Try another photo."));
         } finally {
             submit.disabled = false;
         }

@@ -10,7 +10,7 @@
     @if (item.Exercise.Category.IsTimed())
     {
         var cardio = item.Exercise.Category == ExerciseCategory.Cardio;
-        <div class="field-row"><label for="time-@item.Id">@L["Time"]</label><input id="time-@item.Id" class="num" type="text" name="@(cardio ? "minutes" : "seconds")" value="@SetText.TimeValue(SetText.PlannedSeconds(item.DurationSeconds, item.Exercise.Category), item.Exercise.Category)" inputmode="@(cardio ? "decimal" : "numeric")" pattern="@(cardio ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" required /> <span class="unit">@(cardio ? L["min"] : L["s"])</span></div>
+        <div class="field-row"><label for="time-@item.Id">@L["Time"]</label><input id="time-@item.Id" class="num" type="text" name="@(cardio ? "minutes" : "seconds")" min="@SetText.MinTime(item.Exercise.Category)" max="@SetText.MaxTime(item.Exercise.Category)" value="@SetText.TimeValue(SetText.PlannedSeconds(item.DurationSeconds, item.Exercise.Category), item.Exercise.Category)" inputmode="@(cardio ? "decimal" : "numeric")" pattern="@(cardio ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" required /> <span class="unit">@(cardio ? L["min"] : L["s"])</span></div>
         <input type="hidden" name="repMin" value="@item.RepMin" />
         <input type="hidden" name="repMax" value="@item.RepMax" />
     }

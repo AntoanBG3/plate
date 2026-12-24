@@ -385,7 +385,7 @@
         if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.method.toLowerCase() !== "post") {
             return;
         }
-        if (form.hasAttribute("hx-post") || form.target || form.enctype === "multipart/form-data") {
+        if (form.hasAttribute("hx-post") || form.target) {
             return;
         }
         const action = new URL(form.action, location.href);
@@ -394,7 +394,8 @@
         }
         event.preventDefault();
         dropPrefetch();
-        const body = new URLSearchParams(new FormData(form, event.submitter));
+        const data = new FormData(form, event.submitter);
+        const body = form.enctype === "multipart/form-data" ? data : new URLSearchParams(data);
         const buttons = form.querySelectorAll("button[type=submit], button:not([type])");
         buttons.forEach((b) => { b.disabled = true; });
         go(action, {

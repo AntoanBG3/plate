@@ -88,6 +88,8 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
             id = exercise.Id;
             await Exercises(db).UpdateAsync(id, new SharedExerciseInput("Renamed", "Преименувано", null, exercise.PrimaryMuscle, exercise.Equipment, [], new ExerciseInfo()), default);
             await Exercises(db).ArchiveAsync(id, true, default);
+            await Exercises(db).AddAsync(Exercise(seedName, "Друго упражнение"), default); // its first name is free again
+            count++;
         }
 
         await using (var db = fixture.CreateContext(null, connection))
@@ -235,6 +237,10 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
         {
             ["name"] = $"Stew {tag}", ["unit"] = "Grams", ["kcal"] = "120.5", ["protein"] = "9", ["carbs"] = "8", ["fat"] = "5,5",
         };
+        food["pieceGrams"] = "0.04"; // would be stored as 0, which can't be saved again
+        await AppFactory.PostAsync(admin, "/admin/foods", token, food);
+        (await admin.GetStringAsync($"/admin/foods?q={tag}")).Should().NotContain($"Stew {tag}");
+        food.Remove("pieceGrams");
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, "/admin/foods", token, food), "/admin/foods").Should().BeTrue();
         WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/foods?q={tag}")).Should().Contain($"Stew {tag}").And.Contain("1 food");
 

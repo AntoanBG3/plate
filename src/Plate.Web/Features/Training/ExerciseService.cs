@@ -116,7 +116,11 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
     private async Task SetAsync(Exercise exercise, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
     {
         SetBody(exercise, primary, equipment, secondary);
-        exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
+        // One that keeps its name can be changed even if the library has got an exercise called the same since.
+        if (CleanName(name) != exercise.Name)
+        {
+            exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
+        }
     }
 
     /// <summary>What it works and with what. The main muscle isn't repeated among the others.</summary>

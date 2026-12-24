@@ -1,0 +1,21 @@
+@model Plate.Web.Features.Analysis.PeriodReport
+@using Plate.Web.Features.Analysis
+@* The share of protein, carbs and fat in the calories, in the report for a period and, with "Dashboard" in ViewData, over the last four weeks in Progress. *@
+<section class="section" data-shares>
+    <h2 class="section-title">@L["Where the calories come from"]</h2>
+    <div class="card chart-card">
+        @if (Model.Statistics.Shares is not { } shares)
+        {
+            <p class="chart-sparse subhead">@L["No food logged in this period."]</p>
+        }
+        else
+        {
+            <div class="chart"><canvas id="shares-chart" role="img" aria-label="@L["The share of protein, carbs and fat in the calories"]"></canvas></div>
+            <div class="legend num"><span><i style="background: var(--accent)"></i>@L["Protein"] @ReportCharts.Whole(shares.Protein)%</span><span><i style="background: var(--chart-2)"></i>@L["Carbs"] @ReportCharts.Whole(shares.Carbs)%</span><span><i style="background: var(--chart-3)"></i>@L["Fat"] @ReportCharts.Whole(shares.Fat)%</span></div>
+            @if (ViewData["Dashboard"] is true)
+            {
+                <p class="footnote" style="margin-top: var(--s-2)">@L["Last 4 weeks"]</p>
+            }
+        }
+    </div>
+</section>

@@ -228,6 +228,29 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
     }
 
     [Fact]
+    public async Task Leaving_during_the_tap_on_accept_cuts_off_the_workouts_it_copies()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+        var assignment = await AssignAsync(trainer, program, person);
+
+        // As in the middle of accepting: the status is changed and a workout is copied, but nothing is committed yet.
+        await using var accept = Next(person);
+        await using var transaction = await accept.Db.Database.BeginTransactionAsync();
+        await accept.Db.ProgramAssignments.Where(a => a.Id == assignment).ExecuteUpdateAsync(a => a.SetProperty(x => x.Status, AssignmentStatus.Accepted));
+        accept.Db.Templates.Add(new WorkoutTemplate { UserId = person.UserId, AssignmentId = assignment, Name = "Day 1" });
+        await accept.Db.SaveChangesAsync();
+        await using var next = Next(person);
+        var tap = next.AssignedPrograms.DeclineAsync(assignment, default);
+        await WaitForLockAsync(trainer, tap);
+
+        await transaction.CommitAsync();
+        await tap;
+        (await TemplatesOfAsync(person)).Should().ContainSingle().Which.AssignmentId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Without_the_trainer_role_a_programs_workouts_are_closed_and_nobody_trains_from_them()
     {
         await using var trainer = await NewUserAsync();
