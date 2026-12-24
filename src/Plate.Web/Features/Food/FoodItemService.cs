@@ -106,6 +106,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         {
             // Keep indexed predicates free of runtime boolean gates (NOT @indexed / @includeBrand): once Npgsql
             // auto-prepares a query, Postgres plans those gates as a Seq Scan instead of using the GIN trigram indexes.
+            // OFFSET 0 keeps Postgres from merging the score into the outer query, where it would work it out twice for
+            // every row that matches: once to filter and once to return.
             (true, false) => db.Database.SqlQuery<FoodMatch>($"""
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
@@ -115,7 +117,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 CROSS JOIN LATERAL (SELECT GREATEST(
                     word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))
-                ) AS value) score
+                ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND score.value >= {minScore}
@@ -135,7 +137,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                     CASE WHEN word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
                         word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
                         word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
-                ) AS value) score
+                ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q} OR f."Brand" %> ANY ({brandTokens}))
                   AND score.value >= {minScore}
@@ -155,7 +157,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                     CASE WHEN {includeBrand} AND word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
                         word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
                         word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
-                ) AS value) score
+                ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND score.value >= {minScore}
                 ORDER BY "Own" DESC, "Score" DESC, length(f."Name")

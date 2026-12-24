@@ -115,6 +115,8 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
             var plan = await ExplainAsync(capture, generic);
             plan.Should().Contain("Bitmap Index Scan", "generic={0}", generic).And.Contain("IX_FoodItems_Name");
             if (includeBrand) plan.Should().Contain("IX_FoodItems_Brand", "generic={0}", generic);
+            // The score has to stay a step of its own, or word_similarity runs twice for each row that matches.
+            plan.Should().Contain("\"Alias\": \"score\"", "generic={0}", generic);
             plan.Should().NotContain("\"Node Type\": \"Seq Scan\"", "generic={0}", generic);
         }
     }
