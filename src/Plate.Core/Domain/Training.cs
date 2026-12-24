@@ -13,7 +13,23 @@ public class Exercise
     public string? NameBg { get; set; }
 
     public Muscle PrimaryMuscle { get; set; }
-    public List<Muscle> SecondaryMuscles { get; set; } = [];
+
+    /// <summary>
+    /// The other muscles it works, in the order of <see cref="Muscle"/>. They are kept as <see cref="MuscleRows"/>, which a
+    /// query has to use instead.
+    /// </summary>
+    public IReadOnlyList<Muscle> SecondaryMuscles
+    {
+        get => MuscleRows.Select(m => m.Muscle).Order().ToList();
+        set
+        {
+            // The rows that stay are not replaced: their key is the muscle itself.
+            MuscleRows.RemoveAll(m => !value.Contains(m.Muscle));
+            MuscleRows.AddRange(value.Except(MuscleRows.Select(m => m.Muscle)).Select(m => new ExerciseMuscle { Muscle = m }).ToList());
+        }
+    }
+
+    public List<ExerciseMuscle> MuscleRows { get; } = [];
     public Equipment Equipment { get; set; }
     public ExerciseCategory Category { get; set; }
 
@@ -42,6 +58,13 @@ public class Exercise
     public DateTimeOffset? EditedAt { get; set; }
 
     public bool IsArchived { get; set; }
+}
+
+/// <summary>One of the secondary muscles of an exercise. It is a part of the exercise and is always read with it.</summary>
+public class ExerciseMuscle
+{
+    public int ExerciseId { get; set; }
+    public Muscle Muscle { get; set; }
 }
 
 /// <summary>A planned workout: its exercises in order. Starting it makes a <see cref="WorkoutSession"/>.</summary>

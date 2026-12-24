@@ -467,10 +467,6 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.PrimitiveCollection<int[]>("SecondaryMuscles")
-                        .IsRequired()
-                        .HasColumnType("integer[]");
-
                     b.Property<string>("SeedName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -2312,6 +2308,25 @@ namespace Plate.Web.Data.Migrations
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.OwnsMany("Plate.Core.Domain.ExerciseMuscle", "MuscleRows", b1 =>
+                        {
+                            b1.Property<int>("ExerciseId")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Muscle")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.HasKey("ExerciseId", "Muscle");
+
+                            b1.ToTable("ExerciseMuscles", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExerciseId");
+                        });
+
+                    b.Navigation("MuscleRows");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.ExercisePhoto", b =>

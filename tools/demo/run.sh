@@ -64,9 +64,10 @@ cat <<EOT
 Plate is starting on http://localhost:5130. Ctrl+C stops it.
   demo@plate.local       four weeks of workouts, weight and food
   student2@plate.local   an empty account
-  trainer@plate.local    a trainer with two programs; demo follows one of them
+  trainer@plate.local    a trainer with eight programs; demo follows one of them
   admin@plate.local      administrator
-  Password for all four: $password
+  Ten more people, among them ivan@plate.local, another trainer, are in tools/demo/seed.sql.
+  Password for all of them: $password
 
 EOT
 # Restart by itself after a change that can't be applied to the running app, instead of asking.

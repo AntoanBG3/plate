@@ -26,6 +26,11 @@ erDiagram
         varchar Name
     }
 
+    ExerciseMuscles {
+        int ExerciseId PK,FK
+        varchar Muscle PK
+    }
+
     SessionExercises {
         int Id PK
         int SessionId FK
@@ -59,5 +64,6 @@ erDiagram
     AspNetUsers ||--o{ Sessions : "провежда"
     Templates |o--o{ Sessions : "е основа за"
     Sessions ||--o{ SessionExercises : "съдържа"
+    Exercises ||--o{ ExerciseMuscles : "натоварва и"
     Exercises ||--o{ SessionExercises : "се изпълнява в"
     SessionExercises ||--o{ Sets : "съдържа"

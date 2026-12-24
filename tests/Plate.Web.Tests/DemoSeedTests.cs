@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Programs;
@@ -65,10 +66,34 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
             (await asTrainer.Programs.GetAsync(program.Id, default)).Workouts.Should().OnlyContain(w => w.Exercises.Count >= 4);
         }
 
-        people.Select(p => (p.Email, p.Status, p.WorkoutsDone)).Should().BeEquivalentTo(
-            [("demo@plate.local", AssignmentStatus.Accepted, 16), ("demo@plate.local", AssignmentStatus.Pending, 0)]);
+        people.Where(p => p.Email == "demo@plate.local").Select(p => (p.Status, p.WorkoutsDone)).Should().BeEquivalentTo(
+            [(AssignmentStatus.Accepted, 16), (AssignmentStatus.Pending, 0)]);
+        people.Should().HaveCount(16).And.OnlyContain(p => (p.Status == AssignmentStatus.Accepted) == (p.WorkoutsDone > 0));
         (await second.TrainerRequests.SingleAsync()).Status.Should().Be(TrainerRequestStatus.Pending, "the administrator approves it while showing the app");
-        (await db.UserRoles.Select(r => r.UserId).ToListAsync()).Should().Equal([trainer], "a role given while showing the app is taken back");
+        var ivan = await db.Users.Where(u => u.Email == "ivan@plate.local").Select(u => u.Id).SingleAsync();
+        (await db.UserRoles.Select(r => r.UserId).ToListAsync()).Should().BeEquivalentTo([trainer, ivan], "a role given while showing the app is taken back");
+        await TheListsHaveSomethingToShowAsync(db, ivan);
+    }
+
+    /// <summary>The guidelines ask for at least 10–15 records in the main tables, and the ones around the demo account look like what the app saves.</summary>
+    private async Task TheListsHaveSomethingToShowAsync(AppDbContext db, string secondTrainer)
+    {
+        (await db.Users.CountAsync()).Should().Be(13, "ten people and the three accounts of this test");
+        (await db.Users.Select(u => u.PasswordHash).Distinct().CountAsync()).Should().BeLessThanOrEqualTo(1, "they have the password of the demo account");
+        (await db.Programs.IgnoreQueryFilters().CountAsync()).Should().Be(12);
+        (await db.ProgramAssignments.IgnoreQueryFilters().CountAsync()).Should().Be(22);
+        (await db.ProgramComments.IgnoreQueryFilters().CountAsync()).Should().Be(12);
+        await using var ivan = new UserScope(fixture, secondTrainer);
+        (await ivan.Programs.ListAsync(default)).Should().HaveCount(4);
+
+        var sessions = await db.Sessions.IgnoreQueryFilters().AsNoTracking().Include(s => s.Exercises).ThenInclude(e => e.Sets).Include(s => s.Exercises).ThenInclude(e => e.Exercise).AsSplitQuery().ToListAsync();
+        sessions.Should().HaveCount(20 + 104);
+        sessions.Should().OnlyContain(s => s.EndedAt > s.StartedAt && s.EndedAt < DateTimeOffset.UtcNow && s.Exercises.Count > 0);
+        foreach (var set in sessions.SelectMany(s => s.Exercises).SelectMany(e => e.Sets.Select(x => (e.Exercise.Category, x))))
+        {
+            (set.Category.IsTimed(), set.x.Reps == 0).Should().Be((set.x.DurationSeconds != null, set.x.DurationSeconds != null));
+            (set.Category.IsTimed() ? SetRules.ValidateDuration(set.x.DurationSeconds) : SetRules.Validate(set.x.WeightKg, set.x.Reps, set.x.Rpe)).Should().BeNull();
+        }
     }
 
     /// <summary>The weekly estimates are typed into the script, so a change of its food or weight has to change them too.</summary>

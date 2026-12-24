@@ -136,6 +136,7 @@ const screens = {
         await page.waitForURL(/\/train\/assigned\/\d+/);
     }],
     "trainer-request": ["student2", (page) => page.goto("/settings/trainer")],
+    "programs": ["trainer", (page) => page.goto("/train/programs")],
     "program": ["trainer", openProgram],
     "program-people": ["trainer", async (page) => {
         await openProgram(page);
@@ -192,7 +193,7 @@ async function openExercise(page, name) {
 
 async function openProgram(page) {
     await page.goto("/train/programs");
-    await page.locator("a[href^='/train/programs/']").first().tap();
+    await page.locator("a[href^='/train/programs/']", { hasText: "Горна и долна част" }).tap();
     await page.waitForURL(/\/train\/programs\/\d+/);
 }
 
