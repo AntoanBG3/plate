@@ -40,7 +40,7 @@ public static class DataFixups
     /// <summary>What a piece or a serving of a shared food weighs, where its own source doesn't say (SPEC 6.3).</summary>
     public static readonly string PortionWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "portion-weights.csv");
 
-    /// <summary>Fiber for Bulgarian reference foods: 0 for plain meat, fish, shellfish and dairy, and real values for two fiber supplements.</summary>
+    /// <summary>Fiber for Bulgarian reference foods, whose own tables have none (SPEC 6.3).</summary>
     public static readonly string ReferenceFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fiber.csv");
 
     public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? portionWeights = null, string? referenceFiber = null)
@@ -160,8 +160,8 @@ public static class DataFixups
 
     /// <summary>
     /// Fiber for the shared reference foods listed by Bulgarian name in reference-fiber.csv, where it is still unknown: the
-    /// tables they come from have no fiber column. It is 0 for plain meat, fish and dairy. Psyllium husk and inulin are
-    /// stored with no energy, so a recipe would not notice that their fiber is missing (SPEC 5.12); they get real values.
+    /// tables they come from have no fiber column (SPEC 6.3). Psyllium husk and inulin are stored with no energy, so a
+    /// recipe would not notice that their fiber is missing (SPEC 5.12).
     /// </summary>
     private static async Task<int> SetReferenceFiberAsync(AppDbContext db, string path, CancellationToken ct)
     {
@@ -171,16 +171,17 @@ public static class DataFixups
         }
 
         // name_bg,name_en,kind,fiber
-        var changed = 0;
-        foreach (var group in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).GroupBy(f => D(f[3]), f => f[0]))
+        var fiber = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).ToDictionary(f => f[0], f => D(f[3]));
+        var names = fiber.Keys.ToArray();
+        var foods = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+            .ToListAsync(ct);
+        foreach (var food in foods)
         {
-            var (fiber, names) = (group.Key, group.ToList());
-            changed += await db.FoodItems.IgnoreQueryFilters()
-                .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
-                .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, fiber), ct);
+            food.FiberPer100g = fiber[food.NameBg!];
         }
 
-        return changed;
+        return await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
