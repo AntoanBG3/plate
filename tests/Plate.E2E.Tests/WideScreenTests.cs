@@ -200,7 +200,7 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, 1024);
         var template = await screen.CreateTemplateAsync(app, "Upper", "Bench press");
         await screen.GoAsync($"/train/templates/{template}/add-exercise");
-        await screen.Page.Locator("[data-filter]").FillAsync("Overhead press");
+        await screen.Page.Locator("input[data-filter]").FillAsync("Overhead press");
         var row = screen.Page.Locator("[data-filter-item]:visible");
         await Microsoft.Playwright.Assertions.Expect(row).ToHaveCountAsync(1);
         var share = await row.EvaluateAsync<double>("e => e.offsetWidth / e.closest('.in-two').offsetWidth");
