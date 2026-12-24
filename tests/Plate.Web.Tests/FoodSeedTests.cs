@@ -159,43 +159,59 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     [Fact]
-    public async Task A_missing_piece_weight_is_filled_by_USDA_name_or_barcode_and_one_set_by_hand_stays()
+    public async Task Missing_portion_weights_are_filled_by_name_or_barcode_and_ones_set_by_hand_stay()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (barcode, kept) = ("38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999), "38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999));
+        var userId = await fixture.CreateUserAsync();
         await using (var db = fixture.CreateContext(null))
         {
             db.FoodItems.AddRange(
                 new FoodItem { Name = $"Bananas, raw {tag}", Source = FoodSource.Usda, KcalPer100g = 89, ProteinPer100g = 1, CarbsPer100g = 23, FatPer100g = 0.3m },
+                new FoodItem { Name = $"Pancake {tag}", NameBg = $"Палачинка {tag}", Source = FoodSource.Reference, KcalPer100g = 220, ProteinPer100g = 6, CarbsPer100g = 30, FatPer100g = 8 },
+                new FoodItem { Name = $"Pancake {tag}", NameBg = $"Палачинка {tag}", Source = FoodSource.Manual, OwnerUserId = userId, KcalPer100g = 200, ProteinPer100g = 6, CarbsPer100g = 30, FatPer100g = 6 },
                 new FoodItem { Name = "Кроасан", NameBg = "Кроасан", Barcode = barcode, Source = FoodSource.OpenFoodFacts, KcalPer100g = 450, ProteinPer100g = 6, CarbsPer100g = 50, FatPer100g = 25 },
                 new FoodItem { Name = "Кроасан", NameBg = "Кроасан", Barcode = kept, Source = FoodSource.OpenFoodFacts, KcalPer100g = 450, ProteinPer100g = 6, CarbsPer100g = 50, FatPer100g = 25, PieceGrams = 60 });
             await db.SaveChangesAsync();
         }
 
-        var weights = TempCsv("match,key,piece_g,source", $"usda,\"Bananas, raw {tag}\",118,USDA", $"barcode,{barcode},92,OFF", $"barcode,{kept},92,OFF");
+        var weights = TempCsv("match,key,piece_g,serving_g,source", $"usda,\"Bananas, raw {tag}\",118,,USDA", $"reference,Палачинка {tag},50,100,Menu", $"barcode,{barcode},92,,OFF", $"barcode,{kept},92,,OFF");
         await using (var db = fixture.CreateContext(null))
         {
-            await DataFixups.RunAsync(db, default, pieceWeights: weights);
-            await DataFixups.RunAsync(db, default, pieceWeights: weights); // a second start finds nothing to change
+            (await DataFixups.RunAsync(db, default, portionWeights: weights)).PortionWeights.Should().Be(3);
+            (await DataFixups.RunAsync(db, default, portionWeights: weights)).PortionWeights.Should().Be(0, "a second start finds nothing to change");
         }
 
         await using var check = fixture.CreateContext(null);
-        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Name == $"Bananas, raw {tag}")).PieceGrams.Should().Be(118);
-        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Barcode == barcode)).PieceGrams.Should().Be(92);
-        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Barcode == kept)).PieceGrams.Should().Be(60, "a weight already set stays");
+        async Task<(decimal?, decimal?)> WeightsAsync(System.Linq.Expressions.Expression<Func<FoodItem, bool>> food) =>
+            await check.FoodItems.IgnoreQueryFilters().SingleAsync(food) is var f ? (f.PieceGrams, f.DefaultServingGrams) : default;
+        (await WeightsAsync(f => f.Name == $"Bananas, raw {tag}")).Should().Be((118m, null));
+        (await WeightsAsync(f => f.NameBg == $"Палачинка {tag}" && f.Source == FoodSource.Reference)).Should().Be((50m, 100m));
+        (await WeightsAsync(f => f.OwnerUserId == userId)).Should().Be(((decimal?)null, (decimal?)null), "an account's own food isn't touched");
+        (await WeightsAsync(f => f.Barcode == barcode)).Should().Be((92m, null));
+        (await WeightsAsync(f => f.Barcode == kept)).Should().Be((60m, null), "a weight already set stays");
     }
 
     [Fact]
-    public void Every_piece_weight_names_a_seeded_food_and_its_source()
+    public void Every_portion_weight_names_one_seeded_food_and_its_source()
     {
         var usda = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "usda-foods.csv"));
         var bg = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "bg-foods.csv"));
-        foreach (var line in File.ReadLines(DataFixups.PieceWeightsPath).Skip(1).Where(l => l.Length > 0))
+        var rows = File.ReadLines(DataFixups.PortionWeightsPath).Skip(1).Where(l => l.Length > 0).Select(UsdaSeed.ParseCsvLine).ToList();
+        rows.Select(f => (f[0], f[1])).Should().OnlyHaveUniqueItems();
+        foreach (var f in rows)
         {
-            var f = UsdaSeed.ParseCsvLine(line);
-            (f[0] == "usda" ? usda.Contains($"\"{f[1]}\"") || usda.Contains("," + f[1] + ",") : bg.Contains("," + f[1] + ",")).Should().BeTrue(line);
-            decimal.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture).Should().BeInRange(5, 500, line);
-            f[3].Should().NotBeNullOrWhiteSpace(line);
+            var row = string.Join(",", f);
+            // Reference foods come from the dishes file, which isn't in the repository, so their names can't be checked here.
+            (f[0] switch
+            {
+                "usda" => usda.Contains($"\"{f[1]}\"") || usda.Contains("," + f[1] + ","),
+                "barcode" => bg.Contains("," + f[1] + ","),
+                _ => f[0] == "reference",
+            }).Should().BeTrue(row);
+            var weights = f[2..4].Where(w => w.Length > 0).Select(w => decimal.Parse(w, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            weights.Should().NotBeEmpty(row).And.OnlyContain(w => w >= 5 && w <= 500, row);
+            f[4].Should().NotBeNullOrWhiteSpace(row);
         }
     }
 

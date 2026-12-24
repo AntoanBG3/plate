@@ -41,6 +41,15 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         - nameOriginal: the food's name as the user wrote it, in their language, without the amount or unit
           ("пилешко филе", not "200 г пилешко филе").
         - grams: the edible weight. Estimate vague amounts ("a banana", "a plate of rice", "една филия") and explain in assumption.
+          When the text gives no amount, estimate what an adult usually eats of it at one sitting: the plate a restaurant serves or
+          the piece a shop sells today, not the serving on a nutrition label, which is smaller. Usual sizes, which a word like
+          "small" or "голям" changes: a main dish 350 g, soup 300 g, a mixed salad 300 g as a dish or 150 g beside one, but lettuce or
+          another raw vegetable alone 50-100 g ("салата айсберг" is lettuce), a side dish of potatoes, rice or pasta 150-200 g, a
+          portion of meat or fish 180 g, a kebapche or kyufte 80 g, two or three to a portion, a karnache 150 g, a sandwich 220 g, a
+          doner 350 g, a whole pizza 400 g, a slice of pizza or cake 150 g, a croissant 60 g, another pastry ("закуска") or a bun
+          100-130 g, two slices of bread 70 g, cereal 50 g, sliced cheese or cold cuts 50 g, cottage cheese or yogurt 200 g, crisps
+          60 g, nuts or olives 30 g, butter, oil, honey or syrup 10-15 g, a soft drink, juice or ayran 300 ml or a glass of it 250 ml,
+          beer 500 ml, wine 150 ml, spirits 50 ml.
         - amountGiven: true when the text gives this food's amount as a weight, volume, count or fraction ("200 g", "2 eggs",
           "half a pack", "две филии"); false when it gives no amount ("извара", "some rice", "a banana": an article alone is not an amount).
         - gramsStated: true when the text gives this food's weight or volume, also an approximate one ("200 g", "165 g total",
@@ -51,11 +60,13 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
           ("половин кофичка кисело мляко" 0.5, "a can of tuna" 1), "serving" for a serving or portion ("2 servings" 2).
           Fractions are decimals (half 0.5). Both null when the text gives a weight or volume or no count ("200 г", "some rice").
           A food named once, without an amount, that is sold or eaten as single pieces is one piece: count 1, countUnit "piece",
-          amountGiven false ("закуска с лютеница и сирене от лидл", "кроасан", "a banana", "баничка"). Food served in portions
-          rather than pieces ("ориз", "салата", "супа") has no count.
+          amountGiven false ("закуска с лютеница и сирене от лидл", "кроасан", "карначе", "a banana", "баничка"). Named in the plural
+          without a number ("fish fingers", "кебапчета", "бисквити"), count is how many one person usually eats, amountGiven false.
+          Food served in portions rather than pieces ("ориз", "салата", "супа") has no count.
           Still estimate grams for the count; the database's piece or pack weight replaces it when it has one.
         - state: "raw" or "cooked" for meat, fish, rice, pasta, grains and legumes; otherwise "na".
-          Assume raw weight for meat and fish and cooked weight for rice and pasta unless the text says otherwise.
+          Assume raw weight for meat and fish and cooked weight for rice and pasta unless the text says otherwise; a cooking method
+          in the text ("на скара", "fried") says it is cooked.
         - preparation: how it was cooked, only if the text says so, in the language of the text
           (e.g. "на скара", "grilled", "пържено в олио"); otherwise null.
         - assumption: a short note on anything you assumed, or null.

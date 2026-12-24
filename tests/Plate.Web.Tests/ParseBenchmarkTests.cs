@@ -25,7 +25,7 @@ public class ParseBenchmarkTests(PostgresFixture fixture) : IClassFixture<Postgr
     {
         var cases = Cases();
 
-        cases.Should().HaveCountGreaterThan(55);
+        cases.Should().HaveCountGreaterThan(80);
         cases.Select(c => c.Id).Should().OnlyHaveUniqueItems();
         foreach (var e in cases.SelectMany(c => c.Items))
         {

@@ -1,0 +1,61 @@
+match,key,piece_g,serving_g,source
+usda,"Bananas, raw",118,,"USDA FDC 173944 portion: 1 medium (7"" to 7-7/8"" long), 118 g"
+usda,"Tangerines, (mandarin oranges), raw",88,,"USDA FDC 169105 portion: 1 medium (2-1/2"" dia), 88 g"
+usda,"Candies, MARS SNACKFOOD US, SNICKERS Bar",50,,"The bar sold in Bulgaria, 50 g (Open Food Facts 5000159461122); USDA's US bar (FDC 169589) is 57 g"
+barcode,5201360517121,92,,Open Food Facts 5201360517121: 92 g
+barcode,5201360585014,110,,Open Food Facts 5201360585014 (7 Days Max): 110 g
+barcode,5201360517213,92,,Open Food Facts 5201360517213: 92 g
+barcode,5201360589845,110,,Open Food Facts 5201360589845: 110 g
+barcode,7622201392154,92,,Open Food Facts 7622201392154: 92 g
+barcode,5201360517619,92,,Open Food Facts 5201360517619: 92 g
+barcode,5201360517220,127,,Open Food Facts 5201360517220: 127 g
+barcode,5201360517343,127,,Open Food Facts 5201360517343: 127 g
+barcode,5201360517312,92,,Open Food Facts 5201360517312: 92 g
+barcode,5201360585724,110,,Open Food Facts 5201360585724 (7Days Max): 110 g
+reference,Таратор,,300,"Collection 759: 300 g; menus 300, 300, 350, 400 and 500 ml"
+reference,Шкембе чорба,,300,"Collection 736: 300 g; menus 300, 300, 300 and 350 g"
+reference,Супа топчета,,350,Collection 729: 300 g; menus 350 and 350 g
+reference,Боб чорба,,350,"Collection 693: 300 g; menus 300, 350, 350 and 400 g"
+reference,Пилешка супа,,300,"Menus 300, 300, 300, 350, 400 and 400 g"
+reference,Зеленчукова супа,,300,Collection 666: 300 g; menu 350 g
+reference,Курбан чорба,,350,Menus 350 and 400 g
+reference,Мусака,,350,"Collection 1359: 300 g; menus 350, 350, 400 and 450 g"
+reference,Пълнени чушки с кайма и ориз,,400,Collection 1178: 300 g; menus 380 and 400 g
+reference,Сарми с лозов лист,,300,Collection 1181: 300 g with sauce; menu 280 g
+reference,Гювеч,,350,Collection 1350: 300 g; menus 350 and 400 g
+reference,Кавърма,,250,Collection 1218: 200 g; menu 350 g
+reference,Пиле с ориз,,350,Menus 350 and 400 g
+reference,Боб яхния,,350,Collection 843: 300 g; menus 350 and 400 g
+reference,Леща яхния,,350,Collection 842: 300 g; menu 400 g
+reference,Кюфтета по чирпански,,300,Collection 1168: 300 g
+reference,Мишмаш,,300,"Collection 634: 160 g; menus 300, 350 and 350 g"
+reference,Шопска салата,,300,"Collection 221: 150 g; menus 250, 300, 300, 350 and 380 g"
+reference,Руска салата,,150,Menus 100 and 200 g
+reference,Кьопоолу,,150,Menu 150 g
+reference,Печени чушки,,200,Menu 200 g
+reference,Пържени картофи,,150,"Menus 100, 150 and 350 g"
+reference,Картофи на фурна,,200,Menus 200 and 200 g
+reference,Пилешки бутчета печени,,150,Collection 1140: 150 g of meat
+reference,Баклава,,130,Collection 162: 120 g with syrup; menu 150 g
+reference,Реване,,110,Collection 234 and pastry 153: 100 and 120 g
+reference,Крем карамел,,150,"Collection, desserts 131: 150 g"
+reference,Мляко с ориз,,200,"Collection, desserts 86: 200 g"
+reference,Тулумби,,120,"Collection, pastry 307: 120 g with syrup"
+reference,Бисквитена торта,,200,"Menus 150, 200 and 300 g"
+reference,Козунак,,100,"Collection, pastry 178: 1,000 g for 10 portions"
+reference,Катми,,200,Collection 334: 200 g
+reference,Палачинка,50,100,Collection 314: two to a portion of 100 g
+reference,Айрян,,300,"The small bottle: Верея, 300 ml"
+reference,Баница със сирене,130,130,Collection 165: 120 g; Lidl bakery 130 and 140 g
+reference,Геврек,120,120,"Lidl bakery, 120 g"
+reference,Пърленка,160,160,"Lidl bakery, 160 g"
+reference,Кифла със сирене,100,100,"Collection, pastry 181: 100 g; Lidl bakery, pastry with cheese, 90 g"
+reference,Мекица,100,100,"Menu 130 g with jam or cheese on it, so about 100 g of dough"
+reference,Кебапче,80,,"Collection 1326: 40 g grilled; menus 80, 90, 100 and 120 g, some of them raw weights"
+reference,Кюфте,80,,"Collection 1326: 45 g grilled; menus 80, 80, 90 and 100 g, some of them raw weights"
+reference,Карначе,160,,Menus 160 and 200 g
+reference,Свински вратни пържоли на скара,160,,"Menus 200, 220, 250 and 300 g raw, less the 30% lost on the grill"
+reference,Вафла Троя,28,28,"The wafer, 28 g"
+reference,Хляб Добруджа,35,,A slice of the 650 g loaf
+reference,Хляб типов,42,,A slice of the 650 g loaf
+reference,Хляб пълнозърнест,36,,A slice of the 400 g loaf (Вита)

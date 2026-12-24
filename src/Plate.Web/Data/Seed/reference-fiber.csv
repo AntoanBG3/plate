@@ -59,3 +59,104 @@ name_bg,name_en,kind,fiber
 Цедено кисело мляко,"Yogurt, Greek, plain, whole milk",dairy,0
 Инулин,Inulin powder,supplement,89
 Хуск,Psyllium husk,supplement,78
+Ананас,"Pineapple, raw, all varieties",usda,1.4
+Артишок,"Artichokes, (globe or french), raw",usda,5.4
+Банан,"Bananas, raw",usda,2.6
+Банани,"Bananas, raw",usda,2.6
+Баница със сирене,Phyllo dough,usda,0.7
+Боб яхния,"Beans, white, mature seeds, cooked, boiled, without salt",usda,4.1
+Варен геврек,"Bread, white, commercially prepared",usda,2
+Виенска кифла,"Bread, egg",usda,2.3
+Вишни,"Cherries, sour, red, raw",usda,1.6
+Геврек,"Bread, white, commercially prepared",usda,2.4
+Грах,"Peas, green, raw",usda,5.7
+Домати,"Tomatoes, red, ripe, raw, year round average",usda,1.2
+Зеле,"Cabbage, raw",usda,2.5
+Зеле - Китайско,"Cabbage, chinese (pak-choi), raw",usda,1
+Зеле - Червено,"Cabbage, red, raw",usda,2.1
+Зелен боб,"Beans, snap, green, raw",usda,3
+Камби,"Peppers, sweet, red, raw",usda,2.1
+Каперси,"Capers, canned",usda,3.2
+Катми,"Bread, white, commercially prepared",usda,1.4
+Кашкавалка,"Puff pastry, frozen, ready-to-bake, baked",usda,0.9
+Кашу,"Nuts, cashew nuts, raw",usda,4.1
+Киви,"Kiwifruit, green, raw",usda,3
+Кисели краставички,"Pickles, cucumber, dill or kosher dill",usda,1
+Кисело зеле,"Sauerkraut, canned, solids and liquids",usda,2.9
+Кифла със сирене,"Bread, white, commercially prepared",usda,2.1
+Козунак,"Bread, egg",usda,2.3
+Краставица,"Cucumber, with peel, raw",usda,0.5
+Кюфтета по чирпански,"Potatoes, boiled, cooked without skin, flesh, without salt",usda,1.6
+Локум,"Candies, gumdrops, starch jelly pieces",usda,0.1
+Лук стар,"Onions, raw",usda,1.7
+Лютеница,"Peppers, sweet, red, cooked, boiled, drained, without salt",usda,1.9
+Малини,"Raspberries, raw",usda,6.5
+Мед,Honey,usda,0.2
+Мекица,"Bread, white, commercially prepared",usda,2
+Милинка,"Bread, white, commercially prepared",usda,2.2
+Моркови,"Carrots, raw",usda,2.8
+Печени слънчогледови семки,"Seeds, sunflower seed kernels, dry roasted, without salt",usda,11.1
+Печени тиквени семки,"Seeds, pumpkin and squash seed kernels, roasted, without salt",usda,6.5
+Печени чушки,"Peppers, sweet, red, cooked, boiled, drained, without salt",usda,1.2
+Помело,"Pummelo, raw",usda,1
+Портокали,"Oranges, raw, all commercial varieties",usda,2.4
+Праскови,"Peaches, yellow, raw",usda,1.5
+Пресни картофи,"Potatoes, flesh and skin, raw",usda,2.1
+Пушено свинско филе,"Canadian bacon, unprepared",usda,0
+Пъпеш,"Melons, cantaloupe, raw",usda,0.8
+Пърленка,"Bread, white, commercially prepared",usda,1.9
+Ряпа,"Turnips, raw",usda,1.9
+Салам Камчия,"Bologna, pork",usda,0
+Смокини,"Figs, raw",usda,2.9
+Стари картофи,"Potatoes, flesh and skin, raw",usda,2.1
+Тиква,"Pumpkin, raw",usda,0.5
+Филе Елена,"Canadian bacon, unprepared",usda,0
+Фурми,"Dates, medjool",usda,6.7
+Халва тахан,"Candies, halavah, plain",usda,4.5
+Хляб Добруджа,"Bread, white, commercially prepared",usda,2.4
+Хляб пълнозърнест,"Bread, whole-wheat, commercially prepared",usda,6.3
+Хляб типов,"Bread, wheat",usda,4.1
+Царевица,"Corn, sweet, yellow, raw",usda,2
+Цвекло червено,"Beets, raw",usda,3.1
+Червено вино,"Alcoholic beverage, wine, table, red",usda,0
+Череши,"Cherries, sweet, raw",usda,2.1
+Чушка,"Peppers, sweet, green, raw",usda,1.7
+Чушки,"Peppers, sweet, red, raw",usda,2.1
+Шпек,"Salami, dry or hard, pork",usda,0
+Ябълки,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",usda,2.4
+Баклава,Baklava,survey,2.5
+Бисквитена торта,Trifle,survey,0.4
+Боб чорба,"Soup, bean",survey,3.3
+Гювеч,Ratatouille,survey,1.2
+Зелник,Spanakopita,survey,1.6
+Кавърма,"Stew, pork",survey,0.8
+Карначе,Pork sausage,survey,0
+Картофи на фурна,"Potato, roasted, NFS",survey,1.3
+Кебапче,Pork sausage,survey,0
+Крем карамел,Flan,survey,0
+Курбан чорба,"Soup, vegetable, with meat",survey,0.8
+Кьопоолу,Eggplant dip,survey,3.9
+Кюфте,"Meatballs, with breading, NS as to type of meat, with gravy",survey,0.7
+Леща яхния,"Soup, lentil",survey,5.8
+Мишмаш,"Egg omelet or scrambled egg, with cheese and tomatoes, fat added",survey,0.4
+Мляко с ориз,"Pudding, rice",survey,0.4
+Мусака,Shepherd's pie,survey,1.5
+Палачинка,"Crepe, plain",survey,0.9
+Пиле с ориз,"Chicken or turkey and rice, no sauce",survey,0.3
+Пилешка супа,"Soup, chicken",survey,0.7
+Пуканки,"Popcorn, popped in oil, with added butter",survey,8.4
+Пълнени чушки с кайма и ориз,"Stuffed pepper, with rice and meat",survey,0.9
+Пържени картофи,"Potato, french fries, from fresh, fried",survey,2.8
+Реване,Basbousa,survey,0.8
+Руска салата,"Potato salad, made with mayonnaise",survey,1.4
+Сарми с лозов лист,Stuffed grape leaves with beef and rice,survey,3.1
+Солети,"Pretzels, hard, plain, salted",survey,2.9
+Супа топчета,"Soup, meatball",survey,0.9
+Таратор,Tzatziki dip,survey,0.2
+Тулумби,Funnel cake with sugar,survey,1
+Туршия,"Vegetables, pickled",survey,1.6
+Франзела,"Bread, French or Vienna",survey,2.3
+Фъстъци печени,"Peanuts, dry roasted, unsalted",survey,8.4
+Целувки,Meringues,survey,0
+Шкембе чорба,Tripe,survey,0
+Шопска салата,"""Collection"" 221: tomatoes, cucumbers, peppers, onion and parsley at their weights",recipe,1
