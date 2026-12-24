@@ -1,5 +1,7 @@
 using System.Globalization;
+using Plate.Core.Analysis;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Data.Seed;
 
 namespace Plate.Web.Features.Menu;
@@ -21,6 +23,30 @@ public static class MenuFoodTable
 
     /// <summary>The foods of the table, read once.</summary>
     public static IReadOnlyList<MenuFoodRow> Rows => Table.Value;
+
+    /// <summary>
+    /// The foods with the values from the USDA file and without a database, numbered as they are in the table. The page
+    /// takes them from the database, where an administrator can have corrected them.
+    /// </summary>
+    public static List<MenuFood> FromSeed()
+    {
+        static decimal Value(string text) => decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        var names = Rows.Select(r => r.UsdaName).ToHashSet();
+        var usda = File.ReadLines(UsdaSeed.DefaultPath).Skip(1).Select(UsdaSeed.ParseCsvLine)
+            .Where(f => names.Contains(f[1]))
+            .GroupBy(f => f[1])
+            .ToDictionary(g => g.Key, g => g.First());
+        return Rows.Select((r, i) => (Row: r, Number: i + 1, Values: usda[r.UsdaName]))
+            .Select(x => new MenuFood(
+                x.Number,
+                x.Row.Name,
+                UsdaSeed.Category(x.Values, 9)!.Value,
+                new Per100g(Value(x.Values[2]), Value(x.Values[3]), Value(x.Values[4]), Value(x.Values[5])),
+                x.Row.Meals,
+                x.Row.PortionGrams,
+                x.Row.MaxPortions))
+            .ToList();
+    }
 
     /// <summary>Reads the table from a file.</summary>
     private static IReadOnlyList<MenuFoodRow> Load(string path) =>

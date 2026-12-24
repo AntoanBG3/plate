@@ -469,6 +469,7 @@ ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback status 12 fixed -
 | `admin audit [--since 30d] [--json]` | Показва одитния журнал на администрацията |
 | `admin totals [--days 30] [--json]` | Показва анонимните обобщени данни по дни |
 | `admin fill-categories` | Попълва категорията на продуктите, сканирани, преди храните да имат такава |
+| `menu compare [--kcal 2168] [--protein 180] [--fat 67.5] [--menus 10] [--steps 5,4,3]` | Сравнява двата алгоритъма за примерното меню по точност, време и памет (не използва базата) |
 | `feedback digest\|list\|show\|attachment\|status` | Показва сигналите и екранните снимки и изпраща отговор на потребителите |
 | `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Показва разчетените храни, пуска повторни оценки и сравнителни тестове на разчитането и избора на храна |
 | `feedback labels\|label\|label-photo` | Показва сканираните етикети и извлича запазените снимки |
