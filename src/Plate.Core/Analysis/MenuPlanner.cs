@@ -140,14 +140,38 @@ public static class MenuPlanner
     /// </summary>
     private static bool Fits(Portion portion, List<Portion> day, MenuTarget target)
     {
-        var meal = day.Where(p => p.Meal == portion.Meal).ToList();
-        var same = day.Where(p => p.Food == portion.Food).ToList();
-        var othersLikeIt = meal.Where(p => p.Food != portion.Food && GroupOf(p.Food) == GroupOf(portion.Food)).Select(p => p.Food).Distinct().Count();
+        // One pass and no lists on the way: every step asks this about each portion on offer, thousands of times for a menu.
+        var portions = 0;
+        var kcal = portion.Totals.Kcal;
+        List<MenuFood>? othersLikeIt = null;
+        foreach (var p in day)
+        {
+            var sameFood = p.Food == portion.Food;
+            if (p.Meal != portion.Meal)
+            {
+                if (sameFood)
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            kcal += p.Totals.Kcal;
+            if (sameFood)
+            {
+                portions++;
+            }
+            else if (GroupOf(p.Food) == GroupOf(portion.Food) && othersLikeIt?.Contains(p.Food) != true)
+            {
+                (othersLikeIt ??= []).Add(p.Food);
+            }
+        }
+
         var share = Plan.First(p => p.Meal == portion.Meal).Share;
-        return same.All(p => p.Meal == portion.Meal)
-               && same.Count < portion.Food.MaxPortions
-               && othersLikeIt < MostOfAKind(portion.Food.Category)
-               && Sum(meal.Append(portion)).Kcal <= target.Kcal * share * MealTolerance;
+        return portions < portion.Food.MaxPortions
+               && (othersLikeIt?.Count ?? 0) < MostOfAKind(portion.Food.Category)
+               && kcal <= target.Kcal * share * MealTolerance;
     }
 
     /// <summary>How many different foods of a group a meal can have.</summary>
