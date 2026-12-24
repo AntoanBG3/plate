@@ -57,7 +57,7 @@ jobs:
           # A fork's run could upload any marker, so only this repository's own branches count.
           found=$(gh api "$api/actions/artifacts?name=tested-$GITHUB_REF_NAME-$tree" --jq '[.artifacts[]
             | select(.expired | not)
-            | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
+            | select(.workflow_run.repository_id != null and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
           if [ "$found" -gt 0 ]; then
             echo "A pull request's run already passed with tree $tree."
             echo "tested=true" >> "$GITHUB_OUTPUT"
