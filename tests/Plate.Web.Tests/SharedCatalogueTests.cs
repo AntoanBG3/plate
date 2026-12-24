@@ -88,6 +88,8 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
             id = exercise.Id;
             await Exercises(db).UpdateAsync(id, new SharedExerciseInput("Renamed", "Преименувано", null, exercise.PrimaryMuscle, exercise.Equipment, [], new ExerciseInfo()), default);
             await Exercises(db).ArchiveAsync(id, true, default);
+            await Exercises(db).AddAsync(Exercise(seedName, "Друго упражнение"), default); // its first name is free again
+            count++;
         }
 
         await using (var db = fixture.CreateContext(null, connection))
