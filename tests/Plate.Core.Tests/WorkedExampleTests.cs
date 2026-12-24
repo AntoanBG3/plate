@@ -61,10 +61,11 @@ public class WorkedExampleTests
     }
 
     [Fact]
-    public void Mean_median_and_moving_average()
+    public void Mean_median_deviation_and_moving_average()
     {
         var summary = Statistics.Describe(Weights)!;
         (summary.Count, Math.Round(summary.Mean, 2), summary.Median, summary.Min, summary.Max).Should().Be((29, 81.51m, 81.50m, 80.70m, 82.55m));
+        Math.Round(summary.StandardDeviation!.Value, 2).Should().Be(0.53m); // √(7.9583 / 28)
         Math.Round(Statistics.MovingAverage(WeighIns)[^1].Value, 2).Should().Be(80.86m); // 566.05 / 7
     }
 

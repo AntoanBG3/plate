@@ -1,4 +1,5 @@
-// Draws the Progress charts from the JSON the page embeds. Colours come from the design tokens, so the charts
+// Draws the Progress charts from the JSON the page embeds, and those of the report for a period from the JSON it asks the
+// server for, again after every change of the period or the filters. Colours come from the design tokens, so the charts
 // are redrawn when the theme changes. Series draw in the first time the page is seen in a session only, each chart as it comes into view.
 window.gymModule("progress", () => {
     "use strict";
@@ -9,6 +10,8 @@ window.gymModule("progress", () => {
     const root = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const charts = [];
+    let report = null; // the data of the report's charts, once it has come
+    let asked = 0;
 
     function data(id) {
         const el = document.getElementById(id);
@@ -243,10 +246,21 @@ window.gymModule("progress", () => {
             }));
         }
 
-        // The report for a period (SPEC 14.10).
-        const kcal = (v) => t("{0} kcal", (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)));
+        if (report) {
+            drawReport(report, { accent, label2, label3, grid, isolated, xAxis, yAxis, kg });
+        }
+
+        charts.forEach((chart) => enter(chart, motion));
+    }
+
+    // The report for a period (SPEC 14.10). The page has a canvas only for what the period has data for.
+    function drawReport({ weight, balance, offTarget, macros, shares, training }, { accent, label2, label3, grid, isolated, xAxis, yAxis, kg }) {
+        const carbsColor = token("--chart-2");
+        const fatColor = token("--chart-3");
+        const surface = token("--surface");
+        const signed = (v) => t("{0} kcal", (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)));
         const tooltipText = (text) => ({ tooltip: { callbacks: { label: (c) => c.raw == null ? null : text(c) } } });
-        const report = (id, config) => {
+        const add = (id, config) => {
             const canvas = document.getElementById(id);
             if (canvas) {
                 config.options = Object.assign({ animation: false, interaction: { mode: "index", intersect: false } }, config.options);
@@ -254,64 +268,93 @@ window.gymModule("progress", () => {
             }
         };
 
-        const reportWeight = data("report-weight-data");
-        if (reportWeight) {
-            report("report-weight-chart", {
-                type: "line",
-                data: {
-                    labels: reportWeight.labels,
-                    datasets: [
-                        { label: t("7-day average"), data: reportWeight.average, borderColor: accent, borderWidth: 2.5, pointRadius: isolated, pointHoverRadius: 4, pointBackgroundColor: accent, spanGaps: true, tension: 0.3, order: 1 },
-                        { label: t("Regression line"), data: reportWeight.line, borderColor: label2, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, order: 2 },
-                        { label: t("Weigh-in"), data: reportWeight.raw, showLine: false, pointRadius: 2.5, pointHoverRadius: 4, pointBackgroundColor: label3, pointBorderWidth: 0, order: 3 },
-                    ],
-                },
-                options: { plugins: tooltipText((c) => `${c.dataset.label}: ${kg(Number(c.raw).toFixed(2))}`), scales: { x: xAxis, y: yAxis({ grace: "10%" }) } },
+        add("report-weight-chart", {
+            type: "line",
+            data: {
+                labels: weight.labels,
+                datasets: [
+                    { label: t("7-day average"), data: weight.average, borderColor: accent, borderWidth: 2.5, pointRadius: isolated, pointHoverRadius: 4, pointBackgroundColor: accent, spanGaps: true, tension: 0.3, order: 1 },
+                    { label: t("Regression line"), data: weight.line, borderColor: label2, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, order: 2 },
+                    { label: t("Weigh-in"), data: weight.raw, showLine: false, pointRadius: 2.5, pointHoverRadius: 4, pointBackgroundColor: label3, pointBorderWidth: 0, order: 3 },
+                ],
+            },
+            options: { plugins: tooltipText((c) => `${c.dataset.label}: ${kg(Number(c.raw).toFixed(2))}`), scales: { x: xAxis, y: yAxis({ grace: "10%" }) } },
+        });
+
+        // Bars above and below zero.
+        const around = (id, series) => add(id, {
+            type: "bar",
+            data: { labels: series.labels, datasets: [{ data: series.values, backgroundColor: (c) => c.raw > 0 ? accent : label3, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
+            options: {
+                plugins: tooltipText((c) => signed(c.raw)),
+                scales: { x: xAxis, y: yAxis({ grid: { drawTicks: false, color: (c) => c.tick.value === 0 ? label2 : grid } }) },
+            },
+        });
+        around("balance-chart", balance);
+        around("target-chart", offTarget);
+
+        if (shares) {
+            add("shares-chart", {
+                type: "pie",
+                data: { labels: [t("Protein"), t("Carbs"), t("Fat")], datasets: [{ data: shares, backgroundColor: [accent, carbsColor, fatColor], borderColor: surface, borderWidth: 2 }] },
+                options: { interaction: { mode: "nearest", intersect: true }, plugins: tooltipText((c) => `${c.label}: ${c.raw}%`) },
             });
         }
 
-        const balance = data("balance-data");
-        if (balance) {
-            report("balance-chart", {
-                type: "bar",
-                data: {
-                    labels: balance.labels,
-                    datasets: [{ data: balance.kcal, backgroundColor: (c) => c.raw > 0 ? accent : label3, borderRadius: 4, barPercentage: 0.7 }],
-                },
-                options: {
-                    plugins: tooltipText((c) => kcal(c.raw)),
-                    scales: { x: xAxis, y: yAxis({ grid: { drawTicks: false, color: (c) => c.tick.value === 0 ? label2 : grid } }) },
-                },
-            });
-        }
+        // Stacked in kcal, since only energy adds up to a day; the tooltip gives the grams.
+        const stacked = (name, grams, perGram, color) => ({ label: name, data: grams.map((g) => g == null ? null : g * perGram), grams, backgroundColor: color, borderColor: surface, borderWidth: { top: 1 }, barPercentage: 0.7, maxBarThickness: 48 });
+        add("macros-chart", {
+            type: "bar",
+            data: { labels: macros.labels, datasets: [stacked(t("Protein"), macros.protein, 4, accent), stacked(t("Carbs"), macros.carbs, 4, carbsColor), stacked(t("Fat"), macros.fat, 9, fatColor)] },
+            options: {
+                plugins: tooltipText((c) => `${c.dataset.label}: ${t("{0} g", c.dataset.grams[c.dataIndex])}`),
+                scales: { x: Object.assign({ stacked: true }, xAxis), y: yAxis({ stacked: true, beginAtZero: true }) },
+            },
+        });
 
-        const macros = data("macros-data");
-        if (macros) {
-            // Stacked in kcal, since only energy adds up to a day; the tooltip gives the grams.
-            const series = (name, grams, perGram, color) => ({ label: name, data: grams.map((g) => g == null ? null : g * perGram), grams, backgroundColor: color, borderColor: token("--surface"), borderWidth: { top: 1 }, barPercentage: 0.7 });
-            report("macros-chart", {
-                type: "bar",
-                data: { labels: macros.labels, datasets: [series(t("Protein"), macros.protein, 4, accent), series(t("Carbs"), macros.carbs, 4, token("--chart-2")), series(t("Fat"), macros.fat, 9, token("--chart-3"))] },
-                options: {
-                    plugins: tooltipText((c) => `${c.dataset.label}: ${t("{0} g", c.dataset.grams[c.dataIndex])}`),
-                    scales: { x: Object.assign({ stacked: true }, xAxis), y: yAxis({ stacked: true, beginAtZero: true }) },
-                },
-            });
-        }
-
-        const tonnage = data("tonnage-data");
-        if (tonnage) {
-            report("tonnage-chart", {
-                type: "bar",
-                data: { labels: tonnage.labels, datasets: [{ data: tonnage.kg, backgroundColor: accent, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
-                options: { plugins: tooltipText((c) => kg(Math.round(c.raw))), scales: { x: xAxis, y: yAxis({ beginAtZero: true }) } },
-            });
-        }
-
-        charts.forEach((chart) => enter(chart, motion));
+        const amount = (v) => training.unit === "kg" ? kg(Math.round(v)) : t("{0} min", Math.round(v));
+        add("training-chart", {
+            type: "bar",
+            data: { labels: training.labels, datasets: [{ data: training.values, backgroundColor: accent, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
+            options: { plugins: tooltipText((c) => amount(c.raw)), scales: { x: xAxis, y: yAxis({ beginAtZero: true }) } },
+        });
     }
 
-    draw(animateOnce());
+    // Asks for the data of the report on the page and draws it. An answer that comes after the next question is dropped.
+    async function load(animate) {
+        const question = ++asked;
+        const address = document.querySelector("[data-report-data]")?.dataset.reportData;
+        let answer = null;
+        if (address) {
+            try {
+                const response = await fetch(address, { headers: { Accept: "application/json" }, credentials: "same-origin" });
+                if (!response.ok || response.redirected) {
+                    throw new Error("no data");
+                }
+                answer = await response.json();
+            } catch {
+                if (question === asked) {
+                    window.gymToast(t("Couldn't load the charts."));
+                }
+            }
+        }
+        if (question === asked) {
+            report = answer;
+            draw(animate);
+        }
+    }
+
+    load(animateOnce());
+
+    // The report was swapped for one of another period, with new, empty places for the charts.
+    const swapped = (event) => {
+        if (event.target.id === "report") {
+            report = null;
+            charts.splice(0).forEach((c) => c.destroy());
+            load(false);
+        }
+    };
+    document.addEventListener("htmx:afterSwap", swapped);
 
     // Redraw with the new colours when the theme or the phone's appearance changes.
     const redraw = () => draw(false);
@@ -321,6 +364,8 @@ window.gymModule("progress", () => {
     scheme.addEventListener("change", redraw);
 
     return () => {
+        asked++;
+        document.removeEventListener("htmx:afterSwap", swapped);
         themeObserver.disconnect();
         scheme.removeEventListener("change", redraw);
         charts.splice(0).forEach((c) => c.destroy());

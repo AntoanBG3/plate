@@ -47,18 +47,34 @@ public class MenuAndReportFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.GoAsync("/progress");
         await phone.NavigateByAsync(() => phone.TapAsync("main a[href='/progress/report']"), "/progress/report");
-        await phone.Page.FillAsync("#from", today.AddDays(-10).ToString("yyyy-MM-dd"));
-        await phone.NavigateByAsync(() => phone.TapAsync("main form button[type=submit]"), "/progress/report");
-        var points = await phone.Page.EvaluateAsync<int[]>("""
+        // The page stays: the controls change the report under them, and the charts take their data from the JSON address.
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.period').dataset.same = 'yes'; }");
+        (await ChartsAsync(phone, () => phone.Page.FillAsync("#from", today.AddDays(-10).ToString("yyyy-MM-dd"))))
+            .Should().Equal([11, 11, 11, 11, 3], "every day of the period has its place, and the pie has three parts");
+        var weeks = await ChartsAsync(phone, () => phone.TapAsync("[data-grouping] label:has([value=Week])"));
+        weeks[0].Should().Be(11, "the weight stays by day");
+        weeks[1..4].Should().OnlyContain(n => n == 2 || n == 3, "11 days are in two or three weeks").And.AllBeEquivalentTo(weeks[1]);
+        (await phone.Page.Locator("[data-groups] tbody tr").CountAsync()).Should().Be(weeks[1]);
+        await ChartsAsync(phone, () => phone.Page.SelectOptionAsync("#muscle", "Chest"));
+        phone.Page.Url.Should().Contain("by=Week").And.Contain("muscle=Chest");
+        (await phone.Page.GetAttributeAsync(".period", "data-same")).Should().Be("yes");
+        phone.ShouldHaveNoErrors();
+    }
+
+    /// <summary>Changes the report and waits for the charts of the new one: how many places each has.</summary>
+    private static async Task<int[]> ChartsAsync(Phone phone, Func<Task> change)
+    {
+        await phone.Page.EvaluateAsync("() => { document.getElementById('report').dataset.old = 'yes'; }");
+        await change();
+        await phone.Page.WaitForSelectorAsync("#report:not([data-old])");
+        return await phone.Page.EvaluateAsync<int[]>("""
             async () => {
-                const ids = ["report-weight-chart", "balance-chart", "macros-chart"];
+                const ids = ["report-weight-chart", "balance-chart", "target-chart", "macros-chart", "shares-chart"];
                 const chart = (id) => window.Chart && Chart.getChart(document.getElementById(id));
                 for (let i = 0; i < 100 && !ids.every(chart); i++) { await new Promise((done) => setTimeout(done, 100)); }
                 return ids.map((id) => chart(id).data.labels.length);
             }
             """);
-        points.Should().Equal([11, 11, 11], "every day of the period has its place");
-        phone.ShouldHaveNoErrors();
     }
 
     [Theory]
