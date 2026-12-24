@@ -274,7 +274,7 @@ Working sets per muscle per ISO week. A set belongs to the local week in which i
 
 ### 5.4 Trend weight
 
-Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). A weigh-in 28 days or more after the previous one starts the trend again at its own weight: old measurements can be added by hand (7, Measurements), and a weight from years ago, or one typed with a wrong year, would otherwise still pull today's trend after weeks of new weigh-ins. Trend values from before and after such a start are never compared: the estimate's window (5.5) begins at it, and the pace check (5.9) and the weekly summary (6.5) leave the change out. Return a series of `(Date, RawWeight?, TrendWeight)`.
+Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). A weigh-in 28 days or more after the previous one starts the trend again at its own weight: old measurements can be added by hand (7, Measurements), and a weight from years ago, or one typed with a wrong year, would otherwise still pull today's trend after weeks of new weigh-ins. Trend values from before and after such a start are never compared: the estimate's window (5.5) begins at it, and the pace check (5.9), the weekly summary (6.5) and the change shown on Today and Progress leave it out. Return a series of `(Date, RawWeight?, TrendWeight)`.
 
 ### 5.5 Adaptive maintenance estimate
 

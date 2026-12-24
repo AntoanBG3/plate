@@ -60,6 +60,10 @@ public static class TrendWeight
     public static decimal? On(IEnumerable<WeighIn> weighIns, DateOnly day) =>
         Series(weighIns, day) is { Count: > 0 } s ? s[^1].TrendKg : null;
 
+    /// <summary>How much the trend moved over these consecutive days, or null for fewer than two or when it started again among them.</summary>
+    public static decimal? Change(IReadOnlyList<TrendPoint> days) =>
+        days.Count < 2 || days.Skip(1).Any(p => p.Starts) ? null : days[^1].TrendKg - days[0].TrendKg;
+
     /// <summary>The trend on two days, or null when there was none yet on the first or it started again in between.</summary>
     public static (decimal FromKg, decimal ToKg)? Between(IEnumerable<WeighIn> weighIns, DateOnly from, DateOnly to)
     {

@@ -187,4 +187,23 @@ public class MeasurementTests(PostgresFixture fixture) : IDisposable, IClassFixt
         (await PageAsync(client, "/progress/measurements")).Should().Contain("Measurement deleted.").And.Contain("No measurements yet");
         (await client.GetAsync(measurement)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task A_weight_from_before_a_long_gap_is_not_a_change_of_this_week_or_range()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        await using var find = fixture.CreateContext(null);
+        await using var s = new UserScope(fixture, await find.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
+        await s.Measurements.AddAsync(Input(Today.AddDays(-60), 95), default);
+        await s.Measurements.AddAsync(Input(Today, 80), default);
+        async Task<(string Today, string Progress)> PagesAsync() =>
+            (await client.GetStringAsync("/today"), await client.GetStringAsync("/progress?range=all"));
+
+        var (today, progress) = await PagesAsync();
+        today.Should().Contain("Trend weight").And.NotContain("kg this week");
+        progress.Should().Contain("data-trend-change").And.NotContain("kg over this range");
+
+        await s.Measurements.AddAsync(Input(Today.AddDays(-10), 81), default);
+        (await PagesAsync()).Today.Should().Contain("0.1 kg this week", "from 81 the trend moves by a tenth of the kilogram lost");
+    }
 }

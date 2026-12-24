@@ -76,6 +76,12 @@ public class TrendWeightTests
         TrendWeight.Between(weighIns, Day1.AddDays(39), Day1.AddDays(41)).Should().BeNull();
         TrendWeight.Between(weighIns, Day1.AddDays(5), Day1.AddDays(9)).Should().Be((95m, 95m));
         TrendWeight.Between(weighIns, Day1.AddDays(-1), Day1.AddDays(9)).Should().BeNull();
+
+        var days = TrendWeight.Series(weighIns, Day1.AddDays(41));
+        TrendWeight.Change(days).Should().BeNull();
+        TrendWeight.Change(days[39..]).Should().BeNull();
+        TrendWeight.Change(days[40..]).Should().Be(0.1m, "it may begin on the day the trend starts");
+        TrendWeight.Change(days[41..]).Should().BeNull();
     }
 }
 

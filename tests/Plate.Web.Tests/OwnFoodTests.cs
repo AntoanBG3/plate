@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -194,6 +195,31 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         }
 
         (await LabelAsync()).Should().Be(label);
+    }
+
+    [Fact]
+    public async Task The_kept_label_is_shown_in_the_language_of_the_app()
+    {
+        await using var s = await UserAsync();
+        var food = await s.OwnFoods.AddAsync(Lentils with { Name = "Леща, сурова" }, default);
+        await s.FoodLog.AddAsync([new NewEntry(Today.AddDays(-3), Meal.Lunch, food.Name, 200, food.Per100(), food.Id, EntrySource.Search)], default);
+        await s.OwnFoods.UpdateAsync(food.Id, Lentils with { Name = "Леща, варена" }, default);
+        await using var db = fixture.CreateContext(s.UserId);
+        var entry = await db.FoodLog.Include(e => e.FoodItem).SingleAsync();
+        using var scope = app.Services.CreateScope();
+        var localizer = scope.ServiceProvider.GetRequiredService<Plate.Web.Features.Localization.Localizer>();
+
+        localizer.Status(entry).Should().Be("raw");
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("bg");
+            localizer.Status(entry).Should().Be("сурова");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
     [Fact]
