@@ -1,7 +1,10 @@
 @model ExerciseSettingsFormViewModel
+@using Plate.Core.Training
 @{
-    var showBar = Model.Exercise.Equipment is Equipment.Barbell or Equipment.Machine or Equipment.Other
-        || Model.Settings?.BarWeightKg is not null;
+    // Cardio and stretching have neither a weight to increase nor plates to load (SPEC 14.12).
+    var timed = Model.Exercise.Category.IsTimed();
+    var showBar = !timed && (Model.Exercise.Equipment is Equipment.Barbell or Equipment.Machine or Equipment.Other
+        || Model.Settings?.BarWeightKg is not null);
 }
 <div class="sheet-head"><span></span><span class="sheet-title" id="exercise-sheet-title">@L.Exercise(Model.Exercise)</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
 <form method="post" asp-antiforgery="true" action="/train/exercises/@Model.Exercise.Id/settings">
@@ -11,18 +14,21 @@
             <label for="ex-note">@L["Note"]</label>
             <textarea id="ex-note" name="note" rows="2" maxlength="200" class="textarea in-card" placeholder="@L["For example: seat 4, neutral grip"]">@Model.Settings?.Note</textarea>
         </div>
-        <div class="field-row">
-            <label for="ex-increment" class="info-row">
-                <span>@L["Weight increase"]</span>
-                <span class="info-wrap">
-                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About weight increase"]">@Ui.Icon("help", "icon-sm")</button>
-                    <div class="info-popover" role="region">
-                        <p>@L["Added when all sets hit the top reps."] @L["Leave empty to use your default of {0} kg.", Model.ProfileIncrementKg.Kg()]</p>
-                    </div>
-                </span>
-            </label>
-            <input id="ex-increment" class="num" type="text" name="weightIncrementKg" value="@(Model.Settings?.WeightIncrementKg?.Kg())" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.ProfileIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span>
-        </div>
+        @if (!timed)
+        {
+            <div class="field-row">
+                <label for="ex-increment" class="info-row">
+                    <span>@L["Weight increase"]</span>
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About weight increase"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p>@L["Added when all sets hit the top reps."] @L["Leave empty to use your default of {0} kg.", Model.ProfileIncrementKg.Kg()]</p>
+                        </div>
+                    </span>
+                </label>
+                <input id="ex-increment" class="num" type="text" name="weightIncrementKg" value="@(Model.Settings?.WeightIncrementKg?.Kg())" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.ProfileIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span>
+            </div>
+        }
         @if (showBar)
         {
             <div class="field-row">
