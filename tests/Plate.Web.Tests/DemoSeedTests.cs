@@ -86,6 +86,8 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using var ivan = new UserScope(fixture, secondTrainer);
         (await ivan.Programs.ListAsync(default)).Should().HaveCount(4);
 
+        (await db.TemplateExercises.IgnoreQueryFilters().CountAsync(e => e.RepMin < 1 || e.RepMax < e.RepMin)).Should().Be(0, "the form of a workout sends the range back, for timed exercises too");
+
         var sessions = await db.Sessions.IgnoreQueryFilters().AsNoTracking().Include(s => s.Exercises).ThenInclude(e => e.Sets).Include(s => s.Exercises).ThenInclude(e => e.Exercise).AsSplitQuery().ToListAsync();
         sessions.Should().HaveCount(20 + 104);
         sessions.Should().OnlyContain(s => s.EndedAt > s.StartedAt && s.EndedAt < DateTimeOffset.UtcNow && s.Exercises.Count > 0);
