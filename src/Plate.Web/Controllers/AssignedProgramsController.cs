@@ -21,6 +21,14 @@ public class AssignedProgramsController(AssignedPrograms programs) : Controller
         return Redirect("/train");
     }
 
+    /// <summary>The page is on the screen with this comment as the newest, so it and the older ones are read.</summary>
+    [HttpPost("{id:int}/seen")]
+    public async Task<IActionResult> Seen(int id, int commentId, CancellationToken ct)
+    {
+        await programs.SeenAsync(id, commentId, ct);
+        return NoContent();
+    }
+
     /// <summary>Turns the program down; it leaves the user's lists.</summary>
     [HttpPost("{id:int}/decline")]
     public async Task<IActionResult> Decline(int id, CancellationToken ct)

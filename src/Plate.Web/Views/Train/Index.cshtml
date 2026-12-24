@@ -77,6 +77,10 @@
                     {
                         <span class="chip ai">@L["New"]</span>
                     }
+                    else if (program.NewComments > 0)
+                    {
+                        <span class="count-badge" aria-label="@L.Count(program.NewComments, "1 new comment", "{0} new comments")">@program.NewComments</span>
+                    }
                     @Ui.Icon("chevron", "row-chevron")
                 </a>
             }

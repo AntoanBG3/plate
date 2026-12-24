@@ -46,16 +46,16 @@
     </section>
 }
 
-@* A trainer's program that waits for an answer (SPEC 14.1); it goes away once accepted or declined. *@
+@* A trainer's program that waits for an answer or has a comment not read yet (SPEC 14.1); it goes away once that is done. *@
 @if (Model.NewPrograms is { Count: > 0 } newPrograms)
 {
     <div class="list" style="margin-bottom: var(--s-5)">
         @foreach (var program in newPrograms)
         {
             <a class="row row-link" href="/train/assigned/@program.Id" data-new-program>
-                <span class="row-icon">@Ui.Icon("list")</span>
+                <span class="row-icon">@Ui.Icon(program.Status == AssignmentStatus.Pending ? "list" : "feedback")</span>
                 <span class="row-main">
-                    <span class="footnote" style="display: block">@L["New program from {0}", program.Trainer]</span>
+                    <span class="footnote" style="display: block">@(program.Status == AssignmentStatus.Pending ? L["New program from {0}", program.Trainer] : L["New comment from {0}", program.Trainer])</span>
                     <span class="row-title" style="display: block">@program.Name</span>
                 </span>
                 @Ui.Icon("chevron", "row-chevron")

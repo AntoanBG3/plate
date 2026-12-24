@@ -61,8 +61,17 @@ erDiagram
         jsonb Data
     }
 
+    TrainerRequests {
+        text UserId PK,FK
+        varchar Message
+        varchar Status
+        timestamptz CreatedAt
+        timestamptz DecidedAt
+    }
+
     AspNetRoles ||--o{ AspNetUserRoles : "дадена на"
     AspNetUsers ||--o{ AspNetUserRoles : "има"
     AspNetUsers |o--o{ Invites : "регистрира се с"
     AspNetUsers ||--o{ PasswordResets : "сменя паролата с"
     AspNetUsers ||--o{ AspNetUserPasskeys : "влиза с"
+    AspNetUsers ||--o| TrainerRequests : "иска да е треньор с"

@@ -1,5 +1,37 @@
 @model Plate.Web.Features.Programs.AssignedProgram
+@inject UserTime Time
 @{
+    async Task Comments()
+    {
+        if (Model.Comments.Count == 0)
+        {
+            return;
+        }
+
+        <section class="section" data-comments>
+            <h2 class="section-title">@L["Comments from {0}", Model.Trainer]</h2>
+            <div class="list">
+                @foreach (var comment in Model.Comments)
+                {
+                    <div class="row">
+                        <div class="row-main">
+                            <div class="row-title comment-text">@comment.Text</div>
+                            <div class="row-sub">@Ui.DayMonth((await Time.LocalAsync(comment.CreatedAt)).DateTime)@(comment.ForYou ? " · " + L["Only for you"] : "")</div>
+                        </div>
+                        @if (comment.IsNew)
+                        {
+                            <span class="chip ai">@L["Unread"]</span>
+                        }
+                    </div>
+                }
+            </div>
+            @if (Model.Comments.Any(c => c.IsNew))
+            {
+                @* Sent by the page itself once it is shown, because a page loaded ahead (nav.js) isn't read yet. *@
+                <div hx-post="/train/assigned/@Model.Id/seen" hx-vals='{"commentId": @Model.Comments[0].Id}' hx-trigger="load" hx-swap="none"></div>
+            }
+        </section>
+    }
     ViewData["Title"] = Model.Name;
     ViewData["BackUrl"] = "/train";
     ViewData["BackLabel"] = L["Train"];
@@ -22,6 +54,8 @@
             <form method="post" asp-antiforgery="true" action="/train/assigned/@Model.Id/accept"><button type="submit" class="btn btn-primary btn-block">@L["Accept"]</button></form>
         </div>
     </div>
+
+    await Comments();
 
     @foreach (var workout in Model.Workouts)
     {
@@ -47,6 +81,7 @@ else
         <p class="headline num">@L.Count(Model.WorkoutsDone, "1 workout done", "{0} workouts done")</p>
         <p class="subhead" style="margin-top: 4px">@L["{0} sees only this number. The workouts are in your templates, and you can change them as you like.", Model.Trainer]</p>
     </div>
+    await Comments();
     <div class="btn-stack" style="margin-top: var(--s-4)">
         <a class="btn btn-secondary" href="/train/templates">@L["Templates"]</a>
         <form method="post" asp-antiforgery="true" action="/train/assigned/@Model.Id/decline" data-confirm="@L["Leave this program? Its workouts stay in your templates, but {0} no longer sees how many you have done.", Model.Trainer]" data-confirm-action="@L["Leave the program"]">

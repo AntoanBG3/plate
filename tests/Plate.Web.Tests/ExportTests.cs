@@ -65,7 +65,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
         files.Keys.Should().BeEquivalentTo(
-            "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv", "programs.csv", "program_assignments.csv",
+            "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv", "programs.csv", "program_assignments.csv", "program_comments.csv", "trainer_request.csv",
             "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
             "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv");
         files["profile.csv"].Should().Contain(",goal_weight_kg,goal_changed_on\r\n").And.EndWith(",78.5,\r\n");
@@ -242,6 +242,30 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
     }
 
     [Fact]
+    public async Task Comments_are_exported_to_the_trainer_and_to_the_people_they_are_for()
+    {
+        await using var trainer = new UserScope(fixture, await fixture.CreateUserAsync(), isTrainer: true);
+        await using var person = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        var program = await trainer.Programs.CreateAsync("Strength", default);
+        var workout = await trainer.Programs.AddWorkoutAsync(program.Id, "Day 1", default);
+        await trainer.Templates.AddExerciseAsync(workout.Id, (await trainer.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id, default);
+        foreach (var p in new[] { person, other })
+        {
+            await trainer.Programs.AssignAsync(program.Id, $"{p.UserId}@test", default);
+        }
+
+        await trainer.Programs.CommentAsync(program.Id, "For all", null, default);
+        await trainer.Programs.CommentAsync(program.Id, "For one", (await person.AssignedPrograms.ListAsync(default)).Single().Id, default);
+        async Task<string[]> RowsAsync(UserScope s) =>
+            Unzip(await new DataExport(s.Db).ZipAsync(default))["program_comments.csv"].Split("\r\n", StringSplitOptions.RemoveEmptyEntries)[1..].Select(r => r[..r.LastIndexOf(',')]).ToArray();
+
+        (await RowsAsync(trainer)).Should().Equal("Strength,true,false,For all", "Strength,true,true,For one");
+        (await RowsAsync(person)).Should().Equal("Strength,false,false,For all", "Strength,false,true,For one");
+        (await RowsAsync(other)).Should().Equal("Strength,false,false,For all");
+    }
+
+    [Fact]
     public async Task Every_user_owned_entity_is_exported_or_explicitly_excluded()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -255,6 +279,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
             [typeof(WorkoutTemplate)] = "templates.csv",
             [typeof(TrainingProgram)] = "programs.csv",
             [typeof(ProgramAssignment)] = "program_assignments.csv",
+            [typeof(TrainerRequest)] = "trainer_request.csv",
             [typeof(Exercise)] = "custom_exercises.csv",
             [typeof(FoodLogEntry)] = "food_log.csv",
             [typeof(FoodLogRequest)] = "food_requests.csv",

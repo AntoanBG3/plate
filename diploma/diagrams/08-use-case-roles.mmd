@@ -8,12 +8,14 @@ flowchart LR
         subgraph Programs["Тренировъчни програми"]
             UC_Program(["Съставяне на програма от тренировки"])
             UC_Assign(["Възлагане на програма по имейл"])
+            UC_Comment(["Коментиране на програма за всички или за един човек"])
             UC_Done(["Преглед на отговора и на броя направени тренировки"])
         end
 
         subgraph AdminOps["Администриране"]
             UC_Unlock(["Отключване с ключ за достъп"])
             UC_Users(["Управление на потребители, роли и покани"])
+            UC_Approve(["Одобряване на заявки за треньор"])
             UC_AiCfg(["Настройка на AI модели и преглед на журнала"])
             UC_Triage(["Преглед на грешки, сигнали и новини"])
         end
@@ -24,11 +26,14 @@ flowchart LR
 
     Trainer --> UC_Program
     Trainer --> UC_Assign
+    Trainer --> UC_Comment
     Trainer --> UC_Done
 
     Admin --> UC_Users
+    Admin --> UC_Approve
     Admin --> UC_AiCfg
     Admin --> UC_Triage
     UC_Users -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
+    UC_Approve -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
     UC_AiCfg -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
     UC_Triage -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock

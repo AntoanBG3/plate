@@ -24,6 +24,8 @@ public class DataExport(AppDbContext db)
             ["templates.csv"] = await TemplatesAsync(ct),
             ["programs.csv"] = await ProgramsAsync(ct),
             ["program_assignments.csv"] = await ProgramAssignmentsAsync(ct),
+            ["program_comments.csv"] = await ProgramCommentsAsync(ct),
+            ["trainer_request.csv"] = await TrainerRequestAsync(ct),
             ["custom_exercises.csv"] = await CustomExercisesAsync(ct),
             ["food_log.csv"] = await FoodLogAsync(ct),
             ["food_requests.csv"] = await FoodRequestsAsync(ct),
@@ -186,6 +188,36 @@ public class DataExport(AppDbContext db)
         foreach (var a in assignments)
         {
             csv.Row(names[a.ProgramId], a.Status.ToString(), a.AssignedAt, a.RespondedAt);
+        }
+
+        return csv;
+    }
+
+    /// <summary>The comments the user wrote on their programs, and those they can read on programs they were given.</summary>
+    private async Task<Csv> ProgramCommentsAsync(CancellationToken ct)
+    {
+        var csv = new Csv("program", "written_by_me", "for_one_person", "text", "created_at_utc");
+        var assignments = await db.ProgramAssignments.AsNoTracking().Where(a => a.Status != AssignmentStatus.Declined).Select(a => new { a.Id, a.ProgramId }).ToListAsync(ct);
+        var (given, mine) = (assignments.Select(a => a.ProgramId).ToList(), assignments.Select(a => (int?)a.Id).ToList());
+        var userId = await db.Profiles.Select(p => p.UserId).SingleOrDefaultAsync(ct);
+        var comments = await db.ProgramComments.IgnoreQueryFilters()
+            .Where(c => c.Program.UserId == userId || (given.Contains(c.ProgramId) && (c.AssignmentId == null || mine.Contains(c.AssignmentId))))
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new { c.Program.Name, Own = c.Program.UserId == userId, c.AssignmentId, c.Text, c.CreatedAt }).ToListAsync(ct);
+        foreach (var c in comments)
+        {
+            csv.Row(c.Name, c.Own, c.AssignmentId != null, c.Text, c.CreatedAt);
+        }
+
+        return csv;
+    }
+
+    private async Task<Csv> TrainerRequestAsync(CancellationToken ct)
+    {
+        var csv = new Csv("status", "message", "created_at_utc", "decided_at_utc");
+        foreach (var r in await db.TrainerRequests.AsNoTracking().ToListAsync(ct))
+        {
+            csv.Row(r.Status.ToString(), r.Message, r.CreatedAt, r.DecidedAt);
         }
 
         return csv;

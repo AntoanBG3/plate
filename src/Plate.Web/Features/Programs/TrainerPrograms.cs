@@ -14,8 +14,11 @@ public record ProgramListItem(int Id, string Name, int Workouts, int People);
 /// <param name="WorkoutsDone">Finished workouts started from the program's copies; 0 unless accepted.</param>
 public record AssignedPerson(int AssignmentId, string Email, AssignmentStatus Status, int WorkoutsDone);
 
+/// <param name="Email">The one person it is for; null when it is for everyone with the program.</param>
+public record WrittenComment(int Id, string Text, string? Email, DateTimeOffset CreatedAt);
+
 /// <summary>
-/// The trainer's side of programs (SPEC 14.1): making them, assigning them by email and seeing who accepted. Programs and
+/// The trainer's side of programs (SPEC 14.1): making them, assigning them by email, seeing who accepted and commenting. Programs and
 /// their workouts belong to the trainer, so the query filters guard them as they do any other row.
 /// </summary>
 public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
@@ -155,6 +158,51 @@ public class TrainerPrograms(AppDbContext db, ICurrentUser currentUser, TimeProv
     {
         await FindAsync(id, ct);
         await db.ProgramAssignments.IgnoreQueryFilters().Where(a => a.Id == assignmentId && a.ProgramId == id).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>What the trainer has written about the program, the newest first.</summary>
+    public async Task<List<WrittenComment>> CommentsAsync(int id, CancellationToken ct)
+    {
+        await FindAsync(id, ct);
+        // The assignment is behind the other person's filter.
+        return await db.ProgramComments.IgnoreQueryFilters()
+            .Where(c => c.ProgramId == id)
+            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+            .Select(c => new WrittenComment(c.Id, c.Text, db.Users.Where(u => u.Id == c.Assignment!.UserId).Select(u => u.Email).FirstOrDefault(), c.CreatedAt))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>Comments on the program for everyone who has it, or for one of them.</summary>
+    /// <param name="assignmentId">The person's assignment; null for everyone.</param>
+    public async Task CommentAsync(int id, string? text, int? assignmentId, CancellationToken ct)
+    {
+        await FindAsync(id, ct);
+        var clean = text?.Trim() ?? "";
+        if (clean.Length == 0)
+        {
+            throw new ValidationException("Write the comment first.");
+        }
+
+        if (clean.Length > ProgramComment.MaxTextLength)
+        {
+            throw new ValidationException(new LocalText("A comment can be at most {0} characters.", ProgramComment.MaxTextLength));
+        }
+
+        if (assignmentId is { } person && !await db.ProgramAssignments.IgnoreQueryFilters()
+                .AnyAsync(a => a.Id == person && a.ProgramId == id && a.Status != AssignmentStatus.Declined, ct))
+        {
+            throw new ValidationException("This person doesn't have the program any more.");
+        }
+
+        db.ProgramComments.Add(new ProgramComment { ProgramId = id, AssignmentId = assignmentId, Text = clean, CreatedAt = time.GetUtcNow() });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Deletes a comment, also for those who have read it.</summary>
+    public async Task DeleteCommentAsync(int id, int commentId, CancellationToken ct)
+    {
+        await FindAsync(id, ct);
+        await db.ProgramComments.Where(c => c.Id == commentId && c.ProgramId == id).ExecuteDeleteAsync(ct);
     }
 
     private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");

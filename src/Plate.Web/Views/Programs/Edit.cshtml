@@ -1,5 +1,6 @@
 @using Plate.Web.Features.Programs
 @model ProgramEditViewModel
+@inject UserTime Time
 @{
     var program = Model.Program;
     ViewData["Title"] = program.Name;
@@ -88,4 +89,52 @@
         <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-4)">@L["Assign"]</button>
     </form>
     <p class="section-footer">@L["They accept or decline it in the app. You see only their answer and how many of the workouts they have done."]</p>
+</section>
+
+<section class="section" data-comments>
+    <h2 class="section-title">@L["Comments"]</h2>
+    @if (Model.Comments.Count > 0)
+    {
+        <div class="list">
+            @foreach (var comment in Model.Comments)
+            {
+                <div class="row">
+                    <div class="row-main">
+                        <div class="row-title comment-text">@comment.Text</div>
+                        <div class="row-sub">@Ui.DayMonth((await Time.LocalAsync(comment.CreatedAt)).DateTime) · @(comment.Email is { } to ? L["Only for {0}", to] : L["For everyone"])</div>
+                    </div>
+                    <div class="menu-wrap">
+                        <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for the comment"]">@Ui.Icon("more")</button>
+                        <div class="menu" role="menu">
+                            <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/comments/@comment.Id/delete" data-confirm="@L["Delete this comment? The people who have the program won't see it any more."]" data-confirm-action="@L["Delete"]"><button type="submit" role="menuitem" class="danger">@L["Delete"]@Ui.Icon("trash")</button></form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    @{ var having = Model.People.Where(p => p.Status != AssignmentStatus.Declined).ToList(); }
+    <form method="post" asp-antiforgery="true" action="/train/programs/@program.Id/comments" style="margin-top: var(--s-3)">
+        <div class="list">
+            <div class="field-row stacked">
+                <label for="comment" class="sr-only">@L["Comment"]</label>
+                <textarea id="comment" name="text" rows="2" maxlength="@ProgramComment.MaxTextLength" class="textarea in-card" style="field-sizing: content; min-height: 2lh" placeholder="@L["For example: lower the weight slowly on every repetition"]" required></textarea>
+            </div>
+            @if (having.Count > 0)
+            {
+                <div class="field-row">
+                    <label for="comment-for">@L["For"]</label>
+                    <select id="comment-for" name="assignmentId" autocomplete="off">
+                        <option value="">@L["Everyone"]</option>
+                        @foreach (var person in having)
+                        {
+                            <option value="@person.AssignmentId">@person.Email</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block" style="margin-top: var(--s-4)">@L["Add comment"]</button>
+    </form>
+    <p class="section-footer">@L["A new comment is shown on Today to the people who have the program. They can't answer it."]</p>
 </section>

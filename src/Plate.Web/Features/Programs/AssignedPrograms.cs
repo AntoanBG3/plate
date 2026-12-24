@@ -6,11 +6,18 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Features.Programs;
 
 /// <summary>A program in the user's list, with the name of the trainer.</summary>
-public record AssignedProgramListItem(int Id, string Name, string Trainer, int Workouts, AssignmentStatus Status);
+/// <param name="NewComments">The trainer's comments the user hasn't read yet.</param>
+public record AssignedProgramListItem(int Id, string Name, string Trainer, int Workouts, AssignmentStatus Status, int NewComments = 0);
+
+/// <param name="ForYou">Written to this user only, and not to everyone with the program.</param>
+/// <param name="IsNew">Not read before this page was opened.</param>
+public record ReceivedComment(int Id, string Text, bool ForYou, bool IsNew, DateTimeOffset CreatedAt);
 
 /// <param name="Workouts">What accepting would add; empty once accepted, when the user has copies of their own.</param>
 /// <param name="WorkoutsDone">The same number the trainer sees.</param>
-public record AssignedProgram(int Id, string Name, string? Description, string Trainer, AssignmentStatus Status, IReadOnlyList<WorkoutTemplate> Workouts, int WorkoutsDone);
+/// <param name="Comments">The trainer's, for everyone and for this user, the newest first.</param>
+public record AssignedProgram(int Id, string Name, string? Description, string Trainer, AssignmentStatus Status, IReadOnlyList<WorkoutTemplate> Workouts, int WorkoutsDone,
+    IReadOnlyList<ReceivedComment> Comments);
 
 /// <summary>
 /// The programs trainers have assigned to the signed-in user (SPEC 14.1): what is in them, accepting and declining. A
@@ -28,7 +35,8 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
                 a.Program.Name,
                 db.Profiles.Where(p => p.UserId == a.Program.UserId).Select(p => p.DisplayName).First(),
                 a.Program.Workouts.Count(w => !w.IsArchived),
-                a.Status))
+                a.Status,
+                a.Program.Comments.Count(c => (c.AssignmentId == null || c.AssignmentId == a.Id) && (a.CommentsSeenAt == null || c.CreatedAt > a.CommentsSeenAt))))
             .ToListAsync(ct);
 
     /// <summary>One of the programs assigned to the user, or not found.</summary>
@@ -41,7 +49,26 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
             .SingleOrDefaultAsync(ct) ?? throw new NotFoundException(); // deleted in the meantime
         return new AssignedProgram(id, program.Name, program.Description, program.Trainer, assignment.Status,
             assignment.Status == AssignmentStatus.Pending ? await WorkoutsAsync(assignment.ProgramId, ct) : [],
-            await db.Sessions.CountAsync(s => s.EndedAt != null && s.Template!.AssignmentId == id, ct));
+            await db.Sessions.CountAsync(s => s.EndedAt != null && s.Template!.AssignmentId == id, ct),
+            await CommentsOf(assignment)
+                .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+                .Select(c => new ReceivedComment(c.Id, c.Text, c.AssignmentId != null, assignment.CommentsSeenAt == null || c.CreatedAt > assignment.CommentsSeenAt, c.CreatedAt))
+                .ToListAsync(ct));
+    }
+
+    /// <summary>
+    /// Marks the comments up to this one as read. The page sends it once it is on the screen: a page only loaded ahead
+    /// (nav.js) hasn't been read, and a comment written since then is still new.
+    /// </summary>
+    public async Task SeenAsync(int id, int commentId, CancellationToken ct)
+    {
+        var assignment = await FindAsync(id, ct);
+        var written = await CommentsOf(assignment).Where(c => c.Id == commentId).Select(c => (DateTimeOffset?)c.CreatedAt).SingleOrDefaultAsync(ct);
+        if (written > (assignment.CommentsSeenAt ?? DateTimeOffset.MinValue))
+        {
+            assignment.CommentsSeenAt = written;
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     /// <summary>
@@ -117,6 +144,10 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
     }
 
     private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+
+    /// <summary>The comments the holder of this assignment may read: those for everyone and those for them.</summary>
+    private IQueryable<ProgramComment> CommentsOf(ProgramAssignment assignment) =>
+        db.ProgramComments.IgnoreQueryFilters().Where(c => c.ProgramId == assignment.ProgramId && (c.AssignmentId == null || c.AssignmentId == assignment.Id));
 
     /// <summary>The user's own assignment, by the query filter; another person's is not found, nor is a declined one.</summary>
     private async Task<ProgramAssignment> FindAsync(int id, CancellationToken ct) =>

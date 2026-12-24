@@ -66,7 +66,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             CutCheck.OnBreak(profile, today) ? profile.DietBreakUntil : null,
             await summaries.StateAsync(ct),
             doneToday,
-            (await programs.ListAsync(ct)).Where(p => p.Status == AssignmentStatus.Pending).ToList()));
+            (await programs.ListAsync(ct)).Where(p => p.Status == AssignmentStatus.Pending || p.NewComments > 0).ToList()));
     }
 
     /// <summary>Writes last week's summary when Today had none to show (SPEC 6.5); empty when it can't.</summary>

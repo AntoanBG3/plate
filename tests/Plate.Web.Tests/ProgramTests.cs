@@ -522,4 +522,98 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await person.Invoking(x => x.Sessions.StartAsync(workoutId, default)).Should().ThrowAsync<NotFoundException>();
         (await person.AssignedPrograms.GetAsync(assignment, default)).Status.Should().Be(AssignmentStatus.Pending);
     }
+
+    [Fact]
+    public async Task A_comment_reaches_everyone_with_the_program_or_only_the_person_it_is_for()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var ivan = await NewUserAsync();
+        await using var maria = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+        var (ivans, marias) = (await AssignAsync(trainer, program, ivan), await AssignAsync(trainer, program, maria));
+
+        await trainer.Programs.CommentAsync(program, "  Warm up first  ", null, default);
+        await trainer.Programs.CommentAsync(program, "Keep your back straight", ivans, default);
+
+        (await trainer.Programs.CommentsAsync(program, default)).Select(c => (c.Text, c.Email)).Should().Equal(
+            ("Keep your back straight", EmailOf(ivan)), ("Warm up first", null));
+        (await ivan.AssignedPrograms.GetAsync(ivans, default)).Comments.Select(c => (c.Text, c.ForYou)).Should().Equal(("Keep your back straight", true), ("Warm up first", false));
+        (await maria.AssignedPrograms.GetAsync(marias, default)).Comments.Select(c => c.Text).Should().Equal("Warm up first");
+        (await maria.AssignedPrograms.ListAsync(default)).Single().NewComments.Should().Be(1);
+
+        var first = (await trainer.Programs.CommentsAsync(program, default))[1].Id;
+        await trainer.Programs.DeleteCommentAsync(program, first, default);
+        (await maria.AssignedPrograms.GetAsync(marias, default)).Comments.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Comments_are_new_until_the_page_with_them_was_shown()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        await using var other = await NewUserAsync();
+        var program = await CreateProgramAsync(trainer);
+        var (id, others) = (await AssignAsync(trainer, program, person), await AssignAsync(trainer, program, other));
+        async Task<(int New, List<(int Id, bool IsNew)> Comments)> LookAsync()
+        {
+            await using var s = Next(person);
+            var comments = (await s.AssignedPrograms.GetAsync(id, default)).Comments.Select(c => (c.Id, c.IsNew)).ToList();
+            return ((await s.AssignedPrograms.ListAsync(default)).Single().NewComments, comments);
+        }
+
+        await trainer.Programs.CommentAsync(program, "One", null, default);
+        await trainer.Programs.CommentAsync(program, "Two", null, default);
+        var before = await LookAsync();
+        before.New.Should().Be(2);
+        (await LookAsync()).New.Should().Be(2, "loading the page isn't reading it");
+
+        // A third comes while the page with two is open.
+        await trainer.Programs.CommentAsync(program, "Three", null, default);
+        await person.AssignedPrograms.SeenAsync(id, before.Comments[0].Id, default);
+        var after = await LookAsync();
+        after.New.Should().Be(1);
+        after.Comments.Select(c => c.IsNew).Should().Equal(true, false, false);
+
+        // An older page sent late doesn't make the read ones new again, and a comment for someone else marks nothing.
+        await using var late = Next(person);
+        await late.AssignedPrograms.SeenAsync(id, before.Comments[1].Id, default);
+        await trainer.Programs.CommentAsync(program, "Not yours", others, default);
+        var notYours = (await trainer.Programs.CommentsAsync(program, default))[0].Id;
+        await late.AssignedPrograms.SeenAsync(id, notYours, default);
+        (await LookAsync()).New.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Only_the_trainer_comments_and_only_on_their_own_program()
+    {
+        await using var trainer = await NewUserAsync();
+        await using var stranger = await NewUserAsync();
+        await using var person = await NewUserAsync();
+        var (program, others) = (await CreateProgramAsync(trainer), await CreateProgramAsync(stranger));
+        var assignment = await AssignAsync(trainer, program, person);
+        await trainer.Programs.CommentAsync(program, "Rest two minutes", null, default);
+        var comment = (await trainer.Programs.CommentsAsync(program, default)).Single().Id;
+
+        foreach (var s in new[] { stranger, person })
+        {
+            await s.Invoking(x => x.Programs.CommentAsync(program, "Hello", null, default)).Should().ThrowAsync<NotFoundException>();
+            await s.Invoking(x => x.Programs.CommentsAsync(program, default)).Should().ThrowAsync<NotFoundException>();
+            await s.Invoking(x => x.Programs.DeleteCommentAsync(program, comment, default)).Should().ThrowAsync<NotFoundException>();
+        }
+
+        await stranger.Programs.DeleteCommentAsync(others, comment, default);
+        (await trainer.Programs.CommentsAsync(program, default)).Should().ContainSingle("another trainer's program doesn't lead to it");
+        await stranger.Invoking(x => x.Programs.CommentAsync(others, "Hello", assignment, default)).Should().ThrowAsync<ValidationException>("the person has another trainer's program");
+        await stranger.Invoking(x => x.AssignedPrograms.SeenAsync(assignment, comment, default)).Should().ThrowAsync<NotFoundException>();
+
+        foreach (var text in new[] { null, "  ", new string('x', ProgramComment.MaxTextLength + 1) })
+        {
+            await trainer.Invoking(x => x.Programs.CommentAsync(program, text, null, default)).Should().ThrowAsync<ValidationException>();
+        }
+
+        await person.AssignedPrograms.DeclineAsync(assignment, default);
+        await trainer.Invoking(x => x.Programs.CommentAsync(program, "Come back", assignment, default)).Should().ThrowAsync<ValidationException>();
+        await using var next = Next(person);
+        await next.Invoking(x => x.AssignedPrograms.GetAsync(assignment, default)).Should().ThrowAsync<NotFoundException>("who declined doesn't read them any more");
+    }
 }

@@ -46,6 +46,10 @@
                         <label for="password" class="sr-only">@L["Password"]</label>
                         <input id="password" type="password" name="password" autocomplete="new-password" minlength="12" placeholder="@L["Password, 12+ characters"]" required />
                     </div>
+                    <label class="row">
+                        <span class="row-main" style="text-align: left"><span class="row-title" style="display: block">@L["I want to be a trainer"]</span><span class="row-sub" style="display: block">@L["You can make programs for other people once the administrator approves."]</span></span>
+                        <input type="checkbox" class="switch" name="trainer" value="true" checked="@Model.Trainer" />
+                    </label>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Create account"]</button>
             </form>

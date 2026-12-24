@@ -25,6 +25,19 @@
     <p class="section-footer">@L["{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.", d.Confirmed, d.Corrected, d.RatedUp, d.RatedDown]@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> @L["Items: {0} of {1} untouched; corrected: {2} guessed amounts, {3} stated amounts, {4} foods or values, {5} cooked or raw.", b.Untouched, b.TotalItems, b.GuessedAmountFixed, b.StatedAmountFixed, b.FoodErrors, b.StateChosen]</text> }</p>
 </section>
 
+@if (Model.WaitingTrainers > 0)
+{
+    <section class="section">
+        <div class="list">
+            <a class="row row-link" href="/admin/users" data-waiting-trainers>
+                <span class="row-main">@L["Requests to be a trainer"]</span>
+                <span class="count-badge">@Model.WaitingTrainers</span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        </div>
+    </section>
+}
+
 @if (d.Reports.Count > 0)
 {
     <section class="section">

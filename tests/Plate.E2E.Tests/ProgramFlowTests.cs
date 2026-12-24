@@ -102,4 +102,55 @@ public class ProgramFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         trainer.Errors.Should().OnlyContain(e => e.Contains("400"));
         person.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 390)]
+    [InlineData(E2EFixture.WebKit, 320)]
+    public async Task A_comment_is_new_on_Today_until_its_page_was_shown(string browser, int width)
+    {
+        await using var trainer = await TrainerPhoneAsync(390);
+        await using var person = await app.SignedInPhoneAsync(browser, width);
+        await person.WithTargetsAsync(app, bulgarian: true);
+        await trainer.GoAsync("/train");
+        var program = new Uri(await trainer.PostAsync("/train/programs", new() { ["name"] = "Сила" })).AbsolutePath;
+        var workout = new Uri(await trainer.PostAsync($"{program}/workouts", new() { ["name"] = "Ден А" })).AbsolutePath;
+        await trainer.PostAsync($"{workout}/exercises", new() { ["exerciseId"] = (await app.ExerciseIdAsync("Bench press")).ToString() });
+        await trainer.PostAsync($"{program}/people", new() { ["email"] = person.Email });
+        await person.GoAsync("/today");
+        var link = (await person.Page.Locator("[data-new-program]").GetAttributeAsync("href"))!;
+        await person.PostAsync($"{link}/accept");
+
+        await trainer.GoAsync(program);
+        await trainer.Page.FillAsync("#comment", "Спускай лоста бавно");
+        await trainer.Page.SelectOptionAsync("#comment-for", new SelectOptionValue { Label = person.Email });
+        await trainer.NavigateByAsync(() => trainer.TapAsync($"form[action='{program}/comments'] button[type=submit]"), program);
+        (await trainer.Page.Locator("[data-comments] .row").First.TextContentAsync()).Should().Contain("Спускай лоста бавно").And.Contain($"Само за {person.Email}");
+
+        await person.FitsAsync("/today", "[data-new-program]");
+        (await person.Page.Locator("[data-new-program]").TextContentAsync()).Should().Contain("Нов коментар от Test");
+        await person.Page.RunAndWaitForResponseAsync(() => person.TapAsync("[data-new-program]"), r => r.Url.EndsWith("/seen", StringComparison.Ordinal));
+        (await person.Page.Locator("[data-comments]").TextContentAsync()).Should().Contain("Спускай лоста бавно").And.Contain("Само за теб");
+        await person.FitsAsync(link);
+        await person.GoAsync("/today");
+        (await person.Page.Locator("[data-new-program]").CountAsync()).Should().Be(0);
+        trainer.ShouldHaveNoErrors();
+        person.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.WebKit, 320)]
+    [InlineData(E2EFixture.Chromium, 390)]
+    public async Task Asking_to_be_a_trainer_from_settings(string browser, int width)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await phone.GoAsync("/settings");
+        await phone.NavigateByAsync(() => phone.TapAsync("main a[href='/settings/trainer']"), "/settings/trainer");
+        await phone.FitsAsync("/settings/trainer");
+        await phone.Page.FillAsync("#message", "Тренирам начинаещи");
+        await phone.NavigateByAsync(() => phone.TapAsync("form[action='/settings/trainer'] button[type=submit]"), "/settings/trainer");
+        (await phone.Page.Locator("[data-trainer-request]").TextContentAsync()).Should().Contain("Чака администратора").And.Contain("Тренирам начинаещи");
+        await phone.FitsAsync("/settings/trainer");
+        phone.ShouldHaveNoErrors();
+    }
 }

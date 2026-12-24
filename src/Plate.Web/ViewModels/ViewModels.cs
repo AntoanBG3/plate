@@ -14,7 +14,8 @@ public enum JoinState
     SignedIn,
 }
 
-public record JoinViewModel(string Token, JoinState State, Language Language, string? Name = null, string? Email = null, IReadOnlyList<string>? Errors = null);
+public record JoinViewModel(string Token, JoinState State, Language Language, string? Name = null, string? Email = null, IReadOnlyList<string>? Errors = null,
+    bool Trainer = false);
 
 public enum ResetState
 {
@@ -46,7 +47,11 @@ public record TodayViewModel(
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem> Programs);
 
-public record ProgramEditViewModel(TrainingProgram Program, IReadOnlyList<Plate.Web.Features.Programs.AssignedPerson> People);
+/// <param name="Request">The account's last request for the role; null when it never asked.</param>
+public record TrainerRequestViewModel(bool IsTrainer, TrainerRequest? Request);
+
+public record ProgramEditViewModel(TrainingProgram Program, IReadOnlyList<Plate.Web.Features.Programs.AssignedPerson> People,
+    IReadOnlyList<Plate.Web.Features.Programs.WrittenComment> Comments);
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
 public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food);
@@ -438,7 +443,7 @@ public record ModelPickerViewModel(Plate.Web.Integrations.AiTask Task, IReadOnly
 public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draft, Guid ClientId, string? TraceId, string? Page);
 
 public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
-    DateTimeOffset? UnlockEnds);
+    DateTimeOffset? UnlockEnds, int WaitingTrainers = 0);
 
 public record AdminUserRow(string Id, string Name, string Email, bool Dev, bool Trainer, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
     Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
@@ -446,7 +451,7 @@ public record AdminUserRow(string Id, string Name, string Email, bool Dev, bool 
 /// <summary>A password reset link just made: the only time its link can be shown.</summary>
 public record NewPasswordReset(int Id, string Name, string Email, string Link, DateTimeOffset ExpiresAt);
 
-public record AdminUsersPage(List<AdminUserRow> Users, NewPasswordReset? Created);
+public record AdminUsersPage(List<AdminUserRow> Users, NewPasswordReset? Created, IReadOnlyList<Plate.Web.Features.Programs.WaitingTrainerRequest> Waiting);
 
 /// <summary>An invite just made: the only time its link can be shown.</summary>
 public record NewInvite(int Id, string? Note, string Link);
