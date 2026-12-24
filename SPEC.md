@@ -260,9 +260,13 @@ Rules, applied in order:
 3. **Progress:** if every working set in the last session reached `RepMax`, suggest last weight plus increment, reps at `RepMin`.
 4. **Hold:** otherwise keep the same weight, target reps for each set equal to that set's last reps plus 1, capped at `RepMax`.
 
-When sets in the last session used different weights, use the weight of the heaviest working set and only count sets at that weight. Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
+When sets in the last session used different weights, use the weight of the heaviest working set and only count sets at that weight.
 
-Edge cases to test: no history, one prior session only (deload cannot trigger), mixed weights, increment of 1.25 and 5, partial sets logged, warmups present.
+**Rising weights:** when the weight in the last session went up from set to set and never down (40, 50, 60, 70), the lighter sets were planned, so only the sets at the top weight follow the rules above. Each lighter set is suggested with its own last weight and reps, capped at the suggested top weight after a deload, and all the working sets count towards the planned number, for Progress and for the reason. Fewer sets than planned are filled with the top weight; with more than planned, the last ones are used, so the top weight is always among them. The reasons name the top weight ("Hit 12 at the top weight, +2.5 kg"; "Top weight: hold 70 kg, add a rep"). When the weight dropped at any point (80, 80, 70), every set is suggested at the heaviest weight.
+
+Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
+
+Edge cases to test: no history, one prior session only (deload cannot trigger), mixed weights, rising weights (held, progressed, deloaded, more and fewer sets than planned), increment of 1.25 and 5, partial sets logged, warmups present.
 
 ### 5.2 Estimated 1RM
 

@@ -1493,6 +1493,9 @@
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "Hit {0} at the top weight, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Hold {0} kg, add a rep": [
     "src/Plate.Core/Training/Progression.cs"
   ],
@@ -3416,6 +3419,9 @@
   ],
   "Too many requests. Try again shortly.": [
     "wwwroot/js"
+  ],
+  "Top weight: hold {0} kg, add a rep": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Total": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
