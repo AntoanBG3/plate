@@ -8,11 +8,13 @@ using Plate.Web.Data.Seed;
 using Plate.Web.Features.Export;
 using Plate.Web.Features.Food;
 using Plate.Web.Integrations;
+using Plate.Web.Cli;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Plate.Web.Tests;
 
-/// <summary>Where a food's category comes from: the seed files, Open Food Facts, the food form and recipes (SPEC 14.4).</summary>
+/// <summary>Where a food's category comes from: the seed files, Open Food Facts, the food form and recipes (SPEC 6.8).</summary>
 public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     private const string AddPage = "/food/add?date=2026-10-05&meal=Lunch&tab=manual";
@@ -200,5 +202,59 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         var recipe = await recipes.SaveAsync(null, "Мусака", null, [new("Картофи", 500, null, new Per100g(77, 2, 17, 0.1m))], default);
 
         recipe.Category.Should().Be(FoodCategory.Dishes);
+
+        // One from before there were categories gets it when it is saved again.
+        recipe.Category = null;
+        await s.Db.SaveChangesAsync();
+        (await recipes.SaveAsync(recipe.Id, "Мусака", null, [new("Картофи", 400, null, new Per100g(77, 2, 17, 0.1m))], default)).Category.Should().Be(FoodCategory.Dishes);
+    }
+
+    private static ProductInfo Product(string barcode, string name, FoodCategory? category) => new(barcode, name, null, new Per100g(60, 3, 5, 3), null, Category: category);
+
+    [Fact]
+    public async Task The_categories_of_products_from_before_them_are_filled_in_from_the_command_line()
+    {
+        var off = new FakeFoodDatabase();
+        await using var app = new AppFactory(fixture, services: s => s.AddSingleton<IFoodDatabase>(off));
+        var (known, unknown, typed) = ("4006381333931", "4000417025005", "5449000000996");
+        await using (var db = fixture.CreateContext(null))
+        {
+            // The products other tests left without a category would each cost a pause here.
+            await db.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.OpenFoodFacts && f.Category == null).ExecuteUpdateAsync(u => u.SetProperty(f => f.Category, FoodCategory.Drinks));
+            await db.FoodItems.IgnoreQueryFilters().Where(f => f.Barcode == known || f.Barcode == unknown || f.Barcode == typed).ExecuteDeleteAsync();
+            db.FoodItems.AddRange(
+                new FoodItem { Name = "Known", Barcode = known, Source = FoodSource.OpenFoodFacts, KcalPer100g = 90 },
+                new FoodItem { Name = "Unknown", Barcode = unknown, Source = FoodSource.OpenFoodFacts },
+                new FoodItem { Name = "Typed", Barcode = typed, Source = FoodSource.Manual });
+            await db.SaveChangesAsync();
+        }
+
+        off.Products[known] = new(LookupStatus.Found, Product(known, "Renamed", FoodCategory.Fruit));
+        off.Products[typed] = new(LookupStatus.Found, Product(typed, "Typed", FoodCategory.Fruit));
+        var output = new StringWriter();
+        (await AdminCommand.RunAsync(app.Services, ["admin", "fill-categories"], output)).Should().Be(0);
+
+        output.ToString().Trim().Should().Be("2 products without a category: asked about 2, filled in 1.");
+        await using var check = fixture.CreateContext(null);
+        var foods = check.FoodItems.IgnoreQueryFilters().Where(f => f.OwnerUserId == null);
+        (await foods.SingleAsync(f => f.Barcode == known)).Should().Match<FoodItem>(f => f.Category == FoodCategory.Fruit && f.Name == "Known" && f.KcalPer100g == 90);
+        (await foods.SingleAsync(f => f.Barcode == typed)).Category.Should().BeNull();
+        (await check.AdminAudit.CountAsync(a => a.Action == Plate.Web.Features.Admin.AuditActions.CategoryFill)).Should().Be(1);
+
+        off.Products[unknown] = ProductLookup.Of(LookupStatus.RateLimited);
+        (await AdminCommand.RunAsync(app.Services, ["admin", "fill-categories"], new StringWriter())).Should().Be(1, "the rest has to wait");
+    }
+
+    [Fact]
+    public async Task Products_of_other_categories_are_not_shown_under_the_chosen_one()
+    {
+        var off = new FakeFoodDatabase { Found = { Product("4006381333931", "Banana split", FoodCategory.SweetsAndSnacks), Product("4000417025005", "Banana chips", null) } };
+        await using var app = new AppFactory(fixture, services: s => s.AddSingleton<IFoodDatabase>(off));
+        var (client, _) = await app.SignedInClientAsync();
+        Task<string> SearchAsync(string category) => client.GetStringAsync($"/food/add?meal=Lunch&tab=search&q=banana&off=true&category={category}");
+
+        (await SearchAsync("")).Should().Contain("Banana split").And.Contain("Banana chips");
+        (await SearchAsync("SweetsAndSnacks")).Should().Contain("Banana split").And.NotContain("Banana chips");
+        (await SearchAsync("Drinks")).Should().Contain("No products in this category.").And.NotContain("Banana split");
     }
 }

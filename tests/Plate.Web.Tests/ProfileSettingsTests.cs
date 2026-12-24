@@ -55,6 +55,30 @@ public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixtu
         html.Should().Contain("name=\"proteinGramsPerKg\" value=\"2\"").And.NotContain("Profile saved.");
     }
 
+    [Theory]
+    [InlineData("1950", "1", true)]
+    [InlineData("1950", "1.2", false)]
+    [InlineData("1996", "1", false)]
+    public async Task A_low_protein_value_from_65_warns_under_the_field_on_the_page_and_when_saved_on_change(string birthYear, string protein, bool warns)
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/goal");
+        var profile = Form();
+        profile["birthYear"] = birthYear;
+        await AppFactory.PostAsync(client, "/settings/profile", token, profile);
+        var form = GoalForm();
+        form["autosave"] = "true";
+        form["proteinGramsPerKg"] = protein;
+
+        var saved = await (await AppFactory.PostAsync(client, "/settings/goal", token, form)).Content.ReadAsStringAsync();
+        var page = await client.GetStringAsync("/settings/goal");
+
+        const string warning = "<div id=\"protein-warning\"[^>]*>\\s*<p[^>]*>From 65";
+        System.Text.RegularExpressions.Regex.IsMatch(saved, warning).Should().Be(warns);
+        System.Text.RegularExpressions.Regex.IsMatch(page, warning).Should().Be(warns);
+        System.Text.RegularExpressions.Regex.Count(page, "From 65, under").Should().Be(warns ? 1 : 0, "it isn't in the ? as well");
+    }
+
     [Fact]
     public async Task Saved_on_change_the_profile_answers_with_nothing()
     {

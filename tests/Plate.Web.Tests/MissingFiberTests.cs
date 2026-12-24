@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
@@ -103,13 +104,13 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         await using (var db = fixture.CreateContext(null))
         {
             db.FoodItems.AddRange(Reference(Sirene, 299, 3), Reference("Телешка кайма", 332), Reference("Скариди", 106, 1), Reference("Кашкавал краве", 358, 2, fiber: 0.4m),
-                Reference("Кайма смес", 301, 1.4m), Reference("Хуск", 0), Reference("Инулин", 0), Reference("Кебапче", 274, 1.3m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
+                Reference("Кайма смес", 301, 1.4m), Reference("Хуск", 0), Reference("Инулин", 0), Reference("Мусака", 130, 17.5m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
             await db.SaveChangesAsync();
         }
 
         await using (var db = fixture.CreateContext(null))
         {
-            (await DataFixups.RunAsync(db, default)).ReferenceFiber.Should().Be(6);
+            (await DataFixups.RunAsync(db, default)).ReferenceFiber.Should().Be(7);
             (await DataFixups.RunAsync(db, default)).Total.Should().Be(0, "a second start finds nothing to change");
         }
 
@@ -119,20 +120,30 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         fiber.Should().Contain(new Dictionary<string, decimal?>
         {
             [Sirene] = 0, ["Телешка кайма"] = 0, ["Скариди"] = 0, ["Кашкавал краве"] = 0.4m, ["Кайма смес"] = 0,
-            ["Хуск"] = 78, ["Инулин"] = 89, ["Кебапче"] = null, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
+            ["Хуск"] = 78, ["Инулин"] = 89, ["Мусака"] = 1.5m, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
         });
         (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).FiberPer100g.Should().BeNull("a user's own food is theirs to fill in");
     }
 
     [Fact]
-    public void The_reference_fiber_list_says_zero_only_for_animal_foods_and_repeats_none()
+    public void The_reference_fiber_list_says_where_each_value_is_from_and_repeats_none()
     {
-        var rows = File.ReadLines(DataFixups.ReferenceFiberPath).Skip(1).Select(UsdaSeed.ParseCsvLine).ToList();
+        static List<List<string>> Rows(string path) => File.ReadLines(path).Skip(1).Select(UsdaSeed.ParseCsvLine).ToList();
+        var rows = Rows(DataFixups.ReferenceFiberPath);
+        var usda = Rows(UsdaSeed.DefaultPath).GroupBy(f => f[1]).ToDictionary(g => g.Key, g => g.First()[7]);
+        var animal = new[] { "meat", "fish", "shellfish", "dairy" };
 
         rows.Should().OnlyContain(f => f.Count == 4 && f[0].Length > 0 && f[1].Length > 0);
-        rows.Where(f => f[3] == "0").Select(f => f[2]).Distinct().Should().BeEquivalentTo("meat", "fish", "shellfish", "dairy");
-        rows.Where(f => f[3] != "0").Select(f => f[0]).Should().BeEquivalentTo("Хуск", "Инулин");
         rows.Select(f => f[0]).Should().OnlyHaveUniqueItems();
+        rows.Select(f => f[2]).Distinct().Should().BeEquivalentTo([.. animal, "usda", "survey", "recipe", "supplement"]);
+        rows.Where(f => animal.Contains(f[2])).Should().OnlyContain(f => f[3] == "0");
+        rows.Where(f => f[2] == "supplement").Select(f => f[0]).Should().BeEquivalentTo("Хуск", "Инулин");
+        foreach (var f in rows.Where(f => f[2] == "usda"))
+        {
+            usda.Should().ContainKey(f[1]);
+            usda[f[1]].Should().NotBeEmpty($"{f[1]} gives {f[0]} its fiber");
+            (decimal.Parse(usda[f[1]], CultureInfo.InvariantCulture) == 0).Should().Be(f[3] == "0", f[0]);
+        }
     }
 
     [Fact]
@@ -382,10 +393,10 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
     {
         var connection = await EmptyDatabaseAsync();
         var fixes = Path.GetTempFileName();
-        await File.WriteAllLinesAsync(fixes, ["name_bg,old_kcal,name_en,kcal,protein,carbs,fat,fiber,satfat", "Грах,80,\"Peas, raw\",81,5.4,14.5,0.4,,"]);
+        await File.WriteAllLinesAsync(fixes, ["name_bg,old_kcal,name_en,kcal,protein,carbs,fat,fiber,satfat", "Пробен грах,80,\"Peas, raw\",81,5.4,14.5,0.4,,"]);
         await using (var db = fixture.CreateContext(null, connection))
         {
-            var peas = Reference("Грах", 80, fiber: 1);
+            var peas = Reference("Пробен грах", 80, fiber: 1);
             peas.SaturatedFatPer100g = 2;
             db.FoodItems.Add(peas);
             await db.SaveChangesAsync();

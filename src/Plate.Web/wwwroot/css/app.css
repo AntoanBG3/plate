@@ -121,6 +121,8 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
     overflow-wrap: anywhere; hyphens: auto;
 }
 .page-head .subhead { margin-top: var(--s-1); }
+.page-head.has-info { display: flex; align-items: center; gap: var(--s-1); }
+.page-head.has-info > .large-title { min-width: 0; }
 
 .section { margin-top: var(--s-7); }
 .page-head + .section, .page-head + :is(form, .columns) > .section:first-child, .page-head + [hidden] + .columns > .section:first-child, .page-head + form > [type="hidden"] + .section, .page-head + [data-module="install-guide"] > .section, .page > .section:first-child { margin-top: 0; }
@@ -175,7 +177,7 @@ a.section-aside { color: var(--accent-text) !important; }
 a.row-main.tap { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); }
 .row-title { overflow-wrap: anywhere; }
 .row-sub { font-size: var(--text-footnote); color: var(--label-2); margin-top: 2px; line-height: 1.38; }
-.field-row > label > .row-sub { display: block; }
+.field-warning { padding: 0 var(--s-4) var(--s-3); font-size: var(--text-footnote); line-height: 1.38; }
 .row-value { color: var(--label-2); text-align: right; flex: none; max-width: 55%; }
 .row-chevron { width: 14px; height: 14px; flex: none; color: var(--label-3); stroke-width: 2.4; }
 .row-link { transition: background-color var(--dur-small) var(--ease-out); }
@@ -594,7 +596,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-week-row::before { content: ""; position: absolute; top: 0; left: 0; right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
 .food-day .row-chevron { margin-right: 9px; }
 .fd-week-text { flex: 1; min-width: 0; font-size: var(--text-subhead); line-height: 1.3333; }
-.fd-footnote { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 
 /* The add sheet: copy the day before, four ways in, then quick add, saved meals and save as a meal. */
 .sheet-panel.fd-sheet-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s-2) var(--s-5) max(34px, calc(env(safe-area-inset-bottom) + var(--s-3))); color: var(--label); }
@@ -650,7 +651,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .label-slot-pick:has(input:disabled) { opacity: 0.5; cursor: default; }
 .label-slot-remove { position: absolute; top: 0; right: 0; width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--label); }
 .label-slot-remove .icon { padding: 3px; border-radius: 50%; background: var(--material); }
-.label-panel .btn + .btn, .label-panel .section-footer + .btn { margin-top: var(--s-2); }
+.label-panel .btn-with-info, .label-panel .btn-with-info + .btn { margin-top: var(--s-2); }
 [data-label-button]:has(input:disabled) { opacity: 0.5; }
 .thinking { display: none; align-items: center; gap: var(--s-2); margin: var(--s-4) var(--s-4) 0; color: var(--label-2); font-size: var(--text-subhead); }
 form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
@@ -895,35 +896,38 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .set-row.pending.is-waiting .disc { background: var(--accent-soft); }
 .set-row.pending.is-waiting .done-btn svg { stroke: var(--accent); }
 .set-row.pending.is-waiting .set-status { display: flex; }
-.set-status { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; }
+.set-status { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: calc(-1 * var(--s-2)); padding-bottom: var(--s-2); }
 .set-status .icon { width: 14px; height: 14px; }
 /* A logged set being edited in place (session.js): one status line under the fields while saving, briefly once saved,
    and until it is sent when saving failed. The check button turns into a hollow "save" until then. */
 .set-content > [data-autosave-error] { grid-column: 2 / -1; padding: 0; }
-.set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: -4px; overflow: hidden; }
+.set-save { display: none; align-items: center; gap: 4px; grid-column: 2 / -1; font-size: var(--text-caption); color: var(--label-2); margin-top: calc(-1 * var(--s-2)); padding-bottom: var(--s-2); overflow: hidden; }
 .set-save > span { display: none; align-items: center; gap: 5px; }
 .set-save .icon { width: 14px; height: 14px; }
 .set-row:is(.is-saving, .is-saved, .is-unsaved) .set-save { display: flex; }
 .set-row.is-saving [data-state="saving"], .set-row.is-saved [data-state="saved"], .set-row.is-unsaved [data-state="unsaved"] { display: inline-flex; }
-.set-row.is-saved .set-save { animation: saved-fade 2.4s var(--ease-out) forwards; }
+.set-row.is-saved .set-save { animation: saved-fade 700ms var(--ease-out) 1.7s forwards; }
 .set-row.is-saved [data-state="saved"] { color: var(--success); font-weight: var(--weight-semibold); }
 .set-row.is-unsaved [data-state="unsaved"] { color: var(--destructive); }
 .set-row.done:is(.is-dirty, .is-unsaved) .disc { background: var(--accent-soft); }
 .set-row.done:is(.is-dirty, .is-unsaved) .done-btn svg { stroke: var(--accent); }
-@keyframes saved-fade { 0%, 72% { opacity: 1; max-height: 28px; } 100% { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; } }
+/* "Saved" holds still, then folds away. The hold is the animation's delay, not a keyframe: a space that only the last
+   keyframe names shrinks from the start, and the line crept up against the card above it. */
+@keyframes saved-fade { from { opacity: 1; max-height: 48px; } to { opacity: 0; max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; } }
 /* The same states for a whole form that saves on change (template exercise, Settings), and its inline error. */
-.autosave-status { display: none; align-items: center; gap: 4px; margin: 0; padding: 0 var(--s-4) var(--s-3); font-size: var(--text-caption); color: var(--label-2); overflow: hidden; }
+.autosave-status { display: none; align-items: center; gap: 4px; margin: 0; padding: var(--s-1) var(--s-4) var(--s-3); font-size: var(--text-caption); color: var(--label-2); overflow: hidden; }
 .autosave-status > span { display: none; align-items: center; gap: 5px; }
 .autosave-status .icon { width: 14px; height: 14px; }
 form:is(.is-saving, .is-saved, .is-unsaved) .autosave-status { display: flex; }
 form.is-saving .autosave-status [data-state="saving"], form.is-saved .autosave-status [data-state="saved"], form.is-unsaved .autosave-status [data-state="unsaved"] { display: inline-flex; }
-form.is-saved .autosave-status { animation: saved-fade 2.4s var(--ease-out) forwards; }
+form.is-saved .autosave-status { animation: saved-fade 700ms var(--ease-out) 1.7s forwards; }
 form.is-saved .autosave-status [data-state="saved"] { color: var(--success); font-weight: var(--weight-semibold); }
 form.is-unsaved .autosave-status [data-state="unsaved"] { color: var(--destructive); }
 .field-error { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-4) var(--s-3); font-size: var(--text-footnote); color: var(--destructive); }
 .field-error .icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-/* Settings: the status and error sit under the card that changed (site.js moves them), aligned with its footer. */
-form[data-status-near] .autosave-status, form[data-status-near] .field-error { padding: var(--s-2) var(--s-4) 0; }
+/* Settings: the status and error sit under the card that changed (site.js moves them), aligned with its footer and midway to the next
+   card: the space under them comes out of the section's margin. */
+form[data-status-near] .autosave-status, form[data-status-near] .field-error { margin-bottom: calc(-1 * var(--s-4)); padding: var(--s-4) var(--s-4) 0; }
 .set-row.warmup .set-content { padding-top: 3px; padding-bottom: 3px; }
 .set-row.warmup .set-field { min-height: 36px; }
 .set-row.warmup .set-field input { font-size: var(--text-body); font-weight: var(--weight-regular); color: var(--label-2); }
@@ -1239,6 +1243,8 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
     ::view-transition-old(*) { animation: 150ms linear both vt-fade-out !important; }
     ::view-transition-new(*) { animation: 150ms linear both vt-fade-in !important; }
     .tab.is-active .icon { animation: none; }
+    /* "Saved" stays until site.js takes it away, instead of folding at once. */
+    .set-row.is-saved .set-save, form.is-saved .autosave-status { animation: none; }
 }
 
 /* Compact controls get a 44 px hit area without changing how they look. */
@@ -1308,7 +1314,7 @@ details > summary.section-title { cursor: pointer; }
 a.feedback-item { color: var(--label); text-decoration: none; }
 .field-row input.check-input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; }
 
-/* The weekly rate and the goal weight only apply to a cut or bulk (SPEC 10, 14.3); site.js also disables them so they aren't sent. */
+/* The weekly rate and the goal weight only apply to a cut or bulk (SPEC 7, 10); site.js also disables them so they aren't sent. */
 form:has(:is(input, option)[name="goal"][value="Maintain"]:checked, select[name="goal"] option[value="Maintain"]:checked) [data-rate-row] { display: none; }
 
 /* ---------- Check foods (SPEC 7) ----------
@@ -1602,8 +1608,8 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     flex: 1; display: flex; flex-direction: column; overflow-anchor: none;
 }
 .page:has(.fa-search > .review-bar:not([hidden])) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h)); }
-.food-add:has(> .fa-search) {
-    display: flex; flex-direction: column;
+.food-add:has(> .fa-search) { display: flex; flex-direction: column; }
+.food-add:has(> .fa-search > .review-bar:not([hidden])) {
     min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .fa-search > .review-bar[hidden] { display: none; }
@@ -1627,7 +1633,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .food-add .btn-with-info .btn, .food-add .fa-cta-secondary { font-size: var(--text-subhead); padding-inline: var(--s-2); gap: 6px; }
 }
 
-/* ---------- wide screens (SPEC 14.11) ---------- */
+/* ---------- wide screens (SPEC 7) ---------- */
 
 /* On a phone the sections of a page follow one another. From 768 px (a tablet) those inside .columns stand in two
    columns, and from 1024 px (a computer, or a tablet on its side) the navigation moves from the bottom to the left.
@@ -1635,7 +1641,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
    Sections side by side share three rows of the grid (a subgrid): the title, the card and the small text under it. So
    their titles are level, and their cards begin and end on the same lines, however much is in them. A section holds at
    most one of each; more cards go in a .stack, whose last one takes the room that is left.
-   .wide goes across both columns, .tall is as high as the three sections beside it. A list across the page puts its rows
+   .wide goes across both columns, .tall is as high as the two sections beside it. A list across the page puts its rows
    in two columns (.in-two) or all in one row (.in-a-row), .even makes the rows of a list equally high, and .pairs puts
    a page's cards two by two. */
 @media (max-width: 767.98px) {
@@ -1654,22 +1660,21 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns > .section { grid-column: auto; grid-row: span 3; display: grid; grid-template: subgrid / minmax(0, 1fr); row-gap: 0; margin-bottom: 0 !important; padding-bottom: var(--gap); }
     .columns > .section > * { grid-row: 2; }
     .columns > .section > .section-title { grid-row: 1; }
-    .columns > .section > :is(.section-footer, .fd-footnote) { grid-row: 3; justify-self: start; }
+    .columns > .section > .section-footer { grid-row: 3; justify-self: start; }
     .columns > .section.wide { grid-column: 1 / -1; }
-    .columns > .section.tall { grid-row: span 9; }
-    .columns > .section.tall > * { grid-row: 2 / span 7; }
+    .columns > .section.tall { grid-row: span 6; }
+    .columns > .section.tall > * { grid-row: 2 / span 4; }
     .columns > .section.tall > .section-title { grid-row: 1; }
-    .columns > .section.tall > .section-footer { grid-row: 9; }
-    .columns:has(> .tall) { grid-template-rows: repeat(4, auto) 1fr repeat(4, auto); }
+    .columns > .section.tall > .section-footer { grid-row: 6; }
+    .columns:has(> .tall) { grid-template-rows: repeat(4, auto) 1fr auto; }
     .stack { display: flex; flex-direction: column; }
-    .feedback-actions { flex-flow: row wrap; align-items: center; column-gap: var(--s-5); margin-block: -8px; }
     .stack > :is(.card, .list):last-child { flex: 1; }
     .wide > .stack { gap: var(--gap); }
 
     .even { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
-    .in-two:has(> :nth-child(2)) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .in-two:has(> :nth-child(2))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
-    .in-two:has(> :nth-child(2)) > *::before, .in-two:has(> :nth-child(2)) .fd-entry::before { right: var(--s-4) !important; }
+    .in-two:has(> :nth-child(2 of :not([hidden]))) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .in-two:has(> :nth-child(2 of :not([hidden])))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
+    .in-two:has(> :nth-child(2 of :not([hidden]))) > *::before, .in-two:has(> :nth-child(2 of :not([hidden]))) .fd-entry::before { right: var(--s-4) !important; }
     .in-two > :nth-child(2 of :not([hidden]))::before { content: none !important; }
     .in-two > .portion { display: flex; flex-direction: column; }
     .in-two > .portion > .portion-line { margin-top: auto; padding-top: var(--s-3); }
@@ -1697,6 +1702,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     /* A chart is as high as its card leaves it. */
     .columns .chart-card { display: flex; flex-direction: column; }
     .columns .chart { flex: 1 0 210px; }
+    .columns .chart.tall { flex-basis: auto; }
     .columns .chart > canvas { position: absolute; inset: 0; }
     .columns .chart-card > .chart-sparse:only-child { margin: auto; }
     .columns .card.empty { display: flex; flex-direction: column; justify-content: center; }
@@ -1727,6 +1733,32 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns > .fd-summary .fd-nutrients { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: var(--gap); }
     .columns > .fd-summary .fd-line { flex-direction: column; align-items: flex-start; gap: 2px; }
     .fd-meals { gap: var(--gap); }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    /* On a tablet the longest name of a value gets more room, so it doesn't take two lines. */
+    .columns > .fd-summary .fd-nutrients { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: var(--s-3); }
+}
+@media (min-width: 1024px) {
+    body:not(.no-tabs) { --nav-w: 208px; --tabs-h: 0px; padding-left: var(--nav-w); }
+    body:not(.no-tabs) .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
+    .tabbar {
+        top: 0; right: auto; width: var(--nav-w); grid-template-columns: 1fr; align-content: start; gap: var(--s-1);
+        padding: calc(env(safe-area-inset-top) + 52px) var(--s-3) var(--s-3) max(var(--s-3), env(safe-area-inset-left));
+        background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; border-right: 0.5px solid var(--separator);
+    }
+    .tab { flex-direction: row; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); font-size: var(--text-subhead); text-align: left; }
+    .tab.is-active { background: var(--accent-soft); }
+    .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    .rest-timer { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
+    body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
+}
+@media (min-width: 1024px) and (hover: hover) {
+    .tab:not(.is-active):hover, .row-link:hover { background: var(--fill); }
+}
+
+/* ---------- wide screens, only in the diploma version (SPEC 14.11) ---------- */
+@media (min-width: 768px) {
+    .feedback-actions { flex-flow: row wrap; align-items: center; column-gap: var(--s-5); margin-block: -8px; }
 
     /* The report: the dates on the left, and the ready periods and the button beside them. */
     .columns > .section.period { grid-column: 1 / -1; grid-template-areas: "dates ranges" "dates show"; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); gap: var(--s-3) var(--gap); }
@@ -1745,24 +1777,5 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     [data-menu-meal] ~ .section-footer { order: 2; margin-inline: var(--s-4) !important; }
 }
 @media (min-width: 768px) and (max-width: 1023.98px) {
-    /* On a tablet the longest name of a value gets more room, so it doesn't take two lines. */
-    .columns > .fd-summary .fd-nutrients { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: var(--s-3); }
     [data-training-totals] .in-a-row { grid-auto-columns: auto; }
-}
-@media (min-width: 1024px) {
-    body:not(.no-tabs) { --nav-w: 208px; --tabs-h: 0px; padding-left: var(--nav-w); }
-    body:not(.no-tabs) .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-8)); }
-    .tabbar {
-        top: 0; right: auto; width: var(--nav-w); grid-template-columns: 1fr; align-content: start; gap: var(--s-1);
-        padding: calc(env(safe-area-inset-top) + 52px) var(--s-3) var(--s-3) max(var(--s-3), env(safe-area-inset-left));
-        background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; border-right: 0.5px solid var(--separator);
-    }
-    .tab { flex-direction: row; gap: var(--s-3); min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); font-size: var(--text-subhead); text-align: left; }
-    .tab.is-active { background: var(--accent-soft); }
-    .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
-    .rest-timer { bottom: calc(env(safe-area-inset-bottom) + var(--s-4)); }
-    body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
-}
-@media (min-width: 1024px) and (hover: hover) {
-    .tab:hover, .row-link:hover { background: var(--fill); }
 }

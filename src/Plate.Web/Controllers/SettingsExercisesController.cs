@@ -20,10 +20,10 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
         View("Edit", new CustomExerciseViewModel(null, name?.Trim() ?? "", Muscle.Chest, Equipment.Barbell, [], AddTo(addTo)));
 
     [HttpPost("")]
-    public async Task<IActionResult> Create(string name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, CancellationToken ct)
+    public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, CancellationToken ct)
     {
         CheckForm();
-        var exercise = await exercises.CreateAsync(name, primaryMuscle, equipment, secondaryMuscles ?? [], ct);
+        var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], ct);
         switch (AddTo(addTo))
         {
             case ("template", var id):
@@ -45,10 +45,10 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     }
 
     [HttpPost("{id:int}")]
-    public async Task<IActionResult> Update(int id, string name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, CancellationToken ct)
+    public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, CancellationToken ct)
     {
         CheckForm();
-        await exercises.UpdateAsync(id, name, primaryMuscle, equipment, secondaryMuscles ?? [], ct);
+        await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], ct);
         TempData.Notice("Exercise saved.");
         return Redirect("/settings/exercises");
     }

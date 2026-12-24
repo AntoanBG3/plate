@@ -12,7 +12,12 @@
     <div class="fd-week-head">
         @if (ViewData["Untitled"] is not true)
         {
-            <h2 class="fd-meal-name">@L["This week"]</h2>
+            <h2 class="fd-meal-name">
+                <span class="section-title-group">
+                    <span>@L["This week"]</span>
+                    <partial name="_WeekInfo" />
+                </span>
+            </h2>
         }
         <p class="fd-meta">@L.Count(w.LoggedDays, "Average per day, from 1 logged day", "Average per day, from {0} logged days")</p>
     </div>
@@ -46,4 +51,3 @@
         </div>
     </div>
 </section>
-<p class="fd-footnote">@L["Judged on the 7 days before today, against today's targets."]</p>

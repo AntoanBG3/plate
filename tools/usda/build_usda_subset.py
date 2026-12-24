@@ -110,6 +110,7 @@ OTHER_CATEGORY = [
     ("Dairy and Egg Products", r"^butter( oil)?,", "FatsAndOils"),
     ("Dairy and Egg Products", r"\bice cream\b|^(milk dessert bar|dulce de leche)", "SweetsAndSnacks"),
     ("Dairy and Egg Products", r"^(beverage|milk shakes)|supplement", "Drinks"),
+    ("Dairy and Egg Products", r"^sour dressing", "SaucesAndSpices"),
     ("Fast Foods", r"\b(cinnamon rolls|frosty|ice cream|mcflurry|parfait|sundae)\b", "SweetsAndSnacks"),
     ("Fast Foods", r"\b(shake|smoothie)\b", "Drinks"),
     ("Fats and Oils", r"\bdressing\b|^(mayonnaise|sandwich spread)", "SaucesAndSpices"),
@@ -122,7 +123,7 @@ OTHER_CATEGORY = [
     ("Soups, Sauces, and Gravies", r"\b(chowder|soup)\b", "Dishes"),
     ("Vegetables and Vegetable Products", r"^[^,]*\bjuice\b", "Drinks"),
     ("Vegetables and Vegetable Products", r"^(beans|broadbeans|cowpeas|edamame|hyacinth-beans|lentils|lima beans|mung beans|peas|pigeonpeas|soybeans|winged beans|yardlong bean)\b", "Legumes"),
-    ("Vegetables and Vegetable Products", r"^(catsup|ketchup|pickle relish|tomato (products, canned, )?sauce|wasabi|yeast extract)", "SaucesAndSpices"),
+    ("Vegetables and Vegetable Products", r"^(catsup|ketchup|pickle relish|tomato,? (products, canned, )?sauce|wasabi|yeast extract)", "SaucesAndSpices"),
     ("Vegetables and Vegetable Products", r"^(corn pudding|potato pancakes|potato salad|spinach souffle)", "Dishes"),
 ]
 

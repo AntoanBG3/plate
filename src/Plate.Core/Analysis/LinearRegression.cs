@@ -1,5 +1,8 @@
 namespace Plate.Core.Analysis;
 
+/// <summary>A value measured on a day, such as a weight.</summary>
+public readonly record struct DayValue(DateOnly Date, decimal Value);
+
 /// <summary>A straight line through values by day: y = Intercept + Slope · x, where x is 1 on <paramref name="First"/>.</summary>
 /// <param name="Slope">The change per day.</param>
 /// <param name="R2">The coefficient of determination, 0 to 1: the share of the ups and downs that the line explains.</param>
@@ -12,7 +15,7 @@ public record TrendLine(DateOnly First, decimal Intercept, decimal Slope, decima
     public decimal On(DateOnly date) => Intercept + Slope * DayNumber(date);
 }
 
-/// <summary>Simple linear regression by the method of least squares (SPEC 14.7).</summary>
+/// <summary>Simple linear regression by the method of least squares (SPEC 5.13).</summary>
 public static class LinearRegression
 {
     /// <summary>

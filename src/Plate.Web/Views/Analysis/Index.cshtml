@@ -105,7 +105,7 @@
     </div>
     @if (Model.Weight is { } weight)
     {
-        <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonth(weight.Date)]</p>
+        <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonthLong(weight.Date, Model.Today.Year)]</p>
     }
 </section>
 
@@ -118,6 +118,10 @@
                 <div class="info-popover" role="region">
                     <p>@L["A straight line is drawn as close as possible to your weigh-ins of the last four weeks (linear regression). The date is where the line reaches your goal weight."]</p>
                     <p>@L["It holds only if you go on as you have. Weight usually changes more slowly with time."]</p>
+                    @if (Model.Forecast is { Line: { } fitted, KgPerWeek: not null, Rough: false })
+                    {
+                        <p>@L["The line explains {0}% of the changes.", decimal.Round(fitted.R2 * 100)]</p>
+                    }
                 </div>
             </span>
         </span>
@@ -147,7 +151,7 @@
             @if (forecast is { Line: { } line, KgPerWeek: { } pace })
             {
                 <p class="footnote num" style="margin-top: var(--s-2)">@L["{0} kg a week over the last four weeks, from {1} weigh-ins.", Signed(decimal.Round(pace, 2)), line.Count]
-                    @(forecast.Rough ? L["They are scattered, so this is only a rough guess."] : L["The line explains {0}% of the changes.", decimal.Round(line.R2 * 100)])</p>
+                    @(forecast.Rough ? L["They are scattered, so this is only a rough guess."] : "")</p>
             }
         </div>
     }
@@ -188,7 +192,7 @@
     <p class="section-footer">@L["These are general rules, not medical advice. Talk to a doctor before a big change."]</p>
 </section>
 
-<section class="section">
+<section class="section wide">
     <div class="list">
         <a class="row row-link" href="/food/menu">
             <span class="row-main">

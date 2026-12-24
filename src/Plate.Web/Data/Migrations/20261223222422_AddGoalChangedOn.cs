@@ -16,6 +16,10 @@ namespace Plate.Web.Data.Migrations
                 table: "Profiles",
                 type: "date",
                 nullable: true);
+
+            // When these goals were chosen isn't known, so the weeks before today aren't held against them (SPEC 5.13).
+            // A cut has CutStartedOn for that.
+            migrationBuilder.Sql("""UPDATE "Profiles" SET "GoalChangedOn" = CURRENT_DATE WHERE "Goal" <> 'Cut';""");
         }
 
         /// <inheritdoc />

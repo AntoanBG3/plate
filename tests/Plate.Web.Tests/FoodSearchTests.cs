@@ -86,6 +86,26 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         html.Should().Contain("name=\"grams\" value=\"50\"");
     }
 
+    [Theory]
+    [InlineData("&q=Zzoil%20")]
+    [InlineData("&category=FatsAndOils&q=")]
+    public async Task Oil_starts_at_a_spoonful(string search)
+    {
+        // Both ways to list foods: by name and a category's first ones.
+        await using var app = new AppFactory(fixture);
+        var (client, _) = await app.SignedInClientAsync();
+        var tag = search.EndsWith("%20") ? Guid.NewGuid().ToString("N")[..8] : "";
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.FoodItems.Add(new Plate.Core.Domain.FoodItem { Name = $"Zzoil {tag}", Source = Plate.Core.Domain.FoodSource.Usda, Category = Plate.Core.Domain.FoodCategory.FatsAndOils, KcalPer100g = 884, FatPer100g = 100 });
+            await db.SaveChangesAsync();
+        }
+
+        var html = await client.GetStringAsync($"/food/add?date=2026-09-28&meal=Lunch&tab=search{search}{tag}");
+
+        html.Should().Contain("name=\"grams\" value=\"15\"").And.NotContain("name=\"grams\" value=\"100\"");
+    }
+
     [Fact]
     public async Task The_search_tab_lists_your_foods_and_the_database_apart()
     {

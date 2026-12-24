@@ -7,11 +7,14 @@ using Plate.Web.ViewModels;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>Your foods in Settings (SPEC 14.5): the foods this account typed in by hand.</summary>
+/// <summary>Your foods in Settings (SPEC 7, Your foods): the foods this account typed in by hand.</summary>
 [Route("settings/foods")]
 public class OwnFoodsController(OwnFoodService ownFoods) : Controller
 {
     private const string ListUrl = "/settings/foods";
+
+    /// <summary>The food just deleted, which the list's script takes out of the foods picked on the Search tab.</summary>
+    public const string DeletedKey = "DeletedFood";
 
     /// <summary>The list of the account's own foods.</summary>
     [HttpGet("")]
@@ -53,6 +56,7 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     {
         await ownFoods.DeleteAsync(id, ct);
         TempData.Notice("Food deleted.");
+        TempData[DeletedKey] = id;
         return Redirect(ListUrl);
     }
 

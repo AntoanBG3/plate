@@ -146,6 +146,17 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await goalWeight.IsHiddenAsync()).Should().BeTrue();
         var saved = await ProfileAsync(phone);
         (saved.Goal, saved.GoalWeightKg).Should().Be((Plate.Core.Domain.Goal.Maintain, 78.5m), "it is kept for the next cut");
+
+        // On a bulk it would be behind already, so the field is emptied, and filled in again on the way back.
+        await phone.GoAsync("/settings/goal");
+        await ChooseAsync("Bulk");
+        (await goalWeight.InputValueAsync()).Should().BeEmpty();
+        await ChooseAsync("Cut");
+        (await goalWeight.InputValueAsync()).Should().Be("78.5", "1.5 kg are still ahead");
+        await ChooseAsync("Bulk");
+        (await goalWeight.InputValueAsync()).Should().BeEmpty();
+        await ChooseAsync("Cut");
+        (await goalWeight.InputValueAsync()).Should().Be("78.5");
         phone.ShouldHaveNoErrors();
     }
 

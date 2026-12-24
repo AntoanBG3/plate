@@ -201,6 +201,8 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.InputValueAsync("#m-name")).Should().Be("Айрян");
         (await phone.Page.InputValueAsync("#m-serving")).Should().BeEmpty();
         await MoreAsync(phone);
+        await phone.Page.Locator("[data-label-form] .info-btn[aria-label='About more photos']").TapAsync();
+        await Panel(phone).Locator(".info-popover.is-open", new() { HasTextString = "Add the front or another side" }).WaitForAsync();
 
         await PickIntoSlotAsync(phone, 1);
         await ThumbAsync(phone, 1);

@@ -3,7 +3,7 @@ using Plate.Core.Domain;
 namespace Plate.Core.Analysis;
 
 /// <summary>
-/// The basal metabolic rate: what the body uses in a day at complete rest (SPEC 14.7). It is shown to explain where the
+/// The basal metabolic rate: what the body uses in a day at complete rest (SPEC 5.13). It is shown to explain where the
 /// daily need comes from. The calorie target doesn't use it, because the need is estimated directly (SPEC 5.5).
 /// </summary>
 public static class BasalMetabolism

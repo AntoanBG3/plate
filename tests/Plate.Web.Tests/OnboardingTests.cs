@@ -178,6 +178,7 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         profile.ActivityLevel.Should().Be(ActivityLevel.LowActive);
         profile.DisplayName.Should().Be("Ivan");
         profile.TimeZoneId.Should().Be("Europe/London");
+        profile.GoalChangedOn.Should().NotBeNull("Maintain was chosen today, not only never changed");
         chats.Should().Be(0);
         weights.Should().ContainSingle().Which.WeightKg.Should().Be(80);
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -211,6 +212,7 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         var (profile, _, _) = await StoredAsync(client);
         profile.OnboardedAt.Should().NotBeNull();
         profile.Sex.Should().BeNull();
+        profile.GoalChangedOn.Should().NotBeNull("Maintain counts from here (SPEC 5.13)");
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -289,5 +291,26 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         var (_, chats, _) = await StoredAsync(client);
         chats.Should().Be(0);
         (await client.GetStringAsync("/welcome")).Should().Contain("set you up");
+    }
+
+    [Fact]
+    public async Task Setting_up_again_for_the_other_direction_drops_the_old_goal_weight()
+    {
+        var client = await NewUserAsync();
+        using (var scope = App.Services.CreateScope())
+        {
+            var data = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var id = await data.Users.Where(u => u.Email == emails[client]).Select(u => u.Id).SingleAsync();
+            await data.Profiles.IgnoreQueryFilters().Where(p => p.UserId == id).ExecuteUpdateAsync(u => u
+                .SetProperty(p => p.Goal, Goal.Cut).SetProperty(p => p.TargetRatePercentPerWeek, 0.5m).SetProperty(p => p.GoalWeightKg, 75m));
+        }
+
+        var token = await AppFactory.TokenAsync(client, "/welcome");
+        var form = SummaryForm();
+        (form["goal"], form["targetRatePercentPerWeek"]) = ("Bulk", "0.25");
+        await PostFormAsync(client, "/welcome/finish", token, form);
+
+        var (profile, _, _) = await StoredAsync(client);
+        (profile.Goal, profile.GoalWeightKg).Should().Be((Goal.Bulk, (decimal?)null));
     }
 }

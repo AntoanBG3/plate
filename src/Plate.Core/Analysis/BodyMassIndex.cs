@@ -11,7 +11,7 @@ public enum BmiCategory
     Obesity3,
 }
 
-/// <summary>The body mass index: weight in kg over the square of the height in metres (SPEC 14.7).</summary>
+/// <summary>The body mass index: weight in kg over the square of the height in metres (SPEC 5.13).</summary>
 public static class BodyMassIndex
 {
     /// <summary>The categories are for people of 20 and over; younger ones are compared with others of their age.</summary>

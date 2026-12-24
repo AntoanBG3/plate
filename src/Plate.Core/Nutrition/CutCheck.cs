@@ -30,6 +30,9 @@ public static class CutCheck
     public const int BreakDays = 14;
     public const int DismissDays = 7;
 
+    /// <summary>A goal weight nearer than this is as good as reached.</summary>
+    public const decimal MinToGoalKg = 1m;
+
     /// <summary>Whether the day is in a diet break: the target is then the daily need, without a deficit.</summary>
     public static bool OnBreak(UserProfile p, DateOnly today) =>
         p.Goal == Goal.Cut && p.DietBreakUntil is { } until && today <= until;
@@ -49,7 +52,7 @@ public static class CutCheck
         }
 
         var checks = new List<CutCheckIn>();
-        if (TrendWeight.On(weighIns, today) is { } now && TrendWeight.On(weighIns, today.AddDays(-PaceDays)) is { } before && before > 0)
+        if (TrendWeight.Between(weighIns, today.AddDays(-PaceDays), today) is ({ } before and > 0, { } now))
         {
             var lossPerWeek = (before - now) / before * 100m / (PaceDays / 7m);
             if (lossPerWeek > FastLossPercentPerWeek && lossPerWeek > FastLossTimesTarget * p.TargetRatePercentPerWeek)
@@ -144,20 +147,63 @@ public static class CutCheck
 
     /// <summary>
     /// Sets the goal and its pace, with the dates that follow from them. The day of a change is kept for the
-    /// recommendations (SPEC 14.7).
+    /// recommendations (SPEC 5.13); going back to the plan of the same morning brings its dates back too.
     /// </summary>
-    public static void SetGoal(UserProfile p, Goal goal, decimal ratePercentPerWeek, DateOnly today)
+    /// <param name="weightKg">The person's weight now, if known, to tell whether an old goal weight still means something.</param>
+    public static void SetGoal(UserProfile p, Goal goal, decimal ratePercentPerWeek, DateOnly today, decimal? weightKg)
     {
+        // A diet break that ended before Today was opened is over: the cut has already restarted.
+        Sync(p, today);
         var previous = p.Goal;
         var rate = goal == Goal.Maintain ? 0 : ratePercentPerWeek;
-        if (goal != previous || rate != p.TargetRatePercentPerWeek)
+        var changed = goal != previous || rate != p.TargetRatePercentPerWeek;
+        if (changed && p.GoalChangedOn != today)
         {
-            p.GoalChangedOn = today;
+            // Leaving a diet break ends it, so there is no going back to a plan that was on one.
+            p.GoalBeforeChange = p.DietBreakUntil is null ? previous : null;
+            (p.RateBeforeChange, p.GoalChangedOnBefore, p.CutStartedOnBefore) = (p.TargetRatePercentPerWeek, p.GoalChangedOn, p.CutStartedOn);
+        }
+
+        if (p.GoalWeightKg is { } goalKg && !KeepsGoalWeight(previous, goal, goalKg, weightKg))
+        {
+            p.GoalWeightKg = null;
         }
 
         (p.Goal, p.TargetRatePercentPerWeek) = (goal, rate);
         GoalChanged(p, previous, today);
+        if (!changed)
+        {
+            return;
+        }
+
+        if (p.GoalBeforeChange == goal && p.RateBeforeChange == rate)
+        {
+            (p.GoalChangedOn, p.CutStartedOn) = (p.GoalChangedOnBefore, p.CutStartedOnBefore);
+        }
+        else
+        {
+            p.GoalChangedOn = today;
+        }
     }
+
+    /// <summary>
+    /// The end of the setup is when an account's first plan starts. Until then the profile holds a default, Maintain, that
+    /// nobody chose: the first plan counts from this day even when it is the same, and there is no going back to the default.
+    /// </summary>
+    public static void FirstPlan(UserProfile p, DateOnly today)
+    {
+        p.GoalChangedOn = today;
+        p.GoalBeforeChange = null;
+    }
+
+    /// <summary>
+    /// Whether a goal weight set earlier still fits a new goal. It belongs to its direction, so one for a cut means nothing on
+    /// a bulk. Taken up again after Maintain, whose direction isn't stored, it has to be ahead and not as good as reached.
+    /// The Goal page does the same as the goal is chosen (site.js).
+    /// </summary>
+    public static bool KeepsGoalWeight(Goal previous, Goal goal, decimal goalKg, decimal? weightKg) =>
+        goal == previous || goal == Goal.Maintain
+        || previous == Goal.Maintain && (weightKg is not { } kg || (goal == Goal.Cut ? kg - goalKg : goalKg - kg) >= MinToGoalKg);
 
     /// <summary>After a goal change: a new cut starts today; leaving a cut clears its dates.</summary>
     public static void GoalChanged(UserProfile p, Goal previous, DateOnly today)

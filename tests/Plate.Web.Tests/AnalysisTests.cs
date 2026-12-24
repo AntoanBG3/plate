@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-/// <summary>The Analysis page (SPEC 14.7). The formulas have their own tests in Plate.Core.Tests.</summary>
+/// <summary>The Analysis page (SPEC 5.13). The formulas have their own tests in Plate.Core.Tests.</summary>
 public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
 {
     private readonly AppFactory app = new(fixture);
@@ -135,5 +135,55 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
         var html = await client.GetStringAsync("/progress/analysis");
 
         html.Should().Contain("for people of 20 and over").And.NotContain("Overweight").And.NotContain("data-normal-weight");
+    }
+
+    [Fact]
+    public async Task A_wrong_tap_on_the_goal_page_that_is_taken_back_changes_nothing()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using (var s = await CuttingAsync(userId)) { }
+        async Task ChangeAsync(string goal, string rate) =>
+            await AppFactory.PostAsync(client, "/settings/goal", await AppFactory.TokenAsync(client, "/settings/goal"), new() { ["goal"] = goal, ["targetRatePercentPerWeek"] = rate, ["goalWeightKg"] = "78" });
+
+        await ChangeAsync("Bulk", "0.25");
+        await ChangeAsync("Cut", "0.5");
+
+        await using var after = new UserScope(fixture, userId);
+        var profile = await after.Db.Profiles.SingleAsync();
+        (profile.GoalChangedOn, profile.CutStartedOn).Should().Be(((DateOnly?)null, (DateOnly?)Today.AddDays(-28)));
+        (await client.GetStringAsync("/progress/analysis")).Should().Contain("data-recommendation=\"OnTrack\"");
+    }
+
+    [Fact]
+    public async Task A_cut_whose_target_was_raised_to_the_minimum_is_told_to_choose_a_slower_rate()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var profile = await s.Db.Profiles.SingleAsync();
+        (profile.Sex, profile.HeightCm, profile.BirthYear) = (Sex.Female, 158, Today.Year - 60);
+        (profile.Goal, profile.TargetRatePercentPerWeek, profile.InitialMaintenanceKcal, profile.CutStartedOn) = (Goal.Cut, 1m, 1450, Today.AddDays(-60));
+        for (var day = 0; day <= 27; day++)
+        {
+            s.Db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = Today.AddDays(-day), WeightKg = 60 + 0.02m * day });
+        }
+
+        await s.Db.SaveChangesAsync();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        html.Should().Contain("data-recommendation=\"TargetRaised\"").And.Contain("With a daily need of 1450 kcal").And.NotContain("LosingTooSlowly");
+    }
+
+    [Fact]
+    public async Task A_weigh_in_from_another_year_is_shown_with_its_year()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var date = new DateOnly(Today.Year - 1, 1, 15);
+        s.Db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = date, WeightKg = 80 });
+        (await s.Db.Profiles.SingleAsync()).HeightCm = 180;
+        await s.Db.SaveChangesAsync();
+
+        WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis")).Should().MatchRegex($"measured on [^<]*{date.Year}");
     }
 }

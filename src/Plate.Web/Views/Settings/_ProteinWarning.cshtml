@@ -1,0 +1,14 @@
+@model ProteinNoteViewModel
+@using Plate.Core.Nutrition
+@inject TimeProvider Time
+@{
+    var older = Model.Profile.BirthYear is { } born && Time.GetUtcNow().Year - born >= MacroTargets.OlderAdultAge;
+}
+@* Under the Protein field, empty when the value is fine. Only the inside is swapped when the profile saves itself, so a
+   screen reader announces the change. *@
+<div id="protein-warning" role="status" hx-swap-oob="@(Model.OutOfBand ? "innerHTML" : null)">
+    @if (older && Model.Profile.ProteinGramsPerKg < 1.2m)
+    {
+        <p class="field-warning warn">@L["From 65, under 1.2 g per kg is below what keeps muscle when you train."]</p>
+    }
+</div>

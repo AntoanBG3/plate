@@ -12,9 +12,14 @@
             <textarea id="ex-note" name="note" rows="2" maxlength="200" class="textarea in-card" placeholder="@L["For example: seat 4, neutral grip"]">@Model.Settings?.Note</textarea>
         </div>
         <div class="field-row">
-            <label for="ex-increment">
+            <label for="ex-increment" class="info-row">
                 <span>@L["Weight increase"]</span>
-                <span class="row-sub">@L["Added when all sets hit the top reps."] @L["Leave empty to use your default of {0} kg.", Model.ProfileIncrementKg.Kg()]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About weight increase"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["Added when all sets hit the top reps."] @L["Leave empty to use your default of {0} kg.", Model.ProfileIncrementKg.Kg()]</p>
+                    </div>
+                </span>
             </label>
             <input id="ex-increment" class="num" type="text" name="weightIncrementKg" value="@(Model.Settings?.WeightIncrementKg?.Kg())" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.ProfileIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span>
         </div>

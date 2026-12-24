@@ -4,7 +4,7 @@ using Plate.Core.Domain;
 
 namespace Plate.Core.Tests;
 
-/// <summary>When the goal weight is reached (SPEC 14.7).</summary>
+/// <summary>When the goal weight is reached (SPEC 5.13).</summary>
 public class GoalForecastTests
 {
     private static readonly DateOnly Today = new(2027, 4, 1);

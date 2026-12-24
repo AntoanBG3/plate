@@ -5,7 +5,7 @@ using Plate.Core.Training;
 
 namespace Plate.Core.Tests;
 
-/// <summary>BMI, basal metabolism and energy burned (SPEC 14.7 and 14.8), against values calculated by hand.</summary>
+/// <summary>BMI, basal metabolism (SPEC 5.13) and energy burned (SPEC 14.8), against values calculated by hand.</summary>
 public class BodyIndicatorsTests
 {
     [Theory]

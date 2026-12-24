@@ -21,7 +21,7 @@ public enum ForecastKind
     TooFewWeighIns,
 }
 
-/// <summary>When the goal weight is reached if the weight keeps changing as it did in the last four weeks (SPEC 14.7).</summary>
+/// <summary>When the goal weight is reached if the weight keeps changing as it did in the last four weeks (SPEC 5.13).</summary>
 /// <param name="Line">The regression line; null for <see cref="ForecastKind.TooFewWeighIns"/>.</param>
 /// <param name="Date">Only for <see cref="ForecastKind.Reaches"/>.</param>
 public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? Date = null)

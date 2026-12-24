@@ -13,7 +13,7 @@ using Plate.Web.Data;
 namespace Plate.Web.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261223131229_AddFoodCategory")]
+    [Migration("20261223222706_AddFoodCategory")]
     partial class AddFoodCategory
     {
         /// <inheritdoc />
@@ -1215,42 +1215,6 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("PasswordResets");
                 });
 
-            modelBuilder.Entity("Plate.Core.Domain.ProgramAssignment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("AssignedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("ProgramId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset?>("RespondedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("ProgramId", "UserId")
-                        .IsUnique();
-
-                    b.ToTable("ProgramAssignments");
-                });
-
             modelBuilder.Entity("Plate.Core.Domain.Recipe", b =>
                 {
                     b.Property<int>("FoodItemId")
@@ -1565,34 +1529,6 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("TemplateExercises");
                 });
 
-            modelBuilder.Entity("Plate.Core.Domain.TrainingProgram", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Programs");
-                });
-
             modelBuilder.Entity("Plate.Core.Domain.UserExerciseSettings", b =>
                 {
                     b.Property<string>("UserId")
@@ -1667,6 +1603,9 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("GoalChangedOn")
+                        .HasColumnType("date");
 
                     b.Property<decimal?>("GoalWeightKg")
                         .HasPrecision(6, 2)
@@ -1855,9 +1794,6 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("AssignmentId")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
@@ -1865,9 +1801,6 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
-
-                    b.Property<int?>("ProgramId")
-                        .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -1877,10 +1810,6 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AssignmentId");
-
-                    b.HasIndex("ProgramId");
 
                     b.HasIndex("UserId", "SortOrder");
 
@@ -2321,23 +2250,6 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Plate.Core.Domain.ProgramAssignment", b =>
-                {
-                    b.HasOne("Plate.Core.Domain.TrainingProgram", "Program")
-                        .WithMany("Assignments")
-                        .HasForeignKey("ProgramId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Plate.Web.Data.AppUser", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Program");
-                });
-
             modelBuilder.Entity("Plate.Core.Domain.Recipe", b =>
                 {
                     b.HasOne("Plate.Core.Domain.FoodItem", "FoodItem")
@@ -2439,15 +2351,6 @@ namespace Plate.Web.Data.Migrations
                     b.Navigation("Template");
                 });
 
-            modelBuilder.Entity("Plate.Core.Domain.TrainingProgram", b =>
-                {
-                    b.HasOne("Plate.Web.Data.AppUser", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Plate.Core.Domain.UserExerciseSettings", b =>
                 {
                     b.HasOne("Plate.Core.Domain.Exercise", null)
@@ -2514,25 +2417,11 @@ namespace Plate.Web.Data.Migrations
 
             modelBuilder.Entity("Plate.Core.Domain.WorkoutTemplate", b =>
                 {
-                    b.HasOne("Plate.Core.Domain.ProgramAssignment", "Assignment")
-                        .WithMany()
-                        .HasForeignKey("AssignmentId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Plate.Core.Domain.TrainingProgram", "Program")
-                        .WithMany("Workouts")
-                        .HasForeignKey("ProgramId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
                     b.HasOne("Plate.Web.Data.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Assignment");
-
-                    b.Navigation("Program");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.Feedback", b =>
@@ -2558,13 +2447,6 @@ namespace Plate.Web.Data.Migrations
             modelBuilder.Entity("Plate.Core.Domain.SessionExercise", b =>
                 {
                     b.Navigation("Sets");
-                });
-
-            modelBuilder.Entity("Plate.Core.Domain.TrainingProgram", b =>
-                {
-                    b.Navigation("Assignments");
-
-                    b.Navigation("Workouts");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.WorkoutSession", b =>

@@ -52,23 +52,23 @@ Plate е дипломният проект на Антоан за държавн
 | CRUD: тренировки, хранения | Готово: `TrainController`, `FoodController` | |
 | CRUD: потребители | Готово: покани, списък, промяна и изтриване в `/admin/users` (`AdminController`, `Features/Admin/UserEditor.cs`, `UserDeleter.cs`), раздел 14.6 на `SPEC.md` | |
 | CRUD: упражнения | Готово: `SettingsExercisesController`, `Features/Training/ExerciseService.cs`; използвано упражнение се архивира, а не се изтрива | |
-| CRUD: храни | Готово: `OwnFoodsController`, `Features/Food/OwnFoodService.cs`, раздел 14.5 на `SPEC.md` | |
-| CRUD: измервания | Готово: `MeasurementsController`, `Features/Body/MeasurementService.cs`, раздел 14.2 на `SPEC.md` | |
+| CRUD: храни | Готово: `OwnFoodsController`, `Features/Food/OwnFoodService.cs`, раздел 7 на `SPEC.md` | |
+| CRUD: измервания | Готово: `MeasurementsController`, `Features/Body/MeasurementService.cs`, раздел 7 на `SPEC.md` | |
 | Роли: администратор, треньор и потребител | Готово: `Dev` (администратор) и `Trainer` (`Features/Admin/RoleAdmin.cs`), без роля е потребител | |
 | Треньорът създава тренировъчни програми и ги възлага на потребители | Готово: `ProgramsController`, `AssignedProgramsController`, `Features/Programs`, раздел 14.1 на `SPEC.md` | |
 | Удостоверяване и упълномощаване | Готово: Identity, ключове за достъп, роли (`[Authorize(Roles = …)]`, `Features/Admin/AdminPolicy.cs`), филтър на заявките по потребител | |
 | Приети калории и макронутриенти | Готово | |
 | Изразходвани калории | Готово: MET × кг × часове, `Plate.Core/Training/EnergyBurned.cs`, `Features/Training/WorkoutEnergy.cs`, раздел 14.8 на `SPEC.md` | |
-| Профил с цел | Готово: посока, темпо и целево тегло (`SettingsController.Goal`), раздел 14.3 на `SPEC.md` | |
-| BMI, базов метаболизъм и дневна енергийна нужда | Готово: `AnalysisController`, `Features/Analysis/AnalysisService.cs`, `Plate.Core/Analysis/BodyMassIndex.cs`, `BasalMetabolism.cs`, а нуждата е в `Plate.Core/Nutrition/Maintenance.cs`, раздел 14.7 на `SPEC.md` | |
-| Пълзяща средна и статистика за избран период | Готово: `Plate.Core/Analysis/Statistics.cs` (средна, медиана, най-ниска и най-висока стойност, проста пълзяща средна за 7 дни), експоненциална пълзяща средна в `Plate.Core/Nutrition/TrendWeight.cs`, раздели 14.7 и 14.10 на `SPEC.md` | |
-| Прогноза за достигане на целта (линейна регресия) | Готово: `Plate.Core/Analysis/LinearRegression.cs`, `GoalForecast.cs`, раздел 14.7 на `SPEC.md` | |
-| Препоръки по правила | Готово: `Plate.Core/Analysis/Recommendations.cs`, всяка с обосновката си, раздел 14.7 на `SPEC.md` | |
+| Профил с цел | Готово: посока, темпо и целево тегло (`SettingsController.Goal`), раздели 5.6 и 7 на `SPEC.md` | |
+| BMI, базов метаболизъм и дневна енергийна нужда | Готово: `AnalysisController`, `Features/Analysis/AnalysisService.cs`, `Plate.Core/Analysis/BodyMassIndex.cs`, `BasalMetabolism.cs`, а нуждата е в `Plate.Core/Nutrition/Maintenance.cs`, раздел 5.13 на `SPEC.md` | |
+| Пълзяща средна и статистика за избран период | Готово: `Plate.Core/Analysis/Statistics.cs` (средна, медиана, най-ниска и най-висока стойност, проста пълзяща средна за 7 дни), експоненциална пълзяща средна в `Plate.Core/Nutrition/TrendWeight.cs`, раздели 5.4, 14.7 и 14.10 на `SPEC.md` | |
+| Прогноза за достигане на целта (линейна регресия) | Готово: `Plate.Core/Analysis/LinearRegression.cs`, `GoalForecast.cs`, раздел 5.13 на `SPEC.md` | |
+| Препоръки по правила | Готово: `Plate.Core/Analysis/Recommendations.cs`, всяка с обосновката си, раздел 5.13 на `SPEC.md` | |
 | Примерно дневно меню според калорийната цел | Готово: алчен алгоритъм в `Plate.Core/Analysis/MenuPlanner.cs`, `MenuController`, `Features/Menu`, храните са в `Plate.Web/Data/Seed/menu-foods.csv`, раздел 14.9 на `SPEC.md` | |
 | Табло с графики | Готово: тегло, калории, протеин и серии по мускулни групи в „Прогрес“ (`Views/Progress/Index.cshtml`), а калориен баланс, макронутриенти и обем на тренировките в справката за период (`Views/Report/Index.cshtml`); рисува ги `wwwroot/js/progress.js` | |
 | Търсене и филтриране на храни и упражнения | Готово: храните по категория (`FoodItemService.SearchForPickerAsync`, `Views/Food/Add.cshtml`), упражненията по мускул и оборудване (`Views/Shared/ExercisePicker.cshtml`) | |
 | Справки по период | Готово: `ReportController`, `Features/Analysis/ReportService.cs`, раздел 14.10 на `SPEC.md` | |
-| Адаптивен дизайн | Готово: една колона на телефон, две от 768 px и навигация вляво от 1024 px, в края на `wwwroot/css/app.css`, раздел 14.11 на `SPEC.md`; проверява се от `tests/Plate.E2E.Tests/WideScreenTests.cs` | |
+| Адаптивен дизайн | Готово: една колона на телефон, две от 768 px и навигация вляво от 1024 px, в края на `wwwroot/css/app.css`, раздел 7 на `SPEC.md`; проверява се от `tests/Plate.E2E.Tests/WideScreenTests.cs` | |
 | Четим и документиран код | Готово: документиращ коментар (`summary`) има всеки публичен тип и метод на изчисленията в `Plate.Core` и на всичко ново за дипломната версия, а правилата са описани в `SPEC.md` | |
 | Здравословни и безопасни условия на труд (ЗБУТ) | Липсва | Раздел в записката |
 
