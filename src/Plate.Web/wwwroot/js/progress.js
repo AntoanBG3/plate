@@ -253,7 +253,8 @@ window.gymModule("progress", () => {
         charts.forEach((chart) => enter(chart, motion));
     }
 
-    // The report for a period (SPEC 14.10). The page has a canvas only for what the period has data for.
+    // The report for a period (SPEC 14.10), some of whose charts are in Progress too. The page has a canvas only for what
+    // the period has data for.
     function drawReport({ weight, balance, offTarget, macros, shares, training }, { accent, label2, label3, grid, isolated, xAxis, yAxis, kg }) {
         const carbsColor = token("--chart-2");
         const fatColor = token("--chart-3");
@@ -324,7 +325,7 @@ window.gymModule("progress", () => {
     async function load(animate) {
         const question = ++asked;
         const address = document.querySelector("[data-report-data]")?.dataset.reportData;
-        let answer = null;
+        let answer = data("report-data"); // Progress has the last four weeks in the page
         if (address) {
             try {
                 const response = await fetch(address, { headers: { Accept: "application/json" }, credentials: "same-origin" });

@@ -46,6 +46,8 @@ public class MenuAndReportFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.IsCheckedAsync("#without-Meat")).Should().BeTrue();
 
         await phone.GoAsync("/progress");
+        // The balance by day and the share of the macros of the last four weeks, drawn from what is in the page.
+        await phone.Page.WaitForFunctionAsync("() => window.Chart && Chart.getChart('balance-chart')?.data.labels.length === 28 && Chart.getChart('shares-chart')?.data.labels.length === 3");
         await phone.NavigateByAsync(() => phone.TapAsync("main a[href='/progress/report']"), "/progress/report");
         // The page stays: the controls change the report under them, and the charts take their data from the JSON address.
         await phone.Page.EvaluateAsync("() => { document.querySelector('.period').dataset.same = 'yes'; }");

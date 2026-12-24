@@ -75,7 +75,7 @@ public record ReportCharts(
     }
 
     /// <summary>Halves go up, as in the numbers next to the charts.</summary>
-    private static decimal Whole(decimal value) => decimal.Round(value, MidpointRounding.AwayFromZero);
+    public static decimal Whole(decimal value) => decimal.Round(value, MidpointRounding.AwayFromZero);
 
     private static List<string> Labels(IEnumerable<DateOnly> starts, PeriodGrouping by) =>
         starts.Select(d => Label(d, by)).ToList();

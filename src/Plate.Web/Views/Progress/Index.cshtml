@@ -41,6 +41,8 @@
         thisWeek = trained.Select(m => m.ThisWeek),
         lastWeek = trained.Select(m => m.LastWeek),
     });
+    var report = JsonSerializer.Serialize(Plate.Web.Features.Analysis.ReportCharts.From(Model.Report), JsonSerializerOptions.Web);
+    var dashboard = new ViewDataDictionary(ViewData) { ["Dashboard"] = true };
     var latestIntake = calorieDays.LastOrDefault(d => d.Kcal is not null);
     var loggedDays = calorieDays.SkipLast(1).Where(d => d.Kcal >= Plate.Core.Nutrition.AdaptiveMaintenance.MinLoggedKcal).ToList();
 }
@@ -231,6 +233,11 @@
     </div>
 </section>
 
+@if (Model.Report.Training.TonnageKg > 0)
+{
+    <partial name="_TrainingChart" model="Model.Report" view-data="dashboard" />
+}
+
 <section class="section">
     <h2 class="section-title">@L["Calories"]</h2>
     <div class="card chart-card">
@@ -253,6 +260,11 @@
     </div>
 </section>
 
+@if (Model.Report.Statistics.BalanceKcal is not null)
+{
+    <partial name="_BalanceChart" model="Model.Report" view-data="dashboard" />
+}
+
 @if (latestIntake is not null)
 {
     <section class="section">
@@ -274,6 +286,11 @@
     </section>
 }
 
+@if (Model.Report.Statistics.Shares is not null)
+{
+    <partial name="_SharesChart" model="Model.Report" view-data="dashboard" />
+}
+
 @if (Model.Week is { } week)
 {
     <section class="section" data-week>
@@ -288,6 +305,7 @@
 }
 </div>
 
+<script type="application/json" id="report-data">@Html.Raw(report)</script>
 <div data-module="progress" hidden></div>
 <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
 <script src="~/js/progress.js" asp-append-version="true"></script>

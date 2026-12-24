@@ -1,0 +1,32 @@
+@model Plate.Web.Features.Analysis.PeriodReport
+@using Plate.Core.Analysis
+@using Plate.Web.Features.Analysis
+@* The training by week or by month, in the report for a period and, with "Dashboard" in ViewData, over the last four weeks in Progress. *@
+<section class="section@(ViewData["Dashboard"] is true ? " wide" : "")" data-training>
+    <h2 class="section-title">@(Model.Query.Timed ? L["Training time"] : L["Training volume"])</h2>
+    <div class="card chart-card">
+        @if (Model.Training is { Workouts: 0 })
+        {
+            <p class="chart-sparse subhead">@(Model.Query.Filtered ? L["No workouts with such exercises in this period."] : L["No finished workouts in this period."])</p>
+        }
+        else
+        {
+            <div class="chart-head">
+                <div>
+                    @if (Model.Query.Timed)
+                    {
+                        <div class="chart-value num">@L.Duration(Model.ShownDuration!.Value)</div>
+                        <div class="footnote">@L["The logged time of the sets"]</div>
+                    }
+                    else
+                    {
+                        <div class="chart-value num">@ReportCharts.Whole(Model.Training.TonnageKg)<small>@L["kg"]</small></div>
+                        <div class="footnote">@L["Volume: weight × reps of the working sets"]</div>
+                    }
+                </div>
+            </div>
+            <div class="chart"><canvas id="training-chart" role="img" aria-label="@(Model.Query.Timed ? L["Training time"] : L["Training volume"])"></canvas></div>
+            <p class="footnote" style="margin-top: var(--s-2)">@(ViewData["Dashboard"] is true ? L["Last 4 weeks"] + " · " : "")@(Model.Query.By == PeriodGrouping.Month ? L["By month"] : L["By week, from Monday"])</p>
+        }
+    </div>
+</section>

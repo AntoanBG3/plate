@@ -65,7 +65,7 @@ Plate е дипломният проект на Антоан за държавн
 | Прогноза за достигане на целта (линейна регресия) | Готово: `Plate.Core/Analysis/LinearRegression.cs`, `GoalForecast.cs`, раздел 5.13 на `SPEC.md` | |
 | Препоръки по правила | Готово: `Plate.Core/Analysis/Recommendations.cs`, всяка с обосновката си, раздел 5.13 на `SPEC.md` | |
 | Примерно дневно меню според калорийната цел | Готово: алчен алгоритъм в `Plate.Core/Analysis/MenuPlanner.cs`, `MenuController`, `Features/Menu`, храните са в `Plate.Web/Data/Seed/menu-foods.csv`, раздел 14.9 на `SPEC.md` | |
-| Табло с графики | Готово: тегло, калории, протеин и серии по мускулни групи в „Прогрес“ (`Views/Progress/Index.cshtml`), а калориен баланс, отклонение от целта, макронутриенти и обем на тренировките в справката за период (`Views/Report/Index.cshtml`); рисува ги `wwwroot/js/progress.js` | |
+| Табло с графики | Готово: тегло, калории, калориен баланс, протеин, дял на макронутриентите (кръгова диаграма), обем на тренировките по седмици и серии по мускулни групи в „Прогрес“ (`Views/Progress/Index.cshtml`), а за избран период и отклонението от целта в справката (`Views/Report/Index.cshtml`); рисува ги `wwwroot/js/progress.js` | |
 | Търсене и филтриране на храни и упражнения | Готово: храните по категория (`FoodItemService.SearchForPickerAsync`, `Views/Food/Add.cshtml`), упражненията по мускул и оборудване (`Views/Shared/ExercisePicker.cshtml`) | |
 | Справки по период | Готово: `ReportController`, `Features/Analysis/ReportService.cs`, раздел 14.10 на `SPEC.md` | |
 | Адаптивен дизайн | Готово: една колона на телефон, две от 768 px и навигация вляво от 1024 px, в края на `wwwroot/css/app.css`, раздел 7 на `SPEC.md`; проверява се от `tests/Plate.E2E.Tests/WideScreenTests.cs` | |

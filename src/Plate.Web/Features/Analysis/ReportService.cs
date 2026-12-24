@@ -91,6 +91,10 @@ public record PeriodReport(
     TrainingTotals Training,
     IReadOnlyList<TrainingGroup> TrainingGroups)
 {
+    /// <summary>The training time as it is shown: that of the sets is in seconds, so it is rounded like the chart of it.</summary>
+    public TimeSpan? ShownDuration => Query.Timed && Training.Duration is { } time
+        ? TimeSpan.FromMinutes((double)ReportCharts.Whole((decimal)time.TotalMinutes)) : Training.Duration;
+
     /// <summary>Eaten minus the daily need in force that day; null when either isn't known.</summary>
     public static decimal? Balance(CalorieDay day) => day is { Kcal: { } kcal, MaintenanceKcal: { } need } ? kcal - need : null;
 

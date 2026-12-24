@@ -104,7 +104,8 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "4-week average": [
-    "src/Plate.Web/Views/Progress/Index.cshtml"
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "7-day average": [
     "src/Plate.Web/Views/Report/Index.cshtml",
@@ -133,7 +134,8 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "A day on average": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "A description can be at most {0} characters.": [
     "src/Plate.Web/Features/Programs/TrainerPrograms.cs",
@@ -256,7 +258,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "About the calorie balance": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "About the error on the previous page ({0}).": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
@@ -295,7 +297,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Above the need": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "Abs": [
     "enum"
@@ -767,7 +769,7 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Below the need": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "Bench dip": [
     "exercise"
@@ -851,7 +853,8 @@
     "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "By month": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "By name": [
     "src/Plate.Web/Views/Admin/Users.cshtml",
@@ -864,7 +867,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "By week, from Monday": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "By your weigh-ins you are at {0} kg, and the goal is {1} kg.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
@@ -891,7 +894,7 @@
     "exercise"
   ],
   "Calorie balance": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "Calorie target and maintenance": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -914,7 +917,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "Calories eaten minus the daily need": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "Calories eaten minus the target": [
     "src/Plate.Web/Views/Report/Index.cshtml"
@@ -961,6 +964,7 @@
     "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "wwwroot/js"
@@ -1692,6 +1696,7 @@
     "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "wwwroot/js"
@@ -2269,6 +2274,10 @@
     "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
+  "Last 4 weeks": [
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml",
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
+  ],
   "Last 7 days": [
     "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
@@ -2807,7 +2816,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "No days with both food and a daily need in this period.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "No exercise matches.": [
     "src/Plate.Web/Views/AdminExercises/Index.cshtml",
@@ -2819,7 +2828,7 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "No finished workouts in this period.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "No food found in that text.": [
     "src/Plate.Web/Integrations/FakeFoodParser.cs",
@@ -2829,7 +2838,8 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "No food logged in this period.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml"
   ],
   "No food matches.": [
     "src/Plate.Web/Views/AdminFoods/Index.cshtml",
@@ -2890,7 +2900,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "No workouts with such exercises in this period.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "No workouts yet": [
     "src/Plate.Web/Views/Today/Index.cshtml",
@@ -3349,6 +3359,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "wwwroot/js"
   ],
@@ -4581,7 +4592,7 @@
     "src/Plate.Web/Features/Training/TemplateService.cs"
   ],
   "The logged time of the sets": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "The menu is made for your calorie target. It needs your weight, sex, height and birth year.": [
     "src/Plate.Web/Views/Menu/Index.cshtml"
@@ -4633,7 +4644,7 @@
     "src/Plate.Web/Controllers/AdminController.cs"
   ],
   "The share of protein, carbs and fat in the calories": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml"
   ],
   "The start can't be a day in the future.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
@@ -4862,10 +4873,10 @@
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Training time": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "Training volume": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "Trap bar deadlift": [
     "exercise"
@@ -5022,7 +5033,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "Volume: weight × reps of the working sets": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml"
   ],
   "Waist": [
     "src/Plate.Web/Views/Measurements/Edit.cshtml"
@@ -5157,7 +5168,7 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "What you ate minus your daily need on that day. Below zero you lose weight, above it you gain. The need already covers training.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml"
   ],
   "What's new": [
     "src/Plate.Web/Views/Shared/_AdminNav.cshtml",
@@ -5167,7 +5178,7 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Where the calories come from": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_SharesChart.cshtml"
   ],
   "With Cut or Bulk, to see when you will reach it": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -5501,6 +5512,7 @@
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
+    "src/Plate.Web/Views/Shared/_BalanceChart.cshtml",
     "src/Plate.Web/Views/Shared/_FoodAmount.cshtml"
   ],
   "kcal a day": [
@@ -5528,6 +5540,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
+    "src/Plate.Web/Views/Shared/_TrainingChart.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],

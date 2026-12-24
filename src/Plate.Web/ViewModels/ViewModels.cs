@@ -229,6 +229,7 @@ public record ExerciseCardViewModel(
 /// <param name="Burned">Null when no weight was ever measured.</param>
 public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes, WorkoutKcal? Burned = null);
 
+/// <param name="Report">The report of the last four weeks, for the charts the two pages share.</param>
 public record ProgressViewModel(
     IReadOnlyList<ExerciseOption> Exercises,
     ExerciseOption? Selected,
@@ -237,7 +238,8 @@ public record ProgressViewModel(
     Plate.Web.Features.Body.WeightChart Weight,
     IReadOnlyList<Plate.Web.Features.Body.CalorieDay> Calories,
     Plate.Web.Features.Food.WeekCard? Week,
-    IReadOnlyList<Plate.Core.Analysis.Recommendation> Recommendations);
+    IReadOnlyList<Plate.Core.Analysis.Recommendation> Recommendations,
+    Plate.Web.Features.Analysis.PeriodReport Report);
 
 public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
 

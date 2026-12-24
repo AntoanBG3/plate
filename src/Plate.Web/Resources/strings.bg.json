@@ -1734,5 +1734,6 @@
   "{0} accounts": "{0} акаунта",
   "No account matches.": "Няма такъв акаунт.",
   "Link copied.": "Връзката е копирана.",
-  "Couldn't copy; select the link instead.": "Не се копира. Маркирай връзката и я копирай ръчно."
+  "Couldn't copy; select the link instead.": "Не се копира. Маркирай връзката и я копирай ръчно.",
+  "Last 4 weeks": "Последните 4 седмици"
 }

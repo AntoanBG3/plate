@@ -243,6 +243,26 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
     }
 
     [Fact]
+    public async Task Progress_has_the_balance_the_macros_and_the_weekly_volume_of_the_last_four_weeks()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        string[] charts = ["balance-chart", "shares-chart", "training-chart"];
+        (await client.GetStringAsync("/progress")).Should().NotContainAny(charts, "a new account isn't shown empty cards");
+
+        s.Db.MaintenanceEstimates.Add(new MaintenanceEstimate { UserId = userId, CalculatedOn = Today.AddDays(-40), EstimatedTdeeKcal = 2500, TargetKcal = 2300 });
+        s.Db.FoodLog.AddRange(Eaten(userId, Today.AddDays(-2), 2000, 100, 200, 60), Eaten(userId, Today.AddDays(-35), 4000, 1, 1, 1));
+        s.Db.Sessions.Add(Workout(userId, Today.AddDays(-3), s.Db.Exercises.First(e => e.Category == ExerciseCategory.Strength).Id, sets: (50, 10, false)));
+        await s.Db.SaveChangesAsync();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
+        html.Should().ContainAll(charts).And.Contain("−500").And.Contain("Protein 23%");
+        var data = JsonNode.Parse(Regex.Match(html, "id=\"report-data\">(.*?)</script>", RegexOptions.Singleline).Groups[1].Value)!;
+        data["balance"]!["values"]!.AsArray().Where(v => v is not null).Should().ContainSingle().Which!.GetValue<decimal>().Should().Be(-500);
+        data["training"]!["values"]!.AsArray().Sum(v => (decimal)v!).Should().Be(500);
+    }
+
+    [Fact]
     public async Task The_page_shows_the_statistics_and_a_value_for_every_day_in_the_charts()
     {
         var (client, userId) = await app.SignedInUserAsync();
