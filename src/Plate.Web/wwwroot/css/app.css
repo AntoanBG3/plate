@@ -1590,8 +1590,8 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     flex: 1; display: flex; flex-direction: column; overflow-anchor: none;
 }
 .page:has(.fa-search > .review-bar:not([hidden])) { padding-bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h)); }
-.food-add:has(> .fa-search) {
-    display: flex; flex-direction: column;
+.food-add:has(> .fa-search) { display: flex; flex-direction: column; }
+.food-add:has(> .fa-search > .review-bar:not([hidden])) {
     min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
 .fa-search > .review-bar[hidden] { display: none; }
@@ -1649,9 +1649,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .wide > .stack { gap: var(--gap); }
 
     .even { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
-    .in-two:has(> :nth-child(2)) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .in-two:has(> :nth-child(2))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
-    .in-two:has(> :nth-child(2)) > *::before, .in-two:has(> :nth-child(2)) .fd-entry::before { right: var(--s-4) !important; }
+    .in-two:has(> :nth-child(2 of :not([hidden]))) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .in-two:has(> :nth-child(2 of :not([hidden])))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
+    .in-two:has(> :nth-child(2 of :not([hidden]))) > *::before, .in-two:has(> :nth-child(2 of :not([hidden]))) .fd-entry::before { right: var(--s-4) !important; }
     .in-two > :nth-child(2 of :not([hidden]))::before { content: none !important; }
     .in-two > .portion { display: flex; flex-direction: column; }
     .in-two > .portion > .portion-line { margin-top: auto; padding-top: var(--s-3); }
@@ -1679,6 +1679,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     /* A chart is as high as its card leaves it. */
     .columns .chart-card { display: flex; flex-direction: column; }
     .columns .chart { flex: 1 0 210px; }
+    .columns .chart.tall { flex-basis: auto; }
     .columns .chart > canvas { position: absolute; inset: 0; }
     .columns .chart-card > .chart-sparse:only-child { margin: auto; }
     .columns .card.empty { display: flex; flex-direction: column; justify-content: center; }
@@ -1729,5 +1730,5 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
 }
 @media (min-width: 1024px) and (hover: hover) {
-    .tab:hover, .row-link:hover { background: var(--fill); }
+    .tab:not(.is-active):hover, .row-link:hover { background: var(--fill); }
 }
