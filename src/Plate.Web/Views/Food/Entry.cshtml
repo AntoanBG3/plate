@@ -8,7 +8,7 @@
 <header class="page-head">
     <p class="eyebrow">@Ui.ShortDate(Model.Date) · @L.Enum(Model.Meal)</p>
     <h1 class="large-title" style="font-size: var(--text-title-1)">@L.Entry(Model.Description)</h1>
-    @if (Model.Source != EntrySource.Quick && L.Status(Model.Status, ViewData["FoodState"] as Plate.Core.Nutrition.FoodState? ?? default, L.Entry(Model.Description)) is { } status)
+    @if (Model.Source != EntrySource.Quick && L.Status(Model, ViewData["FoodState"] as Plate.Core.Nutrition.FoodState? ?? default) is { } status)
     {
         <p class="subhead entry-title"><span class="chip status-chip" style="margin-left: 0" data-status>@status</span></p>
     }
