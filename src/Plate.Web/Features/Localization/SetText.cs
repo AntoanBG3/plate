@@ -12,6 +12,12 @@ public static class SetText
     /// <summary>The number in the time field: minutes for cardio, seconds for stretching.</summary>
     public static string TimeValue(int seconds, ExerciseCategory category) => ((decimal)seconds / category.SecondsPerUnit()).Kg();
 
+    /// <summary>The least the time field takes: a tenth of a minute, or a second.</summary>
+    public static string MinTime(ExerciseCategory category) => category == ExerciseCategory.Cardio ? "0.1" : "1";
+
+    /// <summary>The most it takes, which is what the server allows (<see cref="SetRules.ValidateDuration"/>).</summary>
+    public static string MaxTime(ExerciseCategory category) => TimeValue(SetRules.MaxDurationSeconds, category);
+
     public static string Set(this Localizer L, decimal weightKg, int reps, int? seconds, ExerciseCategory category) =>
         category.IsTimed() ? L.Time(seconds ?? 0, category) : $"{weightKg.Kg()} × {reps}";
 

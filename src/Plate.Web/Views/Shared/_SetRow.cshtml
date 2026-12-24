@@ -19,7 +19,7 @@
             <span class="set-last num" data-set-last>@Model.Last</span>
             @if (timed)
             {
-                <label class="set-field set-time"><input type="text" name="@(minutes ? "minutes" : "seconds")" value="@SetText.TimeValue(set.DurationSeconds ?? 0, Model.Category)" inputmode="@(minutes ? "decimal" : "numeric")" pattern="@(minutes ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" aria-label="@timeLabel" required /><small>@(minutes ? L["min"] : L["s"])</small></label>
+                <label class="set-field set-time"><input type="text" name="@(minutes ? "minutes" : "seconds")" min="@SetText.MinTime(Model.Category)" max="@SetText.MaxTime(Model.Category)" value="@SetText.TimeValue(set.DurationSeconds ?? 0, Model.Category)" inputmode="@(minutes ? "decimal" : "numeric")" pattern="@(minutes ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" aria-label="@timeLabel" required /><small>@(minutes ? L["min"] : L["s"])</small></label>
             }
             else
             {
@@ -48,7 +48,7 @@ else
             @if (timed)
             {
                 var suggested = Model.TargetSeconds is { } time ? SetText.TimeValue(time, Model.Category) : null;
-                <label class="set-field set-time"><input type="text" name="@(minutes ? "minutes" : "seconds")" placeholder="@(suggested ?? "")" data-suggested="@suggested" inputmode="@(minutes ? "decimal" : "numeric")" pattern="@(minutes ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" aria-label="@(suggested is null ? timeLabel : L["{0}, suggested {1}", timeLabel, suggested])" required /><small>@(minutes ? L["min"] : L["s"])</small></label>
+                <label class="set-field set-time"><input type="text" name="@(minutes ? "minutes" : "seconds")" min="@SetText.MinTime(Model.Category)" max="@SetText.MaxTime(Model.Category)" placeholder="@(suggested ?? "")" data-suggested="@suggested" inputmode="@(minutes ? "decimal" : "numeric")" pattern="@(minutes ? "([0-9]+([.,][0-9]*)?|[.,][0-9]+)" : "[0-9]+")" autocomplete="off" aria-label="@(suggested is null ? timeLabel : L["{0}, suggested {1}", timeLabel, suggested])" required /><small>@(minutes ? L["min"] : L["s"])</small></label>
             }
             else
             {

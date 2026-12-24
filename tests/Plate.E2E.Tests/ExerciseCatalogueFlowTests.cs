@@ -39,6 +39,8 @@ public class ExerciseCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixtu
 
         // Corrected on the row, with a comma as on a Bulgarian keyboard.
         await phone.Page.Locator(".is-folded", new() { Has = phone.Page.Locator("input[name=minutes]") }).First.TapAsync();
+        await phone.Page.FillAsync(".set-row.done input[name=minutes]", "601");
+        (await phone.Page.EvalOnSelectorAsync<string>(".set-row.done input[name=minutes]", "field => field.validationMessage")).Should().Be("Enter 600 or less.");
         await phone.Page.FillAsync(".set-row.done input[name=minutes]", "27,5");
         await phone.Page.Keyboard.PressAsync("Tab");
         await phone.Page.Locator(".set-row.done.is-saved").WaitForAsync();

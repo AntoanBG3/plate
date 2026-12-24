@@ -531,7 +531,7 @@
     });
 
     // Decimal text fields accept both keyboards' separators. The browser ignores min/max on text inputs.
-    const decimalField = 'input[type="text"][inputmode="decimal"]:is([min], [max])';
+    const decimalField = 'input[type="text"]:is([inputmode="decimal"], [inputmode="numeric"]):is([min], [max])';
     function validateDecimal(field) {
         const trimmed = field.value.trim();
         const value = Number(trimmed.replace(",", "."));

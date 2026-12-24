@@ -216,6 +216,21 @@ public class ExerciseCatalogueTests(PostgresFixture fixture) : IDisposable, ICla
     }
 
     [Fact]
+    public async Task Clearing_the_time_of_a_set_asks_for_a_time_and_not_for_a_weight()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var session = await s.Sessions.StartAsync(null, default);
+        var running = await s.Sessions.AddExerciseAsync(session.Id, await IdAsync(s, "Running"), default);
+        var set = await s.Sessions.LogSetAsync(Set(running, seconds: 1500), default);
+        var token = await AppFactory.TokenAsync(client, "/settings/exercises/new");
+
+        var refused = await AppFactory.PostAsync(client, $"/train/sets/{set.Id}/update", token, new() { ["minutes"] = "" });
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("Enter a time");
+    }
+
+    [Fact]
     public async Task Back_from_an_exercise_only_goes_within_the_app()
     {
         var (client, userId) = await app.SignedInUserAsync();
