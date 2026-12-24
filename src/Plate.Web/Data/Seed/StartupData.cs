@@ -21,7 +21,7 @@ public static class StartupData
 
         var (_, seedMs) = await StepAsync("seeds", log, async () =>
         {
-            await ExerciseSeed.SeedAsync(db, ct);
+            await ExerciseCatalogue.SeedAsync(db, ct);
             await UsdaSeed.SeedAsync(db, UsdaSeed.DefaultPath, ct);
             await BgFoodSeed.SeedAsync(db, BgFoodSeed.DefaultPath, ct);
             if (BgFoodSeed.DishesPath(config, contentRoot) is { } dishes)

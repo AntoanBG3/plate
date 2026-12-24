@@ -1,6 +1,8 @@
 @model CustomExerciseViewModel
 @using Plate.Core.Domain
+@using Plate.Core.Training
 @{
+    var info = Model.Info ?? new ExerciseInfo();
     var isNew = Model.Id is null;
     ViewData["Title"] = isNew ? L["New exercise"] : Model.Name;
     // From a picker, Cancel goes back to it; otherwise to the list.
@@ -12,13 +14,36 @@
     <h1 class="large-title">@(isNew ? L["New exercise"] : Model.Name)</h1>
 </header>
 
-<form method="post" asp-antiforgery="true" action="@(isNew ? "/settings/exercises" : $"/settings/exercises/{Model.Id}")">
+<form method="post" asp-antiforgery="true" action="@(isNew ? "/settings/exercises" : $"/settings/exercises/{Model.Id}")" enctype="multipart/form-data" data-module="exercise-photo">
     @if (Model.AddTo is ({ } kind, var id))
     {
         <input type="hidden" name="addTo" value="@kind:@id" />
     }
     <div class="list">
         <div class="field-row"><label for="name">@L["Name"]</label><input id="name" type="text" name="name" value="@Model.Name" maxlength="60" required autocomplete="off" /></div>
+        <div class="field-row">
+            <label for="category">@L["Kind"]</label>
+            @* Its sets are either weight and reps or time, so the kind stays once a workout has it. *@
+            <select id="category" name="category" disabled="@Model.Used">
+                @foreach (var c in Enum.GetValues<ExerciseCategory>())
+                {
+                    <option value="@c" selected="@(c == info.Category)">@L.Enum(c)</option>
+                }
+            </select>
+            @if (Model.Used)
+            {
+                <input type="hidden" name="category" value="@info.Category" />
+            }
+        </div>
+        <div class="field-row" data-effort>
+            <label for="met">@L["Effort"]</label>
+            <select id="met" name="met">
+                @foreach (var met in new[] { TimedExercise.EasyMet, TimedExercise.ModerateMet, TimedExercise.HardMet })
+                {
+                    <option value="@met.Kg()" selected="@(met == (info.Met ?? TimedExercise.ModerateMet))">@L.Effort(met)</option>
+                }
+            </select>
+        </div>
         <div class="field-row">
             <label for="primary">@L["Main muscle"]</label>
             <select id="primary" name="primaryMuscle">
@@ -48,6 +73,28 @@
             </div>
         </fieldset>
     </div>
+
+    <div class="list" style="margin-top: var(--s-4)">
+        <div class="field-row stacked">
+            <label for="description">@L["How to do it"]</label>
+            <textarea id="description" name="description" rows="3" maxlength="@Exercise.MaxDescriptionLength" class="textarea in-card" style="field-sizing: content; min-height: 3lh" placeholder="@L["For example: feet on the platform, press until the knees are almost straight"]">@info.Description</textarea>
+        </div>
+        <div class="field-row stacked">
+            <label for="videoUrl">@L["Link to a video"]</label>
+            <input id="videoUrl" type="url" name="videoUrl" value="@info.VideoUrl" maxlength="@Exercise.MaxVideoUrlLength" placeholder="https://" autocomplete="off" />
+        </div>
+        <div class="row shot-pick">
+            <span class="row-icon neutral">@Ui.Icon("photo")</span>
+            <span class="row-main">@(Model.PhotoUrl is null ? L["Add a photo"] : L["Change the photo"])</span>
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/*" aria-label="@(Model.PhotoUrl is null ? L["Add a photo"] : L["Change the photo"])" />
+        </div>
+        <div class="shot-preview" data-photo-preview hidden="@(Model.PhotoUrl is null)">
+            <img src="@Model.PhotoUrl" alt="@L["Photo of the exercise"]" />
+            <span class="row-main"></span>
+            <button type="button" class="btn btn-plain" data-photo-remove>@L["Remove"]</button>
+        </div>
+        <input type="hidden" name="removePhoto" value="false" />
+    </div>
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(!isNew ? L["Save"] : Model.AddTo is null ? L["Create exercise"] : L["Create and add"])</button>
 </form>
 
@@ -63,4 +110,8 @@ else if (!isNew)
     <form method="post" asp-antiforgery="true" action="/settings/exercises/@Model.Id/delete" data-confirm="@L["Delete this exercise? This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
         <button type="submit" class="btn btn-destructive btn-block">@L["Delete exercise"]</button>
     </form>
+}
+
+@section Overlays {
+    <script src="~/js/exercise-photo.js" asp-append-version="true"></script>
 }

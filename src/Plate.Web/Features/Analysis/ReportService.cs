@@ -115,7 +115,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
             balances.Count > 0 ? balances.Average() : null);
     }
 
-    private sealed record Workout(DateOnly Date, DateTimeOffset StartedAt, DateTimeOffset EndedAt, List<LoggedSet> Sets);
+    private sealed record Workout(int Id, DateOnly Date, DateTimeOffset StartedAt, DateTimeOffset EndedAt, List<LoggedSet> Sets);
 
     /// <summary>The finished workouts that started on a day of the period, by the date in the person's time zone.</summary>
     private async Task<List<Workout>> WorkoutsAsync(DateOnly from, DateOnly to, string timeZoneId, CancellationToken ct)
@@ -126,10 +126,10 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
         var rows = await db.Sessions.AsNoTracking()
             .Where(s => s.EndedAt != null && s.StartedAt >= since && s.StartedAt < until)
             .OrderBy(s => s.StartedAt)
-            .Select(s => new { s.StartedAt, s.EndedAt, Sets = s.Exercises.SelectMany(e => e.Sets).Select(x => new { x.WeightKg, x.Reps, x.IsWarmup }).ToList() })
+            .Select(s => new { s.Id, s.StartedAt, s.EndedAt, Sets = s.Exercises.SelectMany(e => e.Sets).Select(x => new { x.WeightKg, x.Reps, x.IsWarmup }).ToList() })
             .ToListAsync(ct);
         return rows
-            .Select(r => new Workout(UserClock.Today(r.StartedAt, timeZoneId), r.StartedAt, r.EndedAt!.Value,
+            .Select(r => new Workout(r.Id, UserClock.Today(r.StartedAt, timeZoneId), r.StartedAt, r.EndedAt!.Value,
                 r.Sets.Select(x => new LoggedSet(x.WeightKg, x.Reps, x.IsWarmup)).ToList()))
             .Where(w => w.Date >= from && w.Date <= to)
             .ToList();
@@ -137,21 +137,14 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
 
     private async Task<TrainingTotals> TotalsAsync(IReadOnlyList<Workout> workouts, CancellationToken ct)
     {
-        int? burned = null;
-        foreach (var w in workouts)
-        {
-            if (await energy.KcalAsync(w.StartedAt, w.EndedAt, ct) is { } kcal)
-            {
-                burned = (burned ?? 0) + kcal;
-            }
-        }
+        var burned = await energy.ForAsync(workouts.Select(w => w.Id).ToList(), ct);
 
         return new TrainingTotals(
             workouts.Count,
             workouts.Aggregate(TimeSpan.Zero, (sum, w) => sum + EnergyBurned.CountedTime(w.EndedAt - w.StartedAt)),
             workouts.Sum(w => w.Sets.Count(s => !s.IsWarmup)),
             workouts.Sum(w => Tonnage.Of(w.Sets)),
-            burned);
+            burned.Count > 0 ? burned.Values.Sum(b => b.Kcal) : null);
     }
 
     private static List<WeekTonnage> Weeks(IReadOnlyList<Workout> workouts, DateOnly from, DateOnly to)

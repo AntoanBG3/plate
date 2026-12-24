@@ -99,6 +99,11 @@
                 @Ui.Icon("chevron", "row-chevron")
             </a>
         }
+        <a class="row row-link" href="/train/exercises">
+            <span class="row-icon neutral">@Ui.Icon("train")</span>
+            <span class="row-main">@L["Exercises"]</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
         @if (User.IsInRole(Plate.Web.Features.Admin.AppRoles.Trainer))
         {
             <a class="row row-link" href="/train/programs">

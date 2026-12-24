@@ -87,6 +87,12 @@
 
     // ---- queue ----
 
+    // A set has weight and reps, or for cardio and stretching one field with its time, named after its unit (SPEC 14.12).
+    const timeField = (row) => row.querySelector('input[name="minutes"], input[name="seconds"]') || null;
+    const timeText = (unit, value) => unit === "minutes" ? t("{0} min", value) : t("{0} s", value);
+    // A comma typed on the Bulgarian keypad is stored with a dot, like every number in the app.
+    const typedNumber = (input) => input.value.trim().replace(",", ".");
+
     function rowFor(clientId) {
         return document.querySelector(`form.set-row[data-client-id="${clientId}"]`);
     }
@@ -101,8 +107,13 @@
         }, navigator.onLine ? 1500 : 0);
         form.dataset.clientId = item.clientId;
         form.querySelector('input[name="clientId"]').value = item.clientId;
-        form.querySelector('input[name="weightKg"]').value = item.weightKg;
-        form.querySelector('input[name="reps"]').value = item.reps;
+        const time = timeField(form);
+        if (time) {
+            time.value = item[time.name];
+        } else {
+            form.querySelector('input[name="weightKg"]').value = item.weightKg;
+            form.querySelector('input[name="reps"]').value = item.reps;
+        }
         form.querySelectorAll("input, button").forEach((el) => { el.disabled = true; });
     }
 
@@ -209,10 +220,12 @@
         const body = new URLSearchParams({
             clientId: item.clientId,
             sessionExerciseId: String(item.sessionExerciseId),
-            weightKg: String(item.weightKg),
-            reps: String(item.reps),
             isWarmup: item.isWarmup ? "true" : "false",
             completedAt: item.completedAt,
+        });
+        // A set waiting since before there were timed exercises has only weight and reps.
+        ["weightKg", "reps", "minutes", "seconds"].forEach((name) => {
+            if (item[name] !== undefined) body.set(name, String(item[name]));
         });
 
         const controller = new AbortController();
@@ -319,6 +332,14 @@
         }
     }, true);
 
+    function valuesOf(form) {
+        const time = timeField(form);
+        return time ? { [time.name]: typedNumber(time) } : {
+            weightKg: typedNumber(form.querySelector('input[name="weightKg"]')),
+            reps: form.querySelector('input[name="reps"]').value,
+        };
+    }
+
     function logSet(form) {
         fillSuggestions(form);
         if (!form.reportValidity()) {
@@ -331,9 +352,7 @@
             sessionId,
             slot: Array.from(form.parentElement.children).indexOf(form),
             sessionExerciseId: Number(form.querySelector('input[name="sessionExerciseId"]').value),
-            // A comma typed on the Bulgarian keypad is stored with a dot, like every number in the app.
-            weightKg: form.querySelector('input[name="weightKg"]').value.trim().replace(",", "."),
-            reps: form.querySelector('input[name="reps"]').value,
+            ...valuesOf(form),
             isWarmup: form.querySelector('input[name="isWarmup"]').value === "true",
             completedAt: new Date().toISOString(),
         };
@@ -373,12 +392,13 @@
             if (!row.matches("form[data-log-set]:not(.pending)")) {
                 continue;
             }
-            const kg = row.querySelector('input[name="weightKg"]');
-            if (kg.dataset.suggested && row.dataset.carried !== "true") {
+            const time = timeField(row);
+            const first = time || row.querySelector('input[name="weightKg"]');
+            if (first.dataset.suggested && row.dataset.carried !== "true") {
                 continue;
             }
             row.dataset.carried = "true";
-            [[kg, item.weightKg], [row.querySelector('input[name="reps"]'), item.reps]].forEach(([input, value]) => {
+            (time ? [[time, item[time.name]]] : [[first, item.weightKg], [row.querySelector('input[name="reps"]'), item.reps]]).forEach(([input, value]) => {
                 input.placeholder = value;
                 input.dataset.suggested = value;
             });
@@ -413,7 +433,8 @@
             const preferred = Number.isInteger(item.slot) && vacant(rows[item.slot], item.slot) ? rows[item.slot] : null;
             let blank = preferred || rows.find(vacant);
             if (!blank) {
-                const template = document.getElementById("pending-set-row");
+                const template = document.getElementById(item.minutes !== undefined ? "pending-set-row-minutes"
+                    : item.seconds !== undefined ? "pending-set-row-seconds" : "pending-set-row");
                 blank = template.content.firstElementChild.cloneNode(true);
                 blank.dataset.pendingOverflow = "";
                 blank.classList.toggle("warmup", item.isWarmup);
@@ -454,12 +475,12 @@
             }
             const cell = row.querySelector("[data-set-last]");
             if (cell && last) {
-                cell.textContent = last[i] ? `${last[i][0]} × ${last[i][1]}` : "";
+                cell.textContent = last[i] ? last[i].join(" × ") : "";
             }
         });
     }
 
-    // The same exercise's working sets last time, [kg, reps] each, for the Last column (rows sent alone come without it).
+    // The same exercise's working sets last time, [kg, reps] each, or the time as text, for the Last column (rows sent alone come without it).
     function lastSets(card) {
         try {
             return card && card.dataset.last ? JSON.parse(card.dataset.last) : null;
@@ -484,6 +505,11 @@
             if (!row.matches("form[data-log-set]:not(.pending)")) {
                 return;
             }
+            const time = timeField(row);
+            if (time) {
+                if (time.value !== "") drafts[draftKey(rows, i)] = { time: time.value, at: Date.now() };
+                return;
+            }
             const kg = row.querySelector('input[name="weightKg"]').value;
             const reps = row.querySelector('input[name="reps"]').value;
             if (kg !== "" || reps !== "") {
@@ -504,10 +530,16 @@
                 if (!draft || !row.matches("form[data-log-set]:not(.pending)")) {
                     return;
                 }
+                // A draft of the other kind was typed before the exercise was swapped, and doesn't fit this row.
+                const time = timeField(row);
+                if (time) {
+                    time.value = time.value || draft.time || "";
+                    return;
+                }
                 const kg = row.querySelector('input[name="weightKg"]');
                 const reps = row.querySelector('input[name="reps"]');
-                kg.value = kg.value || draft.kg;
-                reps.value = reps.value || draft.reps;
+                kg.value = kg.value || draft.kg || "";
+                reps.value = reps.value || draft.reps || "";
             });
         });
     }
@@ -763,17 +795,20 @@
         const reps = next ? next.querySelector('input[name="reps"]') : null;
         const kgValue = kg && (kg.value || kg.dataset.suggested);
         const repsValue = reps && (reps.value || reps.dataset.suggested);
+        const time = next ? timeField(next) : null;
+        const timeValue = time && (time.value || time.dataset.suggested);
+        const values = timeValue ? timeText(time.name, timeValue) : null;
         // The bar is short: the set's number while it stays in the same exercise, else the exercise's name (SPEC 7).
         const short = document.querySelector("[data-rest-next-short]");
         if (short) {
             const state = read(REST_KEY, null);
             const working = next ? Array.from(next.parentElement.children) : [];
             const what = !card ? "" : state && state.exercise === card.id ? t("Set {0}", working.indexOf(next) + 1) : name;
-            short.textContent = !what ? t("Rest") : kgValue && repsValue ? `${what} · ${kgValue} × ${repsValue}` : what;
+            short.textContent = !what ? t("Rest") : values ? `${what} · ${values}` : kgValue && repsValue ? `${what} · ${kgValue} × ${repsValue}` : what;
         }
         const long = document.querySelector("[data-rest-next]");
         if (long) {
-            long.textContent = !name ? "" : kgValue && repsValue
+            long.textContent = !name ? "" : values ? t("Next: {0}", name) + " · " + values : kgValue && repsValue
                 ? t("Next: {0}", name) + " · " + t("{0} kg × {1}", kgValue, repsValue)
                 : t("Next: {0}", name);
         }
@@ -822,7 +857,7 @@
 
     // A card with a change that isn't saved, or a set the server refused, stays open so it can be dealt with.
     const holdsOpen = (card) => !!card.querySelector(".set-row:is(.is-dirty, .is-unsaved, .is-saving)")
-        || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps])")).some((input) => input.value !== "");
+        || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps], [name=minutes], [name=seconds])")).some((input) => input.value !== "");
 
     // Once the last planned set of a card (or every exercise in a superset) is logged, it folds and the next card opens.
     function advanceFrom(card) {
@@ -859,8 +894,11 @@
             // A card left with warm-ups only (its exercise swapped after a warm-up) shows those.
             const warmupOnly = working.length === 0;
             const rows = warmupOnly ? Array.from(card.querySelectorAll(".rows.warmups > .set-row")) : working;
-            const sets = rows.filter(logged).map((row) => [
-                row.querySelector('input[name="weightKg"]').value, row.querySelector('input[name="reps"]').value]);
+            const sets = rows.filter(logged).map((row) => {
+                const time = timeField(row);
+                return time ? [timeText(time.name, time.value)]
+                    : [row.querySelector('input[name="weightKg"]').value, row.querySelector('input[name="reps"]').value];
+            });
             if (!warmupOnly) {
                 done += sets.length;
                 planned += rows.length;
@@ -878,9 +916,9 @@
                     const count = complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
                     summary.textContent = t("{0} · {1}", t("Superset"), count);
                 } else {
-                    const same = sets.every((s) => s[0] === sets[0]?.[0]);
+                    const same = sets.every((s) => s.length === 2 && s[0] === sets[0]?.[0]);
                     const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
-                        : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
+                        : sets.map((s) => s.join(" × ")).join(", ");
                     const count = warmupOnly ? t("Warm-up")
                         : complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
                     summary.textContent = count + " · " + values;

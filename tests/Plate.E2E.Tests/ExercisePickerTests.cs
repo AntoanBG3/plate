@@ -96,7 +96,7 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("input[name=name]").FillAsync("Sled push, heavy");
         await phone.Page.Locator("select[name=primaryMuscle]").SelectOptionAsync("Glutes");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action^='/settings/exercises'] button.btn-primary").TapAsync());
-        (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).Locator(".row-sub").TextContentAsync()).Should().StartWith("Glutes");
+        (await phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).Locator(".row-sub").TextContentAsync()).Should().Be("Strength · Glutes · Other");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("a.row-link").Filter(new() { HasText = "Sled push, heavy" }).TapAsync());
         await phone.Page.Locator("form[action$='/delete'] button").TapAsync();

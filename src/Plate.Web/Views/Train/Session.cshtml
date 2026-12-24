@@ -46,6 +46,12 @@
 <template id="pending-set-row">
     <partial name="_SetRow" model="SetRowViewModel.Blank(0, false)" />
 </template>
+<template id="pending-set-row-minutes">
+    <partial name="_SetRow" model="SetRowViewModel.Blank(0, false, category: ExerciseCategory.Cardio)" />
+</template>
+<template id="pending-set-row-seconds">
+    <partial name="_SetRow" model="SetRowViewModel.Blank(0, false, category: ExerciseCategory.Stretching)" />
+</template>
 
 @{
     var exerciseIndex = 0;

@@ -24,7 +24,7 @@ else
             <a class="row row-link" href="/settings/exercises/@exercise.Id">
                 <span class="row-main">
                     <span class="row-title" style="display: block">@exercise.Name</span>
-                    <span class="row-sub" style="display: block">@L.Enum(exercise.PrimaryMuscle) · @L.Enum(exercise.Equipment)</span>
+                    <span class="row-sub" style="display: block">@L.Enum(exercise.Category) · @L.Enum(exercise.PrimaryMuscle) · @L.Enum(exercise.Equipment)</span>
                 </span>
                 @Ui.Icon("chevron", "row-chevron")
             </a>

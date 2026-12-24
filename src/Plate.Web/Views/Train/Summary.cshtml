@@ -12,18 +12,18 @@
     <h1 class="large-title">@name</h1>
 </header>
 
-<div class="card stat-grid@(Model.BurnedKcal is null ? "" : " stat-grid-4")">
-    <div class="stat"><div class="stat-value num">@L.Duration(Model.Summary.Duration)</div><div class="stat-label">@L["Duration"]</div></div>
+<div class="card stat-grid@(Model.Burned is null ? "" : " stat-grid-4")">
+    <div class="stat"><div class="stat-value num">@L.Duration(Model.Summary.Duration)</div><div class="stat-label">@L["Time"]</div></div>
     <div class="stat"><div class="stat-value num" data-count="@Model.Summary.WorkingSets">@Model.Summary.WorkingSets</div><div class="stat-label">@L["Working sets"]</div></div>
     <div class="stat"><div class="stat-value num" data-count="@Model.Records.Count">@Model.Records.Count</div><div class="stat-label">@L["New records"]</div></div>
-    @if (Model.BurnedKcal is { } burned)
+    @if (Model.Burned?.Kcal is { } burned)
     {
         <div class="stat" data-burned><div class="stat-value num" data-count="@burned">@burned</div><div class="stat-label">@L["kcal burned"]</div></div>
     }
 </div>
-@if (Model.BurnedKcal is not null)
+@if (Model.Burned is not null)
 {
-    <p class="section-footer">@L["Burned calories are an estimate: {0} MET × weight × hours. Your target for the day already covers training, so they don't change it.", Plate.Core.Training.EnergyBurned.ResistanceTrainingMet.Kg()]</p>
+    <p class="section-footer">@L["Burned calories are an estimate: how hard the exercise is (MET) × weight × hours. Your target for the day already covers training, so they don't change it."]</p>
 }
 
 @if (Model.Records.Count > 0)
@@ -75,8 +75,12 @@
             <div class="row">
                 <span class="row-main">
                     <span class="row-title" style="display: block">@L.Exercise(exercise.Exercise)</span>
-                    <span class="row-sub num" style="display: block">@(sets.Count == 0 ? L["No sets"] : string.Join(" · ", sets.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}")))</span>
+                    <span class="row-sub num" style="display: block">@(sets.Count == 0 ? L["No sets"] : string.Join(" · ", sets.Select(s => L.Set(s.WeightKg, s.Reps, s.DurationSeconds, exercise.Exercise.Category))))</span>
                 </span>
+                @if (Model.Burned?.ByExercise.GetValueOrDefault(exercise.Id) is > 0 and var kcal)
+                {
+                    <span class="row-value subhead num">@L["{0} kcal", kcal]</span>
+                }
             </div>
         }
     </div>

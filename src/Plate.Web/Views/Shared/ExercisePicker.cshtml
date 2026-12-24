@@ -15,6 +15,13 @@
     <input type="search" class="input" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#exercise-groups" autocomplete="off" />
 </div>
 <div class="filter-bar">
+    <select class="select" aria-label="@L["Kind"]" data-filter="#exercise-groups" data-filter-by="category" autocomplete="off">
+        <option value="">@L["All kinds"]</option>
+        @foreach (var category in Enum.GetValues<ExerciseCategory>())
+        {
+            <option value="@category">@L.Enum(category)</option>
+        }
+    </select>
     <select class="select" aria-label="@L["Main muscle"]" data-filter="#exercise-groups" data-filter-by="muscle" autocomplete="off">
         <option value="">@L["All muscles"]</option>
         @foreach (var muscle in Model.Exercises.Select(e => e.PrimaryMuscle).Distinct().Order())
@@ -44,7 +51,7 @@
                     {
                         var exName = L.Exercise(exercise);
                         var eqName = L.Enum(exercise.Equipment);
-                        <label class="row row-link pick-row" data-filter-item="@exName @exercise.Name" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
+                        <label class="row row-link pick-row" data-filter-item="@exName @exercise.Name" data-category="@exercise.Category" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
                             <input type="checkbox" class="check-input" name="exerciseIds" value="@exercise.Id" />
                             <span class="row-main">
                                 <span class="row-title">@exName</span>
@@ -87,7 +94,7 @@ else
                     {
                         var exName = L.Exercise(exercise);
                         var eqName = L.Enum(exercise.Equipment);
-                        <form method="post" asp-antiforgery="true" action="@Model.PostUrl" class="row row-link" data-filter-item="@exName @exercise.Name" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
+                        <form method="post" asp-antiforgery="true" action="@Model.PostUrl" class="row row-link" data-filter-item="@exName @exercise.Name" data-category="@exercise.Category" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
                             <input type="hidden" name="exerciseId" value="@exercise.Id" />
                             <button type="submit" class="row-main" style="text-align: left; display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; min-height: 22px">
                                 <span class="row-title">@exName</span>

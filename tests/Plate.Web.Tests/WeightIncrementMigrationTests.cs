@@ -20,10 +20,11 @@ public class WeightIncrementMigrationTests(PostgresFixture fixture) : IClassFixt
             db.Users.AddRange(
                 new AppUser { Id = "a", UserName = "a@test", Email = "a@test", NormalizedUserName = "A@TEST", NormalizedEmail = "A@TEST" },
                 new AppUser { Id = "b", UserName = "b@test", Email = "b@test", NormalizedUserName = "B@TEST", NormalizedEmail = "B@TEST" });
-            db.Exercises.AddRange(
-                new Exercise { Id = 1, Name = "Bench press" }, new Exercise { Id = 2, Name = "Curl" }, new Exercise { Id = 3, Name = "Squat" });
             await db.SaveChangesAsync();
+            // The model has columns this schema doesn't have yet, so the rest is written in SQL.
             await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "Exercises" ("Id", "Name", "PrimaryMuscle", "SecondaryMuscles", "Equipment", "IsArchived") VALUES
+                    (1, 'Bench press', 'Chest', '{{}}', 'Barbell', false), (2, 'Curl', 'Biceps', '{{}}', 'Barbell', false), (3, 'Squat', 'Quads', '{{}}', 'Barbell', false);
                 INSERT INTO "Templates" ("Id", "UserId", "Name", "SortOrder", "IsArchived") VALUES
                     (10, 'a', 'Upper A', 0, false), (11, 'a', 'Upper B', 1, false), (12, 'b', 'Push', 0, false);
                 INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WeightIncrementKg", "DeletedAt") VALUES

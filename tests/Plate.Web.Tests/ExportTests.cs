@@ -213,8 +213,8 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
-        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds,program_id\r\n")
-            .And.Contain("Mobility,false,,,,,,,,\r\n");
+        files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds,program_id,duration_s\r\n")
+            .And.Contain("Mobility,false,,,,,,,,,\r\n");
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var trainers = Unzip(await new DataExport(trainer.Db).ZipAsync(default));
         trainers["programs.csv"].Should().Be($"program_id,name,description\r\n{program.Id},Strength,Three times a week\r\n");
-        trainers["templates.csv"].Split("\r\n")[1..3].Should().Equal("Own template,false,,,,,,,,", $"Day 1,false,Bench press,0,,,8,12,,{program.Id}");
+        trainers["templates.csv"].Split("\r\n")[1..3].Should().Equal("Own template,false,,,,,,,,,", $"Day 1,false,Bench press,0,,,8,12,,{program.Id},");
         string.Concat(trainers.Values).Should().NotContain(person.UserId, "who has the program is the other person's data");
 
         var persons = Unzip(await new DataExport(person.Db).ZipAsync(default));

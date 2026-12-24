@@ -3,11 +3,24 @@ namespace Plate.Core.Domain;
 /// <summary>An exercise of the shared library, or one a user made.</summary>
 public class Exercise
 {
+    public const int MaxDescriptionLength = 1000;
+    public const int MaxVideoUrlLength = 300;
+
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public Muscle PrimaryMuscle { get; set; }
     public List<Muscle> SecondaryMuscles { get; set; } = [];
     public Equipment Equipment { get; set; }
+    public ExerciseCategory Category { get; set; }
+
+    /// <summary>How it is done. In English for the shared library, whose text is translated like its names; as typed for a user's own.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>A video that shows it, or null.</summary>
+    public string? VideoUrl { get; set; }
+
+    /// <summary>How hard a cardio exercise is, in MET (SPEC 14.8). Null for the others, whose category has one value.</summary>
+    public decimal? Met { get; set; }
 
     /// <summary>Null for the shared seed library; set for a user's custom exercise.</summary>
     public string? OwnerUserId { get; set; }
@@ -56,6 +69,9 @@ public class TemplateExercise
     /// <summary>Null falls back to the profile's default rest.</summary>
     public int? RestSeconds { get; set; }
 
+    /// <summary>The planned time of a set, for cardio and stretching (SPEC 14.12). Null for strength, which has repetitions.</summary>
+    public int? DurationSeconds { get; set; }
+
     /// <summary>Contiguous exercises in a template sharing a non-null group id form one superset (SPEC section 7).</summary>
     public int? SupersetGroup { get; set; }
 
@@ -71,6 +87,7 @@ public class TemplateExercise
         RepMin = RepMin,
         RepMax = RepMax,
         RestSeconds = RestSeconds,
+        DurationSeconds = DurationSeconds,
         SupersetGroup = SupersetGroup,
     };
 }
@@ -116,6 +133,9 @@ public class SessionExercise
     public decimal WeightIncrementKg { get; set; }
     public int RestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
 
+    /// <summary>The planned time of a set, for cardio and stretching; null for strength.</summary>
+    public int? DurationSeconds { get; set; }
+
     /// <summary>Contiguous exercises in a session sharing a non-null group id form one superset (SPEC section 7).</summary>
     public int? SupersetGroup { get; set; }
 
@@ -134,6 +154,9 @@ public class SetEntry
     public int SetNumber { get; set; }
     public decimal WeightKg { get; set; }
     public int Reps { get; set; }
+
+    /// <summary>How long it took, for cardio and stretching, whose weight and reps are 0. Null for strength.</summary>
+    public int? DurationSeconds { get; set; }
 
     /// <summary>5 to 10 in 0.5 steps, or null.</summary>
     public decimal? Rpe { get; set; }

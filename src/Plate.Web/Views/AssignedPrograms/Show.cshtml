@@ -33,7 +33,7 @@
                     <div class="row">
                         <div class="row-main">
                             <div class="row-title">@L.Exercise(item.Exercise)</div>
-                            <div class="row-sub num">@L["{0}–{1} reps · {2} · rest {3}", item.RepMin, item.RepMax, L.Count(item.WorkingSets ?? 0, "1 set", "{0} sets"), Format.Rest(item.RestSeconds ?? 0)]</div>
+                            <div class="row-sub num">@L["{0} · {1} · rest {2}", L.Plan(item.RepMin, item.RepMax, item.DurationSeconds, item.Exercise.Category), L.Count(item.WorkingSets ?? 0, "1 set", "{0} sets"), Format.Rest(item.RestSeconds ?? 0)]</div>
                         </div>
                     </div>
                 }

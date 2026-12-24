@@ -14,7 +14,8 @@ public record LogSetInput(
     int Reps,
     decimal? Rpe,
     bool IsWarmup,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    int? DurationSeconds = null);
 
 public record SessionSummary(WorkoutSession Session, TimeSpan Duration, int WorkingSets);
 
@@ -99,6 +100,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     WorkingSets = e.WorkingSets ?? defaultSets,
                     WeightIncrementKg = increments.GetValueOrDefault(e.ExerciseId) ?? defaultIncrement,
                     RestSeconds = e.RestSeconds ?? defaultRest,
+                    DurationSeconds = e.DurationSeconds,
                     SupersetGroup = normalizedGroups[i].SupersetGroup,
                 })
                 .ToList();
@@ -131,10 +133,10 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             return existing;
         }
 
-        Validate(input.WeightKg, input.Reps, input.Rpe);
-
-        var exercise = await db.SessionExercises.Include(e => e.Session).SingleOrDefaultAsync(e => e.Id == input.SessionExerciseId, ct)
+        var exercise = await db.SessionExercises.Include(e => e.Session).Include(e => e.Exercise)
+            .SingleOrDefaultAsync(e => e.Id == input.SessionExerciseId, ct)
             ?? throw new NotFoundException();
+        Validate(exercise.Exercise.Category, input.WeightKg, input.Reps, input.Rpe, input.DurationSeconds);
 
         // Numbered in the order sets are logged, separately for warmups and working sets.
         var lastNumber = await db.Sets
@@ -148,6 +150,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             SetNumber = lastNumber + 1,
             WeightKg = input.WeightKg,
             Reps = input.Reps,
+            DurationSeconds = input.DurationSeconds,
             Rpe = input.Rpe,
             IsWarmup = input.IsWarmup,
             CompletedAt = CompletedAt(input.CompletedAt, exercise.Session.StartedAt),
@@ -180,10 +183,16 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         return set;
     }
 
-    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int reps, decimal? rpe, CancellationToken ct)
+    public Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int reps, decimal? rpe, CancellationToken ct) =>
+        UpdateSetAsync(setId, weightKg, reps, rpe, null, ct);
+
+    /// <param name="durationSeconds">For cardio and stretching, with 0 for the weight and the reps (SPEC 14.12).</param>
+    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int reps, decimal? rpe, int? durationSeconds, CancellationToken ct)
     {
-        Validate(weightKg, reps, rpe);
-        var set = await db.Sets.SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
+        var set = await db.Sets.Include(s => s.SessionExercise).ThenInclude(e => e.Exercise)
+            .SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
+        Validate(set.SessionExercise.Exercise.Category, weightKg, reps, rpe, durationSeconds);
+        set.DurationSeconds = durationSeconds;
         set.WeightKg = weightKg;
         set.Reps = reps;
         set.Rpe = rpe;
@@ -193,7 +202,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
 
     public async Task<SetEntry> DeleteSetAsync(int setId, CancellationToken ct)
     {
-        var set = await db.Sets.SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
+        var set = await db.Sets.Include(s => s.SessionExercise).ThenInclude(e => e.Exercise)
+            .SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
         set.DeletedAt = time.GetUtcNow();
         await db.SaveChangesAsync(ct);
         return set;
@@ -287,15 +297,17 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         SessionExercise? first = null;
         foreach (var id in exerciseIds)
         {
+            var plan = TimedExercise.PlanFor(live[id].Category);
             var item = new SessionExercise
             {
                 ExerciseId = id,
                 SortOrder = next++,
                 RepMin = 8,
                 RepMax = 12,
-                WorkingSets = workingSets,
+                WorkingSets = plan.WorkingSets ?? workingSets,
                 WeightIncrementKg = increments.GetValueOrDefault(id) ?? increment,
-                RestSeconds = rest,
+                RestSeconds = plan.RestSeconds ?? rest,
+                DurationSeconds = plan.DurationSeconds,
             };
             session.Exercises.Add(item);
             first ??= item;
@@ -315,12 +327,16 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     /// </summary>
     public async Task<(int SessionId, int SessionExerciseId)> SwapExerciseAsync(int sessionExerciseId, int exerciseId, CancellationToken ct)
     {
-        var item = await db.SessionExercises.Include(e => e.Sets).SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct)
+        var item = await db.SessionExercises.Include(e => e.Sets).Include(e => e.Exercise).SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct)
             ?? throw new NotFoundException();
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId && !e.IsArchived, ct)
             ?? throw new NotFoundException("Exercise not found.");
-        var increment = (await IncrementsAsync([exercise.Id], ct)).GetValueOrDefault(exercise.Id)
-            ?? (await profiles.TrainingDefaultsAsync(ct)).WeightIncrementKg;
+        var (defaultIncrement, defaultSets, defaultRest) = await profiles.TrainingDefaultsAsync(ct);
+        var increment = (await IncrementsAsync([exercise.Id], ct)).GetValueOrDefault(exercise.Id) ?? defaultIncrement;
+
+        // Three sets of squats aren't a plan for a run: another kind of exercise starts from its own plan (SPEC 14.12).
+        var otherKind = exercise.Category != item.Exercise.Category;
+        var plan = TimedExercise.PlanFor(exercise.Category);
 
         if (item.Sets.Count == 0)
         {
@@ -329,6 +345,14 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .ExecuteDeleteAsync(ct);
             item.ExerciseId = exercise.Id;
             item.WeightIncrementKg = increment;
+            if (otherKind)
+            {
+                item.WorkingSets = plan.WorkingSets ?? defaultSets;
+                item.RestSeconds = plan.RestSeconds ?? defaultRest;
+                item.DurationSeconds = plan.DurationSeconds;
+                item.WarmupSlots = 0;
+            }
+
             await db.SaveChangesAsync(ct);
             return (item.SessionId, item.Id);
         }
@@ -342,9 +366,10 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             SortOrder = item.SortOrder + 1,
             RepMin = item.RepMin,
             RepMax = item.RepMax,
-            WorkingSets = Math.Max(1, item.WorkingSets - working),
+            WorkingSets = otherKind ? plan.WorkingSets ?? defaultSets : Math.Max(1, item.WorkingSets - working),
             WeightIncrementKg = increment,
-            RestSeconds = item.RestSeconds,
+            RestSeconds = otherKind ? plan.RestSeconds ?? defaultRest : item.RestSeconds,
+            DurationSeconds = otherKind ? plan.DurationSeconds : item.DurationSeconds,
         };
         item.WorkingSets = working;
         item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
@@ -532,6 +557,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         // Look past the query filter so another user's ClientId is recognised, then refuse it explicitly.
         var set = await db.Sets.IgnoreQueryFilters()
             .Include(s => s.SessionExercise).ThenInclude(e => e.Session)
+            .Include(s => s.SessionExercise).ThenInclude(e => e.Exercise)
             .SingleOrDefaultAsync(s => s.ClientId == clientId, ct);
 
         if (set is null)
@@ -562,11 +588,26 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         return now;
     }
 
-    private static void Validate(decimal weightKg, int reps, decimal? rpe)
+    private static void Validate(ExerciseCategory category, decimal weightKg, int reps, decimal? rpe, int? durationSeconds)
     {
+        if (category.IsTimed() && (weightKg != 0 || reps != 0))
+        {
+            throw new ValidationException("This exercise is measured in time.");
+        }
+
+        if (!category.IsTimed() && durationSeconds is not null)
+        {
+            throw new ValidationException("This exercise is measured in weight and reps.");
+        }
+
         if (SetRules.Validate(weightKg, reps, rpe) is { } error)
         {
             throw new ValidationException(error);
+        }
+
+        if (category.IsTimed() && SetRules.ValidateDuration(durationSeconds) is { } wrongTime)
+        {
+            throw new ValidationException(wrongTime);
         }
     }
 

@@ -98,14 +98,15 @@ public partial class CatalogueTests(ITestOutputHelper output)
             Add(key, "wwwroot/js");
         }
 
-        foreach (var name in Enum.GetNames<Meal>().Concat(Enum.GetNames<Muscle>()).Concat(Enum.GetNames<Equipment>()).Concat(Enum.GetNames<Goal>()).Concat(Enum.GetNames<ActivityLevel>()).Concat(Enum.GetNames<FoodCategory>()))
+        foreach (var name in Enum.GetNames<Meal>().Concat(Enum.GetNames<Muscle>()).Concat(Enum.GetNames<Equipment>()).Concat(Enum.GetNames<Goal>()).Concat(Enum.GetNames<ActivityLevel>()).Concat(Enum.GetNames<FoodCategory>()).Concat(Enum.GetNames<ExerciseCategory>()))
         {
             Add(Localizer.Humanize(name), "enum");
         }
 
-        foreach (var exercise in ExerciseSeed.All())
+        foreach (var exercise in ExerciseCatalogue.All())
         {
             Add(exercise.Name, "exercise");
+            Add(exercise.Description!, "exercise");
         }
 
         foreach (var plan in StarterPlans.All)

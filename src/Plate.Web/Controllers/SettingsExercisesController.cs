@@ -9,7 +9,7 @@ namespace Plate.Web.Controllers;
 
 /// <summary>The user's custom exercises (SPEC 7 Settings). Creating one from the picker adds it where the picker was.</summary>
 [Route("settings/exercises")]
-public class SettingsExercisesController(ExerciseService exercises, TemplateService templates, SessionService sessions) : Controller
+public class SettingsExercisesController(ExerciseService exercises, TemplateService templates, SessionService sessions, ExercisePhotos photos) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await exercises.ListOwnAsync(ct));
@@ -20,10 +20,17 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
         View("Edit", new CustomExerciseViewModel(null, name?.Trim() ?? "", Muscle.Chest, Equipment.Barbell, [], AddTo(addTo)));
 
     [HttpPost("")]
-    public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, CancellationToken ct)
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, InfoForm info, CancellationToken ct)
     {
         CheckForm();
-        var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], ct);
+        var photo = await PhotoAsync(info, ct);
+        var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], info.ToInfo(), ct);
+        if (photo is not null)
+        {
+            await photos.SetAsync(exercise.Id, photo, ct);
+        }
+
         switch (AddTo(addTo))
         {
             case ("template", var id):
@@ -41,14 +48,26 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var exercise = (await exercises.ListOwnAsync(ct)).FirstOrDefault(e => e.Id == id) ?? throw new NotFoundException();
-        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null, await exercises.IsUsedAsync(id, ct)));
+        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null, await exercises.IsUsedAsync(id, ct),
+            new ExerciseInfo(exercise.Category, exercise.Description, exercise.VideoUrl, exercise.Met), await photos.UrlAsync(id, ct)));
     }
 
     [HttpPost("{id:int}")]
-    public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, CancellationToken ct)
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, InfoForm info, CancellationToken ct)
     {
         CheckForm();
-        await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], ct);
+        var photo = await PhotoAsync(info, ct);
+        await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], info.ToInfo(), ct);
+        if (photo is not null)
+        {
+            await photos.SetAsync(id, photo, ct);
+        }
+        else if (info.RemovePhoto)
+        {
+            await photos.RemoveAsync(id, ct);
+        }
+
         TempData.Notice("Exercise saved.");
         return Redirect("/settings/exercises");
     }
@@ -66,6 +85,26 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     {
         await exercises.ArchiveAsync(id, ct);
         return Redirect("/settings/exercises");
+    }
+
+    /// <summary>The picked photo, checked before anything is saved; null when none was picked.</summary>
+    private static async Task<byte[]?> PhotoAsync(InfoForm form, CancellationToken ct)
+    {
+        if (form.Photo is not { Length: > 0 } file)
+        {
+            return null;
+        }
+
+        using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, ct);
+        ExercisePhotos.CheckType(buffer.ToArray());
+        return buffer.ToArray();
+    }
+
+    /// <summary>The catalogue's fields of the form (SPEC 14.12).</summary>
+    public record InfoForm(ExerciseCategory Category, string? Description, string? VideoUrl, decimal? Met, IFormFile? Photo, bool RemovePhoto)
+    {
+        public ExerciseInfo ToInfo() => new(Category, Description, VideoUrl, Met);
     }
 
     /// <summary>A muscle or equipment this version doesn't know must not be read as the first one in the list.</summary>
