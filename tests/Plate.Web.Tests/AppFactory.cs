@@ -4,6 +4,7 @@ using Plate.Web.Data;
 using Plate.Web.Features.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,10 +36,12 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
             builder.UseSetting(key, value);
         }
 
-        if (services is not null)
+        builder.ConfigureTestServices(s =>
         {
-            builder.ConfigureTestServices(services);
-        }
+            // A signed-in test hashes its password twice, at about 60 ms each with the real number of rounds.
+            s.Configure<PasswordHasherOptions>(o => o.IterationCount = 1);
+            services?.Invoke(s);
+        });
     }
 
     public static WebApplicationFactoryClientOptions HttpsClientOptions => new()
@@ -91,9 +94,10 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
         return (email, password);
     }
 
-    public static async Task<string> TokenAsync(HttpClient client, string path)
+    public static async Task<string> TokenAsync(HttpClient client, string path) => Token(await client.GetStringAsync(path), path);
+
+    public static string Token(string html, string path)
     {
-        var html = await client.GetStringAsync(path);
         var match = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"");
         if (!match.Success)
         {

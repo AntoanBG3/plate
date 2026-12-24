@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Playwright;
+using Plate.Web.Tests;
 
 namespace Plate.E2E.Tests;
 
@@ -79,6 +80,22 @@ public sealed class Phone : IAsyncDisposable
         await Page.FillAsync("#password", password);
         await Page.ClickAsync("button[type=submit]");
         await Page.WaitForURLAsync(url => !url.Contains("/account/login"));
+    }
+
+    /// <summary>
+    /// Signs in with the login form's request but without its page, which takes 0.8 s, and opens Today as signing in does.
+    /// The request shares its cookies with the browser.
+    /// </summary>
+    public async Task SignInDirectlyAsync(string email, string password)
+    {
+        var login = await (await Context.APIRequest.GetAsync("/account/login")).TextAsync();
+        var form = Context.APIRequest.CreateFormData();
+        form.Set("email", email);
+        form.Set("password", password);
+        form.Set("__RequestVerificationToken", AppFactory.Token(login, "/account/login"));
+        var response = await Context.APIRequest.PostAsync("/account/login", new() { Form = form, MaxRedirects = 0 });
+        response.Status.Should().Be(302, "the account's password is right");
+        await Page.GotoAsync(response.Headers["location"]);
     }
 
     /// <summary>Opens a page with a full load.</summary>

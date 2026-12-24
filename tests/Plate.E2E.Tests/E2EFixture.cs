@@ -86,13 +86,6 @@ public sealed class E2EFixture : IAsyncLifetime
 
     private static async Task<IPlaywright> StartPlaywrightAsync()
     {
-        // Downloads the browsers on the first run only; later runs find them in the Playwright cache.
-        var exit = Microsoft.Playwright.Program.Main(["install", Chromium, WebKit]);
-        if (exit != 0)
-        {
-            throw new InvalidOperationException($"Playwright browser install failed with exit code {exit}.");
-        }
-
         var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
         // The browsers outlive every fixture; close them with the test run so no browser process is left behind.
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
@@ -144,6 +137,13 @@ public sealed class E2EFixture : IAsyncLifetime
 
     private static async Task<IBrowser> LaunchAsync(string name)
     {
+        // Downloads the browser on the first run only; later runs find it in the Playwright cache.
+        var exit = await Task.Run(() => Microsoft.Playwright.Program.Main(["install", "--only-shell", name]));
+        if (exit != 0)
+        {
+            throw new InvalidOperationException($"Playwright browser install failed with exit code {exit}.");
+        }
+
         var playwright = await Playwright.Value;
         var type = name == WebKit ? playwright.Webkit : playwright.Chromium;
         // Chromium's fake microphone plays a tone, so voice input can record without a device or a permission prompt.
@@ -163,7 +163,9 @@ public sealed class E2EFixture : IAsyncLifetime
         {
             BaseURL = ai ? AiBaseUrl : BaseUrl,
             ViewportSize = new() { Width = width, Height = 844 },
-            DeviceScaleFactor = desktop ? 2 : 3,
+            // WebKit draws on the processor here, and at a phone's density that took a third of each test's time. None of
+            // its tests looks at pixels, and the layout differs only by its hairlines: 1 px instead of a third of one.
+            DeviceScaleFactor = browserName == WebKit ? 1 : desktop ? 2 : 3,
             // Chromium and WebKit both support mobile emulation (meta viewport, touch events).
             IsMobile = !desktop,
             HasTouch = !desktop,
@@ -183,7 +185,7 @@ public sealed class E2EFixture : IAsyncLifetime
     {
         var (email, password) = await App.CreateUserAsync();
         var phone = await PhoneAsync(browserName, width, locale, ai);
-        await phone.SignInAsync(email, password);
+        await phone.SignInDirectlyAsync(email, password);
         phone.Email = email;
         return phone;
     }

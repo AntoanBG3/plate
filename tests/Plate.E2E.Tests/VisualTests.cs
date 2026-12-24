@@ -229,12 +229,13 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         problems.Should().BeEmpty("none should be found, and these were: {0}", string.Join(" | ", problems));
     }
 
-    [Fact]
-    public async Task Safari_on_a_Mac_shows_text_at_full_size()
+    [Theory]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Safari_on_a_Mac_shows_text_at_full_size(string browser)
     {
         // -apple-system-body is 17 px on an iPhone but 13 px in Safari on a Mac, where it shrank the whole app to three
         // quarters; Dynamic Type applies to touch screens only.
-        await using var mac = await app.PhoneAsync(E2EFixture.WebKit, 1280, desktop: true);
+        await using var mac = await app.PhoneAsync(browser, 1280, desktop: true);
         await mac.GoAsync("/account/login");
 
         (await mac.Page.EvaluateAsync<double>("() => parseFloat(getComputedStyle(document.documentElement).fontSize)")).Should().BeApproximately(17, 0.5);
