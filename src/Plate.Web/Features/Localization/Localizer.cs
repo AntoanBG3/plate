@@ -101,7 +101,11 @@ public class Localizer
 
     /// <summary>An entry's status: its own, or from the linked food when the query loaded it.</summary>
     public string? Status(Plate.Core.Domain.FoodLogEntry entry) =>
-        Status(entry.Status, entry.FoodItem is { } food ? Plate.Core.Nutrition.FoodStates.FromName(food.Name, food.NameBg) : default, Entry(entry.Description));
+        Status(entry, entry.FoodItem is { } food ? Plate.Core.Nutrition.FoodStates.FromName(food.Name, food.NameBg) : default);
+
+    /// <summary>The same with the linked food's state given.</summary>
+    public string? Status(Plate.Core.Domain.FoodLogEntry entry, Plate.Core.Nutrition.FoodState fromFood) =>
+        entry.Status == Plate.Core.Domain.FoodLogEntry.NoStatus ? null : Status(entry.Status, fromFood, Entry(entry.Description));
 
     public string Exercise(Plate.Core.Domain.Exercise exercise) =>
         Exercise(exercise.Name, exercise.OwnerUserId is not null);

@@ -107,4 +107,21 @@ public class CustomExerciseTests(PostgresFixture fixture) : IClassFixture<Postgr
         await me.Exercises.ArchiveAsync(done.Id, default);
         (await me.Exercises.ListOwnAsync(default)).Select(e => e.Name).Should().Equal("Planned");
     }
+
+    [Fact]
+    public async Task A_name_of_spaces_is_refused_as_a_name()
+    {
+        using var app = new AppFactory(fixture);
+        var (client, _) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/exercises/new");
+        var fields = new Dictionary<string, string> { ["name"] = "Sled push", ["primaryMuscle"] = "Quads", ["equipment"] = "Other" };
+        await AppFactory.PostAsync(client, "/settings/exercises", token, fields);
+        var edit = System.Text.RegularExpressions.Regex.Match(await client.GetStringAsync("/settings/exercises"), "href=\"(/settings/exercises/\\d+)\"").Groups[1].Value;
+
+        fields["name"] = "   ";
+        foreach (var path in new[] { "/settings/exercises", edit })
+        {
+            (await (await AppFactory.PostAsync(client, path, token, fields)).Content.ReadAsStringAsync()).Should().Be("A name is 1 to 60 characters.");
+        }
+    }
 }

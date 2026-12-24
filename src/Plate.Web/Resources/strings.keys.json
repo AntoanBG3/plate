@@ -4178,6 +4178,10 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "{0} was deleted from your foods. Take it out or choose another food.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
   "{0} × a pack of {1} g": [
     "extra"
   ],

@@ -1241,5 +1241,6 @@
   "Nuts and seeds": "Ядки и семена",
   "Sauces and spices": "Сосове и подправки",
   "Sweets and snacks": "Сладости и снаксове",
-  "Vegetables": "Зеленчуци"
+  "Vegetables": "Зеленчуци",
+  "{0} was deleted from your foods. Take it out or choose another food.": "„{0}“ е изтрита от твоите храни. Махни я или избери друга храна."
 }

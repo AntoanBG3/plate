@@ -217,7 +217,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `FoodItemId` (nullable), `Source` (Barcode, Search, Ai, Manual, Recent, Quick). A Quick entry is calories and macros typed directly: no food, `Grams` 0, edited by its numbers and never scaled.
 - `AiModel` (nullable; the OpenRouter parser model id for AI-parsed entries, so a shift in estimates after a model change can be traced; an estimate's values come from the estimator model recorded on its parse run, 6.1 step 6)
 - `MatchModel` (nullable; the decision model version that chose the matched food or decided there is none, for the same reason; null when the database ranking decided)
-- `Status` (nullable, up to 30 characters; how the food is, shown beside its name: "raw", "boiled", "dried", in the language it was logged in. Set for parsed entries and kept when a meal is copied; other entries show raw or cooked read from the linked food's name)
+- `Status` (nullable, up to 30 characters; how the food is, shown beside its name: "raw", "boiled", "dried", in the language it was logged in. Set for parsed entries and kept when a meal is copied; other entries show raw or cooked read from the linked food's name. When one of the user's own foods is deleted, or renamed so that it says something else, those entries first get what the old name said, an empty string for neither)
 - `ParseRunId` (nullable, set null on delete) and `ParseItemIndex` (nullable; the item's position in the original parse, kept across food changes so repeat changes still update `UsualFood`)
 - `CreatedAt`
 
@@ -274,7 +274,7 @@ Working sets per muscle per ISO week. A set belongs to the local week in which i
 
 ### 5.4 Trend weight
 
-Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). Return a series of `(Date, RawWeight?, TrendWeight)`.
+Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). A weigh-in 28 days or more after the previous one starts the trend again at its own weight: old measurements can be added by hand (7, Measurements), and a weight from years ago, or one typed with a wrong year, would otherwise still pull today's trend after weeks of new weigh-ins. Trend values from before and after such a start are never compared: the estimate's window (5.5) begins at it, and the pace check (5.9) and the weekly summary (6.5) leave the change out. Return a series of `(Date, RawWeight?, TrendWeight)`.
 
 ### 5.5 Adaptive maintenance estimate
 
@@ -293,7 +293,7 @@ Checked when the Today page loads. The estimate is updated **once per week**: if
 
    Why this equation: it predicts total expenditure directly rather than resting rate times a guessed factor, and BMR-times-multiplier calculators overestimate for most gym-goers with desk jobs. All equations still miss individuals by more than 10% about half the time (a 2024 doubly labeled water comparison), which is why the adaptive estimate below replaces the prior as soon as there is data. Lean-mass equations (Katch-McArdle, Cunningham) were no more accurate in a 2023 meta-analysis of athletes and need a body fat figure that home scales measure poorly, so body fat is not asked.
 2. **Window:** the most recent 21 days ending yesterday (today's log is incomplete).
-3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the first weigh-in, since the trend begins there), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
+3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the trend does: at the first weigh-in, or at the one that started it again, 5.4), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
 4. **Calculation:**
    - `avgIntake` = mean daily kcal over days that have food logged. Unlogged days are assumed to equal this average.
    - `deltaTrend` = trend weight at window end minus trend weight at window start.
@@ -748,7 +748,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 - Custom exercises: create the user's own exercises (name, primary muscle, equipment, optional secondary muscles) and change any of those fields; past workouts and templates show an exercise as it is now. One that no workout or template has can be deleted. A used one can only be archived, which hides it from the picker. They appear in the picker with the shared library and are never visible to other accounts.
 - Your foods (`/settings/foods`): the foods the user typed in by hand, by name, with a search by name and barcode. A food can be added without logging it, changed in every field and deleted.
   - The checks are the same as on the Label tab (`FoodItemService.CheckManual`), and an empty energy, protein, carbs or fat is refused instead of being read as zero.
-  - What is already logged keeps the name, amount, unit and values it was logged with, and so do saved meals and the ingredients of recipes. A change applies from the next time the food is logged; deleting it sets the link to it to null, so past days stay the same.
+  - What is already logged keeps the name, amount, unit, values and raw or cooked label it was logged with, and so do saved meals and the ingredients of recipes. A change applies from the next time the food is logged; Recent and the typed suggestions offer its values as they are now. Deleting it sets the link to it to null, so past days stay the same, and takes it out of the foods picked on the Search tab. One deleted elsewhere is named when the picks or Check foods are saved, and nothing is saved until it is taken out.
   - Foods shared for a barcode are used by other accounts too and recipes have their own screen (5.12), so neither can be changed from here. Someone else's food answers 404.
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter: calories, macros, weight trend and workouts, without your name."
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.

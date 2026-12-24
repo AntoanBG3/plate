@@ -46,7 +46,7 @@ public static class CutCheck
         }
 
         var checks = new List<CutCheckIn>();
-        if (TrendWeight.On(weighIns, today) is { } now && TrendWeight.On(weighIns, today.AddDays(-PaceDays)) is { } before && before > 0)
+        if (TrendWeight.Between(weighIns, today.AddDays(-PaceDays), today) is ({ } before and > 0, { } now))
         {
             var lossPerWeek = (before - now) / before * 100m / (PaceDays / 7m);
             if (lossPerWeek > FastLossPercentPerWeek && lossPerWeek > FastLossTimesTarget * p.TargetRatePercentPerWeek)

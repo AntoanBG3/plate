@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Time;
@@ -148,5 +149,64 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, $"{food}/delete", token), "/settings/foods").Should().BeTrue();
         (await PageAsync("/settings/foods")).Should().Contain("Food deleted.").And.Contain("No foods of your own yet");
         (await client.GetAsync(food)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Recent_and_the_typed_suggestions_offer_a_changed_food_with_its_new_values()
+    {
+        await using var s = await UserAsync();
+        var food = await s.OwnFoods.AddAsync(Lentils, default);
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, food.Name, 200, food.Per100(), food.Id, EntrySource.Search)], default);
+
+        await s.OwnFoods.UpdateAsync(food.Id, Lentils with { Kcal = 300, Unit = FoodUnit.Millilitres }, default);
+
+        var recent = (await s.FoodLog.RecentsAsync(Today, Meal.Lunch, default)).Should().ContainSingle().Subject;
+        (recent.Per100.Kcal, recent.Unit, recent.LastGrams).Should().Be((300m, FoodUnit.Millilitres, 200m));
+        (await s.FoodLog.TypedSuggestionsAsync("Леща на мама", Today, Meal.Lunch, default)).Should().ContainSingle().Which.Per100.Kcal.Should().Be(300);
+    }
+
+    [Theory]
+    [InlineData("Chicken raw", "Chicken cooked", "raw")]
+    [InlineData("Chicken raw", null, "raw")]
+    [InlineData("Chicken raw", "Chicken raw, free range", "raw")]
+    [InlineData("Chicken", "Chicken cooked", null)]
+    public async Task A_past_day_keeps_its_raw_or_cooked_label_when_the_food_is_renamed_or_deleted(string name, string? newName, string? label)
+    {
+        await using var s = await UserAsync();
+        var food = await s.OwnFoods.AddAsync(Lentils with { Name = name }, default);
+        await s.FoodLog.AddAsync([new NewEntry(Today.AddDays(-3), Meal.Lunch, food.Name, 200, food.Per100(), food.Id, EntrySource.Search)], default);
+        using var scope = app.Services.CreateScope();
+        var localizer = scope.ServiceProvider.GetRequiredService<Plate.Web.Features.Localization.Localizer>();
+        async Task<string?> LabelAsync()
+        {
+            await using var db = fixture.CreateContext(s.UserId);
+            return localizer.Status(await db.FoodLog.Include(e => e.FoodItem).SingleAsync());
+        }
+
+        (await LabelAsync()).Should().Be(label);
+        if (newName is null)
+        {
+            await s.OwnFoods.DeleteAsync(food.Id, default);
+        }
+        else
+        {
+            await s.OwnFoods.UpdateAsync(food.Id, Lentils with { Name = newName }, default);
+        }
+
+        (await LabelAsync()).Should().Be(label);
+    }
+
+    [Fact]
+    public async Task Saving_foods_of_which_one_was_deleted_names_it_and_saves_none()
+    {
+        await using var s = await UserAsync();
+        var (kept, gone) = (await s.OwnFoods.AddAsync(Lentils, default), await s.OwnFoods.AddAsync(Lentils with { Name = "Айран" }, default));
+        await s.OwnFoods.DeleteAsync(gone.Id, default);
+
+        await s.Invoking(x => x.FoodLog.AddAsync([.. new[] { kept, gone }.Select(f => new NewEntry(Today, Meal.Lunch, f.Name, 100, f.Per100(), f.Id, EntrySource.Ai))], default))
+            .Should().ThrowAsync<ValidationException>().WithMessage("Айран was deleted*");
+
+        await using var db = fixture.CreateContext(s.UserId);
+        (await db.FoodLog.CountAsync()).Should().Be(0);
     }
 }

@@ -863,6 +863,14 @@
         if (waiting.length > 0) window.gymToast(t("The foods you selected in Search aren't saved yet."));
     }
 
+    // Your foods, after one was deleted: it can't be saved any more, so it leaves the picks of every day and meal.
+    window.gymModule("food-deleted", (root) => {
+        const all = readPicks();
+        if (!Object.values(all).some((set) => set.items.some((item) => item.food === root.dataset.food))) return;
+        Object.values(all).forEach((set) => { set.items = set.items.filter((item) => item.food !== root.dataset.food); });
+        writePicks(all);
+    });
+
     window.gymModule("food-picks", (root) => {
         const when = `${root.dataset.date}|${root.dataset.meal}`;
         const section = root.querySelector("[data-picks]");
@@ -907,7 +915,7 @@
                 const row = template.content.firstElementChild.cloneNode(true);
                 row.dataset.pick = item.food;
                 row.dataset.per100 = item.per100;
-                const values = { FoodItemId: item.food, Source: item.source, Name: item.given, Grams: item.grams };
+                const values = { FoodItemId: item.food, Source: item.source, Name: item.given, Title: item.name, Grams: item.grams };
                 row.querySelectorAll("[data-field]").forEach((field) => {
                     field.name = `items[${n}].${field.dataset.field}`;
                     field.value = values[field.dataset.field];
