@@ -54,7 +54,7 @@ esac
         const args = [...(dryRun ? ["--dry-run"] : []), ...(ci.args ?? [])];
         const result = spawnSync("/bin/bash", [path.join(root, "tools/deploy.sh"), ...args], {
             env: {
-                ...process.env, PATH: bin + path.delimiter + process.env.PATH, TRACE: trace, FAIL_STAGE: fail, FAIL_MATCH: failMatch,
+                ...process.env, PATH: bin + path.delimiter + process.env.PATH, TRACE: trace, HEAVY_WORK_LOCKED: "1", FAIL_STAGE: fail, FAIL_MATCH: failMatch,
                 CHANGE_CHECKOUT: changeCheckout ? "1" : "0",
                 GH_HEAD: ci.head ?? "success", GH_LAST: ci.last ?? "success", GH_WATCH: String(ci.watch ?? 0),
             },
