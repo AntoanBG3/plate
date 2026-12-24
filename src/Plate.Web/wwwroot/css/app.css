@@ -1758,18 +1758,19 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .tab:not(.is-active):hover, .row-link:hover { background: var(--fill); }
 }
 
+/* ---------- the report for a period, only in the diploma version (SPEC 14.10) ---------- */
+.period form > * + * { margin-top: var(--s-3); }
+
 /* ---------- wide screens, only in the diploma version (SPEC 14.11) ---------- */
 @media (min-width: 768px) {
     .feedback-actions { flex-flow: row wrap; align-items: center; column-gap: var(--s-5); margin-block: -8px; }
 
-    /* The report: the dates on the left, and the ready periods and the button beside them. */
-    .columns > .section.period { grid-column: 1 / -1; grid-template-areas: "dates ranges" "dates show"; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); gap: var(--s-3) var(--gap); }
-    .period > form { display: contents; }
-    .columns > .period > .segmented { grid-area: ranges; margin: 0 !important; }
-    .period .list { grid-area: dates; display: grid; grid-auto-rows: 1fr; }
-    .period .btn-stack { grid-area: show; margin: 0 !important; }
-    [data-statistics] .data-table { table-layout: fixed; }
-    [data-statistics] .data-table th:first-child { width: 36%; }
+    /* The report: the ready periods over the dates, and beside them the grouping over the filters. */
+    .period > form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: auto 1fr; gap: var(--s-3) var(--gap); }
+    .columns > .section.period { grid-column: 1 / -1; }
+    .period form > * { margin: 0 !important; }
+    :is([data-statistics], [data-groups]) .data-table { table-layout: fixed; }
+    [data-statistics] .data-table th:first-child, [data-groups] .data-table th:first-child { width: 36%; }
     [data-training-totals] .row { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2px; }
     [data-training-totals] .row-main { flex: none; }
     [data-training-totals] .row-value { max-width: none; }

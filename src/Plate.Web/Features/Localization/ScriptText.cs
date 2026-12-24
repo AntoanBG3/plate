@@ -112,6 +112,7 @@ public static class ScriptText
         "Protein",
         "Carbs",
         "Fat",
+        "Couldn't load the charts.",
         // feedback.js
         "This report is waiting to send. Its contents are locked. Keep this page open and press Send to retry.",
         "Report",

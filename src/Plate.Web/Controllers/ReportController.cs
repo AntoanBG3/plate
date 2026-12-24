@@ -7,8 +7,11 @@ namespace Plate.Web.Controllers;
 [Route("progress/report")]
 public class ReportController(ReportService reports) : Controller
 {
-    /// <param name="from">The first day; four weeks before the last one when left out.</param>
-    /// <param name="to">The last day; today when left out or in the future.</param>
+    /// <summary>The page, with the statistics and an empty place for each chart.</summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(DateOnly? from, DateOnly? to, CancellationToken ct) => View(await reports.GetAsync(from, to, ct));
+    public async Task<IActionResult> Index([FromQuery] ReportQuery query, CancellationToken ct) => View(await reports.GetAsync(query, ct));
+
+    /// <summary>What the charts of the same report draw, as JSON. The script on the page asks for it.</summary>
+    [HttpGet("data")]
+    public async Task<IActionResult> Data([FromQuery] ReportQuery query, CancellationToken ct) => Json(ReportCharts.From(await reports.GetAsync(query, ct)));
 }
