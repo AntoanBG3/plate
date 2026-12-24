@@ -475,17 +475,19 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         await db.SaveChangesAsync(ct);
     }
 
-    public Task<List<HistoryItem>> HistoryAsync(int take, CancellationToken ct) =>
+    public const int HistoryPageSize = 30;
+
+    /// <summary>A page of the workouts, newest first. The one in progress, if there is one, is among them.</summary>
+    public Task<Paged<HistoryItem>> HistoryAsync(int page, CancellationToken ct) =>
         db.Sessions
-            .OrderByDescending(s => s.StartedAt)
-            .Take(take)
+            .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id)
             .Select(s => new HistoryItem(
                 s.Id,
                 s.Template != null ? s.Template.Name : "Freestyle",
                 s.StartedAt,
                 s.EndedAt,
                 s.Exercises.SelectMany(e => e.Sets).Count(x => !x.IsWarmup)))
-            .ToListAsync(ct);
+            .PageAsync(page, HistoryPageSize, ct);
 
     /// <summary>
     /// The last few finished sessions, newest started first: Today picks "Done today" and the next template from them
