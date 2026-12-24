@@ -456,9 +456,16 @@
         const before = field.dataset.goal;
         const kept = field.dataset["kept" + goal];
         const [now, target] = [decimal(field.dataset.weight), decimal(field.value)];
+        const fits = (goal) => !(now > 0 && target > 0) || (goal === "Cut" ? now - target : target - now) >= 1;
+        const other = goal === "Cut" ? "Bulk" : "Cut";
         if (before) field.dataset["kept" + before] = field.value;
         if (kept !== undefined) field.value = kept;
-        else if (before || (now > 0 && target > 0 && (goal === "Cut" ? now - target : target - now) < 1)) field.value = "";
+        else if (before) field.value = "";
+        else if (!fits(goal)) {
+            // Kept through Maintain for the other direction, so that one gets it back.
+            if (fits(other)) field.dataset["kept" + other] = field.value;
+            field.value = "";
+        }
         field.dataset.goal = goal;
         validateDecimal(field);
     };

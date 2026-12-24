@@ -178,6 +178,7 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         profile.ActivityLevel.Should().Be(ActivityLevel.LowActive);
         profile.DisplayName.Should().Be("Ivan");
         profile.TimeZoneId.Should().Be("Europe/London");
+        profile.GoalChangedOn.Should().NotBeNull("Maintain was chosen today, not only never changed");
         chats.Should().Be(0);
         weights.Should().ContainSingle().Which.WeightKg.Should().Be(80);
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -211,6 +212,7 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
         var (profile, _, _) = await StoredAsync(client);
         profile.OnboardedAt.Should().NotBeNull();
         profile.Sex.Should().BeNull();
+        profile.GoalChangedOn.Should().NotBeNull("Maintain counts from here (SPEC 5.13)");
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 

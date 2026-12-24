@@ -168,7 +168,13 @@ public class OnboardingService(
             {
                 p.TimeZoneId = form.TimeZoneId!;
             }
-            CutCheck.SetGoal(p, draft.Goal!.Value, draft.RatePercentPerWeek ?? 0, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId), form.WeightKg);
+            var today = Plate.Core.Time.UserClock.Today(now, p.TimeZoneId);
+            CutCheck.SetGoal(p, draft.Goal!.Value, draft.RatePercentPerWeek ?? 0, today, form.WeightKg);
+            if (p.OnboardedAt is null)
+            {
+                CutCheck.FirstPlan(p, today);
+            }
+
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
             p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
 
@@ -187,7 +193,14 @@ public class OnboardingService(
     public async Task SkipAsync(CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        await profiles.UpdateAsync(p => p.OnboardedAt ??= now, ct);
+        await profiles.UpdateAsync(p =>
+        {
+            if (p.OnboardedAt is null)
+            {
+                CutCheck.FirstPlan(p, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
+                p.OnboardedAt = now;
+            }
+        }, ct);
         await db.OnboardingChats.Where(c => c.UserId == UserId).ExecuteDeleteAsync(ct);
     }
 

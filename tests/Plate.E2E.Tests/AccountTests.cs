@@ -149,6 +149,8 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         // On a bulk it would be behind already, so the field is emptied, and filled in again on the way back.
         await phone.GoAsync("/settings/goal");
+        await ChooseAsync("Bulk");
+        (await goalWeight.InputValueAsync()).Should().BeEmpty();
         await ChooseAsync("Cut");
         (await goalWeight.InputValueAsync()).Should().Be("78.5", "1.5 kg are still ahead");
         await ChooseAsync("Bulk");

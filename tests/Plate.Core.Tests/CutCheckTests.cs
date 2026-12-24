@@ -242,4 +242,31 @@ public class CutCheckTests
 
         p.GoalWeightKg.Should().Be(kept ? 75 : null);
     }
+
+    [Fact]
+    public void Going_back_to_a_cut_whose_diet_break_is_over_keeps_its_start_after_the_break()
+    {
+        var p = Cut(startedDaysAgo: 100);
+        p.DietBreakUntil = Today.AddDays(-5);
+
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+
+        (p.GoalChangedOn, p.CutStartedOn, p.DietBreakUntil).Should().Be(((DateOnly?)null, Today.AddDays(-4), (DateOnly?)null));
+    }
+
+    [Fact]
+    public void The_first_plan_starts_with_the_setup_and_the_default_before_it_is_no_plan_to_go_back_to()
+    {
+        var p = new UserProfile();
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.FirstPlan(p, Today);
+        CutCheck.PlanSince(p, Today).Should().Be(Today);
+
+        p = new UserProfile();
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+        CutCheck.FirstPlan(p, Today);
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.PlanSince(p, Today).Should().Be(Today);
+    }
 }

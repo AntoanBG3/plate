@@ -146,6 +146,8 @@ public static class CutCheck
     /// <param name="weightKg">The person's weight now, if known, to tell whether an old goal weight still means something.</param>
     public static void SetGoal(UserProfile p, Goal goal, decimal ratePercentPerWeek, DateOnly today, decimal? weightKg)
     {
+        // A diet break that ended before Today was opened is over: the cut has already restarted.
+        Sync(p, today);
         var previous = p.Goal;
         var rate = goal == Goal.Maintain ? 0 : ratePercentPerWeek;
         var changed = goal != previous || rate != p.TargetRatePercentPerWeek;
@@ -176,6 +178,16 @@ public static class CutCheck
         {
             p.GoalChangedOn = today;
         }
+    }
+
+    /// <summary>
+    /// The end of the setup is when an account's first plan starts. Until then the profile holds a default, Maintain, that
+    /// nobody chose: the first plan counts from this day even when it is the same, and there is no going back to the default.
+    /// </summary>
+    public static void FirstPlan(UserProfile p, DateOnly today)
+    {
+        p.GoalChangedOn = today;
+        p.GoalBeforeChange = null;
     }
 
     /// <summary>
