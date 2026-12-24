@@ -71,32 +71,35 @@ test("a process left behind doesn't keep the lock", options, async (t) => {
     assert.equal(next.stderr, "");
 });
 
-// The command is a shell that ends at once on a signal, like check.sh, while what it started takes a moment to stop.
-const slowToStop = (signal) => `bash -c 'trap "sleep 1; echo cleaned >> \\"$LOG\\"; exit" ${signal}; echo started >> "$LOG"; while true; do sleep 0.05; done'; true`;
+// Like check.sh, the command ends at once on TERM, while what it started takes a second to clean up.
+const slowToStop = `bash -c '
+    trap "trap \\"\\" TERM INT; echo cleaning >> \\"$LOG\\"; sleep 1; echo cleaned >> \\"$LOG\\"; exit" TERM INT
+    echo started >> "$LOG"
+    while true; do sleep 0.05; done'; true`;
 
-test("stopping only the script stops everything it started, and the lock is held until that has ended", options, async (t) => {
-    const { start, log } = setUp(t);
-    const first = start(slowToStop("TERM"));
-    await until(() => log().length === 1, "the first run started", first);
-    const second = start('echo "b starts" >> "$LOG"');
-    await until(() => second.stderr !== "", "the second run waited", second);
-    process.kill(first.pid, "SIGTERM");
-    assert.notEqual(await first.exit, 0);
-    assert.equal(await second.exit, 0);
-    assert.deepEqual(log(), ["started", "cleaned", "b starts"]);
-});
-
-test("Ctrl-C reaches the command, and the lock is held until it has cleaned up", options, async (t) => {
-    const { start, log } = setUp(t);
-    const first = start(slowToStop("INT"));
-    await until(() => log().length === 1, "the first run started", first);
-    const second = start('echo "b starts" >> "$LOG"');
-    await until(() => second.stderr !== "", "the second run waited", second);
-    process.kill(-first.pid, "SIGINT");
-    await first.exit;
-    assert.equal(await second.exit, 0);
-    assert.deepEqual(log(), ["started", "cleaned", "b starts"]);
-});
+for (const [name, stop] of [
+    ["stopping only the script", (run) => process.kill(run.pid, "SIGTERM")],
+    ["stopping the script's whole process group", (run) => process.kill(-run.pid, "SIGTERM")],
+    ["Ctrl-C", (run) => process.kill(-run.pid, "SIGINT")],
+    ["stopping twice", async (run, log) => {
+        process.kill(run.pid, "SIGTERM");
+        await until(() => log().includes("cleaning"), "it cleaned up", run);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        process.kill(run.pid, "SIGTERM");
+    }],
+]) {
+    test(`${name} stops everything it started, and the lock is held until that has ended`, options, async (t) => {
+        const { start, log } = setUp(t);
+        const first = start(slowToStop);
+        await until(() => log().length === 1, "the first run started", first);
+        const second = start('echo "b starts" >> "$LOG"');
+        await until(() => second.stderr !== "", "the second run waited", second);
+        await stop(first, log);
+        await first.exit;
+        assert.equal(await second.exit, 0);
+        assert.deepEqual(log(), ["started", "cleaning", "cleaned", "b starts"]);
+    });
+}
 
 test("a run stopped while it waits never starts, and doesn't keep the lock", options, async (t) => {
     const { start, log, release } = setUp(t);

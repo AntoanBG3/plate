@@ -23,23 +23,26 @@ mkdir -p "$(dirname "$lock")"
 exec 9>> "$lock"
 
 child=""
-signalled=()
+stopped=false
+run=$$-$EPOCHSECONDS
 
-# Prints a process and everything it started.
+# Prints the processes of this run. They carry its id in their environment, so this also finds those whose parent has
+# already ended.
 # shellcheck disable=SC2317,SC2329  # called by stop
-tree() {
-    local pid
-    echo "$1"
-    for pid in $(pgrep -P "$1" || true); do tree "$pid"; done
+processes() {
+    { grep -lsz "^HEAVY_WORK_RUN=$run\$" /proc/[0-9]*/environ || true; } | cut -d / -f 3
 }
 
 # A timeout or `kill` often reaches only this script. Passing the signal on to the command alone isn't enough: check.sh
 # would end at once and leave its `dotnet test` running. Ctrl-C has already reached all of them, so INT isn't repeated.
 # shellcheck disable=SC2317,SC2329  # called by the traps
 stop() {
+    local pids
     [ -n "$child" ] || exit 143
-    mapfile -t signalled < <(tree "$child")
-    [ "$1" = INT ] || kill -s "$1" "${signalled[@]}" 2> /dev/null || true
+    stopped=true
+    [ "$1" != INT ] || return 0
+    mapfile -t pids < <(processes)
+    [ ${#pids[@]} -eq 0 ] || kill -s "$1" "${pids[@]}" 2> /dev/null || true
 }
 
 if ! flock --nonblock 9; then
@@ -57,7 +60,7 @@ trap 'stop HUP' HUP
 trap 'stop INT' INT
 # Without 9>&-, a process the command leaves behind would keep the lock. Bash gives a background command an empty stdin
 # and makes it ignore Ctrl-C; the rest of the line undoes that.
-(trap - INT QUIT TERM HUP; exec "$@") <&0 9>&- &
+(trap - INT QUIT TERM HUP; export HEAVY_WORK_RUN=$run; exec "$@") <&0 9>&- &
 child=$!
 
 # A signal interrupts `wait`, so wait until the command has really ended.
@@ -68,9 +71,9 @@ while true; do
 done
 
 # After a signal, whatever the command had started may still be cleaning up. Give it half a minute.
-if [ ${#signalled[@]} -gt 0 ]; then
+if [ "$stopped" = true ]; then
     for _ in {1..300}; do
-        kill -0 "${signalled[@]}" 2> /dev/null || break
+        [ -n "$(processes)" ] || break
         sleep 0.1
     done
 fi
