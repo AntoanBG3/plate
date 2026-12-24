@@ -147,7 +147,7 @@ public class SharedFoods(AppDbContext db, AdminAuditLog audit, TimeProvider time
         static decimal Required(decimal? value) => value ?? throw new ValidationException("Enter the energy, protein, carbs and fat.");
         var per100 = new Per100g(Required(input.Kcal), Required(input.Protein), Required(input.Carbs), Required(input.Fat), input.Fiber, input.SaturatedFat);
         var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit, input.Category);
-        if (input.PieceGrams is <= 0 or > MaxPackGrams || input.PackGrams is <= 0 or > MaxPackGrams)
+        if (input.PieceGrams is < FoodMath.MinGrams or > MaxPackGrams || input.PackGrams is < FoodMath.MinGrams or > MaxPackGrams)
         {
             throw new ValidationException(new LocalText("A piece or a pack weighs up to {0} g.", MaxPackGrams));
         }

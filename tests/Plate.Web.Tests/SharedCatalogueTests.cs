@@ -237,6 +237,10 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
         {
             ["name"] = $"Stew {tag}", ["unit"] = "Grams", ["kcal"] = "120.5", ["protein"] = "9", ["carbs"] = "8", ["fat"] = "5,5",
         };
+        food["pieceGrams"] = "0.04"; // would be stored as 0, which can't be saved again
+        await AppFactory.PostAsync(admin, "/admin/foods", token, food);
+        (await admin.GetStringAsync($"/admin/foods?q={tag}")).Should().NotContain($"Stew {tag}");
+        food.Remove("pieceGrams");
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, "/admin/foods", token, food), "/admin/foods").Should().BeTrue();
         WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/foods?q={tag}")).Should().Contain($"Stew {tag}").And.Contain("1 food");
 
