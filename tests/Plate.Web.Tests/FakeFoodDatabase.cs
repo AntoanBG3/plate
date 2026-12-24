@@ -7,6 +7,9 @@ public sealed class FakeFoodDatabase : IFoodDatabase
 {
     public Dictionary<string, ProductLookup> Products { get; } = [];
 
+    /// <summary>What every search finds.</summary>
+    public List<ProductInfo> Found { get; } = [];
+
     public int Lookups { get; private set; }
 
     public Task<ProductLookup> GetByBarcodeAsync(string barcode, CancellationToken ct)
@@ -16,5 +19,5 @@ public sealed class FakeFoodDatabase : IFoodDatabase
     }
 
     public Task<ProductSearch> SearchAsync(string query, CancellationToken ct) =>
-        Task.FromResult(new ProductSearch(LookupStatus.Found, []));
+        Task.FromResult(new ProductSearch(LookupStatus.Found, Found));
 }

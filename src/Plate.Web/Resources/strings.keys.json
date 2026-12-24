@@ -193,6 +193,9 @@
   "About bar weight": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "About changing a food": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
   "About cooked weight": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -204,6 +207,12 @@
   ],
   "About maintenance calories": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "About measuring the waist": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
+  "About more photos": [
+    "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
   "About partial values": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -226,14 +235,23 @@
   "About the forecast": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "About this week": [
+    "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
+  ],
   "About weekly sets": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "About weekly summary": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
+  "About weight increase": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "About you": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
+  ],
+  "About your foods": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
   "About: the suggestion for {0}": [
     "src/Plate.Web/Features/Feedback/FeedbackSnapshots.cs"
@@ -410,7 +428,6 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Added when all sets hit the top reps.": [
-    "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Added {0}": [
@@ -858,11 +875,17 @@
   "Choose Maintain: you are at your goal weight.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Choose Maintain: your target can't go any lower.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
   "Choose a period of a year or less.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
+  ],
+  "Choose a slower rate, about {0}% a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
@@ -1564,7 +1587,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "From 65, under 1.2 g per kg is below what keeps muscle when you train.": [
-    "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
+    "src/Plate.Web/Views/Settings/_ProteinWarning.cshtml"
   ],
   "From a starting maintenance of about {0} kcal, with {1} g of protein. It adapts as you log food and weight.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
@@ -1681,6 +1704,9 @@
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "Hit {0} at the top weight, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Hold {0} kg, add a rep": [
     "src/Plate.Core/Training/Progression.cs"
@@ -1800,7 +1826,7 @@
     "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
   "Judged on the 7 days before today, against today's targets.": [
-    "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+    "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
   ],
   "Just the bar": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
@@ -2309,6 +2335,9 @@
   ],
   "No nutrition data": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
+  ],
+  "No products in this category.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "No products with nutrition data found.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3916,6 +3945,9 @@
   "Too many requests. Try again shortly.": [
     "wwwroot/js"
   ],
+  "Top weight: hold {0} kg, add a rep": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Total": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
   ],
@@ -4405,6 +4437,9 @@
   "Your summary": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
+  "Your target was raised to the {0} kcal minimum. With a daily need of {1} kcal that is about {2}% a week, and the plan is {3}%.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Your usual": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
@@ -4840,6 +4875,10 @@
   "{0} srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} was deleted from your foods. Take it out or choose another food.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "{0} workouts": [
     "src/Plate.Web/Views/Programs/Index.cshtml",

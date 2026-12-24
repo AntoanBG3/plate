@@ -1,10 +1,4 @@
 @model ProteinNoteViewModel
-@using Plate.Core.Nutrition
-@inject TimeProvider Time
-@{
-    var year = Time.GetUtcNow().Year;
-    var older = Model.Profile.BirthYear is { } born && year - born >= MacroTargets.OlderAdultAge;
-}
 @* Sent again out of band when the profile saves itself, so today's numbers follow the change. *@
 <div id="protein-note" hx-swap-oob="@(Model.OutOfBand ? "true" : null)">
     <p class="section-footer">@L["Leave protein empty for Auto: 1.8 g per kg, 2.2 on a cut and 2.4 on a cut faster than 0.75% a week."]
@@ -17,8 +11,8 @@
             }
         }
     </p>
-    @if (older && Model.Profile.ProteinGramsPerKg < 1.2m)
-    {
-        <p class="section-footer" style="color: var(--warning)">@L["From 65, under 1.2 g per kg is below what keeps muscle when you train."]</p>
-    }
 </div>
+@if (Model.OutOfBand)
+{
+    <partial name="_ProteinWarning" model="Model" />
+}

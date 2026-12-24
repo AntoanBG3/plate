@@ -148,7 +148,12 @@ public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresF
             _ => Picks(),
         });
 
-        refused.StatusCode.Should().Be(problem == "another account's food" ? HttpStatusCode.NotFound : HttpStatusCode.BadRequest);
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        if (problem == "another account's food")
+        {
+            (await refused.Content.ReadAsStringAsync()).Should().StartWith($"#{theirs.Id} was deleted", "it is as if it didn't exist, and its name isn't told");
+        }
+
         (await db.FoodLog.IgnoreQueryFilters().CountAsync(e => e.UserId == userId)).Should().Be(0);
     }
 

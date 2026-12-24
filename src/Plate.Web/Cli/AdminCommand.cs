@@ -9,7 +9,7 @@ namespace Plate.Web.Cli;
 
 /// <summary>
 /// <c>dotnet Plate.Web.dll admin audit [--since 30d] [--json]</c>,
-/// <c>admin totals [--days 30] [--json]</c>, <c>admin refresh-barcode &lt;code&gt;</c>, and
+/// <c>admin totals [--days 30] [--json]</c>, <c>admin refresh-barcode &lt;code&gt;</c>, <c>admin fill-categories</c>, and
 /// <c>admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]</c> (SPEC 12).
 /// </summary>
 public static class AdminCommand
@@ -25,6 +25,11 @@ public static class AdminCommand
             return await RefreshBarcodeAsync(services, code, o);
         }
 
+        if (rest is ["fill-categories"])
+        {
+            return await FillCategoriesAsync(services, o);
+        }
+
         if (rest is ["warm-names", ..])
         {
             return await WarmNamesAsync(services, rest.Skip(1).ToArray(), o);
@@ -37,7 +42,7 @@ public static class AdminCommand
 
         if (rest is not ["audit", ..])
         {
-            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin totals [--days 30] [--json] | admin refresh-barcode <code> | admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]");
+            Console.Error.WriteLine("Usage: admin audit [--since 30d|<date>] [--json] | admin totals [--days 30] [--json] | admin refresh-barcode <code> | admin fill-categories | admin warm-names [--lang en|bg|all] [--batch 40] [--concurrency 6] [--limit N] [--dry-run]");
             return 2;
         }
 
@@ -155,6 +160,27 @@ public static class AdminCommand
         var after = $"{item.Name}{(item.NameBg is null ? "" : $" / {item.NameBg}")}";
         await audit.WriteAsync(AuditActions.BarcodeRefresh, item.Barcode ?? code, $"{before} -> {after}", CancellationToken.None);
         o.WriteLine($"Refreshed #{item.Id} ({item.Barcode}): {before} -> {after}");
+        return 0;
+    }
+
+    /// <summary>Gives the products scanned before there were categories theirs. Open Food Facts allows 100 products a minute.</summary>
+    private static async Task<int> FillCategoriesAsync(IServiceProvider services, TextWriter o)
+    {
+        using var scope = services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<FoodItemService>().FillCategoriesAsync(TimeSpan.FromMilliseconds(700), CancellationToken.None);
+        var summary = $"{result.Missing} products without a category: asked about {result.Asked}, filled in {result.Filled}.";
+        if (result.Filled > 0)
+        {
+            await scope.ServiceProvider.GetRequiredService<AdminAuditLog>().WriteAsync(AuditActions.CategoryFill, null, summary, CancellationToken.None);
+        }
+
+        o.WriteLine(summary);
+        if (result.RateLimited)
+        {
+            Console.Error.WriteLine("Open Food Facts is limiting requests. Run it again in a few minutes for the rest.");
+            return 1;
+        }
+
         return 0;
     }
 

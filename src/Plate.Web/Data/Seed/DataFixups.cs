@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PieceWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PortionWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PieceWeights + QuickNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
+    public int Total => ReferenceFoods + RetiredProducts + PortionWeights + QuickNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
 }
 
 /// <summary>
@@ -37,17 +37,17 @@ public static class DataFixups
     /// <summary>Open Food Facts products whose values were wrong enough to retire (2026-11-24 QA).</summary>
     public static readonly string RetiredProductsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "retired-products.csv");
 
-    /// <summary>Piece weights for shared USDA foods and products that had none (2026-11-24 QA, L5).</summary>
-    public static readonly string PieceWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "piece-weights.csv");
+    /// <summary>What a piece or a serving of a shared food weighs, where its own source doesn't say (SPEC 6.3).</summary>
+    public static readonly string PortionWeightsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "portion-weights.csv");
 
-    /// <summary>Fiber for Bulgarian reference foods: 0 for plain meat, fish, shellfish and dairy, and real values for two fiber supplements.</summary>
+    /// <summary>Fiber for Bulgarian reference foods, whose own tables have none (SPEC 6.3).</summary>
     public static readonly string ReferenceFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fiber.csv");
 
-    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? pieceWeights = null, string? referenceFiber = null)
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? portionWeights = null, string? referenceFiber = null)
     {
         var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
         var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
-        var pieces = await AddPieceWeightsAsync(db, pieceWeights ?? PieceWeightsPath, ct);
+        var portions = await AddPortionWeightsAsync(db, portionWeights ?? PortionWeightsPath, ct);
 
         // Quick entries left unnamed were stored as "Quick add" in the language of the moment, so the other
         // language showed it untranslated; they are now stored empty and named when shown (Phase 11).
@@ -88,7 +88,7 @@ public static class DataFixups
         // Recipes last: they take what the seeds and the steps above found out about their ingredients.
         var fiber = await SetReferenceFiberAsync(db, referenceFiber ?? ReferenceFiberPath, ct);
         var recipes = await CompleteRecipesAsync(db, ct);
-        return new FixupCounts(referenceFoods, retired, pieces, quickNames, mixedNames, usdaNames, fiber, recipes);
+        return new FixupCounts(referenceFoods, retired, portions, quickNames, mixedNames, usdaNames, fiber, recipes);
     }
 
     /// <summary>
@@ -120,38 +120,48 @@ public static class DataFixups
     }
 
     /// <summary>
-    /// Piece weights for foods counted in pieces that had none, so a Snickers or a banana from Search starts at one piece,
-    /// not 100 g (QA 2026-11-24 L5). Each row names a shared USDA food by its English name ("usda") or a product by its
-    /// barcode ("barcode"), with its source. Only a missing weight is filled, so one set by hand stays and a start after
-    /// the fix writes nothing.
+    /// Piece and serving weights for shared foods that had none, so a banana from Search starts at one piece and мусака at
+    /// a plate, not at 100 g (QA 2026-11-24 L5). Each row names a USDA food by its English name ("usda"), a reference food
+    /// by its Bulgarian one ("reference") or a product by its barcode ("barcode"), with its source. Only a missing weight is
+    /// filled, so one set by hand stays and a start after the fix writes nothing.
     /// </summary>
-    private static async Task<int> AddPieceWeightsAsync(AppDbContext db, string path, CancellationToken ct)
+    private static async Task<int> AddPortionWeightsAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
         {
             return 0;
         }
 
-        var count = 0;
-        foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
+        // match,key,piece_g,serving_g,source
+        var weights = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
+            .ToDictionary(f => (Match: f[0], Key: f[1]), f => (Piece: Optional(f[2]), Serving: Optional(f[3])));
+        string[] Keys(string match) => [.. weights.Keys.Where(k => k.Match == match).Select(k => k.Key)];
+        var (usda, reference, barcodes) = (Keys("usda"), Keys("reference"), Keys("barcode"));
+        var foods = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && (f.PieceGrams == null || f.DefaultServingGrams == null))
+            .Where(f => (f.Source == FoodSource.Usda && usda.Contains(f.Name))
+                || (f.Source == FoodSource.Reference && reference.Contains(f.NameBg!))
+                || (f.Source == FoodSource.OpenFoodFacts && barcodes.Contains(f.Barcode!)))
+            .ToListAsync(ct);
+        foreach (var food in foods)
         {
-            // match,key,piece_g,source
-            var f = UsdaSeed.ParseCsvLine(line);
-            var (match, key, piece) = (f[0], f[1], decimal.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture));
-            var foods = db.FoodItems.IgnoreQueryFilters().Where(x => x.OwnerUserId == null && x.PieceGrams == null);
-            foods = match == "usda"
-                ? foods.Where(x => x.Source == FoodSource.Usda && x.Name == key)
-                : foods.Where(x => x.Source == FoodSource.OpenFoodFacts && x.Barcode == key);
-            count += await foods.ExecuteUpdateAsync(s => s.SetProperty(x => x.PieceGrams, piece), ct);
+            var (piece, serving) = weights[food.Source switch
+            {
+                FoodSource.Usda => ("usda", food.Name),
+                FoodSource.Reference => ("reference", food.NameBg!),
+                _ => ("barcode", food.Barcode!),
+            }];
+            food.PieceGrams ??= piece;
+            food.DefaultServingGrams ??= serving;
         }
 
-        return count;
+        return await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
     /// Fiber for the shared reference foods listed by Bulgarian name in reference-fiber.csv, where it is still unknown: the
-    /// tables they come from have no fiber column. It is 0 for plain meat, fish and dairy. Psyllium husk and inulin are
-    /// stored with no energy, so a recipe would not notice that their fiber is missing (SPEC 5.12); they get real values.
+    /// tables they come from have no fiber column (SPEC 6.3). Psyllium husk and inulin are stored with no energy, so a
+    /// recipe would not notice that their fiber is missing (SPEC 5.12).
     /// </summary>
     private static async Task<int> SetReferenceFiberAsync(AppDbContext db, string path, CancellationToken ct)
     {
@@ -161,16 +171,17 @@ public static class DataFixups
         }
 
         // name_bg,name_en,kind,fiber
-        var changed = 0;
-        foreach (var group in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).GroupBy(f => D(f[3]), f => f[0]))
+        var fiber = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).ToDictionary(f => f[0], f => D(f[3]));
+        var names = fiber.Keys.ToArray();
+        var foods = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+            .ToListAsync(ct);
+        foreach (var food in foods)
         {
-            var (fiber, names) = (group.Key, group.ToList());
-            changed += await db.FoodItems.IgnoreQueryFilters()
-                .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
-                .ExecuteUpdateAsync(s => s.SetProperty(f => f.FiberPer100g, fiber), ct);
+            food.FiberPer100g = fiber[food.NameBg!];
         }
 
-        return changed;
+        return await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
@@ -250,7 +261,6 @@ public static class DataFixups
             return 0;
         }
 
-        static decimal? Optional(string s) => s.Length == 0 ? null : D(s);
         foreach (var line in File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0))
         {
             // name_bg,old_kcal,name_en,kcal,protein,carbs,fat,fiber,satfat
@@ -276,4 +286,6 @@ public static class DataFixups
     }
 
     private static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static decimal? Optional(string s) => s.Length == 0 ? null : D(s);
 }

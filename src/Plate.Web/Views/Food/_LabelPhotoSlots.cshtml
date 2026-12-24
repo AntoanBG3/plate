@@ -16,7 +16,14 @@
             </div>
         }
     </div>
-    <p class="section-footer">@L["Add the front or another side of the pack if the table doesn't show the name or serving."]</p>
-    <button type="button" class="btn btn-primary btn-block" data-label-read disabled>@L["Read the label"]</button>
+    <div class="btn-with-info">
+        <button type="button" class="btn btn-primary btn-block" data-label-read disabled>@L["Read the label"]</button>
+        <span class="info-wrap">
+            <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About more photos"]">@Ui.Icon("help", "icon-sm")</button>
+            <div class="info-popover" role="region">
+                <p>@L["Add the front or another side of the pack if the table doesn't show the name or serving."]</p>
+            </div>
+        </span>
+    </div>
     <button type="button" class="btn btn-plain btn-block" data-label-less>@L["Cancel"]</button>
 </div>

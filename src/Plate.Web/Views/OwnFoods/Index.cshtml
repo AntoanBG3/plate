@@ -4,9 +4,20 @@
     ViewData["BackUrl"] = "/settings";
     ViewData["BackLabel"] = L["Settings"];
 }
-<header class="page-head">
+<header class="page-head has-info">
     <h1 class="large-title">@L["Your foods"]</h1>
+    <span class="info-wrap">
+        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About your foods"]">@Ui.Icon("help", "icon-sm")</button>
+        <div class="info-popover" role="region">
+            <p>@L["Foods you share with other users aren't listed here, because others log them too."]</p>
+        </div>
+    </span>
 </header>
+
+@if (TempData[Plate.Web.Controllers.OwnFoodsController.DeletedKey] is int deleted)
+{
+    <div data-module="food-deleted" data-food="@deleted" hidden></div>
+}
 
 @if (Model.Count == 0)
 {
@@ -39,7 +50,6 @@ else
         <p class="empty" data-filter-empty hidden>@L["No food matches."]</p>
     </div>
 }
-<p class="section-footer">@L["Foods you share with other users aren't listed here, because others log them too."]</p>
 
 <div class="btn-stack" style="margin-top: var(--s-4)">
     <a class="btn btn-secondary" href="/settings/foods/new">@Ui.Icon("plus")@L["New food"]</a>

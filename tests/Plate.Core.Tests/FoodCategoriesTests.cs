@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Plate.Core.Tests;
 
-/// <summary>The category of an Open Food Facts product from its tags (SPEC 14.4). The tags are of real products, in the database's own order.</summary>
+/// <summary>The category of an Open Food Facts product from its tags (SPEC 6.8). The tags are of real products, in the database's own order.</summary>
 public class FoodCategoriesTests
 {
     [Theory]

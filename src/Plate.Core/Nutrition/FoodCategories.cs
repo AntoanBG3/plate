@@ -2,7 +2,7 @@ using Plate.Core.Domain;
 
 namespace Plate.Core.Nutrition;
 
-/// <summary>The category of an Open Food Facts product, from the tags its contributors gave it (SPEC 14.4).</summary>
+/// <summary>The category of an Open Food Facts product, from the tags its contributors gave it (SPEC 6.8).</summary>
 public static class FoodCategories
 {
     private static readonly (FoodCategory Category, string Tags)[] Groups =

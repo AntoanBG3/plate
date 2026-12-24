@@ -9,7 +9,10 @@ public class SmokeTests(E2EFixture app) : IClassFixture<E2EFixture>
     [InlineData(E2EFixture.WebKit)]
     public async Task Every_tab_opens_at_phone_width_without_console_errors(string browser)
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
+        // Through the login page itself, which most tests skip.
+        var (email, password) = await app.App.CreateUserAsync();
+        await using var phone = await app.PhoneAsync(browser);
+        await phone.SignInAsync(email, password);
         await phone.GoAsync("/today");
 
         foreach (var tab in new[] { "train", "food", "progress", "settings", "today" })

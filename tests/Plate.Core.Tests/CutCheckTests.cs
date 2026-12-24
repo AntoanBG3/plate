@@ -48,6 +48,13 @@ public class CutCheckTests
         Checks(Cut((decimal)rate), Losing((decimal)lossKg)).Should().NotContain(c => c.Kind == CutCheckKind.TooFast);
 
     [Fact]
+    public void The_pace_is_not_taken_from_before_a_long_gap()
+    {
+        List<WeighIn> weighIns = [new(Today.AddDays(-60), 95m), .. Enumerable.Range(0, 5).Select(d => new WeighIn(Today.AddDays(d - 4), 80m))];
+        Checks(Cut(), weighIns).Should().NotContain(c => c.Kind == CutCheckKind.TooFast);
+    }
+
+    [Fact]
     public void The_pace_needs_14_days_of_trend()
     {
         var recent = Losing(1.5m).TakeLast(10).ToList();
@@ -173,16 +180,93 @@ public class CutCheckTests
     public void The_day_the_goal_or_its_pace_changed_is_kept()
     {
         var p = new UserProfile();
-        CutCheck.SetGoal(p, Goal.Maintain, 0.5m, Today);
+        CutCheck.SetGoal(p, Goal.Maintain, 0.5m, Today, null);
         (p.TargetRatePercentPerWeek, p.GoalChangedOn).Should().Be((0m, (DateOnly?)null), "maintaining has no pace, so nothing changed");
 
-        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today);
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
         (p.Goal, p.TargetRatePercentPerWeek, p.GoalChangedOn, p.CutStartedOn).Should().Be((Goal.Cut, 0.5m, Today, Today));
 
-        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today.AddDays(5));
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today.AddDays(5), null);
         p.GoalChangedOn.Should().Be(Today, "saving the page again changes nothing");
 
-        CutCheck.SetGoal(p, Goal.Cut, 1, Today.AddDays(9));
+        CutCheck.SetGoal(p, Goal.Cut, 1, Today.AddDays(9), null);
         (p.GoalChangedOn, p.CutStartedOn).Should().Be((Today.AddDays(9), Today), "a new pace is a new plan in the same cut");
+    }
+
+    [Fact]
+    public void Going_back_to_the_plan_the_same_day_is_no_change()
+    {
+        var p = Cut(startedDaysAgo: 40);
+        p.GoalChangedOn = Today.AddDays(-20);
+
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.SetGoal(p, Goal.Bulk, 0.25m, Today, null);
+        (p.GoalChangedOn, p.CutStartedOn).Should().Be((Today, (DateOnly?)null));
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+        (p.GoalChangedOn, p.CutStartedOn).Should().Be((Today.AddDays(-20), Today.AddDays(-40)));
+
+        CutCheck.SetGoal(p, Goal.Cut, 0.7m, Today, null);
+        p.GoalChangedOn.Should().Be(Today, "another pace is a change");
+
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today.AddDays(1), null);
+        p.GoalChangedOn.Should().Be(Today.AddDays(1), "a day later it is a new plan");
+    }
+
+    [Fact]
+    public void A_cut_left_during_its_diet_break_starts_again()
+    {
+        var p = Cut(startedDaysAgo: 100);
+        CutCheck.StartBreak(p, Today);
+
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+
+        (p.GoalChangedOn, p.CutStartedOn, p.DietBreakUntil).Should().Be((Today, Today, (DateOnly?)null));
+    }
+
+    [Theory]
+    [InlineData(Goal.Cut, Goal.Bulk, 80.0, false)]
+    [InlineData(Goal.Bulk, Goal.Cut, 80.0, false)]
+    [InlineData(Goal.Cut, Goal.Cut, 74.0, true)] // reached, which the analysis then says
+    [InlineData(Goal.Cut, Goal.Maintain, 80.0, true)]
+    [InlineData(Goal.Maintain, Goal.Cut, 76.0, true)]
+    [InlineData(Goal.Maintain, Goal.Cut, 75.9, false)]
+    [InlineData(Goal.Maintain, Goal.Bulk, 74.0, true)]
+    [InlineData(Goal.Maintain, Goal.Bulk, 80.0, false)]
+    [InlineData(Goal.Maintain, Goal.Bulk, null, true)]
+    public void A_goal_weight_of_75_kg_stays_only_with_a_goal_it_fits(Goal previous, Goal goal, double? weight, bool kept)
+    {
+        var p = new UserProfile { Goal = previous, TargetRatePercentPerWeek = 0.5m, GoalWeightKg = 75 };
+
+        CutCheck.SetGoal(p, goal, 0.5m, Today, (decimal?)weight);
+
+        p.GoalWeightKg.Should().Be(kept ? 75 : null);
+    }
+
+    [Fact]
+    public void Going_back_to_a_cut_whose_diet_break_is_over_keeps_its_start_after_the_break()
+    {
+        var p = Cut(startedDaysAgo: 100);
+        p.DietBreakUntil = Today.AddDays(-5);
+
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+
+        (p.GoalChangedOn, p.CutStartedOn, p.DietBreakUntil).Should().Be(((DateOnly?)null, Today.AddDays(-4), (DateOnly?)null));
+    }
+
+    [Fact]
+    public void The_first_plan_starts_with_the_setup_and_the_default_before_it_is_no_plan_to_go_back_to()
+    {
+        var p = new UserProfile();
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.FirstPlan(p, Today);
+        CutCheck.PlanSince(p, Today).Should().Be(Today);
+
+        p = new UserProfile();
+        CutCheck.SetGoal(p, Goal.Cut, 0.5m, Today, null);
+        CutCheck.FirstPlan(p, Today);
+        CutCheck.SetGoal(p, Goal.Maintain, 0, Today, null);
+        CutCheck.PlanSince(p, Today).Should().Be(Today);
     }
 }

@@ -429,7 +429,7 @@
         document.title = name + " · Plate";
     });
 
-    // The weekly rate and the goal weight only apply to a cut or bulk (SPEC 10, 14.3): for Maintain the rows are hidden
+    // The weekly rate and the goal weight only apply to a cut or bulk (SPEC 7, 10): for Maintain the rows are hidden
     // (app.css) and the fields disabled, so they are neither checked nor sent. Otherwise the rate, which is the first of
     // the two, is required, with a typical one as the hint.
     const syncRate = (form) => {
@@ -445,11 +445,36 @@
         rate.required = !rate.disabled;
         rate.placeholder = rate.dataset["hint" + goal] || "";
     };
+    // A goal weight belongs to its direction: on a turn from a cut to a bulk the field is emptied, and so is a weight kept
+    // through Maintain that is behind or under 1 kg away (CutCheck.KeepsGoalWeight). Turning back brings the first one back.
+    const syncGoalWeight = (form) => {
+        const field = form.elements.goalWeightKg;
+        const goal = form.elements.goal.value;
+        if (!field || goal === "Maintain" || goal === field.dataset.goal) {
+            return;
+        }
+        const before = field.dataset.goal;
+        const kept = field.dataset["kept" + goal];
+        const [now, target] = [decimal(field.dataset.weight), decimal(field.value)];
+        const fits = (goal) => !(now > 0 && target > 0) || (goal === "Cut" ? now - target : target - now) >= 1;
+        const other = goal === "Cut" ? "Bulk" : "Cut";
+        if (before) field.dataset["kept" + before] = field.value;
+        if (kept !== undefined) field.value = kept;
+        else if (before) field.value = "";
+        else if (!fits(goal)) {
+            // Kept through Maintain for the other direction, so that one gets it back.
+            if (fits(other)) field.dataset["kept" + other] = field.value;
+            field.value = "";
+        }
+        field.dataset.goal = goal;
+        validateDecimal(field);
+    };
     const syncRates = () => document.querySelectorAll("form:has([data-rate-row])").forEach(syncRate);
     document.addEventListener("change", (event) => {
         if (event.target.name === "goal" && event.target.form) {
             const form = event.target.form;
             syncRate(form);
+            syncGoalWeight(form);
             const rate = form.querySelector("[data-rate-row] input");
             if (form.id === "goal-form" && rate?.required && !rate.value) rate.focus();
         }
@@ -863,6 +888,14 @@
         if (waiting.length > 0) window.gymToast(t("The foods you selected in Search aren't saved yet."));
     }
 
+    // Your foods, after one was deleted: it can't be saved any more, so it leaves the picks of every day and meal.
+    window.gymModule("food-deleted", (root) => {
+        const all = readPicks();
+        if (!Object.values(all).some((set) => set.items.some((item) => item.food === root.dataset.food))) return;
+        Object.values(all).forEach((set) => { set.items = set.items.filter((item) => item.food !== root.dataset.food); });
+        writePicks(all);
+    });
+
     window.gymModule("food-picks", (root) => {
         const when = `${root.dataset.date}|${root.dataset.meal}`;
         const section = root.querySelector("[data-picks]");
@@ -907,7 +940,7 @@
                 const row = template.content.firstElementChild.cloneNode(true);
                 row.dataset.pick = item.food;
                 row.dataset.per100 = item.per100;
-                const values = { FoodItemId: item.food, Source: item.source, Name: item.given, Grams: item.grams };
+                const values = { FoodItemId: item.food, Source: item.source, Name: item.given, Title: item.name, Grams: item.grams };
                 row.querySelectorAll("[data-field]").forEach((field) => {
                     field.name = `items[${n}].${field.dataset.field}`;
                     field.value = values[field.dataset.field];

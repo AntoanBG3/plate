@@ -21,6 +21,9 @@ public static class GoalTargets
     public static decimal DailyAdjustment(decimal trendKg, decimal ratePercentPerWeek) =>
         trendKg * ratePercentPerWeek / 100m * AdaptiveMaintenance.KcalPerKg / 7m;
 
+    /// <summary>The other way round: % of the weight a week that eating this many kcal a day under the need comes to.</summary>
+    public static decimal RatePercent(decimal kg, decimal kcalPerDay) => kcalPerDay * 7m / AdaptiveMaintenance.KcalPerKg / kg * 100m;
+
     /// <summary>The target for a day: the need, less or more by the weekly rate, but never under <see cref="MinKcal"/>, and the macros that fit in it.</summary>
     public static GoalTarget Calculate(int tdeeKcal, UserProfile profile, decimal? trendKg, DateOnly today)
     {

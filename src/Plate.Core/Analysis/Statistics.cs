@@ -1,8 +1,5 @@
 namespace Plate.Core.Analysis;
 
-/// <summary>A value measured on a day: a weight, or the calories eaten.</summary>
-public readonly record struct DayValue(DateOnly Date, decimal Value);
-
 /// <summary>The figures that describe a set of values (SPEC 14.7).</summary>
 public record SampleSummary(int Count, decimal Mean, decimal Median, decimal Min, decimal Max);
 

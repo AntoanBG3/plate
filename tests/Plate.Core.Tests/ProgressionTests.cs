@@ -91,6 +91,88 @@ public class ProgressionTests
         hold.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((85m, 10), (85m, 9), (85m, 9));
     }
 
+    [Fact]
+    public void Rising_weights_keep_each_lighter_set_and_add_a_rep_at_the_top_weight()
+    {
+        var rules = Rules with { WorkingSets = 4 };
+        var s = Suggest(rules, Sets((40, 17), (50, 13), (60, 11), (70, 10)))!;
+
+        s.Kind.Should().Be(ProgressionKind.Hold);
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((40m, 17), (50m, 13), (60m, 11), (70m, 11));
+        s.Reason.ToString().Should().Be("Top weight: hold 70 kg, add a rep");
+    }
+
+    [Fact]
+    public void Rising_weights_progress_when_the_top_weight_reaches_rep_max()
+    {
+        var rules = Rules with { WorkingSets = 4 };
+        var s = Suggest(rules, Sets((40, 17), (50, 13), (60, 11), (70, 12)))!;
+
+        s.Kind.Should().Be(ProgressionKind.Progress);
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((40m, 17), (50m, 13), (60m, 11), (72.5m, 8));
+        s.Reason.ToString().Should().Be("Hit 12 at the top weight, +2.5 kg");
+    }
+
+    [Fact]
+    public void Rising_weights_with_several_top_sets_need_rep_max_on_all_of_them()
+    {
+        var hold = Suggest(Rules, Sets((70, 12), (80, 12), (80, 10)))!;
+        hold.Kind.Should().Be(ProgressionKind.Hold);
+        hold.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((70m, 12), (80m, 12), (80m, 11));
+
+        var progress = Suggest(Rules, Sets((70, 12), (80, 12), (80, 12)))!;
+        progress.Kind.Should().Be(ProgressionKind.Progress);
+        progress.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((70m, 12), (82.5m, 8), (82.5m, 8));
+    }
+
+    [Fact]
+    public void Rising_weights_cut_short_do_not_progress_and_repeat_the_top_weight()
+    {
+        var rules = Rules with { WorkingSets = 4 };
+        var s = Suggest(rules, Sets((40, 15), (50, 13), (60, 12)))!;
+
+        s.Kind.Should().Be(ProgressionKind.Hold);
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((40m, 15), (50m, 13), (60m, 12), (60m, 12));
+        s.Reason.ToString().Should().Be("Only 3 of 4 sets last time. Hold 60 kg");
+    }
+
+    [Fact]
+    public void Rising_weights_past_the_planned_sets_keep_the_top_weight()
+    {
+        var s = Suggest(Rules, Sets((40, 15), (50, 13), (60, 11), (70, 9)))!;
+
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((50m, 13), (60m, 11), (70m, 10));
+    }
+
+    [Fact]
+    public void Rising_weights_deload_the_top_weight_and_never_put_a_lighter_set_above_it()
+    {
+        var s = Suggest(Rules, Sets((50, 12), (75, 8), (80, 6)), Sets((50, 12), (75, 8), (80, 7)))!;
+
+        s.Kind.Should().Be(ProgressionKind.Deload);
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((50m, 12), (70m, 8), (70m, 8));
+        s.Reason.ToString().Should().Be("Under 8 reps twice at 80 kg, deload to 70 kg");
+    }
+
+    [Fact]
+    public void A_weight_that_dropped_partway_still_holds_the_heaviest_for_every_set()
+    {
+        var s = Suggest(Rules, Sets((80, 9), (80, 8), (70, 10)))!;
+
+        s.Sets.Select(t => (t.WeightKg, t.Reps)).Should().Equal((80m, 10), (80m, 9), (80m, 9));
+        s.Reason.ToString().Should().Be("Only 2 of 3 sets last time. Hold 80 kg");
+    }
+
+    [Fact]
+    public void Warmups_do_not_make_the_weights_rise()
+    {
+        IReadOnlyList<LoggedSet> sets = [new(40, 10, IsWarmup: true), new(80, 10), new(80, 9), new(80, 9)];
+        var s = Suggest(Rules, sets)!;
+
+        s.Sets.Should().OnlyContain(t => t.WeightKg == 80m);
+        s.Reason.ToString().Should().Be("Hold 80 kg, add a rep");
+    }
+
     [Theory]
     [InlineData(1.25, 20, 21.25, 17.5)] // 20 * 0.9 = 18 → down to 17.5, the multiple of 1.25 below
     [InlineData(5, 100, 105, 90)]

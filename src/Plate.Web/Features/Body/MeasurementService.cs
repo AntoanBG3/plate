@@ -15,7 +15,7 @@ public record MeasurementInput(DateOnly? Date, decimal? WeightKg, decimal? Waist
 public record MeasurementPage(IReadOnlyList<BodyweightEntry> Measurements, DateOnly? Before, bool HasOlder);
 
 /// <summary>
-/// The history of measurements (SPEC 14.2): adding, changing and deleting a day's weight and waist. The weight field on
+/// The history of measurements (SPEC 7, Measurements): adding, changing and deleting a day's weight and waist. The weight field on
 /// Today writes the same table through <see cref="BodyweightService"/>, and one day has one measurement in both.
 /// </summary>
 public class MeasurementService(AppDbContext db, ICurrentUser currentUser, ProfileService profiles, NutritionTargets targets)

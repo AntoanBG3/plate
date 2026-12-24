@@ -7146,7 +7146,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat,category
 170869,"Sour cream, imitation, cultured",208.0,2.4,6.63,19.52,"Заквасена сметана, растителен заместител",0.0,17.79,DairyAndEggs
 173443,"Sour cream, light",136.0,3.5,7.1,10.6,"Заквасена сметана, лека",0.0,6.6,DairyAndEggs
 173442,"Sour cream, reduced fat",181.0,7.0,7.0,14.1,"Заквасена сметана, нискомаслена",0.0,8.7,DairyAndEggs
-171259,"Sour dressing, non-butterfat, cultured, filled cream-type",178.0,3.25,4.68,16.57,"Заквасен дресинг, с растителни мазнини",0.0,13.27,DairyAndEggs
+171259,"Sour dressing, non-butterfat, cultured, filled cream-type",178.0,3.25,4.68,16.57,"Заквасен дресинг, с растителни мазнини",0.0,13.27,SaucesAndSpices
 168028,"Sourdock, young leaves (Alaska Native)",42.0,2.3,6.5,0.7,"Лапад алпийски, млади листа",,,
 167761,"Soursop, raw",66.0,1.0,16.84,0.3,"Гравиола (соурсоп), сурова",3.3,0.05,Fruit
 174275,"Soy flour, defatted",327.0,51.46,33.92,1.22,"Соево брашно, обезмаслено",17.5,0.14,Legumes
@@ -7505,7 +7505,7 @@ fdc_id,name,kcal,protein,carbs,fat,name_bg,fiber,satfat,category
 2685580,"Tomato, paste, canned, without salt added",88.5,4.23,20.19,0.73,"Доматено пюре концентрат, без добавена сол, консерва",4.7,,Vegetables
 2685582,"Tomato, puree, canned",34.8,1.58,8.04,0.27,"Доматено пюре, консерва",1.97,,Vegetables
 1750354,"Tomato, roma",19.0,0.7,3.84,0.42,"Домати Рома (продълговати), сурови",0.97,,Vegetables
-2685579,"Tomato, sauce, canned, with salt added",29.1,1.35,6.33,0.38,"Доматен сос, със сол, консерва",1.64,,Vegetables
+2685579,"Tomato, sauce, canned, with salt added",29.1,1.35,6.33,0.38,"Доматен сос, със сол, консерва",1.64,,SaucesAndSpices
 333281,"Tomatoes, canned, red, ripe, diced",18.0,0.84,3.32,0.5,"Домати на кубчета, консерва",,,Vegetables
 2685581,"Tomatoes, crushed, canned",32.3,1.44,7.14,0.4,"Домати натрошени/пасирани, консерва",1.94,0.06,Vegetables
 321360,"Tomatoes, grape, raw",27.0,0.83,5.51,0.63,"Чери домати (тип гроздовиден), сурови",2.1,,Vegetables

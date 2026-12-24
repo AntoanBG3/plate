@@ -2,7 +2,7 @@ using FluentAssertions;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>The layout on a tablet and a computer (SPEC 14.11): two columns, the navigation at the bottom or on the left, and the page transitions.</summary>
+/// <summary>The layout on a tablet and a computer (SPEC 7): two columns, the navigation at the bottom or on the left, and the page transitions.</summary>
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
@@ -153,6 +153,76 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
             (box.X + box.Width / 2).Should().BeApproximately((nav.X + nav.Width + 1280) / 2, 1, $"{part} is in the middle of what the navigation leaves");
         }
 
+        computer.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task A_chart_plays_when_it_is_scrolled_to_and_the_weekly_sets_keep_their_height()
+    {
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await screen.WithTargetsAsync(app);
+        var session = await screen.StartSessionAsync(await screen.CreateTemplateAsync(app, "Push A", "Bench press"));
+        await screen.LogSetAsync(screen.Page.Locator(".rows.working .set-row").First, "60", "10");
+        await screen.Page.Locator(".rows.working .set-row.done").First.WaitForAsync();
+        await screen.PostAsync($"/train/sessions/{session}/finish");
+        var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+        await screen.PostAsync("/food/quick", new() { ["date"] = $"{today:yyyy-MM-dd}", ["meal"] = "Lunch", ["kcal"] = "600", ["protein"] = "40" });
+
+        // progress.js gives a chart its animation when it plays the entrance.
+        const string played = "() => !!Chart.getChart(document.getElementById('protein-chart')).config.options.animation";
+        await screen.GoAsync("/progress");
+        await screen.Page.WaitForFunctionAsync("() => window.Chart && Chart.getChart(document.getElementById('protein-chart'))");
+        (await screen.Page.EvaluateAsync<bool>(played)).Should().BeFalse("the chart is still below the screen");
+        await screen.Page.Locator("#protein-chart").ScrollIntoViewIfNeededAsync();
+        await screen.Page.WaitForFunctionAsync(played);
+
+        await screen.Page.SetViewportSizeAsync(1280, 900);
+        // The page writes the height from the number of trained muscles; this is the one for twelve.
+        var height = await screen.Page.EvaluateAsync<int>("() => { const c = document.querySelector('.chart.tall'); c.style.height = '480px'; return c.offsetHeight; }");
+        height.Should().BeGreaterThanOrEqualTo(480, "every muscle has room for its name");
+        screen.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1024)]
+    public async Task The_search_tab_with_nothing_picked_does_not_scroll(int width)
+    {
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, width);
+        await screen.GoAsync("/food/add?tab=search");
+        (await screen.Page.EvaluateAsync<int>("() => document.documentElement.scrollHeight - window.innerHeight"))
+            .Should().BeLessThanOrEqualTo(0, "the page is empty");
+        screen.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task One_exercise_left_by_the_filter_takes_the_whole_row()
+    {
+        await using var screen = await app.SignedInPhoneAsync(E2EFixture.Chromium, 1024);
+        var template = await screen.CreateTemplateAsync(app, "Upper", "Bench press");
+        await screen.GoAsync($"/train/templates/{template}/add-exercise");
+        await screen.Page.Locator("input[data-filter]").FillAsync("Overhead press");
+        var row = screen.Page.Locator("[data-filter-item]:visible");
+        await Microsoft.Playwright.Assertions.Expect(row).ToHaveCountAsync(1);
+        var share = await row.EvaluateAsync<double>("e => e.offsetWidth / e.closest('.in-two').offsetWidth");
+        share.Should().BeGreaterThan(0.9);
+        screen.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task The_open_page_keeps_its_tint_in_the_navigation_under_the_pointer()
+    {
+        var (email, password) = await app.App.CreateUserAsync();
+        await using var computer = await app.PhoneAsync(E2EFixture.Chromium, 1280, desktop: true);
+        await computer.SignInAsync(email, password);
+        await computer.GoAsync("/food");
+        var tab = computer.Page.Locator(".tab.is-active");
+        const string color = "e => getComputedStyle(e).backgroundColor";
+        await computer.Page.Mouse.MoveAsync(700, 400);
+        var tint = await tab.EvaluateAsync<string>(color);
+        await tab.HoverAsync();
+        await computer.AnimationsDoneAsync(".tab.is-active");
+        (await tab.EvaluateAsync<string>(color)).Should().Be(tint);
         computer.ShouldHaveNoErrors();
     }
 }

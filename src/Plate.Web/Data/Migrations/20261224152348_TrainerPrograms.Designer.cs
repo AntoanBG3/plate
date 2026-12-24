@@ -13,8 +13,8 @@ using Plate.Web.Data;
 namespace Plate.Web.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261223124011_AddGoalWeight")]
-    partial class AddGoalWeight
+    [Migration("20261224152348_TrainerPrograms")]
+    partial class TrainerPrograms
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -606,6 +606,10 @@ namespace Plate.Web.Data.Migrations
                     b.Property<decimal>("CarbsPer100g")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("DefaultServingGrams")
                         .HasPrecision(7, 1)
@@ -1641,6 +1645,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<DateOnly?>("CutStartedOn")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("CutStartedOnBefore")
+                        .HasColumnType("date");
+
                     b.Property<int>("DefaultRestSeconds")
                         .HasColumnType("integer");
 
@@ -1663,6 +1670,16 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
+
+                    b.Property<string>("GoalBeforeChange")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("GoalChangedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("GoalChangedOnBefore")
+                        .HasColumnType("date");
 
                     b.Property<decimal?>("GoalWeightKg")
                         .HasPrecision(6, 2)
@@ -1693,6 +1710,10 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("numeric[]");
 
                     b.Property<decimal?>("ProteinGramsPerKg")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<decimal?>("RateBeforeChange")
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");
 

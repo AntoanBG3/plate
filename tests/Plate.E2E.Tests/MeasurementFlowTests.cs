@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>Measurements from Today to a changed and a deleted one (SPEC 14.2), on a phone in Bulgarian.</summary>
+/// <summary>Measurements from Today to a changed and a deleted one (SPEC 7, Measurements), on a phone in Bulgarian.</summary>
 public class MeasurementFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private const string List = "/progress/measurements";

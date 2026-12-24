@@ -1,6 +1,6 @@
 namespace Plate.Core.Domain;
 
-/// <summary>What was measured on one day: the weight and, when the person took it, the waist (SPEC 4 and 14.2).</summary>
+/// <summary>What was measured on one day: the weight and, when the person took it, the waist (SPEC 4).</summary>
 public class BodyweightEntry
 {
     public int Id { get; set; }

@@ -24,7 +24,7 @@ public enum FoodUnit
     Millilitres,
 }
 
-/// <summary>What kind of food it is, for finding foods by it (SPEC 14.4). Meals ready to eat come first: a soup with beans is a dish.</summary>
+/// <summary>What kind of food it is, for finding foods by it (SPEC 6.8). Meals ready to eat come first: a soup with beans is a dish.</summary>
 public enum FoodCategory
 {
     Meat,
@@ -139,6 +139,9 @@ public class FoodShortName
 /// <summary>One logged food. Totals are stored so the entry stays the same if its FoodItem changes.</summary>
 public class FoodLogEntry
 {
+    /// <summary>A <see cref="Status"/> that says the entry has none, whatever its food is called now.</summary>
+    public const string NoStatus = "";
+
     public int Id { get; set; }
     public string UserId { get; set; } = "";
     public DateOnly Date { get; set; }

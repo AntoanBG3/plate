@@ -109,9 +109,9 @@ public class WeeklySummaryService(
 
         var weighIns = await bodyweights.WeighInsAsync(ct);
         var inWeek = weighIns.Count(w => w.Date >= monday && w.Date < until);
-        var trendEnd = TrendWeight.On(weighIns, monday.AddDays(6));
-        var trendStart = TrendWeight.On(weighIns, monday.AddDays(-1)) ?? TrendWeight.On(weighIns, monday);
-        (decimal, decimal)? trend = trendStart is { } s && trendEnd is { } e ? (decimal.Round(s, 1), decimal.Round(e, 1)) : null;
+        (decimal, decimal)? trend = (TrendWeight.Between(weighIns, monday.AddDays(-1), lastDay) ?? TrendWeight.Between(weighIns, monday, lastDay)) is var (start, end)
+            ? (decimal.Round(start, 1), decimal.Round(end, 1))
+            : null;
 
         var sessions = await SessionsInWeek(monday, profile.TimeZoneId).AsNoTracking()
             .Include(x => x.Exercises).ThenInclude(x => x.Sets)

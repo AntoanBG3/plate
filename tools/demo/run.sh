@@ -27,6 +27,18 @@ if [ "$reset" = true ]; then
     echo "DROP DATABASE IF EXISTS $database WITH (FORCE);" | sql postgres
 fi
 
+# After a merge from main the diploma's own migrations are made again under new names. A database with the old ones can't
+# be brought up to date.
+query() { compose exec -T db psql -qAtX -U gym -d "$1" -c "$2" < /dev/null; }
+if [ -n "$(query postgres "SELECT 1 FROM pg_database WHERE datname = '$database'")" ]; then
+    for migration in $(query "$database" 'SELECT "MigrationId" FROM "__EFMigrationsHistory"'); do
+        if [ ! -f "src/Plate.Web/Data/Migrations/$migration.cs" ]; then
+            echo "The local database is from an older version of this branch ($migration). Run: bash tools/demo/run.sh --reset" >&2
+            exit 1
+        fi
+    done
+fi
+
 dotnet build src/Plate.Web --nologo -v quiet
 # The first command on a new database also creates it, with the shared exercises and foods.
 accounts=$(app role list)

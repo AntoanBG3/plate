@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>The signed-in user's measurements: the history, and adding, changing and deleting one (SPEC 14.2).</summary>
+/// <summary>The signed-in user's measurements: the history, and adding, changing and deleting one (SPEC 7, Measurements).</summary>
 [Route("progress/measurements")]
 public class MeasurementsController(MeasurementService measurements, BodyweightService bodyweights, ProfileService profiles) : Controller
 {

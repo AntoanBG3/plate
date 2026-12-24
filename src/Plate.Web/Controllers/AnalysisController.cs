@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>What the signed-in user's own data says about them (SPEC 14.7).</summary>
+/// <summary>What the signed-in user's own data says about them (SPEC 5.13).</summary>
 [Route("progress/analysis")]
 public class AnalysisController(AnalysisService analysis) : Controller
 {

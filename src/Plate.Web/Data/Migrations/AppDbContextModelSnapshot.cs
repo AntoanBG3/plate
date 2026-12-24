@@ -1642,6 +1642,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<DateOnly?>("CutStartedOn")
                         .HasColumnType("date");
 
+                    b.Property<DateOnly?>("CutStartedOnBefore")
+                        .HasColumnType("date");
+
                     b.Property<int>("DefaultRestSeconds")
                         .HasColumnType("integer");
 
@@ -1665,7 +1668,14 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<string>("GoalBeforeChange")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<DateOnly?>("GoalChangedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("GoalChangedOnBefore")
                         .HasColumnType("date");
 
                     b.Property<decimal?>("GoalWeightKg")
@@ -1697,6 +1707,10 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("numeric[]");
 
                     b.Property<decimal?>("ProteinGramsPerKg")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<decimal?>("RateBeforeChange")
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");
 
