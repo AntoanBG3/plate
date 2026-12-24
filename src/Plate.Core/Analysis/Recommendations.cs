@@ -14,6 +14,7 @@ public enum RecommendationKind
     Underweight,
     ObesityOnBulk,
     LosingTooFast,
+    TargetRaised,
     LosingTooSlowly,
     GainingTooFast,
     GainingTooSlowly,
@@ -35,6 +36,8 @@ public record Recommendation(RecommendationKind Kind, LocalText Advice, LocalTex
 /// <param name="WeighIns">Weigh-ins in the last four weeks.</param>
 /// <param name="LoggedDays">Of the last 7 full days, those with food logged.</param>
 /// <param name="Kcal">The average of those days, and so is <paramref name="ProteinG"/>.</param>
+/// <param name="NeedKcal">The daily need the target was worked out from.</param>
+/// <param name="FloorApplied">The target was raised to the minimum (SPEC 5.6), so eating to it is slower than the planned rate.</param>
 /// <param name="Workouts">Finished workouts in the last four weeks.</param>
 public record RecommendationInput(
     Goal Goal,
@@ -49,6 +52,8 @@ public record RecommendationInput(
     int LoggedDays = 0,
     decimal? Kcal = null,
     int? TargetKcal = null,
+    int? NeedKcal = null,
+    bool FloorApplied = false,
     decimal? ProteinG = null,
     int? ProteinMinG = null,
     int Workouts = 0);
@@ -176,6 +181,16 @@ public static class Recommendations
                 return new Recommendation(RecommendationKind.LosingTooFast,
                     new LocalText("Eat about {0} kcal more a day.", kcal),
                     new LocalText("Your weight changes by {0}% a week, and the plan is {1}%. Losing over 1% a week costs muscle too.", Signed(change), Signed(planned)));
+
+            // The target is the minimum, so the planned pace was never possible: judged by the pace the target allows.
+            case Goal.Cut when -change < SlowTimesTarget * x.TargetRatePercent && x is { FloorApplied: true, NeedKcal: { } need, TargetKcal: { } floor }
+                && Math.Max(0, GoalTargets.RatePercent(now, need - floor)) is var possible
+                && !(-change < SlowTimesTarget * possible && (overTarget > 0 || possible + change > SteadyPercentPerWeek)):
+                var slower = Math.Floor(possible / 0.05m) * 0.05m;
+                return new Recommendation(RecommendationKind.TargetRaised,
+                    slower > 0 ? new LocalText("Choose a slower rate, about {0}% a week.", slower.ToString("0.##", CultureInfo.InvariantCulture)) : new LocalText("Choose Maintain: your target can't go any lower."),
+                    new LocalText("Your target was raised to the {0} kcal minimum. With a daily need of {1} kcal that is about {2}% a week, and the plan is {3}%.",
+                        floor, need, Signed(-possible), Signed(planned)));
 
             case Goal.Cut when -change < SlowTimesTarget * x.TargetRatePercent:
                 return new Recommendation(RecommendationKind.LosingTooSlowly,

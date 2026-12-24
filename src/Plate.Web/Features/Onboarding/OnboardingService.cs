@@ -168,7 +168,7 @@ public class OnboardingService(
             {
                 p.TimeZoneId = form.TimeZoneId!;
             }
-            CutCheck.SetGoal(p, draft.Goal!.Value, draft.RatePercentPerWeek ?? 0, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
+            CutCheck.SetGoal(p, draft.Goal!.Value, draft.RatePercentPerWeek ?? 0, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId), form.WeightKg);
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
             p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
 

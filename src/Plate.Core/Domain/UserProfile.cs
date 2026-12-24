@@ -27,6 +27,15 @@ public class UserProfile
     /// </summary>
     public DateOnly? GoalChangedOn { get; set; }
 
+    /// <summary>
+    /// The plan as it was before today's first change, so that going back to it the same day (a wrong tap saves at once)
+    /// counts as no change. Read only while <see cref="GoalChangedOn"/> is today.
+    /// </summary>
+    public Goal? GoalBeforeChange { get; set; }
+    public decimal? RateBeforeChange { get; set; }
+    public DateOnly? GoalChangedOnBefore { get; set; }
+    public DateOnly? CutStartedOnBefore { get; set; }
+
     /// <summary>The protein aim in g per kg of reference weight; null is Auto, set by goal (SPEC 5.6).</summary>
     public decimal? ProteinGramsPerKg { get; set; }
 

@@ -171,4 +171,30 @@ public class RecommendationsTests
         list.Select(r => r.Kind).Should().Equal(RecommendationKind.WeighMoreOften, RecommendationKind.LogMoreDays, RecommendationKind.TrainMoreOften);
         list.Should().OnlyContain(r => r.Reason.ToString().Contains('0'));
     }
+
+    /// <summary>On a 0.8% cut whose target was raised to the 1500 kcal minimum and is eaten.</summary>
+    private static RecommendationInput AtTheMinimum(int needKcal, decimal changePercent) =>
+        Person(Goal.Cut, 0.8m, changePercent) with { Kcal = 1500, TargetKcal = 1500, NeedKcal = needKcal, FloorApplied = true };
+
+    [Fact]
+    public void A_cut_held_up_by_the_minimum_target_is_told_so_and_not_to_look_for_food_it_did_not_log()
+    {
+        // 250 kcal a day under the need are 0.23 kg a week, 0.28% of 80 kg.
+        var r = Recommendations.For(AtTheMinimum(1750, -0.28m)).Should().ContainSingle().Subject;
+
+        r.Kind.Should().Be(RecommendationKind.TargetRaised);
+        r.Advice.ToString().Should().Be("Choose a slower rate, about 0.25% a week.");
+        r.Reason.ToString().Should().Be("Your target was raised to the 1500 kcal minimum. With a daily need of 1750 kcal that is about −0.28% a week, and the plan is −0.8%.");
+
+        Recommendations.For(AtTheMinimum(1450, 0)).Single().Advice.ToString().Should().Be("Choose Maintain: your target can't go any lower.");
+    }
+
+    [Fact]
+    public void Under_the_minimum_target_too_a_cut_slower_than_the_target_allows_is_too_slow()
+    {
+        Recommendations.For(AtTheMinimum(1750, -0.1m) with { Kcal = 1800 }).Single().Advice.ToString().Should().Be("Eat to your target: about 300 kcal less a day.");
+        Recommendations.For(AtTheMinimum(1900, 0)).Single().Advice.ToString().Should().Be("Check what isn't logged: oil, drinks, bites between meals.");
+        Kinds(AtTheMinimum(1750, -0.1m)).Should().Equal([RecommendationKind.TargetRaised], "0.18% a week off is within what counts as steady");
+        Kinds(AtTheMinimum(1750, -0.28m) with { FloorApplied = false }).Should().Equal(RecommendationKind.LosingTooSlowly);
+    }
 }

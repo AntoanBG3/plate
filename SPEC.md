@@ -99,7 +99,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `OnboardedAt` (nullable; set when the user finishes or skips the setup chat, section 6.4)
 - `Goal` (Cut, Maintain, Bulk)
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
-- `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13)
+- `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13), `GoalBeforeChange`, `RateBeforeChange`, `GoalChangedOnBefore` and `CutStartedOnBefore` (nullable; the plan before that day's first change, so that going back to it the same day isn't a change)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
 - `WeeklySummaryEnabled` (default true; 6.5)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
@@ -426,6 +426,7 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 | Gaps in the food log | food logged on fewer than 5 of the last 7 days | log everything |
 | Goal reached | the line is at the goal weight or past it | Maintain |
 | Losing too fast | over 1% a week and over 1.5 times the plan, from day 14 of the plan | as many more kcal as the pace is off |
+| Target raised | under half the plan, but the target is the minimum in 5.6 and the pace is what it allows, from day 28 of the plan | a slower rate: the one the target comes to, rounded down to 0.05%; Maintain when that is 0 |
 | Losing too slowly | under half the plan, from day 28 of the plan | eat to the target, or, when that is already so, check what isn't logged |
 | Gaining too fast | over 0.5% a week and over 1.5 times the plan, from day 28 of the plan | fewer kcal |
 | Gaining too slowly | under half the plan, from day 28 of the plan | to the target, or a little more |
@@ -435,7 +436,9 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 | Few workouts | under 2 a week over the last 4 weeks | at least 2 a week (World Health Organization, 2020) |
 
 - There is at most one recommendation about the weight. When the goal itself is wrong (the first two rules), nothing is said about the pace, so the advice doesn't contradict itself. Nor is it during a diet break (5.9).
-- The days of the plan count from the last change of the goal or rate (`GoalChangedOn`) or from the end of the last diet break. The weight before that followed another plan and the line covers 28 days, so a new plan isn't judged by it at once, even when the pace looks right. Only losing too fast is said from day 14, because it matters for health.
+- The days of the plan count from the last change of the goal or rate (`GoalChangedOn`) or from the end of the last diet break. The weight before that followed another plan and the line covers 28 days, so a new plan isn't judged by it at once, even when the pace looks right. Only losing too fast is said from day 14, because it matters for health. A plan left and taken up again on the same day (every tap on the Goal page saves at once) keeps its days.
+- On Maintain and Bulk, profiles from before `GoalChangedOn` count from the day it was added.
+- When the target was raised to the minimum, `(need - target) * 7 / 7700` kg a week is what eating to it gives. Losing is then too slow only under half of that, and by more than 0.25% a week or with more eaten than the target.
 - With fewer than 5 logged days there is no advice from the average calories and protein, since they don't yet show how the person eats.
 - The kcal to add or take away come from the difference in pace, `kg a week * 7700 / 7`, rounded to 50.
 - Under the list: "These are general rules, not medical advice. Talk to a doctor before a big change."
@@ -736,7 +739,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, goal weight, protein, starting maintenance, then activity level.
-  - Goal weight: optional. On Maintain the field is hidden and not sent, but the last value is kept for the next cut or bulk. Whether it is under today's weight on a cut, or over it on a bulk, isn't checked: once the goal is reached that changes from day to day, and every other change on the page would be refused with it. The setup chat doesn't ask for it.
+  - Goal weight: optional. On Maintain the field is hidden and not sent, but the last value is kept for the next cut or bulk. It belongs to its direction: turning from a cut to a bulk, or back, empties it (going back before leaving the page brings it back), and so does choosing a cut or bulk after Maintain when it is on the wrong side of the trend weight or under 1 kg from it. The setup chat follows the same rule. Whether it is under today's weight on a cut, or over it on a bulk, isn't checked: once the goal is reached that changes from day to day, and every other change on the page would be refused with it. The setup chat doesn't ask for it.
   - Protein: Auto (by goal) or a custom g/kg. Under it, the current aim in grams, and when the reference weight applies, "Based on {0} kg, a healthy weight for your height." A "How your targets are set" sheet gives each 5.6 rule in one line with its source.
   - Activity level, one line of explanation per choice. The levels follow NASEM 2023 table 7-1, which defines them as activity on top of daily living (about 30 minutes of walking): low active adds 60 to 80 minutes of brisk walking a day, active about two hours including some vigorous activity, very active more than two hours of vigorous activity. The step counts are a rough conversion.
     - Inactive: desk job and everyday errands, up to about 8,000 steps a day.

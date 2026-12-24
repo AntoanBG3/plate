@@ -727,8 +727,14 @@
   "Choose Maintain: you are at your goal weight.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Choose Maintain: your target can't go any lower.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
+  "Choose a slower rate, about {0}% a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
@@ -3823,6 +3829,9 @@
   ],
   "Your summary": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
+  ],
+  "Your target was raised to the {0} kcal minimum. With a daily need of {1} kcal that is about {2}% a week, and the plan is {3}%.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Your usual": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"

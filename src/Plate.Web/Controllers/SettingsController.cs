@@ -78,8 +78,9 @@ public class SettingsController(
         {
             p.ActivityLevel = form.ActivityLevel;
             p.InitialMaintenanceKcal = form.InitialMaintenanceKcal;
-            Plate.Core.Nutrition.CutCheck.SetGoal(p, form.Goal, form.TargetRatePercentPerWeek ?? 0, today);
-            // Maintain has no goal weight, but keeps the last one for when a cut or bulk is chosen again.
+            Plate.Core.Nutrition.CutCheck.SetGoal(p, form.Goal, form.TargetRatePercentPerWeek ?? 0, today, weightKg: null);
+            // Maintain has no goal weight, but keeps the last one for when a cut or bulk is chosen again. Otherwise the field
+            // on the page decides; its script drops an old one that doesn't fit the new goal.
             if (form.Goal != Plate.Core.Domain.Goal.Maintain) p.GoalWeightKg = form.GoalWeightKg;
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
         }, ct);

@@ -105,7 +105,7 @@
     </div>
     @if (Model.Weight is { } weight)
     {
-        <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonth(weight.Date)]</p>
+        <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonthLong(weight.Date, Model.Today.Year)]</p>
     }
 </section>
 

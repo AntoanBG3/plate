@@ -1242,5 +1242,8 @@
   "Sauces and spices": "Сосове и подправки",
   "Sweets and snacks": "Сладости и снаксове",
   "Vegetables": "Зеленчуци",
-  "{0} was deleted from your foods. Take it out or choose another food.": "„{0}“ е изтрита от твоите храни. Махни я или избери друга храна."
+  "{0} was deleted from your foods. Take it out or choose another food.": "„{0}“ е изтрита от твоите храни. Махни я или избери друга храна.",
+  "Choose a slower rate, about {0}% a week.": "Избери по-бавно темпо, около {0}% на седмица.",
+  "Choose Maintain: your target can't go any lower.": "Избери „Поддържане“: целта ти в калории не може да е по-ниска.",
+  "Your target was raised to the {0} kcal minimum. With a daily need of {1} kcal that is about {2}% a week, and the plan is {3}%.": "Целта ти в калории е повишена до минимума от {0} ккал. При дневна нужда от {1} ккал това е около {2}% на седмица, а планът е {3}%."
 }

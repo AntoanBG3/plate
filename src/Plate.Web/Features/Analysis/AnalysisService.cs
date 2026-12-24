@@ -79,6 +79,8 @@ public class AnalysisService(AppDbContext db, ProfileService profiles, Bodyweigh
             LoggedDays: logged.Count,
             Kcal: logged.Count > 0 ? logged.Average(d => d.Totals.Kcal) : null,
             TargetKcal: daily.Kcal,
+            NeedKcal: daily.Estimate?.EstimatedTdeeKcal,
+            FloorApplied: daily.FloorApplied,
             ProteinG: logged.Count > 0 ? logged.Average(d => d.Totals.ProteinG) : null,
             ProteinMinG: daily.Macros?.ProteinMinG,
             Workouts: await WorkoutsAsync(today.AddDays(1 - 7 * Recommendations.Weeks), profile.TimeZoneId, ct));
