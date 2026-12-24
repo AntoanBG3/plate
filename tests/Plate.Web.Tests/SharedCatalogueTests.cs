@@ -9,6 +9,7 @@ using Plate.Web.Data;
 using Plate.Web.Data.Seed;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
+using Plate.Web.Features.Food;
 using Plate.Web.Features.Localization;
 using Plate.Web.Features.Training;
 
@@ -138,7 +139,7 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
         var tag = Tag();
         var userId = await fixture.CreateUserAsync();
         await using var db = fixture.CreateContext(userId);
-        for (var i = 1; i <= FoodPage.Size + 1; i++)
+        for (var i = 1; i <= SharedFoods.PageSize + 1; i++)
         {
             db.FoodItems.Add(new FoodItem { Name = $"Soup {tag} {i:00}", NameBg = $"Супа {tag} {i:00}", Brand = i == 7 ? "50%_brand" : null, Source = i == 7 ? FoodSource.OpenFoodFacts : FoodSource.Reference, KcalPer100g = i, Category = FoodCategory.Dishes });
         }
@@ -148,12 +149,12 @@ public class SharedCatalogueTests(PostgresFixture fixture) : IDisposable, IClass
         var foods = Foods(db);
 
         var first = await foods.ListAsync(new FoodQuery($"{tag} soup"), 1, default);
-        (first.Total, first.Pages, first.Foods.Count).Should().Be((FoodPage.Size + 1, 2, FoodPage.Size));
-        first.Foods[0].Name.Should().Be($"Soup {tag} 01");
+        (first.Total, first.Pages, first.Items.Count).Should().Be((SharedFoods.PageSize + 1, 2, SharedFoods.PageSize));
+        first.Items[0].Name.Should().Be($"Soup {tag} 01");
         var last = await foods.ListAsync(new FoodQuery($"супа {tag}"), 99, default);
-        (last.Number, last.Foods.Single().Name).Should().Be((2, $"Soup {tag} {FoodPage.Size + 1}"), "a page past the end is the last one");
+        (last.Number, last.Items.Single().Name).Should().Be((2, $"Soup {tag} {SharedFoods.PageSize + 1}"), "a page past the end is the last one");
 
-        (await foods.ListAsync(new FoodQuery(tag, Sort: FoodSort.MostEnergy), 1, default)).Foods[0].KcalPer100g.Should().Be(FoodPage.Size + 1);
+        (await foods.ListAsync(new FoodQuery(tag, Sort: FoodSort.MostEnergy), 1, default)).Items[0].KcalPer100g.Should().Be(SharedFoods.PageSize + 1);
         (await foods.ListAsync(new FoodQuery(tag, Source: FoodSource.OpenFoodFacts), 1, default)).Total.Should().Be(1);
         (await foods.ListAsync(new FoodQuery(tag, FoodCategory.Fruit), 1, default)).Total.Should().Be(0);
         (await foods.ListAsync(new FoodQuery($"{tag} 0%_br"), 1, default)).Total.Should().Be(1, "% and _ are what they look like");

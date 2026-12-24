@@ -22,6 +22,14 @@ public record SessionSummary(WorkoutSession Session, TimeSpan Duration, int Work
 /// <param name="BurnedKcal">Filled in by <see cref="WorkoutEnergy"/>, not by the queries here.</param>
 public record HistoryItem(int Id, string Name, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int WorkingSets, int? TemplateId = null, int? BurnedKcal = null);
 
+/// <summary>How the training history is sorted.</summary>
+public enum HistorySort
+{
+    Newest,
+    Oldest,
+    Longest,
+}
+
 public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLookup profiles, TimeProvider time)
 {
     public Task<WorkoutSession?> GetActiveAsync(CancellationToken ct) =>
@@ -502,17 +510,24 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         await db.SaveChangesAsync(ct);
     }
 
-    public Task<List<HistoryItem>> HistoryAsync(int take, CancellationToken ct) =>
-        db.Sessions
-            .OrderByDescending(s => s.StartedAt)
-            .Take(take)
+    public const int HistoryPageSize = 30;
+
+    /// <summary>A page of the workouts. The one in progress, if there is one, is among them.</summary>
+    public Task<Paged<HistoryItem>> HistoryAsync(HistorySort sort, int page, CancellationToken ct) =>
+        (sort switch
+            {
+                HistorySort.Oldest => db.Sessions.OrderBy(s => s.StartedAt).ThenBy(s => s.Id),
+                // One in progress has no length yet, so it goes last.
+                HistorySort.Longest => db.Sessions.OrderBy(s => s.EndedAt == null).ThenByDescending(s => s.EndedAt - s.StartedAt).ThenByDescending(s => s.Id),
+                _ => db.Sessions.OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id),
+            })
             .Select(s => new HistoryItem(
                 s.Id,
                 s.Template != null ? s.Template.Name : "Freestyle",
                 s.StartedAt,
                 s.EndedAt,
                 s.Exercises.SelectMany(e => e.Sets).Count(x => !x.IsWarmup)))
-            .ToListAsync(ct);
+            .PageAsync(page, HistoryPageSize, ct);
 
     /// <summary>
     /// The last few finished sessions, newest started first: Today picks "Done today" and the next template from them

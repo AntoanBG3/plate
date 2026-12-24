@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Plate.Core.Domain;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
+using Plate.Web.Features.Food;
 using Plate.Web.Features.Localization;
 using Plate.Web.ViewModels;
 

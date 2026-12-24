@@ -54,8 +54,7 @@ public class SharedCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixture
         await phone.NavigateByAsync(() => page.Locator("[rel=next]").TapAsync());
         (await page.Locator(".pager").InnerTextAsync()).Should().Contain("Page 2 of");
         await page.Locator("input[name=q]").FillAsync("zornitsa stew");
-        await phone.NavigateByAsync(() => page.Locator("main form button[type=submit]").First.TapAsync());
-        (await page.Locator("[data-total]").InnerTextAsync()).Should().Be("1 food");
+        await page.GetByText("1 food", new() { Exact = true }).WaitForAsync();
         await phone.NavigateByAsync(() => page.Locator("main .list a").TapAsync());
         await page.Locator("#kcal").FillAsync("99");
         await phone.NavigateByAsync(() => page.Locator("main form button[type=submit]").First.TapAsync());

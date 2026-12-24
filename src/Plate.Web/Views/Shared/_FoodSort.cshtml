@@ -1,0 +1,8 @@
+@model Plate.Web.Features.Food.FoodSort
+@using Plate.Web.Features.Food
+<select class="select" name="sort" aria-label="@L["Sort by"]" autocomplete="off">
+    <option value="Name" selected="@(Model == FoodSort.Name)">@L["By name"]</option>
+    <option value="Newest" selected="@(Model == FoodSort.Newest)">@L["Newest first"]</option>
+    <option value="MostEnergy" selected="@(Model == FoodSort.MostEnergy)">@L["Most energy first"]</option>
+    <option value="MostProtein" selected="@(Model == FoodSort.MostProtein)">@L["Most protein first"]</option>
+</select>

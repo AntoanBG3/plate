@@ -285,18 +285,44 @@ public record SharedExerciseViewModel(Exercise Exercise, bool Used, string? Phot
 /// <summary>The form for a shared food: a new one when <paramref name="Id"/> is null.</summary>
 public record SharedFoodViewModel(int? Id, FoodSource Source, Plate.Web.Features.Admin.SharedFoodInput Food);
 
-/// <summary>A page of the shared foods with what was searched for.</summary>
-public record SharedFoodsViewModel(Plate.Web.Features.Admin.FoodQuery Query, Plate.Web.Features.Admin.FoodPage Page)
+/// <summary>The links to the other pages of a list; nothing is shown when there is only one.</summary>
+/// <param name="Url">The address of a page.</param>
+public record PagerViewModel(int Number, int Pages, Func<int, string> Url);
+
+/// <summary>Addresses of a list with what was searched for, so the next page and the way back show the same.</summary>
+public static class ListUrls
 {
-    /// <summary>The address of the list with the same search on another page.</summary>
-    public string Url(int page) => "/admin/foods" + Microsoft.AspNetCore.Http.QueryString.Create(new Dictionary<string, string?>
-    {
-        ["q"] = Query.Q,
-        ["category"] = Query.Category?.ToString(),
-        ["source"] = Query.Source?.ToString(),
-        ["sort"] = Query.Sort == Plate.Web.Features.Admin.FoodSort.Name ? null : Query.Sort.ToString(),
-        ["page"] = page > 1 ? page.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
-    }.Where(p => !string.IsNullOrEmpty(p.Value)));
+    /// <summary>Empty filters and the first page are left out of the address.</summary>
+    public static string For(string path, int page, params (string Name, string? Value)[] filters) =>
+        path + Microsoft.AspNetCore.Http.QueryString.Create(filters
+            .Append((Name: "page", Value: page > 1 ? page.ToString(System.Globalization.CultureInfo.InvariantCulture) : null))
+            .Where(f => !string.IsNullOrEmpty(f.Value))
+            .Select(f => KeyValuePair.Create(f.Name, f.Value)));
+
+    /// <summary>A sort for the address: null for the usual one.</summary>
+    public static string? Sort<T>(T sort) where T : struct, Enum => sort.Equals(default(T)) ? null : sort.ToString();
+}
+
+/// <summary>A page of the shared foods with what was searched for.</summary>
+public record SharedFoodsViewModel(Plate.Web.Features.Admin.FoodQuery Query, Plate.Web.Features.Paged<FoodItem> Page)
+{
+    /// <summary>The address of another page of the same search.</summary>
+    public string Url(int page) => ListUrls.For("/admin/foods", page,
+        ("q", Query.Q), ("category", Query.Category?.ToString()), ("source", Query.Source?.ToString()), ("sort", ListUrls.Sort(Query.Sort)));
+}
+
+/// <summary>A page of Your foods with what was searched for.</summary>
+public record OwnFoodsViewModel(string? Q, Plate.Web.Features.Food.FoodSort Sort, Plate.Web.Features.Paged<FoodItem> Page)
+{
+    /// <summary>The address of another page of the same search.</summary>
+    public string Url(int page) => ListUrls.For("/settings/foods", page, ("q", Q), ("sort", ListUrls.Sort(Sort)));
+}
+
+/// <summary>A page of the training history.</summary>
+public record HistoryViewModel(Plate.Web.Features.Training.HistorySort Sort, Plate.Web.Features.Paged<Plate.Web.Features.Training.HistoryItem> Page)
+{
+    /// <summary>The address of another page in the same order.</summary>
+    public string Url(int page) => ListUrls.For("/train/history", page, ("sort", ListUrls.Sort(Sort)));
 }
 
 /// <summary>An exercise's page in the catalogue. ReturnUrl is the workout it was opened from.</summary>
@@ -351,7 +377,8 @@ public record FoodAddViewModel(
     ManualFoodFormModel? Manual = null,
     IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null,
     bool VoiceAvailable = false,
-    FoodCategory? Category = null);
+    FoodCategory? Category = null,
+    int Shown = Plate.Web.Features.Food.FoodSearchSteps.First);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
 /// <param name="Rows">The draft's ingredients as cards.</param>
@@ -479,13 +506,16 @@ public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draf
 public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
     DateTimeOffset? UnlockEnds, int WaitingTrainers = 0);
 
-public record AdminUserRow(string Id, string Name, string Email, bool Dev, bool Trainer, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
-    Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
-
 /// <summary>A password reset link just made: the only time its link can be shown.</summary>
 public record NewPasswordReset(int Id, string Name, string Email, string Link, DateTimeOffset ExpiresAt);
 
-public record AdminUsersPage(List<AdminUserRow> Users, NewPasswordReset? Created, IReadOnlyList<Plate.Web.Features.Programs.WaitingTrainerRequest> Waiting);
+/// <summary>A page of the accounts with what was searched for, and the requests that wait for an answer.</summary>
+public record AdminUsersPage(Plate.Web.Features.Admin.UserQuery Query, Plate.Web.Features.Paged<Plate.Web.Features.Admin.AdminUserRow> Users, NewPasswordReset? Created,
+    IReadOnlyList<Plate.Web.Features.Programs.WaitingTrainerRequest> Waiting)
+{
+    /// <summary>The address of another page of the same search.</summary>
+    public string Url(int page) => ListUrls.For("/admin/users", page, ("q", Query.Q), ("role", Query.Role?.ToString()), ("sort", ListUrls.Sort(Query.Sort)));
+}
 
 /// <summary>An invite just made: the only time its link can be shown.</summary>
 public record NewInvite(int Id, string? Note, string Link);

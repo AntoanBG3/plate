@@ -68,7 +68,7 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
         link.Should().StartWith("https://localhost/reset/");
         html.Should().Contain("data-module=\"invite-link\"").And.Contain(email);
 
-        var again = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users"));
+        var again = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/users?q={email}"));
         var token = link["https://localhost/reset/".Length..];
         again.Should().NotContain(token).And.Contain("reset link until").And.Contain("Revoke");
 
@@ -99,7 +99,7 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
             devId = await db.Users.Where(u => u.Email == devEmail).Select(u => u.Id).SingleAsync();
         }
 
-        var usersHtml = await admin.GetStringAsync("/admin/users");
+        var usersHtml = await admin.GetStringAsync($"/admin/users?q={devEmail}");
         usersHtml.Should().NotContain($"/admin/users/{devId}/reset-link");
 
         var refused = await PostAdminAsync(admin, $"/admin/users/{devId}/reset-link");

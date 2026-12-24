@@ -21,11 +21,11 @@ public record OwnFoodInput(string? Name, string? Barcode, FoodCategory? Category
 /// </summary>
 public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemService foods)
 {
-    /// <summary>All of them by name, in the alphabet of the user's language.</summary>
-    public async Task<List<FoodItem>> ListAsync(CancellationToken ct) =>
-        (await Own().AsNoTracking().ToListAsync(ct))
-            .OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Id)
-            .ToList();
+    public const int PageSize = 50;
+
+    /// <summary>A page of the ones that match the search.</summary>
+    public Task<Paged<FoodItem>> ListAsync(string? search, FoodSort sort, int page, CancellationToken ct) =>
+        Own().AsNoTracking().Matching(search).Sorted(sort).PageAsync(page, PageSize, ct);
 
     /// <summary>One of the account's own foods, or not found.</summary>
     public async Task<FoodItem> GetAsync(int id, CancellationToken ct) =>

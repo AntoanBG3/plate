@@ -1,0 +1,15 @@
+@model PagerViewModel
+@if (Model.Pages > 1)
+{
+    <nav class="pager" aria-label="@L["Pages"]">
+        @if (Model.Number > 1)
+        {
+            <a class="btn btn-secondary" rel="prev" href="@Model.Url(Model.Number - 1)">@L["Previous"]</a>
+        }
+        <span class="footnote num">@L["Page {0} of {1}", Model.Number, Model.Pages]</span>
+        @if (Model.Number < Model.Pages)
+        {
+            <a class="btn btn-secondary" rel="next" href="@Model.Url(Model.Number + 1)">@L["Next"]</a>
+        }
+    </nav>
+}

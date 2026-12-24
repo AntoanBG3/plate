@@ -16,9 +16,10 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     /// <summary>The food just deleted, which the list's script takes out of the foods picked on the Search tab.</summary>
     public const string DeletedKey = "DeletedFood";
 
-    /// <summary>The list of the account's own foods.</summary>
+    /// <summary>A page of the account's own foods. A sort this version doesn't know is by name.</summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
+    public async Task<IActionResult> Index(string? q, FoodSort sort, int page, CancellationToken ct) =>
+        View(new OwnFoodsViewModel(q?.Trim(), sort, await ownFoods.ListAsync(q, sort, page, ct)));
 
     /// <summary>An empty form.</summary>
     [HttpGet("new")]

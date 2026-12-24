@@ -27,6 +27,7 @@ public class AdminController(
     RoleAdmin roles,
     UserEditor editor,
     UserDeleter deleter,
+    UserList accounts,
     AdminAuditLog audit,
     TrainerRequests trainerRequests,
     AppDbContext db,
@@ -60,7 +61,8 @@ public class AdminController(
     }
 
     [HttpGet("users")]
-    public async Task<IActionResult> Users(CancellationToken ct) => View(await UsersPageAsync(null, ct));
+    public async Task<IActionResult> Users(string? q, UserRoleFilter? role, UserSort sort, int page, CancellationToken ct) =>
+        View(await UsersPageAsync(new UserQuery(q?.Trim(), role, sort), page, null, ct));
 
     [HttpGet("users/{id}")]
     public async Task<IActionResult> EditUser(string id, CancellationToken ct) => View("User", await editor.GetAsync(id, ct));
@@ -99,7 +101,7 @@ public class AdminController(
         var name = await db.Profiles.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.UserId == target.Id).Select(p => p.DisplayName).FirstOrDefaultAsync(ct) ?? target.Email ?? "?";
         var created = new NewPasswordReset(reset.Id, name, target.Email ?? "", $"{Request.Scheme}://{Request.Host}/reset/{token}", reset.ExpiresAt);
-        return View(nameof(Users), await UsersPageAsync(created, ct));
+        return View(nameof(Users), await UsersPageAsync(new UserQuery(), 1, created, ct));
     }
 
     [HttpPost("users/reset-links/{id:int}/revoke")]
@@ -108,7 +110,7 @@ public class AdminController(
     {
         await resets.RevokeAsync(id, ct);
         TempData.Notice(new Core.Text.LocalText("Reset link revoked."));
-        return Redirect("/admin/users");
+        return BackToUsers();
     }
 
     /// <summary>Makes an account a trainer or an ordinary user again (SPEC 14.1). The Dev role stays with the role command.</summary>
@@ -122,7 +124,7 @@ public class AdminController(
         TempData.Notice(granted
             ? new Core.Text.LocalText("{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.", email)
             : new Core.Text.LocalText("{0} is no longer a trainer. A signed-in phone loses it within 5 minutes.", email));
-        return Redirect("/admin/users");
+        return BackToUsers();
     }
 
     /// <summary>Approves a request for the trainer role, or declines it (SPEC 14.13).</summary>
@@ -134,39 +136,27 @@ public class AdminController(
         TempData.Notice(approved
             ? new Core.Text.LocalText("{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.", email)
             : new Core.Text.LocalText("The request of {0} is declined.", email));
-        return Redirect("/admin/users");
+        return BackToUsers();
     }
 
-    private async Task<AdminUsersPage> UsersPageAsync(NewPasswordReset? created, CancellationToken ct)
-    {
-        var devs = (await users.GetUsersInRoleAsync(AppRoles.Dev)).Select(u => u.Id).ToHashSet();
-        var trainers = (await users.GetUsersInRoleAsync(AppRoles.Trainer)).Select(u => u.Id).ToHashSet();
-        var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Email).Select(u => new { u.Id, u.Email }).ToListAsync(ct);
-        var profiles = await db.Profiles.IgnoreQueryFilters().AsNoTracking().ToDictionaryAsync(p => p.UserId, ct);
-        var passkeys = await db.UserPasskeys.AsNoTracking().GroupBy(p => p.UserId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        var lastReport = await db.Feedback.IgnoreQueryFilters().AsNoTracking().GroupBy(f => f.UserId).Select(g => new { g.Key, Last = g.Max(f => f.CreatedAt) })
-            .ToDictionaryAsync(x => x.Key, x => (DateTimeOffset?)x.Last, ct);
-        var inviteNotes = await db.Invites.AsNoTracking().Where(i => i.RedeemedByUserId != null)
-            .ToDictionaryAsync(i => i.RedeemedByUserId!, i => i.Note ?? "", ct);
-        var openResets = await resets.OpenByUserAsync(ct);
-        return new AdminUsersPage(accounts.Select(a => new AdminUserRow(
-            a.Id,
-            profiles.TryGetValue(a.Id, out var p) ? p.DisplayName : "?",
-            a.Email ?? "",
-            devs.Contains(a.Id),
-            trainers.Contains(a.Id),
-            passkeys.GetValueOrDefault(a.Id),
-            lastReport.GetValueOrDefault(a.Id),
-            inviteNotes.GetValueOrDefault(a.Id),
-            openResets.GetValueOrDefault(a.Id))).ToList(), created, await trainerRequests.WaitingAsync(ct));
-    }
+    private async Task<AdminUsersPage> UsersPageAsync(UserQuery query, int page, NewPasswordReset? created, CancellationToken ct) =>
+        new(query, await accounts.ListAsync(query, page, ct), created, await trainerRequests.WaitingAsync(ct));
+
+    /// <summary>
+    /// Back to the list as it was: the page the form was on has the search in its address. Only that part of it is used,
+    /// so the answer never leads to another site.
+    /// </summary>
+    private RedirectResult BackToUsers() =>
+        Redirect("/admin/users" + (Uri.TryCreate(Request.Headers.Referer.ToString(), UriKind.Absolute, out var from) && from.AbsolutePath == "/admin/users" ? from.Query : ""));
 
     [HttpGet("audit")]
-    public async Task<IActionResult> Audit(CancellationToken ct)
+    public async Task<IActionResult> Audit(int page, CancellationToken ct)
     {
-        var entries = await audit.RecentAsync(DateTimeOffset.MinValue, 200, ct);
-        var ids = entries.Select(e => e.UserId).OfType<string>().Distinct().ToList();
+        var entries = await audit.PageAsync(page, ct);
+        var ids = entries.Items.Select(e => e.UserId).OfType<string>().Distinct().ToList();
         var emails = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "?", ct);
-        return View(entries.Select(e => new AdminAuditRow(e, e.UserId is { } id ? emails.GetValueOrDefault(id) : null)).ToList());
+        return View(new Paged<AdminAuditRow>(
+            entries.Items.Select(e => new AdminAuditRow(e, e.UserId is { } id ? emails.GetValueOrDefault(id) : null)).ToList(),
+            entries.Total, entries.Number, entries.Size));
     }
 }

@@ -89,7 +89,7 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
         await a.Invoking(x => x.Templates.GetAsync(b.TemplateId, default)).Should().ThrowAsync<NotFoundException>();
 
         (await a.Sessions.GetActiveAsync(default)).Should().BeNull();
-        (await a.Sessions.HistoryAsync(100, default)).Should().BeEmpty();
+        (await a.Sessions.HistoryAsync(HistorySort.Newest, 1, default)).Items.Should().BeEmpty();
         (await a.Templates.ListAsync(default)).Should().BeEmpty();
         (await a.Bodyweights.GetForDayAsync(b.WeighInDate, default)).Should().BeNull();
         (await a.Bodyweights.LatestAsync(default)).Should().BeNull();

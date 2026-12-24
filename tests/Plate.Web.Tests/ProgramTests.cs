@@ -421,7 +421,7 @@ public class ProgramTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await using var next = Next(person);
         (await next.AssignedPrograms.ListAsync(default)).Should().BeEmpty();
         (await next.Templates.ListAsync(default)).Select(t => (t.Name, t.AssignmentId, t.Exercises.Count)).Should().Equal(("Day 1", null, 2), ("Day 2", null, 1));
-        (await next.Sessions.HistoryAsync(10, default)).Should().ContainSingle().Which.Name.Should().Be("Day 1");
+        (await next.Sessions.HistoryAsync(HistorySort.Newest, 1, default)).Items.Should().ContainSingle().Which.Name.Should().Be("Day 1");
         await using var after = Next(trainer);
         (await after.Db.Programs.CountAsync()).Should().Be(deleteProgram ? 0 : 1);
         (await after.Db.Templates.CountAsync(t => t.ProgramId != null)).Should().Be(deleteProgram ? 0 : 2);

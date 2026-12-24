@@ -1,4 +1,4 @@
-@model List<AdminAuditRow>
+@model Paged<AdminAuditRow>
 @inject UserTime Time
 @{
     ViewData["Title"] = L["Audit"];
@@ -12,7 +12,7 @@
 
 <section class="section">
     <div class="list">
-        @foreach (var a in Model)
+        @foreach (var a in Model.Items)
         {
             var e = a.Entry;
             var at = (await Time.LocalAsync(e.At)).DateTime;
@@ -23,10 +23,10 @@
                 </span>
             </div>
         }
-        @if (Model.Count == 0)
+        @if (Model.Total == 0)
         {
             <div class="row"><span class="row-main footnote">@L["Nothing yet."]</span></div>
         }
     </div>
-    <p class="section-footer">@L["The latest 200 entries."]</p>
+    <partial name="_Pager" model='new PagerViewModel(Model.Number, Model.Pages, page => ListUrls.For("/admin/audit", page))' />
 </section>

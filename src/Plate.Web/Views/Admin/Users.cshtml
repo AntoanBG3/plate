@@ -1,10 +1,12 @@
 @model AdminUsersPage
+@using Plate.Web.Features.Admin
 @inject UserTime Time
 @{
     ViewData["Title"] = L["Users"];
     ViewData["Page"] = "admin-users";
     ViewData["BackUrl"] = "/admin";
     ViewData["BackLabel"] = L["Admin"];
+    var (query, page) = (Model.Query, Model.Users);
     async Task<string> Day(DateTimeOffset at)
     {
         var local = (await Time.LocalAsync(at)).DateTime;
@@ -63,9 +65,35 @@
     </section>
 }
 
-<section class="section">
+@* Typing or choosing swaps the list below for the new one, and the address keeps what was chosen. *@
+<form method="get" action="/admin/users" hx-get="/admin/users" hx-trigger="input delay:300ms, submit" hx-sync="this:replace"
+      hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-replace-url="true" style="margin-top: var(--s-5)">
+    <div class="search-field">
+        @Ui.Icon("search")
+        <input type="search" class="input" name="q" value="@query.Q" placeholder="@L["Name or email"]" aria-label="@L["Search users"]" enterkeyhint="search" autocomplete="off" />
+    </div>
+    <div class="filter-bar">
+        <select class="select" name="role" aria-label="@L["Role"]" autocomplete="off">
+            <option value="">@L["All roles"]</option>
+            <option value="Trainers" selected="@(query.Role == UserRoleFilter.Trainers)">@L["Trainers"]</option>
+            <option value="Administrators" selected="@(query.Role == UserRoleFilter.Administrators)">@L["Administrators"]</option>
+        </select>
+        <select class="select" name="sort" aria-label="@L["Sort by"]" autocomplete="off">
+            <option value="Email" selected="@(query.Sort == UserSort.Email)">@L["By email"]</option>
+            <option value="Name" selected="@(query.Sort == UserSort.Name)">@L["By name"]</option>
+            <option value="LatestReport" selected="@(query.Sort == UserSort.LatestReport)">@L["Latest report first"]</option>
+        </select>
+    </div>
+</form>
+
+<section class="section" id="results">
+    <h2 class="section-header" data-total>@L.Count(page.Total, "1 account", "{0} accounts")</h2>
+    @if (page.Items.Count == 0)
+    {
+        <p class="empty">@L["No account matches."]</p>
+    }
     <div class="list">
-        @foreach (var u in Model.Users)
+        @foreach (var u in page.Items)
         {
             <div class="feedback-item">
                 <div>
@@ -101,5 +129,6 @@
             </div>
         }
     </div>
+    <partial name="_Pager" model="new PagerViewModel(page.Number, page.Pages, Model.Url)" />
     <p class="section-footer">@L["New accounts are made with a link from"] <a href="/admin/invites">@L["Invites"]</a>. @L["Accounts with the Dev role are changed over SSH only."]</p>
 </section>
