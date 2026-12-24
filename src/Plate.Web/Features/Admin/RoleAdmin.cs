@@ -1,4 +1,6 @@
+using Plate.Core.Domain;
 using Plate.Web.Data;
+using Plate.Web.Features.Programs;
 using Microsoft.AspNetCore.Identity;
 
 namespace Plate.Web.Features.Admin;
@@ -16,7 +18,7 @@ public static class AppRoles
 }
 
 /// <summary>Gives an account a role or takes it away, for the role command and the Users page. Every change is audited.</summary>
-public class RoleAdmin(UserManager<AppUser> users, RoleManager<IdentityRole> roles, AdminAuditLog audit)
+public class RoleAdmin(UserManager<AppUser> users, RoleManager<IdentityRole> roles, AppDbContext db, AdminAuditLog audit, TimeProvider time)
 {
     /// <summary>Does nothing when the account already is as asked.</summary>
     public async Task SetAsync(AppUser user, string role, bool granted, CancellationToken ct)
@@ -35,6 +37,12 @@ public class RoleAdmin(UserManager<AppUser> users, RoleManager<IdentityRole> rol
         if (!result.Succeeded)
         {
             throw new ValidationException(string.Join(" ", result.Errors.Select(e => e.Description)));
+        }
+
+        if (granted && role == AppRoles.Trainer)
+        {
+            // Given from the list of accounts or over SSH, it answers a request that still waits.
+            await TrainerRequests.CloseAsync(db, user.Id, TrainerRequestStatus.Approved, time.GetUtcNow(), ct);
         }
 
         await audit.WriteAsync(granted ? AuditActions.RoleGrant : AuditActions.RoleRevoke, user.Email, role, ct);

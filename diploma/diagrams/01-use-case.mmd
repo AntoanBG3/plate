@@ -9,13 +9,14 @@ flowchart LR
             UC_Join(["Регистрация с еднократна покана"])
             UC_Login(["Вход с парола или ключ за достъп"])
             UC_Profile(["Настройка на профил, цел и език"])
+            UC_AskTrainer(["Заявка за ролята на треньор"])
             UC_Export(["Експорт на личните данни (ZIP/CSV)"])
             UC_Feedback(["Подаване на обратна връзка"])
         end
 
         subgraph Train["Тренировки"]
             UC_Templates(["Шаблони и начални планове"])
-            UC_Accept(["Отговор на програма от треньор"])
+            UC_Accept(["Отговор на програма от треньор и четене на коментарите му"])
             UC_Session(["Тренировка и запис на серии"])
             UC_Exercises(["Търсене и филтриране на упражнения"])
             UC_Offline(["Офлайн запис на серии"])
@@ -42,6 +43,7 @@ flowchart LR
     User --> UC_Join
     User --> UC_Login
     User --> UC_Profile
+    User --> UC_AskTrainer
     User --> UC_Export
     User --> UC_Feedback
     User --> UC_Templates

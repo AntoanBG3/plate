@@ -167,4 +167,28 @@ public class ProgramPageTests(PostgresFixture fixture) : IDisposable, IClassFixt
 
         (await TryAsync()).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
+
+    [Fact]
+    public async Task A_new_comment_is_on_Today_until_it_is_read()
+    {
+        var (trainer, _) = await TrainerAsync(app);
+        var (program, _) = await CreateProgramAsync(trainer);
+        var (person, email) = await app.SignedInClientAsync();
+        await PostAsync(trainer, $"{program}/people", new() { ["email"] = email });
+        var link = Regex.Match(await PageAsync(person, "/today"), "href=\"(/train/assigned/\\d+)\"").Groups[1].Value;
+        await PostAsync(person, $"{link}/accept");
+
+        (await PostAsync(trainer, $"{program}/comments", new() { ["text"] = "Lower the bar <slowly>" })).Should().Be(program);
+        (await PageAsync(trainer, program)).Should().Contain("Comment added.").And.Contain("Lower the bar <slowly>").And.Contain("For everyone");
+
+        (await PageAsync(person, "/today")).Should().Contain("New comment from Test").And.Contain(link);
+        (await PageAsync(person, "/train")).Should().Contain("aria-label=\"1 new comment\"");
+        (await person.GetStringAsync(link)).Should().Contain("Comments from Test").And.Contain("Lower the bar &lt;slowly&gt;");
+        var seen = Regex.Match(await PageAsync(person, link), "hx-post=\"(.+/seen)\" hx-vals='{\"commentId\": (\\d+)}'");
+        var response = await AppFactory.PostAsync(person, seen.Groups[1].Value, await AppFactory.TokenAsync(person, "/train"), new() { ["commentId"] = seen.Groups[2].Value });
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await PageAsync(person, "/today")).Should().NotContain("New comment from");
+        (await PageAsync(person, link)).Should().Contain("Lower the bar").And.NotContain("/seen");
+    }
 }

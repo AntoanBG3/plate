@@ -31,6 +31,38 @@
     </section>
 }
 
+@if (Model.Waiting.Count > 0)
+{
+    <section class="section" data-trainer-requests>
+        <h2 class="section-title">@L["They want to be trainers"]</h2>
+        <div class="list">
+            @foreach (var request in Model.Waiting)
+            {
+                <div class="feedback-item">
+                    <div>
+                        <span class="row-title">@request.Name</span>
+                        <span class="row-sub admin-text" style="display: block">@request.Email · @(await Day(request.CreatedAt))</span>
+                        @if (request.Message is { } message)
+                        {
+                            <p class="comment-text" style="margin-top: var(--s-2)">@message</p>
+                        }
+                    </div>
+                    <div class="feedback-actions">
+                        <form method="post" asp-antiforgery="true" action="/admin/users/@request.UserId/trainer-request" data-confirm="@L["Make {0} a trainer? They will be able to make programs and assign them to other accounts by email.", request.Email]" data-confirm-action="@L["Approve"]" data-confirm-style="primary">
+                            <input type="hidden" name="approved" value="true" />
+                            <button type="submit" class="btn btn-plain">@L["Approve"]</button>
+                        </form>
+                        <form method="post" asp-antiforgery="true" action="/admin/users/@request.UserId/trainer-request" data-confirm="@L["Decline the request of {0}? They can ask again.", request.Email]" data-confirm-action="@L["Decline"]">
+                            <input type="hidden" name="approved" value="false" />
+                            <button type="submit" class="btn btn-plain" style="color: var(--destructive)">@L["Decline"]</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
 <section class="section">
     <div class="list">
         @foreach (var u in Model.Users)

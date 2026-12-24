@@ -4,6 +4,7 @@ using Plate.Web.Features;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Localization;
+using Plate.Web.Features.Programs;
 using Plate.Web.Integrations;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +28,7 @@ public class AdminController(
     UserEditor editor,
     UserDeleter deleter,
     AdminAuditLog audit,
+    TrainerRequests trainerRequests,
     AppDbContext db,
     TimeProvider time) : Controller
 {
@@ -45,7 +47,8 @@ public class AdminController(
             await feedback.DigestAsync(time.GetUtcNow().AddDays(-7), ct),
             await openRouter.KeyStatusAsync(ct),
             models,
-            await AdminUnlock.ExpiresAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow())));
+            await AdminUnlock.ExpiresAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow()),
+            (await trainerRequests.WaitingAsync(ct)).Count));
     }
 
     [HttpPost("lock")]
@@ -122,6 +125,18 @@ public class AdminController(
         return Redirect("/admin/users");
     }
 
+    /// <summary>Approves a request for the trainer role, or declines it (SPEC 14.13).</summary>
+    [HttpPost("users/{id}/trainer-request")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> AnswerTrainerRequest(string id, bool approved, CancellationToken ct)
+    {
+        var email = await trainerRequests.AnswerAsync(id, approved, ct);
+        TempData.Notice(approved
+            ? new Core.Text.LocalText("{0} is a trainer now. A signed-in phone picks it up within 5 minutes, or at the next sign-in.", email)
+            : new Core.Text.LocalText("The request of {0} is declined.", email));
+        return Redirect("/admin/users");
+    }
+
     private async Task<AdminUsersPage> UsersPageAsync(NewPasswordReset? created, CancellationToken ct)
     {
         var devs = (await users.GetUsersInRoleAsync(AppRoles.Dev)).Select(u => u.Id).ToHashSet();
@@ -143,7 +158,7 @@ public class AdminController(
             passkeys.GetValueOrDefault(a.Id),
             lastReport.GetValueOrDefault(a.Id),
             inviteNotes.GetValueOrDefault(a.Id),
-            openResets.GetValueOrDefault(a.Id))).ToList(), created);
+            openResets.GetValueOrDefault(a.Id))).ToList(), created, await trainerRequests.WaitingAsync(ct));
     }
 
     [HttpGet("audit")]

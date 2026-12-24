@@ -19,6 +19,7 @@ public class SettingsController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     Plate.Web.Features.Feedback.FeedbackService feedback,
+    Plate.Web.Features.Programs.TrainerRequests trainerRequests,
     ILogger<SettingsController> logger) : Controller
 {
     // Settings is a short hub of rows that each open one page (SPEC 7). Each page posts only its own fields, so a
@@ -30,7 +31,30 @@ public class SettingsController(
         ViewData["Email"] = user?.Email;
         ViewData["PasskeyCount"] = user is null ? 0 : (await users.GetPasskeysAsync(user)).Count;
         ViewData["UnreadFeedback"] = await feedback.UnreadRepliesAsync(ct);
+        ViewData["TrainerRequest"] = await trainerRequests.OwnAsync(ct);
         return View(await profiles.GetAsync(ct));
+    }
+
+    /// <summary>Asking for the trainer role, and what the administrator answered (SPEC 14.13).</summary>
+    [HttpGet("trainer")]
+    public async Task<IActionResult> Trainer(CancellationToken ct) =>
+        // From the database, because the sign-in cookie learns of a new role up to 5 minutes later.
+        View(new TrainerRequestViewModel(await users.IsInRoleAsync((await users.GetUserAsync(User))!, Plate.Web.Features.Admin.AppRoles.Trainer), await trainerRequests.OwnAsync(ct)));
+
+    [HttpPost("trainer")]
+    [EnableRateLimiting(RateLimits.Sensitive)]
+    public async Task<IActionResult> AskToTrain(string? message, CancellationToken ct)
+    {
+        await trainerRequests.AskAsync(users.GetUserId(User)!, message, ct);
+        return Redirect("/settings/trainer");
+    }
+
+    [HttpPost("trainer/withdraw")]
+    public async Task<IActionResult> WithdrawTrainerRequest(CancellationToken ct)
+    {
+        await trainerRequests.WithdrawAsync(ct);
+        TempData.Notice("Request withdrawn.");
+        return Redirect("/settings");
     }
 
     [HttpGet("profile")]

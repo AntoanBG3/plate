@@ -20,6 +20,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<TemplateExercise> TemplateExercises => Set<TemplateExercise>();
     public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
     public DbSet<ProgramAssignment> ProgramAssignments => Set<ProgramAssignment>();
+    public DbSet<ProgramComment> ProgramComments => Set<ProgramComment>();
+    public DbSet<TrainerRequest> TrainerRequests => Set<TrainerRequest>();
     public DbSet<WorkoutSession> Sessions => Set<WorkoutSession>();
     public DbSet<SessionExercise> SessionExercises => Set<SessionExercise>();
     public DbSet<SetEntry> Sets => Set<SetEntry>();
@@ -133,6 +135,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasOne<AppUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(a => new { a.ProgramId, a.UserId }).IsUnique();
             e.HasQueryFilter(a => a.UserId == CurrentUserId);
+        });
+
+        // The trainer's, like the program. The people who have it read them past this filter, only in AssignedPrograms.
+        builder.Entity<ProgramComment>(e =>
+        {
+            e.Property(c => c.Text).HasMaxLength(ProgramComment.MaxTextLength);
+            e.HasOne(c => c.Program).WithMany(p => p.Comments).HasForeignKey(c => c.ProgramId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(c => c.Assignment).WithMany().HasForeignKey(c => c.AssignmentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(c => c.Program.UserId == CurrentUserId);
+        });
+
+        // The administrator reads and answers them past the filter, only in TrainerRequests.
+        builder.Entity<TrainerRequest>(e =>
+        {
+            e.HasKey(r => r.UserId);
+            e.Property(r => r.Message).HasMaxLength(TrainerRequest.MaxMessageLength);
+            e.Property(r => r.Status).HasConversion<string>().HasMaxLength(10);
+            e.HasOne<AppUser>().WithOne().HasForeignKey<TrainerRequest>(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(r => r.UserId == CurrentUserId);
         });
 
         builder.Entity<TemplateExercise>(e =>

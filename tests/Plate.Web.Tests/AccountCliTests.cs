@@ -185,6 +185,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             (await db.FoodShortNames.AnyAsync(n => n.FoodItemId == owned.PrivateFoodId)).Should().BeFalse("cached short names of private foods go with the account");
             (await db.PasswordResets.AnyAsync(r => r.UserId == id)).Should().BeFalse("password reset links go with the account");
             (await db.Programs.IgnoreQueryFilters().AnyAsync(p => p.Id == owned.ProgramId)).Should().BeFalse("a trainer's programs go with the account");
+            (await db.ProgramComments.IgnoreQueryFilters().AnyAsync(c => c.ProgramId == owned.ProgramId)).Should().BeFalse("and so do the comments on them");
             var accepted = await db.Templates.IgnoreQueryFilters().Include(t => t.Exercises).SingleAsync(t => t.UserId == otherId && t.Name == $"Workout by {id}");
             (accepted.AssignmentId, accepted.Exercises.Count).Should().Be((null, 1), "the workouts another person accepted stay theirs");
             (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.UserDelete && a.Target == id && a.Detail == doomed)).Should().BeTrue();
@@ -225,7 +226,12 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         await templates.AddExerciseAsync((await programs.AddWorkoutAsync(program.Id, $"Workout by {userId}", default)).Id, custom.Id, default);
         await programs.AssignAsync(program.Id, await db.Users.Where(u => u.Id == userId).Select(u => u.Email).SingleAsync(), default);
         var assigned = new AssignedPrograms(db, user, TimeProvider.System);
-        await assigned.AcceptAsync((await assigned.ListAsync(default)).Single().Id, default);
+        var assignment = (await assigned.ListAsync(default)).Single().Id;
+        await assigned.AcceptAsync(assignment, default);
+        await programs.CommentAsync(program.Id, "For everyone", null, default);
+        await programs.CommentAsync(program.Id, "For one person", assignment, default);
+        db.TrainerRequests.Add(new TrainerRequest { UserId = userId, CreatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
 
         var privateFood = new FoodItem { Name = "Mum's banitsa", OwnerUserId = userId, KcalPer100g = 300 };
         var sharedFood = new FoodItem { Name = $"Scanned bar {userId[..4]}", Barcode = Random.Shared.NextInt64(1_000_000_000, 9_999_999_999).ToString(), KcalPer100g = 400, AddedByUserId = userId, Source = FoodSource.Manual };

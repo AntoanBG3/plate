@@ -35,6 +35,9 @@
   "1 item": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "1 new comment": [
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
   "1 new reply": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -111,6 +114,9 @@
   "A change applies from the next time you log it. What you have already logged stays as it is.": [
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "A comment can be at most {0} characters.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
+  ],
   "A cut can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
@@ -140,6 +146,9 @@
   "A name is 1 to {0} characters.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
+  "A new comment is shown on Today to the people who have the program. They can't answer it.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "A program is a set of workouts that you assign to other people.": [
     "src/Plate.Web/Views/Programs/Index.cshtml"
   ],
@@ -160,6 +169,9 @@
   ],
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "A trainer makes programs, assigns them to other people by email and comments on them. The administrator approves each request.": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
   ],
   "A workout or template uses this exercise, so its kind can't change.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
@@ -293,6 +305,9 @@
   "Accounts with the Dev role are changed over SSH only.": [
     "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
+  "Actions for the comment": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "Actions for {0}": [
     "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -354,6 +369,9 @@
   ],
   "Add at least one ingredient.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs"
+  ],
+  "Add comment": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Add exercise": [
     "src/Plate.Web/Views/Templates/Edit.cshtml",
@@ -545,6 +563,9 @@
   "Appearance": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
+  "Approve": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Archive": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml"
@@ -685,6 +706,10 @@
   ],
   "Bayesian curl": [
     "exercise"
+  ],
+  "Become a trainer": [
+    "src/Plate.Web/Views/Settings/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
   ],
   "Before cooking": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
@@ -963,6 +988,18 @@
   "Cobra stretch": [
     "exercise"
   ],
+  "Comment": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Comment added.": [
+    "src/Plate.Web/Controllers/ProgramsController.cs"
+  ],
+  "Comments": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "Comments from {0}": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
   "Concentration curl": [
     "exercise"
   ],
@@ -1146,13 +1183,18 @@
     "exercise"
   ],
   "Decline": [
+    "src/Plate.Web/Views/Admin/Users.cshtml",
     "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
   ],
   "Decline bench press": [
     "exercise"
   ],
+  "Decline the request of {0}? They can ask again.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Declined": [
-    "src/Plate.Web/Views/Programs/Edit.cshtml"
+    "src/Plate.Web/Views/Programs/Edit.cshtml",
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Default rest": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
@@ -1193,6 +1235,9 @@
   ],
   "Delete saved meal": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Delete this comment? The people who have the program won't see it any more.": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Delete this exercise? This can't be undone.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
@@ -1324,8 +1369,7 @@
     "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Duration": [
-    "src/Plate.Web/Views/Report/Index.cshtml",
-    "src/Plate.Web/Views/Train/Summary.cshtml"
+    "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "EZ-bar curl": [
     "exercise"
@@ -1484,6 +1528,9 @@
   ],
   "Eval": [
     "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
+  ],
+  "Everyone": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1645,11 +1692,23 @@
   "Foods you share with other users aren't listed here, because others log them too.": [
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
+  "For": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
   "For a height of {0} cm": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "For everyone": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
+  ],
+  "For example: I train beginners at the gym": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
   "For example: feet on the platform, press until the knees are almost straight": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "For example: lower the weight slowly on every repetition": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -1912,6 +1971,9 @@
   "How your targets are set": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "I want to be a trainer": [
+    "src/Plate.Web/Views/Join/Index.cshtml"
   ],
   "Idea": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -2385,6 +2447,9 @@
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
+  "Message to the administrator (optional)": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
   "Min": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -2477,6 +2542,9 @@
   ],
   "New accounts are made with a link from": [
     "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "New comment from {0}": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "New exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
@@ -2769,6 +2837,12 @@
   ],
   "Only an open reset link can be revoked.": [
     "src/Plate.Web/Features/Admin/PasswordResetAdmin.cs"
+  ],
+  "Only for you": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
+  "Only for {0}": [
+    "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
   "Only the first minute was turned into text.": [
     "wwwroot/js"
@@ -3283,6 +3357,12 @@
   "Reps, suggested {0}": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
+  "Request withdrawn.": [
+    "src/Plate.Web/Controllers/SettingsController.cs"
+  ],
+  "Requests to be a trainer": [
+    "src/Plate.Web/Views/Admin/Index.cshtml"
+  ],
   "Reset link": [
     "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
@@ -3540,8 +3620,14 @@
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "Send the request": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
   "Sent": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Sent on {0}": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
   ],
   "Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone.": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
@@ -3608,6 +3694,7 @@
     "src/Plate.Web/Views/Settings/Install.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml",
+    "src/Plate.Web/Views/Settings/Trainer.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
@@ -4286,6 +4373,9 @@
   "The recording stopped. Try again.": [
     "wwwroot/js"
   ],
+  "The request of {0} is declined.": [
+    "src/Plate.Web/Controllers/AdminController.cs"
+  ],
   "The start can't be a day in the future.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
   ],
@@ -4342,6 +4432,9 @@
   "They are scattered, so this is only a rough guess.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "They want to be trainers": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Thinking…": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
@@ -4357,6 +4450,9 @@
   "This browser does not support passkeys.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml"
+  ],
+  "This can be at most {0} characters.": [
+    "src/Plate.Web/Features/Programs/TrainerRequests.cs"
   ],
   "This day already has a measurement. Open it from the list to change it.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
@@ -4385,6 +4481,9 @@
   "This page is open inside another app, which can't add it to the Home Screen. Open it in Safari or Chrome first, usually with Open in browser in that app's ⋯ menu.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
+  "This person doesn't have the program any more.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
+  ],
   "This product isn't in Open Food Facts. Enter it from the label once and it's saved for everyone.": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
@@ -4409,7 +4508,8 @@
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Time": [
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
+    "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "Time in minutes": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -4583,6 +4683,9 @@
   "Unlocking needs JavaScript.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
+  "Unread": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml"
+  ],
   "Untick the wrong ones and fix the amounts. Nothing is saved until you tap Save.": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
@@ -4658,6 +4761,10 @@
   "Waiting for signal": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "wwwroot/js"
+  ],
+  "Waiting for the administrator": [
+    "src/Plate.Web/Views/Settings/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
   ],
   "Waiting to send": [
     "src/Plate.Web/Views/Feedback/Index.cshtml"
@@ -4781,6 +4888,9 @@
   "With this cooked weight the dish would have impossible values per 100 g. Check the weights.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs"
   ],
+  "Withdraw the request": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
   "Won't be saved": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
@@ -4821,6 +4931,9 @@
   ],
   "Write a few words about it.": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
+  ],
+  "Write the comment first.": [
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
   "Write the ingredients, up to 1000 characters.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
@@ -4871,6 +4984,12 @@
   "You already shared a food with this barcode, so this one is kept for you only.": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
   ],
+  "You are a trainer": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
+  "You are already a trainer.": [
+    "src/Plate.Web/Features/Programs/TrainerRequests.cs"
+  ],
   "You are already signed in. Log out first to use this invite.": [
     "src/Plate.Web/Views/Join/Index.cshtml"
   ],
@@ -4885,6 +5004,9 @@
   ],
   "You average {0} g and your minimum is {1} g. Protein keeps the muscle you have and builds new.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You can make programs for other people once the administrator approves.": [
+    "src/Plate.Web/Views/Join/Index.cshtml"
   ],
   "You can't log food for a future day.": [
     "src/Plate.Web/Features/Food/FoodDays.cs"
@@ -4947,6 +5069,12 @@
   ],
   "Your profile": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
+  ],
+  "Your programs are in Train, under Programs for others. It can take up to 5 minutes to appear.": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
+  ],
+  "Your request was declined on {0}. You can ask again.": [
+    "src/Plate.Web/Views/Settings/Trainer.cshtml"
   ],
   "Your sign-in changed. Reload this page before sending pending changes.": [
     "wwwroot/js"
@@ -5344,6 +5472,9 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} new comments": [
+    "src/Plate.Web/Views/Train/Index.cshtml"
   ],
   "{0} new replies": [
     "src/Plate.Web/Views/Settings/Index.cshtml"

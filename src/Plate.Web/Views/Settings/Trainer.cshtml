@@ -1,0 +1,50 @@
+@model TrainerRequestViewModel
+@inject UserTime Time
+@{
+    ViewData["Title"] = L["Become a trainer"];
+    ViewData["BackUrl"] = "/settings";
+    ViewData["BackLabel"] = L["Settings"];
+    async Task<string> Day(DateTimeOffset at) => Ui.DayMonth((await Time.LocalAsync(at)).DateTime);
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Become a trainer"]</h1>
+    <p class="subhead">@L["A trainer makes programs, assigns them to other people by email and comments on them. The administrator approves each request."]</p>
+</header>
+
+@if (Model.IsTrainer)
+{
+    <div class="card card-pad">
+        <p class="headline">@L["You are a trainer"]</p>
+        <p class="subhead" style="margin-top: 4px">@L["Your programs are in Train, under Programs for others. It can take up to 5 minutes to appear."]</p>
+    </div>
+}
+else if (Model.Request is { Status: TrainerRequestStatus.Pending } waiting)
+{
+    <div class="card card-pad" data-trainer-request>
+        <p class="headline">@L["Waiting for the administrator"]</p>
+        <p class="subhead" style="margin-top: 4px">@L["Sent on {0}", await Day(waiting.CreatedAt)]</p>
+        @if (waiting.Message is { } message)
+        {
+            <p class="comment-text" style="margin-top: var(--s-3)">@message</p>
+        }
+    </div>
+    <form method="post" asp-antiforgery="true" action="/settings/trainer/withdraw" style="margin-top: var(--s-4)">
+        <button type="submit" class="btn btn-secondary btn-block">@L["Withdraw the request"]</button>
+    </form>
+}
+else
+{
+    @if (Model.Request is { Status: TrainerRequestStatus.Declined, DecidedAt: { } decided })
+    {
+        <div class="banner is-info" role="status" style="margin-bottom: var(--s-4)">@Ui.Icon("info")<span>@L["Your request was declined on {0}. You can ask again.", await Day(decided)]</span></div>
+    }
+    <form method="post" asp-antiforgery="true" action="/settings/trainer">
+        <div class="list">
+            <div class="field-row stacked">
+                <label for="message">@L["Message to the administrator (optional)"]</label>
+                <textarea id="message" name="message" rows="3" maxlength="@TrainerRequest.MaxMessageLength" class="textarea in-card" style="field-sizing: content; min-height: 3lh" placeholder="@L["For example: I train beginners at the gym"]"></textarea>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Send the request"]</button>
+    </form>
+}

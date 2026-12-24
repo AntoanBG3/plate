@@ -21,6 +21,15 @@ erDiagram
         varchar Status
         timestamptz AssignedAt
         timestamptz RespondedAt
+        timestamptz CommentsSeenAt
+    }
+
+    ProgramComments {
+        int Id PK
+        int ProgramId FK
+        int AssignmentId FK
+        varchar Text
+        timestamptz CreatedAt
     }
 
     Templates {
@@ -83,6 +92,8 @@ erDiagram
     AspNetUsers ||--o{ ExerciseSettings : "настройва"
     Programs ||--o{ ProgramAssignments : "се възлага"
     Programs |o--o{ Templates : "съдържа"
+    Programs ||--o{ ProgramComments : "се коментира с"
+    ProgramAssignments |o--o{ ProgramComments : "получава"
     ProgramAssignments |o--o{ Templates : "дава копия"
     Templates ||--o{ TemplateExercises : "съдържа"
     Exercises ||--o{ TemplateExercises : "участва в"

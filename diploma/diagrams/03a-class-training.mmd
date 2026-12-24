@@ -29,6 +29,13 @@ classDiagram
         +AssignmentStatus Status
         +DateTimeOffset AssignedAt
         +DateTimeOffset? RespondedAt
+        +DateTimeOffset? CommentsSeenAt
+    }
+
+    class ProgramComment {
+        +int Id
+        +string Text
+        +DateTimeOffset CreatedAt
     }
 
     class TemplateExercise {
@@ -108,6 +115,8 @@ classDiagram
 
     TrainingProgram *-- "0..*" ProgramAssignment : Assignments
     TrainingProgram *-- "0..*" WorkoutTemplate : Workouts
+    TrainingProgram *-- "0..*" ProgramComment : Comments
+    ProgramAssignment "0..1" <-- ProgramComment : Assignment
     WorkoutTemplate *-- "0..*" TemplateExercise : Exercises
     WorkoutTemplate "0..1" <-- WorkoutSession : Template
     WorkoutSession *-- "0..*" SessionExercise : Exercises

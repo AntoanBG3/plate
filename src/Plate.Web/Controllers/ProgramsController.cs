@@ -31,7 +31,7 @@ public class ProgramsController(TrainerPrograms programs) : Controller
     /// <summary>A program with its workouts and the people it is assigned to.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
-        View(new ProgramEditViewModel(await programs.GetAsync(id, ct), await programs.PeopleAsync(id, ct)));
+        View(new ProgramEditViewModel(await programs.GetAsync(id, ct), await programs.PeopleAsync(id, ct), await programs.CommentsAsync(id, ct)));
 
     /// <summary>The name and description save themselves as they change (data-autosave), like the template editor.</summary>
     [HttpPost("{id:int}")]
@@ -80,6 +80,22 @@ public class ProgramsController(TrainerPrograms programs) : Controller
     public async Task<IActionResult> RemovePerson(int id, int assignmentId, CancellationToken ct)
     {
         await programs.RemovePersonAsync(id, assignmentId, ct);
+        return Redirect($"/train/programs/{id}");
+    }
+
+    /// <summary>Comments on the program for everyone who has it, or for one person.</summary>
+    [HttpPost("{id:int}/comments")]
+    public async Task<IActionResult> Comment(int id, string? text, int? assignmentId, CancellationToken ct)
+    {
+        await programs.CommentAsync(id, text, assignmentId, ct);
+        TempData.Notice("Comment added.");
+        return Redirect($"/train/programs/{id}");
+    }
+
+    [HttpPost("{id:int}/comments/{commentId:int}/delete")]
+    public async Task<IActionResult> DeleteComment(int id, int commentId, CancellationToken ct)
+    {
+        await programs.DeleteCommentAsync(id, commentId, ct);
         return Redirect($"/train/programs/{id}");
     }
 }

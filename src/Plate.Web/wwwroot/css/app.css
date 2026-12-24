@@ -1792,3 +1792,6 @@ form:has(#category option[value="Cardio"]:checked) [data-effort] { display: flex
     .filter-bar:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .filter-bar:has(> :nth-child(3)) > :first-child { grid-column: 1 / -1; }
 }
+
+/* ---------- comments and requests from people, only in the diploma version (SPEC 14.1 and 14.13) ---------- */
+.comment-text { white-space: pre-line; overflow-wrap: anywhere; }

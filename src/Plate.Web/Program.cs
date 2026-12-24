@@ -83,6 +83,7 @@ builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
 builder.Services.AddScoped<Plate.Web.Features.Programs.TrainerPrograms>();
 builder.Services.AddScoped<Plate.Web.Features.Programs.AssignedPrograms>();
+builder.Services.AddScoped<Plate.Web.Features.Programs.TrainerRequests>();
 builder.Services.AddScoped<FoodItemService>();
 builder.Services.AddScoped<OwnFoodService>();
 builder.Services.AddScoped<FoodShortNameWarmer>();
