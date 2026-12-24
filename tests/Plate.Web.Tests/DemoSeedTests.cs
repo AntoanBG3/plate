@@ -55,6 +55,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         // The trainer's two programs: one followed for the four weeks, one to accept while showing the app.
         await using var demo = new UserScope(fixture, user);
         (await demo.AssignedPrograms.ListAsync(default)).Select(p => (p.Status, p.Workouts)).Should().Equal((AssignmentStatus.Pending, 1), (AssignmentStatus.Accepted, 4));
+        (await demo.AssignedPrograms.ListAsync(default)).Select(p => p.NewComments).Should().Equal(0, 1);
         await using var asTrainer = new UserScope(fixture, trainer);
         (await asTrainer.Templates.ListAsync(default)).Should().BeEmpty();
         var people = new List<AssignedPerson>();
@@ -66,6 +67,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         people.Select(p => (p.Email, p.Status, p.WorkoutsDone)).Should().BeEquivalentTo(
             [("demo@plate.local", AssignmentStatus.Accepted, 16), ("demo@plate.local", AssignmentStatus.Pending, 0)]);
+        (await second.TrainerRequests.SingleAsync()).Status.Should().Be(TrainerRequestStatus.Pending, "the administrator approves it while showing the app");
         (await db.UserRoles.Select(r => r.UserId).ToListAsync()).Should().Equal([trainer], "a role given while showing the app is taken back");
     }
 
@@ -107,6 +109,7 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         (profile.HeightCm, profile.Goal, profile.GoalChangedOn) = (170, Goal.Cut, new DateOnly(2026, 1, 1));
         db.Bodyweights.Add(new BodyweightEntry { UserId = userId, Date = new DateOnly(2026, 1, 1), WeightKg = 70 });
         db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = new DateOnly(2026, 1, 1), Meal = Meal.Lunch, Description = "Супа", Grams = 300, Kcal = 200 });
+        await db.TrainerRequests.ExecuteUpdateAsync(r => r.SetProperty(x => x.Status, TrainerRequestStatus.Approved));
         db.FoodItems.Add(new FoodItem { OwnerUserId = userId, Name = "Супа", Source = FoodSource.Manual });
         await db.SaveChangesAsync();
     }

@@ -99,6 +99,7 @@ BEGIN
     -- 1. Clean existing demo data for these users only (idempotent re-seed). What was made, assigned or accepted while
     -- showing the app goes too, and so does a trainer role given to someone else.
     DELETE FROM "Programs"            WHERE "UserId" = ANY (v_accounts);
+    DELETE FROM "TrainerRequests"     WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Sessions"            WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Templates"           WHERE "UserId" = ANY (v_accounts);
     DELETE FROM "Exercises"           WHERE "OwnerUserId" = ANY (v_accounts);
@@ -250,6 +251,12 @@ BEGIN
     VALUES (v_program, v_uid, 'Accepted', NOW() - INTERVAL '29 days', NOW() - INTERVAL '28 days')
     RETURNING "Id" INTO v_assignment;
     UPDATE "Templates" SET "AssignmentId" = v_assignment WHERE "UserId" = v_uid;
+    -- Two comments the person has read and a new one for them only, which Today shows.
+    INSERT INTO "ProgramComments" ("ProgramId", "AssignmentId", "Text", "CreatedAt") VALUES
+        (v_program, NULL, 'Първата седмица е за техниката. Избери тежест, с която остават поне две повторения в запас.', NOW() - INTERVAL '28 days'),
+        (v_program, NULL, 'Почивай пълните две минути и половина на лежанката и клека.', NOW() - INTERVAL '14 days'),
+        (v_program, v_assignment, 'Готов си за 75 кг на лежанката. Ако последната серия не излезе, повтори 72.5 кг следващия път.', NOW() - INTERVAL '3 hours');
+    UPDATE "ProgramAssignments" SET "CommentsSeenAt" = NOW() - INTERVAL '14 days' WHERE "Id" = v_assignment;
 
     -- 5b. A second, short program that waits for an answer, to accept while showing the app.
     INSERT INTO "Programs" ("UserId", "Name", "Description")
@@ -263,6 +270,11 @@ BEGIN
     JOIN "Exercises" e ON e."OwnerUserId" IS NULL AND e."Name" = w."Name";
     INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt")
     VALUES (v_program, v_uid, 'Pending', NOW());
+
+    -- 5c. The second account asks to be a trainer, for the administrator to approve while showing the app.
+    INSERT INTO "TrainerRequests" ("UserId", "Message", "Status", "CreatedAt")
+    SELECT "Id", 'Тренирам двама начинаещи в залата и искам да им съставя програма.', 'Pending', NOW() - INTERVAL '1 day'
+    FROM "AspNetUsers" WHERE "Email" = 'student2@plate.local';
 
     -- 6. 4 weeks of completed sessions (16 workouts of the program and 4 runs) with real double-progression history.
     -- Last completed session is Lower B (v_today - 1), so NextWorkout suggests Upper A today,

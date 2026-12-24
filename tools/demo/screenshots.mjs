@@ -117,6 +117,12 @@ const screens = {
         await page.locator("[data-new-program]").tap();
         await page.waitForURL(/\/train\/assigned\/\d+/);
     }],
+    "comments": ["demo", async (page) => {
+        await page.goto("/train");
+        await page.locator("a[href^='/train/assigned/']", { hasText: "Горна и долна част" }).tap();
+        await page.waitForURL(/\/train\/assigned\/\d+/);
+    }],
+    "trainer-request": ["student2", (page) => page.goto("/settings/trainer")],
     "program": ["trainer", openProgram],
     "program-people": ["trainer", async (page) => {
         await openProgram(page);
