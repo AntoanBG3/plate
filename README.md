@@ -465,6 +465,7 @@ All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --pr
 | `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|transcriber]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
 | `admin audit [--since 30d] [--json]` | View the admin audit log |
 | `admin totals [--days 30] [--json]` | Show the anonymous daily totals |
+| `admin fill-categories` | Get the category of products scanned before foods had one |
 | `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
 | `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
 | `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |

@@ -190,4 +190,36 @@ public class FoodSearchTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator(".review-save").TapAsync(), "/food");
         (await LoggedAsync(phone.Email)).Should().ContainSingle().Which.Description.Should().Be(salad.Name);
     }
+
+    [Fact]
+    public async Task Results_for_an_earlier_search_that_arrive_late_do_not_replace_the_ones_of_the_chosen_category()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/food/add?meal=Lunch&tab=search");
+        var (held, release) = (new TaskCompletionSource(), new TaskCompletionSource());
+        await phone.Page.RouteAsync(url => url.Contains("q=banana") && !url.Contains("category=Fruit"), async route =>
+        {
+            held.TrySetResult();
+            await release.Task;
+            try
+            {
+                await route.ContinueAsync();
+            }
+            catch (PlaywrightException)
+            {
+                // The page gave the request up, as it should.
+            }
+        });
+
+        await phone.Page.Locator("input[name=q]").FillAsync("banana");
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await phone.Page.RunAndWaitForResponseAsync(() => phone.Page.Locator("select[name=category]").SelectOptionAsync("Fruit"), r => r.Url.Contains("category=Fruit"));
+        await phone.Page.Locator("#search-results .row-title").First.WaitForAsync();
+        release.SetResult();
+        await phone.Page.EvaluateAsync("() => new Promise(done => setTimeout(done, 1000))");
+
+        phone.Page.Url.Should().Contain("category=Fruit");
+        var titles = await phone.Page.Locator("#search-results .row-title").AllInnerTextsAsync();
+        titles.Should().Contain("Bananas, raw").And.NotContain(t => t.Contains("bread", StringComparison.OrdinalIgnoreCase) || t.Contains("Babyfood"));
+    }
 }

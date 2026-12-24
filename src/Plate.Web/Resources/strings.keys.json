@@ -1980,6 +1980,9 @@
   "No nutrition data": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
   ],
+  "No products in this category.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "No products with nutrition data found.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],

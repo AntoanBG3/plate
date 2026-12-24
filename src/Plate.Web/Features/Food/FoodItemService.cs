@@ -29,6 +29,10 @@ public record BarcodeResult(LookupStatus Status, FoodItem? Item);
 /// <param name="Own">The account's own food (a manual food or recipe it keeps for itself).</param>
 public record ReviewFood(FoodUnit Unit, FoodSource Source, bool Own, UnitWeights Weights);
 
+/// <param name="Missing">Products without a category before this run.</param>
+/// <param name="Asked">Those Open Food Facts was asked about.</param>
+public record CategoryFill(int Missing, int Asked, int Filled, bool RateLimited);
+
 public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? OldName, string? OldNameBg, bool Updated);
 
 public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase)
@@ -493,6 +497,12 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     {
         if (!string.IsNullOrEmpty(p.Barcode) && await db.FoodItems.IgnoreQueryFilters().SingleOrDefaultAsync(f => f.Barcode == p.Barcode && f.OwnerUserId == null, ct) is { } existing)
         {
+            if (existing.Category is null && p.Category is not null)
+            {
+                existing.Category = p.Category;
+                await db.SaveChangesAsync(ct);
+            }
+
             return existing;
         }
 
@@ -518,6 +528,42 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         db.FoodItems.Add(item);
         await db.SaveChangesAsync(ct);
         return item;
+    }
+
+    /// <summary>
+    /// Asks Open Food Facts for the category of every scanned product stored without one, such as those from before the
+    /// column (SPEC 6.8), and changes nothing else about them. Stops when it is told to slow down; run again, it goes on with
+    /// the rest.
+    /// </summary>
+    public async Task<CategoryFill> FillCategoriesAsync(TimeSpan pause, CancellationToken ct)
+    {
+        var items = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.Source == FoodSource.OpenFoodFacts && f.OwnerUserId == null && f.Category == null && f.Barcode != null)
+            .OrderBy(f => f.Id).ToListAsync(ct);
+        var (asked, filled) = (0, 0);
+        foreach (var item in items)
+        {
+            if (asked > 0)
+            {
+                await Task.Delay(pause, ct);
+            }
+
+            var lookup = await foodDatabase.GetByBarcodeAsync(item.Barcode!, ct);
+            if (lookup.Status == LookupStatus.RateLimited)
+            {
+                return new CategoryFill(items.Count, asked, filled, RateLimited: true);
+            }
+
+            asked++;
+            if (lookup.Product?.Category is { } category)
+            {
+                item.Category = category;
+                await db.SaveChangesAsync(ct);
+                filled++;
+            }
+        }
+
+        return new CategoryFill(items.Count, asked, filled, RateLimited: false);
     }
 
     /// <summary>

@@ -16,6 +16,9 @@ namespace Plate.Web.Data.Migrations
                 type: "character varying(20)",
                 maxLength: 20,
                 nullable: true);
+
+            // A recipe is always a dish (SPEC 6.8). The seeds fill in the shared foods.
+            migrationBuilder.Sql("""UPDATE "FoodItems" SET "Category" = 'Dishes' WHERE "Source" = 'Recipe';""");
         }
 
         /// <inheritdoc />

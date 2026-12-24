@@ -104,6 +104,8 @@ test("a food's category comes from its USDA group, except for the foods that bel
         ["Poultry Products", "Chicken, breast, raw", "Meat"],
         ["Dairy and Egg Products", "Cheese, cheddar", "DairyAndEggs"],
         ["Dairy and Egg Products", "Butter, salted", "FatsAndOils"],
+        ["Dairy and Egg Products", "Sour dressing, non-butterfat, cultured, filled cream-type", "SaucesAndSpices"],
+        ["Vegetables and Vegetable Products", "Tomato, sauce, canned, no salt added", "SaucesAndSpices"],
         ["Baked Products", "Bread, cinnamon rolls", "BreadAndGrains"],
         ["Baked Products", "Cookies, oatmeal", "SweetsAndSnacks"],
         ["Fruits and Fruit Juices", "Peaches, canned, juice pack", "Fruit"],
