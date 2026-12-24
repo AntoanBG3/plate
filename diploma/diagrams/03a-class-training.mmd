@@ -55,13 +55,18 @@ classDiagram
         +string? OwnerUserId
         +string Name
         +Muscle PrimaryMuscle
-        +List~Muscle~ SecondaryMuscles
+        +IReadOnlyList~Muscle~ SecondaryMuscles
         +Equipment Equipment
         +ExerciseCategory Category
         +string? Description
         +string? VideoUrl
         +decimal? Met
         +bool IsArchived
+    }
+
+    class ExerciseMuscle {
+        +int ExerciseId
+        +Muscle Muscle
     }
 
     class ExerciseCategory {
@@ -125,5 +130,6 @@ classDiagram
     Exercise "1" <-- SessionExercise : Exercise
     SessionExercise *-- "0..*" SetEntry : Sets
     Exercise "1" <-- UserExerciseSettings : ExerciseId
+    Exercise *-- "0..*" ExerciseMuscle : MuscleRows
     ProgramAssignment ..> AssignmentStatus
     Exercise ..> ExerciseCategory

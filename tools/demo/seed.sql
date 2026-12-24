@@ -53,6 +53,7 @@ DECLARE
     v_ex_scurl   int;
     v_ex_seatc   int;
     v_ex_hleg    int;
+    v_own_ex     int;
 
     -- Loop helpers
     v_w          int;
@@ -182,8 +183,9 @@ BEGIN
     END IF;
 
     -- An exercise of the user's own (Settings > Custom exercises)
-    INSERT INTO "Exercises" ("Name", "PrimaryMuscle", "SecondaryMuscles", "Equipment", "OwnerUserId", "IsArchived")
-    VALUES ('Ходене с дъмбели', 'Forearms', ARRAY[]::integer[], 'Dumbbell', v_uid, false);
+    INSERT INTO "Exercises" ("Name", "PrimaryMuscle", "Equipment", "OwnerUserId", "IsArchived")
+    VALUES ('Ходене с дъмбели', 'Forearms', 'Dumbbell', v_uid, false) RETURNING "Id" INTO v_own_ex;
+    INSERT INTO "ExerciseMuscles" ("ExerciseId", "Muscle") VALUES (v_own_ex, 'Abs'), (v_own_ex, 'Back');
 
     -- 4. Per-exercise notes, a bar weight for the plate calculator (leg press) and weight steps other than the default 2.5 kg
     INSERT INTO "ExerciseSettings" ("UserId", "ExerciseId", "Note", "BarWeightKg", "WeightIncrementKg") VALUES

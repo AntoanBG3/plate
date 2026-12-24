@@ -158,10 +158,10 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
         var rows = await db.Sets
             .Where(s => !s.IsWarmup && s.SessionExercise.Session.StartedAt >= since && s.SessionExercise.Exercise.Category == ExerciseCategory.Strength)
-            .Select(s => new { s.SessionExercise.Session.StartedAt, s.SessionExercise.Exercise.PrimaryMuscle, s.SessionExercise.Exercise.SecondaryMuscles })
+            .Select(s => new { s.SessionExercise.Session.StartedAt, s.SessionExercise.Exercise.PrimaryMuscle, Secondary = s.SessionExercise.Exercise.MuscleRows.Select(m => m.Muscle).ToList() })
             .ToListAsync(ct);
 
-        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(LocalDate(r.StartedAt, zone), r.PrimaryMuscle, r.SecondaryMuscles)));
+        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(LocalDate(r.StartedAt, zone), r.PrimaryMuscle, r.Secondary)));
         var current = weeks.GetValueOrDefault(thisWeek) ?? [];
         var previous = weeks.GetValueOrDefault(lastWeek) ?? [];
 

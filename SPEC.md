@@ -119,11 +119,14 @@ tools/                   Внедряване, проверки, пробно в
 ### Тренировки
 
 **Exercise**
-- `Id`, `Name`, `PrimaryMuscle` (изброен тип), `SecondaryMuscles` (списък от същия изброен тип, пазен в колона масив), `Equipment` (Barbell, Dumbbell, Machine, Cable, Bodyweight, Other)
+- `Id`, `Name`, `PrimaryMuscle` (изброен тип), `SecondaryMuscles` (останалите мускули, които упражнението натоварва, по един ред в **ExerciseMuscle**), `Equipment` (Barbell, Dumbbell, Machine, Cable, Bodyweight, Other)
 - `OwnerUserId` (може да е null; null означава общо упражнение от началните данни, а всяка друга стойност означава собствено упражнение на потребител)
 - `IsArchived`
 - `Category` (Strength, Cardio, Stretching), `Description` (до 1000 знака, може да е null), `VideoUrl` (до 300 знака, само https, може да е null) и `Met` (натоварването, само при кардио) (раздел 14.12)
 - `NameBg`, `DescriptionBg`, `SeedName` и `EditedAt` (могат да са null, само при общите упражнения; раздел 14.14)
+
+**ExerciseMuscle**
+- `ExerciseId` и `Muscle` (заедно са ключът; изтрива се с упражнението). Част е от упражнението и винаги се чете с него, затова няма собствен филтър. Приложението подрежда мускулите по реда им в изброения тип.
 
 **ExercisePhoto** (раздел 14.12)
 - `ExerciseId` (ключ), `ContentType`, `Bytes` (най-много 900 КБ), `UpdatedAt`. Отделна таблица, за да не се чете снимката с всяко упражнение.

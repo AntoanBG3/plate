@@ -97,6 +97,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.DescriptionBg).HasMaxLength(Exercise.MaxDescriptionLength);
             e.Property(x => x.VideoUrl).HasMaxLength(Exercise.MaxVideoUrlLength);
             e.Property(x => x.Met).HasPrecision(4, 1);
+            e.Ignore(x => x.SecondaryMuscles);
+            // Owned, so they are only ever read through an exercise, which has the filter below.
+            e.OwnsMany(x => x.MuscleRows, m =>
+            {
+                m.ToTable("ExerciseMuscles");
+                m.WithOwner().HasForeignKey(x => x.ExerciseId);
+                m.HasKey(x => new { x.ExerciseId, x.Muscle });
+                m.Property(x => x.Muscle).HasConversion<string>().HasMaxLength(20);
+            });
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => x.OwnerUserId == null || x.OwnerUserId == CurrentUserId);
         });
