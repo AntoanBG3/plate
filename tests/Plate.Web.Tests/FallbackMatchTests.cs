@@ -21,9 +21,17 @@ public class FallbackMatchTests(PostgresFixture fixture, ITestOutputHelper outpu
     [Fact]
     public async Task A_banana_is_a_raw_banana()
     {
-        var (name, grams, confidence) = await MatchAsync("a banana");
+        var (name, grams, _) = await MatchAsync("a banana");
         name.Should().Be("Bananas, raw");
-        grams.Should().Be(100, "this food has no serving size, so 100 g is assumed and said");
+        grams.Should().Be(118, "one medium banana, from portion-weights.csv");
+    }
+
+    [Fact]
+    public async Task A_food_without_a_piece_weight_or_serving_is_100_grams()
+    {
+        var (name, grams, _) = await MatchAsync("a papaya");
+        name.Should().Be("Papayas, raw");
+        grams.Should().Be(100);
     }
 
     [Fact]

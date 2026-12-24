@@ -4,7 +4,9 @@ using Plate.Web.Data.Seed;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -12,8 +14,8 @@ namespace Plate.Web.Tests;
 
 /// <summary>
 /// A database of its own for each test class (or E2E fixture), so classes can run in parallel without seeing each
-/// other's rows. One Postgres 18 container serves the whole test run: the first fixture migrates and seeds the
-/// <c>gym</c> database, and every fixture gets a copy of it made with CREATE DATABASE ... TEMPLATE.
+/// other's rows. One Postgres 18 container serves the whole test run: the first fixture prepares the <c>gym</c>
+/// database as the app does at startup, and every fixture gets a copy of it made with CREATE DATABASE ... TEMPLATE.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
@@ -37,11 +39,13 @@ public sealed class PostgresFixture : IAsyncLifetime
         await container.StartAsync();
         await using (var db = Context(container.GetConnectionString(), null))
         {
-            await db.Database.MigrateAsync();
-            await ExerciseSeed.SeedAsync(db, CancellationToken.None);
-            await UsdaSeed.SeedAsync(db, UsdaSeed.DefaultPath, CancellationToken.None);
-            // As at app startup, so matching sees the same shared foods as on the server (parse regression cases).
-            await BgFoodSeed.SeedAsync(db, BgFoodSeed.DefaultPath, CancellationToken.None);
+            // The app's own startup step, so matching sees the same shared foods as on the server (parse regression cases)
+            // and an app on a copy has nothing left to do (AppFactory).
+            await StartupData.PrepareAsync(db, new ConfigurationBuilder().Build(), AppContext.BaseDirectory, NullLogger.Instance, CancellationToken.None);
+            // What autovacuum does on a real server: statistics for the query planner, and new names merged into the
+            // trigram indexes. Without them the food search tests took two to three times as long, until autovacuum
+            // happened to run.
+            await db.Database.ExecuteSqlRawAsync("VACUUM ANALYZE");
         }
 
         // Pooled connections to the template would make every copy fail.

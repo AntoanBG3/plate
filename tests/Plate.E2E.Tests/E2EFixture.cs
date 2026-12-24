@@ -14,6 +14,9 @@ namespace Plate.E2E.Tests;
 public sealed class E2EFixture : IAsyncLifetime
 {
     public const string Chromium = "chromium";
+
+    /// <summary>Given to a test as an argument ([InlineData]), never used inside one: CI tells WebKit's tests from the
+    /// others by their names (tools/check.sh).</summary>
     public const string WebKit = "webkit";
 
     private static readonly Lazy<Task<IPlaywright>> Playwright = new(StartPlaywrightAsync);
