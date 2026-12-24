@@ -6,11 +6,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>The cut start date, the diet break offer, and starting and ending a break (SPEC 5.9).</summary>
-public class DietBreakTests(PostgresFixture db) : IDisposable, IClassFixture<PostgresFixture>
+public class DietBreakTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(db);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture db = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static Dictionary<string, string> Form(string goal) => new()
     {

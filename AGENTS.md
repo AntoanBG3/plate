@@ -25,6 +25,7 @@ Test environment:
 - Each Web and E2E test class gets its own database copied from a template, and classes run in parallel. New classes use `IClassFixture<PostgresFixture>` (Web) or `IClassFixture<E2EFixture>` (E2E), not a shared collection.
 - Cadence: per change, run the affected Web and E2E test classes, all Core tests and, for a script, the JS tests. Leave the full Web and E2E suites to the pull request's CI, which runs them in about three minutes on GitHub's machines; on wizard they take about ten, on the four cores that also serve the live apps. Run `bash tools/check.sh` locally only when GitHub Actions is down, or when a change to the test fixtures or `check.sh` itself needs looking into. Never run a full suite locally while CI runs the same commit.
 - A test script must exit non-zero on failure. Don't pipe test output through `grep` in a way that hides the exit code.
+- A Web test class takes `AppFixture` instead of `PostgresFixture` when its tests use the app over HTTP, each signs in an account of its own, and none needs settings or stubs of its own or depends on rate limits, the memory cache or singletons such as the daily totals: one app then serves the whole class. An `AppFactory` in a field starts one app per test; in the classes that changed, `AppFixture` saved over a third of the processor time and half the memory.
 
 ## Rules
 - `Plate.Core` has no references to EF Core, ASP.NET Core, or HttpClient. All calculations live there as pure functions.

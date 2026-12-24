@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     /// <summary>A signed-in client whose user has an active session with one exercise.</summary>
     private async Task<(HttpClient Client, int SessionExerciseId)> SessionWithAsync(AppFactory app, string exerciseName, decimal? loggedKg = null)
     {
@@ -28,7 +31,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task Plates_list_what_goes_on_each_side()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press");
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100");
@@ -39,7 +41,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task The_sheet_names_the_bar_and_gives_one_total()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press");
 
         var exact = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100");
@@ -53,7 +54,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task Plates_without_a_weight_asks_for_one()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press");
 
         var response = await client.GetAsync($"/train/session-exercises/{id}/plates");
@@ -65,7 +65,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task Opening_the_sheet_starts_from_the_last_working_set()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press", loggedKg: 80);
 
         (await client.GetStringAsync($"/train/session-exercises/{id}/plates")).Should().Contain("data-total=\"80\"");
@@ -77,7 +76,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [InlineData("1.2.")]
     public async Task An_incomplete_field_asks_for_a_weight_instead_of_falling_back(string weight)
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press", loggedKg: 80);
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?typed=true&weight={weight}");
@@ -88,7 +86,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task An_impossible_weight_asks_for_a_real_one()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Bench press");
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100000000");
@@ -99,7 +96,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task An_exercise_without_a_bar_has_no_plates()
     {
-        await using var app = new AppFactory(fixture);
         var (client, id) = await SessionWithAsync(app, "Leg press");
 
         (await client.GetAsync($"/train/session-exercises/{id}/plates?weight=100")).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -108,7 +104,6 @@ public class PlatesEndpointTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task Another_users_session_exercise_is_not_found()
     {
-        await using var app = new AppFactory(fixture);
         var (_, id) = await SessionWithAsync(app, "Bench press");
         var (stranger, _) = await app.SignedInClientAsync();
 

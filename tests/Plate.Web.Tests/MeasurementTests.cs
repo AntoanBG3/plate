@@ -10,11 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>The history of measurements (SPEC 7, Measurements): the rules in the service, then the pages.</summary>
-public class MeasurementTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+public class MeasurementTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(fixture);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 

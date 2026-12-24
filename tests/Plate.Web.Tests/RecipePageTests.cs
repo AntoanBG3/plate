@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>The recipe editor's pages and endpoints, over HTTP (SPEC 7 Food, 5.12).</summary>
-public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class RecipePageTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private const string Editor = "/food/recipes/new?date=2026-11-20&meal=Dinner";
 
     /// <summary>A plain form post, as the Save button sends it (no htmx).</summary>
@@ -29,7 +32,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Fact]
     public async Task A_recipe_saved_from_the_editor_is_on_the_Recent_tab_and_opens_for_editing()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, Editor);
 
@@ -48,7 +50,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     {
         const string hint = "Enter a home-cooked dish's ingredients once, then log it by weight like any food.";
         const string recentTab = "/food/add?date=2026-11-20&meal=Dinner&tab=recent";
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
 
         var day = WebUtility.HtmlDecode(await client.GetStringAsync("/food?date=2026-11-20"));
@@ -64,7 +65,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Fact]
     public async Task A_refused_save_comes_back_with_the_rows_and_what_to_fix()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, Editor);
 
@@ -81,7 +81,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [InlineData("items[a1].Grams", "1,2,3")]
     public async Task A_number_that_does_not_read_is_refused_with_the_rows_kept(string field, string value)
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, Editor);
         var name = "Bad number " + Guid.NewGuid().ToString("N")[..6];
@@ -98,7 +97,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Fact]
     public async Task Another_account_gets_a_404_for_a_recipe_it_does_not_own()
     {
-        await using var app = new AppFactory(fixture);
         var (owner, _) = await app.SignedInClientAsync();
         await SubmitAsync(owner, "/food/recipes", await AppFactory.TokenAsync(owner, Editor), Recipe("Private dish"));
         int id;
@@ -119,7 +117,6 @@ public class RecipePageTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Fact]
     public async Task Typed_ingredients_come_back_as_rows_with_their_own_keys()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, Editor);
 

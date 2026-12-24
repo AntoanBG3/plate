@@ -13,11 +13,10 @@ using Plate.Web.Features.Food;
 namespace Plate.Web.Tests;
 
 /// <summary>Your foods in Settings (SPEC 7, Your foods): the rules in the service, then the pages.</summary>
-public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+public class OwnFoodTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(fixture);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 
