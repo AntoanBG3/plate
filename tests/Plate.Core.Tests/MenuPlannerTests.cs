@@ -12,11 +12,11 @@ public class MenuPlannerTests
     private static readonly Meal[] LightMeals = [Meal.Breakfast, Meal.Snack];
     private static int nextId;
 
-    private static MenuFood Food(string name, FoodCategory category, double kcal, double protein, double carbs, double fat, Meal[] meals, int portion, int max = 2) =>
+    internal static MenuFood Food(string name, FoodCategory category, double kcal, double protein, double carbs, double fat, Meal[] meals, int portion, int max = 2) =>
         new(++nextId, name, category, new Per100g((decimal)kcal, (decimal)protein, (decimal)carbs, (decimal)fat), meals, portion, max);
 
     /// <summary>Several foods of each category, with the values from USDA that the app has.</summary>
-    private static readonly MenuFood[] Kitchen =
+    internal static readonly MenuFood[] Kitchen =
     [
         Food("Eggs", FoodCategory.DairyAndEggs, 155, 12.6, 1.1, 10.6, [Meal.Breakfast], 50, 3),
         Food("Yogurt", FoodCategory.DairyAndEggs, 77.3, 3.8, 5.6, 4.5, LightMeals, 200),
@@ -55,7 +55,7 @@ public class MenuPlannerTests
     private static readonly FoodCategory[] Main = [FoodCategory.Meat, FoodCategory.FishAndSeafood, FoodCategory.Legumes];
 
     /// <summary>A target as the app sets it: protein by weight, 30% of the calories from fat, the rest from carbs.</summary>
-    private static MenuTarget Target(int kcal, int protein)
+    internal static MenuTarget Target(int kcal, int protein)
     {
         var fat = kcal * 0.30m / 9m;
         return new MenuTarget(kcal, protein, (kcal - 4 * protein - 9 * fat) / 4m, fat);

@@ -31,6 +31,12 @@ using Microsoft.EntityFrameworkCore;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
+// Only calculations: it needs neither the database nor the settings, so it runs before they are read.
+if (args.Length > 0 && args[0] == MenuCommand.Name)
+{
+    return MenuCommand.Run(args);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 

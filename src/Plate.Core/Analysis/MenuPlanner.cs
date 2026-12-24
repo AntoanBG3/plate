@@ -62,10 +62,10 @@ public static class MenuPlanner
     /// <summary>How far over its share of the day's calories a meal can go.</summary>
     public const decimal MealTolerance = 1.1m;
 
-    private static readonly FoodCategory[] Main = [FoodCategory.Meat, FoodCategory.FishAndSeafood, FoodCategory.Legumes];
+    internal static readonly FoodCategory[] Main = [FoodCategory.Meat, FoodCategory.FishAndSeafood, FoodCategory.Legumes];
 
     /// <summary>The meals of the day, each with its share of the calories and the groups it needs one food of.</summary>
-    private static readonly (Meal Meal, decimal Share, FoodCategory[][] MustHave)[] Plan =
+    internal static readonly (Meal Meal, decimal Share, FoodCategory[][] MustHave)[] Plan =
     [
         (Meal.Breakfast, 0.25m, [[FoodCategory.BreadAndGrains], [FoodCategory.DairyAndEggs]]),
         (Meal.Lunch, 0.35m, [Main, [FoodCategory.BreadAndGrains], [FoodCategory.Vegetables]]),
@@ -75,12 +75,13 @@ public static class MenuPlanner
 
     /// <param name="number">Another number picks other foods; the same one always gives the same menu.</param>
     /// <param name="without">Categories left out, for example meat or nuts.</param>
-    public static Menu Create(MenuTarget target, IEnumerable<MenuFood> foods, int number = 0, IReadOnlyCollection<FoodCategory>? without = null)
+    /// <param name="attempts">How many menus to choose from; one shows what the algorithm does by itself.</param>
+    public static Menu Create(MenuTarget target, IEnumerable<MenuFood> foods, int number = 0, IReadOnlyCollection<FoodCategory>? without = null, int attempts = Attempts)
     {
         var random = new Random(number);
         var allowed = foods.Where(f => without is null || !without.Contains(f.Category)).ToList();
         // The random numbers go on from one attempt to the next, so each one is offered other foods.
-        return Enumerable.Range(0, Attempts)
+        return Enumerable.Range(0, attempts)
             .Select(_ => Attempt(target, allowed, random))
             .MinBy(menu => Distance(menu.Totals, target))!;
     }
@@ -145,12 +146,15 @@ public static class MenuPlanner
         var share = Plan.First(p => p.Meal == portion.Meal).Share;
         return same.All(p => p.Meal == portion.Meal)
                && same.Count < portion.Food.MaxPortions
-               && othersLikeIt < (Main.Contains(portion.Food.Category) || portion.Food.Category == FoodCategory.FatsAndOils ? 1 : FoodsOfAKindPerMeal)
+               && othersLikeIt < MostOfAKind(portion.Food.Category)
                && Sum(meal.Append(portion)).Kcal <= target.Kcal * share * MealTolerance;
     }
 
+    /// <summary>How many different foods of a group a meal can have.</summary>
+    internal static int MostOfAKind(FoodCategory group) => Main.Contains(group) || group == FoodCategory.FatsAndOils ? 1 : FoodsOfAKindPerMeal;
+
     /// <summary>Meat, fish and legumes are one group: the main dish.</summary>
-    private static FoodCategory GroupOf(MenuFood food) => Main.Contains(food.Category) ? Main[0] : food.Category;
+    internal static FoodCategory GroupOf(MenuFood food) => Main.Contains(food.Category) ? Main[0] : food.Category;
 
     private static Totals Sum(IEnumerable<Portion> portions) => portions.Aggregate(Totals.Zero, (sum, p) => sum.Add(p.Totals));
 

@@ -4,8 +4,14 @@ classDiagram
 
     class MenuPlanner {
         <<static>>
-        +Create(target, foods, number, without)$ Menu
+        +Create(target, foods, number, without, attempts)$ Menu
         +Distance(day, target)$ decimal
+    }
+
+    class MenuOptimizer {
+        <<static>>
+        +Deal(foods, number)$ List~MenuFood~
+        +Create(target, foods, step)$ Menu
     }
 
     class MenuTarget {
@@ -56,8 +62,12 @@ classDiagram
     }
 
     MenuTarget <.. MenuPlanner
+    MenuTarget <.. MenuOptimizer
     MenuPlanner ..> Menu
     MenuPlanner ..> MenuFood
+    MenuOptimizer ..> Menu
+    MenuOptimizer ..> MenuFood
+    MenuOptimizer ..> MenuPlanner : извиква
     MenuTarget ..> MacroTarget
     Menu *-- "0..*" MenuMeal : Meals
     MenuMeal *-- "0..*" MenuItem : Items
