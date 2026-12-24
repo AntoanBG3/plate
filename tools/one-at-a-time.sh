@@ -26,7 +26,7 @@ child=""
 signalled=()
 
 # Prints a process and everything it started.
-# shellcheck disable=SC2329  # called by stop
+# shellcheck disable=SC2317,SC2329  # called by stop
 tree() {
     local pid
     echo "$1"
@@ -35,7 +35,7 @@ tree() {
 
 # A timeout or `kill` often reaches only this script. Passing the signal on to the command alone isn't enough: check.sh
 # would end at once and leave its `dotnet test` running. Ctrl-C has already reached all of them, so INT isn't repeated.
-# shellcheck disable=SC2329  # called by the traps
+# shellcheck disable=SC2317,SC2329  # called by the traps
 stop() {
     [ -n "$child" ] || exit 143
     mapfile -t signalled < <(tree "$child")
