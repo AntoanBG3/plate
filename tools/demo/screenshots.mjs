@@ -87,6 +87,31 @@ const screens = {
         await page.locator("[data-filter-by=muscle]").selectOption({ label: "Гръб" });
         await page.locator("[data-filter-by=equipment]").selectOption({ label: "Дъмбел" });
     }],
+    "catalogue": ["demo", (page) => page.goto("/train/exercises")],
+    "exercise": ["demo", (page) => openExercise(page, "Клек")],
+    "cardio": ["demo", async (page) => {
+        await page.goto("/train");
+        await page.locator("form[action='/train/start']:not(:has([name=templateId])) button").first().tap();
+        await page.waitForURL(/\/train\/sessions\/\d+/);
+        const workout = new URL(page.url()).pathname;
+        await openExercise(page, "Бягане");
+        const id = page.url().match(/\d+$/)[0];
+        await page.goto(workout);
+        await page.evaluate(([to, exerciseId]) => fetch(to, {
+            method: "POST", headers: { RequestVerificationToken: window.gymToken() }, body: new URLSearchParams({ exerciseId, requestId: crypto.randomUUID() }),
+        }), [`${workout}/exercises`, id]);
+        await page.goto(workout);
+    }],
+    "workout-calories": ["demo", async (page) => {
+        await page.goto("/train/history");
+        await page.goto(await page.locator("main a[href$='/summary']").nth(1).getAttribute("href")); // the last run, before yesterday's workout
+    }],
+    "new-exercise": ["demo", async (page) => {
+        await page.goto("/settings/exercises/new");
+        await page.fill("#name", "Бутане на шейна");
+        await page.locator("#category").selectOption({ label: "Кардио" });
+        await page.fill("#description", "Хвани дръжките с изпънати ръце и бутай с къси, бързи крачки. Дръж гърба прав.");
+    }],
     "new-program": ["demo", async (page) => {
         await page.goto("/today");
         await page.locator("[data-new-program]").tap();
@@ -118,6 +143,12 @@ async function startWorkout(page) {
     await page.goto("/today");
     await page.locator("form[action='/train/start'] button").first().tap();
     await page.waitForURL(/\/train\/sessions\/\d+/);
+}
+
+async function openExercise(page, name) {
+    await page.goto("/train/exercises");
+    await page.getByText(name, { exact: true }).tap();
+    await page.waitForURL(/\/train\/exercises\/\d+/);
 }
 
 async function openProgram(page) {
@@ -222,7 +253,7 @@ async function signIn(account, size) {
 
 /** A workout started for a screenshot would otherwise stay open in the demo and show on the next screens. */
 async function discardWorkout(page) {
-    const workout = page.url().match(/\/train\/sessions\/\d+/)?.[0];
+    const workout = page.url().match(/\/train\/sessions\/\d+$/)?.[0]; // not a summary, which is of a finished one
     if (workout) {
         await post(page, `${workout}/delete`);
     }
