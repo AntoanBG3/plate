@@ -36,33 +36,61 @@ jobs:
           - name: JavaScript, Core and Web, first half
             mode: --ci-core-web
             artifact: core-web
+            nuget: web
           - name: Web, second half
             mode: --ci-web-rest
             artifact: web-rest
-          - name: Browser (Chromium and WebKit)
-            mode: --ci-browser
-            artifact: browser
+            nuget: web
+          - name: Browser (Chromium), first half
+            mode: --ci-chromium-first
+            artifact: chromium-first
+            nuget: browser
+            engine: chromium
+          - name: Browser (Chromium), second half
+            mode: --ci-chromium-rest
+            artifact: chromium-rest
+            nuget: browser
+            engine: chromium
+          - name: Browser (WebKit)
+            mode: --ci-webkit
+            artifact: webkit
+            nuget: browser
+            engine: webkit
     timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      # Profiling code for a second round of compilation costs more than it gives back in a run this short.
+      DOTNET_TieredPGO: "0"
+      # The runner is thrown away after the job, so nothing has to clean up the test database.
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # GitHub's image comes with a .NET 10 SDK that global.json accepts; installing another one takes 9 s.
+      - name: Look for the .NET SDK
+        id: sdk
+        run: if dotnet --version; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-dotnet@v6
+        if: steps.sdk.outputs.found != 'true'
         with:
           dotnet-version: '10.0.x'
-      # No packages.lock.json, so setup-dotnet's own cache can't be used; the project files key it instead.
+      # No packages.lock.json, so setup-dotnet's own cache can't be used; the project files key it instead. The browser
+      # jobs need more packages than the Web ones: with one key for all, the first job to finish would save its own. No
+      # restore-keys: they carried every old version of a package along, and starting afresh costs a run that changes a
+      # project file 10 s at most.
       - uses: actions/cache@v6
+        id: nuget
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
-      # Caches Playwright browser binaries across runs; check.sh still installs the Ubuntu packages they need.
-      # Keyed on ubuntu-24.04 (WebKit builds are distro-specific) with no restore-keys so bumps don't keep old browsers.
+          key: nuget-${{ matrix.nuget }}-${{ hashFiles('**/*.csproj', 'global.json') }}
+      # Caches Playwright's browsers across runs; check.sh still installs the Ubuntu packages they need. Keyed on
+      # ubuntu-24.04 (WebKit builds are distro-specific) with no restore-keys so bumps don't keep old browsers.
       - uses: actions/cache@v6
-        if: matrix.mode == '--ci-browser'
+        if: matrix.engine
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ hashFiles('tests/Plate.E2E.Tests/Plate.E2E.Tests.csproj') }}
+          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ hashFiles('tests/Plate.E2E.Tests/Plate.E2E.Tests.csproj') }}
       - uses: actions/setup-node@v7
         if: matrix.mode == '--ci-core-web'
         with:
@@ -72,7 +100,15 @@ jobs:
           CHECK_MODE: ${{ matrix.mode }}
           CHECK_RESULTS_DIR: ${{ runner.temp }}/test-results
         run: bash tools/check.sh "$CHECK_MODE"
-      # The .trx files name every failed test with its message and output; on the browser job, a test that failed its
+      # Restore only needs the unpacked files. Without the .nupkg files and Playwright's Node.js for other systems the
+      # browser jobs' cache is 205 MB instead of 770 MB, and the Web jobs' 157 MB instead of 331 MB.
+      - name: Trim the NuGet packages before they are cached
+        if: steps.nuget.outputs.cache-hit != 'true'
+        run: |
+          find ~/.nuget/packages -name '*.nupkg' -delete
+          find ~/.nuget/packages/microsoft.playwright/*/.playwright/node -mindepth 1 -maxdepth 1 -type d ! -name linux-x64 \
+            -exec rm -r {} + 2> /dev/null || true
+      # The .trx files name every failed test with its message and output; on a browser job, a test that failed its
       # retry too leaves a Playwright trace per phone (npx playwright show-trace <zip>). Kept 5 days.
       - name: Keep the test results
         if: failure()
