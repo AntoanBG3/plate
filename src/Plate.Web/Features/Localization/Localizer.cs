@@ -86,10 +86,11 @@ public class Localizer
     /// <summary>
     /// The status shown beside an entry's name: the one saved with it ("boiled", in the language it was logged in), or
     /// raw or cooked as the food's database name says; null when neither says. A Bulgarian status agrees with the name
-    /// it sits beside ("Ориз · варен", "Паста · варена"), also one saved before it did.
+    /// it sits beside ("Ориз · варен", "Паста · варена"), also one saved before it did. A saved "raw" or "cooked" is
+    /// translated too: OwnFoodService stores the plain word, whatever the language.
     /// </summary>
     public string? Status(string? saved, Plate.Core.Nutrition.FoodState fromFood, string? name) =>
-        !string.IsNullOrWhiteSpace(saved) ? BulgarianAgreement.Agree(saved, name) : State(fromFood, name);
+        !string.IsNullOrWhiteSpace(saved) ? BulgarianAgreement.Agree(saved is "raw" or "cooked" ? this[saved] : saved, name) : State(fromFood, name);
 
     /// <summary>"raw" or "cooked" in the user's language, agreeing with <paramref name="name"/>; null for a food that is neither.</summary>
     public string? State(Plate.Core.Nutrition.FoodState state, string? name) => state switch
