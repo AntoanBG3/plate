@@ -34,9 +34,10 @@ public class ServerTimingTests(PostgresFixture db) : IDisposable, IClassFixture<
 
         var header = string.Join(",", response.Headers.GetValues("Server-Timing"));
         var queries = int.Parse(Regex.Match(header, "desc=\"(\\d+) queries\"").Groups[1].Value);
-        // 10 before the weekly summary (SPEC 6.5), which adds its stored-summary lookup and the AI settings read, and one
-        // for the programs that wait for an answer (SPEC 14.1).
-        queries.Should().BeLessThanOrEqualTo(13, header);
+        // 10 before the weekly summary (SPEC 6.5), which adds its stored-summary lookup and the AI settings read, one
+        // for the programs that wait for an answer (SPEC 14.1), and two for the recommendation (SPEC 5.13): the food of the
+        // last week and the workouts of the last four.
+        queries.Should().BeLessThanOrEqualTo(15, header);
     }
 
     private const string Never = "600000";

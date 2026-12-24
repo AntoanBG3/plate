@@ -27,6 +27,7 @@ const sizes = {
 // Each screen: the account it is taken in, the steps to it, and the size when it isn't a phone.
 const screens = {
     "today": ["demo", (page) => page.goto("/today")],
+    "today-recommendation": ["student2", (page) => page.goto("/today")],
     "workout": ["demo", startWorkout],
     "plates": ["demo", async (page) => {
         await startWorkout(page);

@@ -1716,5 +1716,7 @@
   "Volume": "Обем",
   "Week from": "Седмица от",
   "Where the calories come from": "Откъде идват калориите",
-  "After ± is the standard deviation: how far a day usually is from the mean.": "След ± е стандартното отклонение: с колко един ден обикновено се различава от средното."
+  "After ± is the standard deviation: how far a day usually is from the mean.": "След ± е стандартното отклонение: с колко един ден обикновено се различава от средното.",
+  "All recommendations ({0})": "Всички препоръки ({0})",
+  "Recommendation": "Препоръка"
 }

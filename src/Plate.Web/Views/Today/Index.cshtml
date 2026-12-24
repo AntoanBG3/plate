@@ -196,6 +196,21 @@ else if (Model.CutChecks.Count > 0)
     </section>
 }
 
+@* What the rules put first, with its reason; the rest are in the analysis (SPEC 5.13). *@
+@if (Model.Advice is { } advice)
+{
+    <div class="list" style="margin-top: var(--s-3)">
+        <a class="row row-link" href="/progress/analysis" data-advice="@advice.Kind">
+            <span class="row-main">
+                <span class="footnote" style="display: block">@L["Recommendation"]</span>
+                <span class="row-title headline" style="display: block">@L[advice.Advice]</span>
+                <span class="row-sub" style="display: block">@L[advice.Reason]</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    </div>
+}
+
 @if (Model.Weekly.Stored is { } weekly)
 {
     <partial name="_WeeklySummary" model="weekly" />

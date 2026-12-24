@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Time;
@@ -80,6 +81,32 @@ public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture
 
         html.Should().NotContain("LogMoreDays").And.NotContain("TrainMoreOften");
         html.Should().Contain("data-recommendation=\"ProteinLow\"").And.Contain("You average 90 g");
+    }
+
+    [Fact]
+    public async Task Today_shows_the_most_important_recommendation_and_Progress_the_first_three()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        async Task<string[]> KindsAsync(string path, string attribute) => Regex.Matches(await client.GetStringAsync(path), $" {attribute}=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToArray();
+
+        // The same as in the analysis: too few logged days, a pace that is right, and too few workouts.
+        string[] all = ["LogMoreDays", "OnTrack", "TrainMoreOften"];
+        (await KindsAsync("/progress/analysis", "data-recommendation")).Should().Equal(all);
+        (await KindsAsync("/progress", "data-recommendation")).Should().Equal(all);
+        (await KindsAsync("/today", "data-advice")).Should().Equal("LogMoreDays");
+        (await client.GetStringAsync("/progress")).Should().NotContain("data-all-recommendations");
+
+        // Obese while bulking, with nothing logged: four, so the last is only in the analysis.
+        var profile = await s.Db.Profiles.SingleAsync();
+        (profile.Goal, profile.HeightCm) = (Goal.Bulk, 160);
+        await s.Db.Bodyweights.Where(w => w.Date > Today.AddDays(-10)).ExecuteDeleteAsync();
+        await s.Db.SaveChangesAsync();
+        all = ["ObesityOnBulk", "WeighMoreOften", "LogMoreDays", "TrainMoreOften"];
+        (await KindsAsync("/progress/analysis", "data-recommendation")).Should().Equal(all);
+        (await KindsAsync("/progress", "data-recommendation")).Should().Equal(all[..3]);
+        (await client.GetStringAsync("/progress")).Should().Contain("data-all-recommendations");
+        (await KindsAsync("/today", "data-advice")).Should().Equal("ObesityOnBulk");
     }
 
     [Fact]

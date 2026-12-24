@@ -147,6 +147,14 @@ public static class Recommendations
         return list;
     }
 
+    /// <summary>
+    /// The one shown on Today: the most important that asks for a change. On a cut, the pace and the protein are left to the
+    /// check-ins there (<see cref="CutCheck"/>), which say the same and can be dismissed for a week.
+    /// </summary>
+    public static Recommendation? ForToday(IEnumerable<Recommendation> all, Goal goal) => all.FirstOrDefault(r =>
+        r.Kind != RecommendationKind.OnTrack
+        && !(goal == Goal.Cut && r.Kind is (RecommendationKind.LosingTooFast or RecommendationKind.ProteinLow)));
+
     /// <summary>At most one recommendation about the weight: the goal is reached, or the pace is wrong, or it is right.</summary>
     private static Recommendation? WeightRule(RecommendationInput x)
     {
