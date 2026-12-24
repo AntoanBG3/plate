@@ -22,6 +22,11 @@ case "${1:-}" in
     *) echo "Usage: $0 [--browser-deps | --ci-core-web | --ci-web-rest | --ci-chromium-first | --ci-chromium-rest | --ci-webkit]" >&2; exit 2 ;;
 esac
 
+# On a shared machine, wait for any other build or test run first. CI's runners have nothing else to do.
+if [ "$ci" = false ] && [ -z "${HEAVY_WORK_LOCKED:-}" ] && command -v flock > /dev/null; then
+    exec bash tools/one-at-a-time.sh bash tools/check.sh "$@"
+fi
+
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2> /dev/null || true; rm -rf "$work"' EXIT
 

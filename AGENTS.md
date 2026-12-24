@@ -10,6 +10,7 @@ Projects: `src/Plate.Core` (domain and pure calculations), `src/Plate.Web` (MVC 
 ## Commands
 - All checks, as CI and `tools/deploy.sh` run them: `bash tools/check.sh` (JS tests, restore, Release build with `-warnaserror`, every .NET test). It is the authority for "done"; a plain `dotnet build` doesn't enforce warnings as errors.
 - Tests: run `dotnet test` per project, one at a time (`tests/Plate.Core.Tests`, `tests/Plate.Web.Tests`, `tests/Plate.E2E.Tests`), or use `bash tools/check.sh`. A solution-wide `dotnet test` runs Web and E2E concurrently, each class with its own Postgres, and can fill Docker Desktop's disk. One class: `dotnet test tests/Plate.Web.Tests --filter "FullyQualifiedName~FeedbackTests"`
+- On wizard, start every build and test run through `tools/one-at-a-time.sh`, as in `tools/one-at-a-time.sh dotnet test tests/Plate.Web.Tests --filter "..."`. It waits until no other one is running there, in any worktree; `tools/check.sh` does so by itself. Two at once take about twice as long each and push the live containers into swap. The wait can be longer than a command's time limit, so run it in the background.
 - JS tests: `node --test tests/js/*.test.cjs` (Node 24 or newer)
 - Tools: `dotnet tool restore` (dotnet-ef is a local tool)
 - Add migration: `dotnet ef migrations add <Name> --project src/Plate.Web --output-dir Data/Migrations`

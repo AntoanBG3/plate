@@ -45,7 +45,7 @@ if [ -n "$FAIL" ]; then case "$name $*" in "$FAIL"*) echo "$FAIL failed"; exit 1
     try {
         const result = spawnSync("/bin/bash", [path.join(root, "tools/check.sh"), ...(mode ? [mode] : [])], {
             env: {
-                ...process.env, PATH: bin + path.delimiter + process.env.PATH, TRACE: trace, SLOW: String(slow), CHECK_RESULTS_DIR: root,
+                ...process.env, PATH: bin + path.delimiter + process.env.PATH, TRACE: trace, HEAVY_WORK_LOCKED: "1", SLOW: String(slow), CHECK_RESULTS_DIR: root,
                 TRX: flaky.length ? `<TestRun>${flaky.map((t) => `<UnitTestResult testName="${t}" outcome="Failed" />`).join("")}</TestRun>` : "",
                 MISSING: missing ? "1" : "", FAIL: fail, HOME: root, NUGET_PACKAGES: path.join(root, "packages"),
                 LISTED: classes.flatMap((c) => [`    Plate.PROJECT.Tests.${c}.Saves\n`, `    Plate.PROJECT.Tests.${c}.Reads(name: "a.b")\n`]).join(""),
