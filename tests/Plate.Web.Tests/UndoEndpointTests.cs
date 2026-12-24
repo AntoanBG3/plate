@@ -4,8 +4,11 @@ using FluentAssertions;
 
 namespace Plate.Web.Tests;
 
-public class UndoEndpointTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class UndoEndpointTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private static FormUrlEncodedContent Form(string token, params (string Name, string Value)[] fields) =>
         new(fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)).Append(new("__RequestVerificationToken", token)).Append(new("requestId", Guid.NewGuid().ToString())));
 
@@ -22,7 +25,6 @@ public class UndoEndpointTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task Deleting_an_entry_offers_undo_and_undo_brings_it_back()
     {
-        await using var app = new AppFactory(fixture);
         var (client, token, id) = await WithEntryAsync(app);
 
         var deleted = await client.PostAsync($"/food/entries/{id}/delete", Form(token));
@@ -38,7 +40,6 @@ public class UndoEndpointTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task Unknown_kinds_are_not_found()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
 
@@ -48,7 +49,6 @@ public class UndoEndpointTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task An_outside_return_url_falls_back_to_today()
     {
-        await using var app = new AppFactory(fixture);
         var (client, token, id) = await WithEntryAsync(app);
         await client.PostAsync($"/food/entries/{id}/delete", Form(token));
 

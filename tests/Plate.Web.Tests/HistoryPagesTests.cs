@@ -6,17 +6,13 @@ using Plate.Web.Features.Training;
 namespace Plate.Web.Tests;
 
 /// <summary>The history has every workout, a page at a time. It used to stop at the last 200.</summary>
-public class HistoryPagesTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+public class HistoryPagesTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private static readonly DateTimeOffset Start = new(2025, 1, 1, 8, 0, 0, TimeSpan.Zero);
 
-    private readonly AppFactory app = new(fixture);
-
-    public void Dispose()
-    {
-        app.Dispose();
-        GC.SuppressFinalize(this);
-    }
 
     [Fact]
     public async Task Every_workout_can_be_reached()

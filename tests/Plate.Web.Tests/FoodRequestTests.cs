@@ -7,12 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-public class FoodRequestTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>, IDisposable
+public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(fixture);
-    private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
 
+    private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
     [Theory]
     [InlineData("quick")]
     [InlineData("log-item")]

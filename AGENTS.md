@@ -25,6 +25,7 @@ Test environment:
 - Each Web and E2E test class gets its own database copied from a template, and classes run in parallel. New classes use `IClassFixture<PostgresFixture>` (Web) or `IClassFixture<E2EFixture>` (E2E), not a shared collection.
 - Cadence: per change, run the affected test classes plus all Core and Web tests (under a minute). Run the full E2E suite (about two minutes) at the end of a workstream and before merging.
 - A test script must exit non-zero on failure. Don't pipe test output through `grep` in a way that hides the exit code.
+- A Web test class whose tests use the app over HTTP, without settings or stubs of their own, takes `AppFixture`: one app for the class. An `AppFactory` in a field starts one app per test, which cost a third more processor time and twice the memory.
 
 ## Rules
 - `Plate.Core` has no references to EF Core, ASP.NET Core, or HttpClient. All calculations live there as pure functions.

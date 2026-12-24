@@ -13,10 +13,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Plate.Web.Tests;
 
 /// <summary>Invites (SPEC 9, Phase 12).</summary>
-public class InviteTests(PostgresFixture fixture) : IAsyncLifetime, IClassFixture<PostgresFixture>
+public class InviteTests(AppFixture host) : IAsyncLifetime, IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private const string Password = "correct horse battery";
-    private readonly AppFactory app = new(fixture);
 
     // The open-invite cap is global, so each test starts without invites.
     public async Task InitializeAsync()
@@ -25,11 +27,7 @@ public class InviteTests(PostgresFixture fixture) : IAsyncLifetime, IClassFixtur
         await db.Invites.ExecuteDeleteAsync();
     }
 
-    public Task DisposeAsync()
-    {
-        app.Dispose();
-        return Task.CompletedTask;
-    }
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static Invite NewInvite(byte[] hash) => new()
     {

@@ -9,11 +9,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>Future days can't be logged; past days show the targets in force then (SPEC 7 Food, Phase 11).</summary>
-public class FoodDaysTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(fixture);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 

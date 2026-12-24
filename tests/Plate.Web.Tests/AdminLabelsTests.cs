@@ -11,8 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Plate.Web.Tests;
 
 /// <summary>Label scans in the admin area and the feedback CLI, and the label model's accuracy (SPEC 11, 12).</summary>
-public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private static readonly byte[] Photo = [0xFF, 0xD8, 0xFF, 0x42];
 
     /// <summary>A scan by a new account under a model name only this test uses, so the shared database's other scans don't interfere.</summary>
@@ -47,7 +50,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task The_admin_lists_scans_from_every_account_and_filters_edited_ones()
     {
-        await using var app = new AppFactory(fixture);
         var admin = await AdminTests.UnlockedDevAsync(app);
         var model = Unique("list");
         var plain = await ScanAsync(model);
@@ -64,7 +66,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task A_scan_page_shows_the_photo_and_what_was_read_and_saved()
     {
-        await using var app = new AppFactory(fixture);
         var admin = await AdminTests.UnlockedDevAsync(app);
         var scan = await ScanAsync(Unique("show"));
 
@@ -83,7 +84,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task After_the_photo_is_deleted_the_page_says_so()
     {
-        await using var app = new AppFactory(fixture);
         var admin = await AdminTests.UnlockedDevAsync(app);
         var scan = await ScanAsync(Unique("gone"), photos: 0);
 
@@ -94,7 +94,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task Other_accounts_get_404_on_every_label_admin_route()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var scan = await ScanAsync(Unique("hidden"));
 
@@ -114,7 +113,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
         }
 
         await ScanAsync(model, edited: true, daysAgo: 100); // outside the 90 days
-        await using var app = new AppFactory(fixture);
         using var scope = app.Services.CreateScope();
         var stats = (await scope.ServiceProvider.GetRequiredService<ModelAccuracyReport>().ForAsync(AiTask.Label, default))[model];
 
@@ -126,7 +124,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task The_cli_lists_shows_and_exports_label_scans_and_the_digest_counts_them()
     {
-        await using var app = new AppFactory(fixture);
         var model = Unique("cli");
         var plain = await ScanAsync(model);
         var edited = await ScanAsync(model, edited: true);
@@ -173,7 +170,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task A_scan_with_three_photos_shows_and_serves_each_and_audits_each_download()
     {
-        await using var app = new AppFactory(fixture);
         var admin = await AdminTests.UnlockedDevAsync(app);
         var scan = await ScanAsync(Unique("three"), photos: 3);
 
@@ -192,7 +188,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task The_cli_prints_the_nth_photo()
     {
-        await using var app = new AppFactory(fixture);
         var scan = await ScanAsync(Unique("cli-nth"), photos: 2);
 
         using var second = new MemoryStream();
@@ -209,7 +204,6 @@ public class AdminLabelsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [InlineData("-1")]
     public async Task The_cli_refuses_a_photo_number_that_isnt_one(string number)
     {
-        await using var app = new AppFactory(fixture);
         var scan = await ScanAsync(Unique("cli-bad-n"), photos: 2);
 
         using var bytes = new MemoryStream();

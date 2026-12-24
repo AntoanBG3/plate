@@ -5,11 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-public class ProfileSettingsTests(PostgresFixture db) : IDisposable, IClassFixture<PostgresFixture>
+public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(db);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture db = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static Dictionary<string, string> Form() => new()
     {

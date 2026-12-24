@@ -14,8 +14,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Plate.Web.Tests;
 
 /// <summary>Reports, parse ratings, screenshots, write-back, errors and the CLI (SPEC 11).</summary>
-public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     // A 1x1 PNG.
     internal static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
@@ -64,7 +67,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task A_thumbs_down_records_the_run_and_item_and_its_reasons_follow()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food/add");
         var runId = await ParseAsync(client, token);
@@ -87,7 +89,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Changing_a_rating_replaces_it_and_bad_items_or_foreign_runs_are_refused()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food/add");
         var runId = await ParseAsync(client, token);
@@ -109,7 +110,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task A_report_keeps_its_context_and_a_retry_is_the_same_report()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
         var clientId = Guid.NewGuid();
@@ -131,7 +131,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Reports_need_words_and_a_known_area_and_a_foreign_client_id_is_refused()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
 
@@ -148,7 +147,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Without_script_a_report_redirects_to_the_list_with_a_thank_you()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var html = await client.GetStringAsync("/feedback/new");
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
@@ -169,7 +167,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Screenshots_are_checked_by_their_bytes_and_size_and_only_the_owner_sees_them()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
 
@@ -213,7 +210,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task A_status_and_reply_from_the_CLI_show_on_the_reporters_list_once_as_unread()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
         var id = await IdOf(await QueuePost(client, "/feedback", token, Report("Rest timer beeps twice")));
@@ -235,7 +231,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task The_CLI_lists_shows_and_exports_with_the_parse_run()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food/add");
         var runId = await ParseAsync(client, token, "200g chicken breast raw");
@@ -262,7 +257,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task The_CLI_streams_a_screenshot_as_raw_bytes()
     {
-        using var app = new AppFactory(fixture);
         var userId = await fixture.CreateUserAsync();
         int id;
         await using (var db = fixture.CreateContext(userId))
@@ -285,7 +279,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Contextual_reports_snapshot_what_they_are_about_and_foreign_ids_are_not_found()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food/add");
         var runId = await ParseAsync(client, token, "150g banana");
@@ -319,7 +312,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Errors_are_grouped_by_fingerprint_and_counted()
     {
-        using var app = new AppFactory(fixture);
         var recorder = app.Services.GetRequiredService<ErrorRecorder>();
         var type = "TestError" + Guid.NewGuid().ToString("N")[..8];
 
@@ -355,7 +347,6 @@ public partial class FeedbackTests(PostgresFixture fixture) : IClassFixture<Post
     [Fact]
     public async Task Browser_errors_are_recorded_small_and_typed()
     {
-        using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/today");
         var message = "Uncaught TypeError: x" + Guid.NewGuid().ToString("N")[..6] + " is undefined";

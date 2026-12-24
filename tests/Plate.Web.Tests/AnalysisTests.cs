@@ -7,11 +7,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>The Analysis page (SPEC 5.13). The formulas have their own tests in Plate.Core.Tests.</summary>
-public class AnalysisTests(PostgresFixture fixture) : IDisposable, IClassFixture<PostgresFixture>
+public class AnalysisTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly AppFactory app = new(fixture);
-
-    public void Dispose() => app.Dispose();
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
 

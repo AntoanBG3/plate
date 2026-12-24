@@ -8,8 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Tests;
 
 /// <summary>Entry names: no amount in them, and an unnamed quick entry reads "Quick add" in either language (Phase 11).</summary>
-public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
 {
+    private readonly PostgresFixture fixture = host.Db;
+    private readonly AppFactory app = host.App;
+
     private static readonly DateOnly Day = new(2026, 9, 28);
 
     [Fact]
@@ -67,7 +70,6 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task Unnamed_quick_entries_read_Quick_add_in_the_users_language()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         await using var system = fixture.CreateContext(null);
         var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
@@ -85,7 +87,6 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task A_Bulgarian_status_agrees_with_the_name_beside_it()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         await using var system = fixture.CreateContext(null);
         var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
@@ -107,7 +108,6 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task The_quick_add_sheet_names_its_meal_and_marks_every_macro_optional()
     {
-        await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food/quick?date=2026-09-28&meal=Lunch"));
         html.Should().Contain("Quick add to lunch").And.Contain("Macros (optional)").And.NotContain("placeholder=\"Optional\"");
@@ -116,7 +116,6 @@ public class EntryNameTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task The_entry_page_names_the_database_food_and_gives_units()
     {
-        await using var app = new AppFactory(fixture);
         var (client, email) = await app.SignedInClientAsync();
         await using var system = fixture.CreateContext(null);
         var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
