@@ -46,6 +46,43 @@ public class TrendWeightTests
         TrendWeight.On([new(Day1.AddDays(1), 70m)], Day1).Should().BeNull();
         TrendWeight.On([new(Day1, 70m)], Day1.AddDays(3)).Should().Be(70m);
     }
+
+    [Theory]
+    [InlineData(27, 93)]
+    [InlineData(28, 75)]
+    public void Starts_again_at_a_weigh_in_28_days_after_the_previous_one(int days, decimal expected)
+    {
+        var series = TrendWeight.Series([new(Day1, 95m), new(Day1.AddDays(days), 75m)], Day1.AddDays(days));
+
+        series[^1].TrendKg.Should().Be(expected);
+        series[^2].TrendKg.Should().Be(95m, "the trend is carried until then");
+        series.Count(p => p.Starts).Should().Be(days == 28 ? 2 : 1);
+    }
+
+    [Fact]
+    public void A_weight_from_years_ago_does_not_move_todays_trend()
+    {
+        var recent = Enumerable.Range(0, 10).Select(d => new WeighIn(Day1.AddDays(d), 75m)).ToList();
+
+        TrendWeight.On([new(Day1.AddYears(-10), 95m), .. recent], Day1.AddDays(9)).Should().Be(75m);
+    }
+
+    [Fact]
+    public void Two_days_are_compared_only_within_one_trend()
+    {
+        WeighIn[] weighIns = [new(Day1, 95m), new(Day1.AddDays(40), 75m), new(Day1.AddDays(41), 76m)];
+
+        TrendWeight.Between(weighIns, Day1.AddDays(40), Day1.AddDays(41)).Should().Be((75m, 75.1m));
+        TrendWeight.Between(weighIns, Day1.AddDays(39), Day1.AddDays(41)).Should().BeNull();
+        TrendWeight.Between(weighIns, Day1.AddDays(5), Day1.AddDays(9)).Should().Be((95m, 95m));
+        TrendWeight.Between(weighIns, Day1.AddDays(-1), Day1.AddDays(9)).Should().BeNull();
+
+        var days = TrendWeight.Series(weighIns, Day1.AddDays(41));
+        TrendWeight.Change(days).Should().BeNull();
+        TrendWeight.Change(days[39..]).Should().BeNull();
+        TrendWeight.Change(days[40..]).Should().Be(0.1m, "it may begin on the day the trend starts");
+        TrendWeight.Change(days[41..]).Should().BeNull();
+    }
 }
 
 public class AdaptiveMaintenanceTests
@@ -93,6 +130,17 @@ public class AdaptiveMaintenanceTests
         result.DaysOfData.Should().Be(21);
         result.LoggingCompleteness.Should().Be(1m);
         result.LowConfidence.Should().BeFalse();
+    }
+
+    [Fact]
+    public void The_window_starts_with_the_trend_after_a_long_gap()
+    {
+        // 95 kg long ago, then 75 kg every day: the 20 kg between them are not weight lost in the window.
+        var history = new History().Days(0, 1, _ => 95m, _ => null).Days(100, 116, _ => 75m, _ => 2400m);
+
+        var result = history.On(116, prior: 2400)!;
+
+        result.Should().Be(new MaintenanceResult(2400, MaintenanceMethod.Adaptive, 16, 1m, false));
     }
 
     [Fact]

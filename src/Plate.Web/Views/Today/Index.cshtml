@@ -18,8 +18,7 @@
     string Share(decimal value, int target) => (target > 0 ? Math.Min(1m, value / target) : 0m).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
     var spark = Sparkline.From(Model.RecentWeights);
     var trendNow = t.TrendWeightKg;
-    var weekAgo = Model.RecentWeights.Count > 7 ? Model.RecentWeights[^8].TrendKg : (decimal?)null;
-    var weekDelta = trendNow is { } now && weekAgo is { } ago ? Math.Round(now - ago, 1) : (decimal?)null;
+    var weekDelta = Model.RecentWeights.Count > 7 && Plate.Core.Nutrition.TrendWeight.Change(Model.RecentWeights.TakeLast(8).ToList()) is { } moved ? Math.Round(moved, 1) : (decimal?)null;
 }
 <header class="page-head">
     <p class="eyebrow">@Ui.LongDate(Model.Today)</p>
@@ -289,6 +288,13 @@ else if (Model.Weekly.CanWrite)
             <span class="unit">@L["kg"]</span>
             <button type="submit" class="btn btn-plain">@(Model.TodayWeight is null ? L["Save"] : L["Update"])</button>
         </form>
+        <a class="row row-link" href="/progress/measurements">
+            <span class="row-main">
+                <span class="row-title" style="display: block">@L["Measurements"]</span>
+                <span class="row-sub" style="display: block">@L["Weight and waist"]</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
     </div>
     @if (Model.TodayWeight is not null)
     {

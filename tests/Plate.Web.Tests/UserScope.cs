@@ -24,10 +24,13 @@ public sealed class UserScope : IAsyncDisposable
         Templates = new TemplateService(Db, currentUser, TimeProvider.System);
         Sessions = new SessionService(Db, currentUser, new ProfileLookup(Db), TimeProvider.System);
         Bodyweights = new BodyweightService(Db, currentUser);
+        var profiles = new ProfileService(Db, TimeProvider.System);
+        Measurements = new MeasurementService(Db, currentUser, profiles, new Plate.Web.Features.Food.NutritionTargets(Db, currentUser, profiles, Bodyweights, TimeProvider.System));
         Exercises = new ExerciseService(Db, currentUser);
         ExerciseSettings = new ExerciseSettingsService(Db, currentUser);
         FoodDatabase = new FakeFoodDatabase();
         Foods = new Plate.Web.Features.Food.FoodItemService(Db, currentUser, FoodDatabase);
+        OwnFoods = new Plate.Web.Features.Food.OwnFoodService(Db, currentUser, Foods);
         Repeat = new Plate.Web.Features.Food.RepeatLoggingService(Db, currentUser, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Food.RepeatLoggingService>.Instance);
         Matcher = new Plate.Web.Features.Food.FoodMatcher(Foods, MatchDecider, Repeat);
         FoodLog = new Plate.Web.Features.Food.FoodLogService(Db, currentUser, TimeProvider.System, NoTotals);
@@ -50,6 +53,7 @@ public sealed class UserScope : IAsyncDisposable
     /// <summary>Estimates nothing unless a test scripts it, so unmatched rows keep the parser's values as without a key.</summary>
     public StubFoodEstimator Estimator { get; } = new();
     public Plate.Web.Features.Food.FoodItemService Foods { get; }
+    public Plate.Web.Features.Food.OwnFoodService OwnFoods { get; }
     public Plate.Web.Features.Food.RepeatLoggingService Repeat { get; }
     public Plate.Web.Features.Food.FoodMatcher Matcher { get; }
     public Plate.Web.Features.Food.FoodLogService FoodLog { get; }
@@ -61,6 +65,7 @@ public sealed class UserScope : IAsyncDisposable
     public TemplateService Templates { get; }
     public SessionService Sessions { get; }
     public BodyweightService Bodyweights { get; }
+    public MeasurementService Measurements { get; }
     public ExerciseService Exercises { get; }
     public ExerciseSettingsService ExerciseSettings { get; }
 

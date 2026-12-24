@@ -289,7 +289,15 @@ public class FoodController(
         foreach (var picked in items)
         {
             var source = picked.Source == EntrySource.Barcode ? EntrySource.Barcode : EntrySource.Search;
-            entries.Add(await FoodEntryAsync(date, meal, picked.FoodItemId, picked.Grams, source, picked.Name, ct));
+            try
+            {
+                entries.Add(await FoodEntryAsync(date, meal, picked.FoodItemId, picked.Grams, source, picked.Name, ct));
+            }
+            catch (NotFoundException)
+            {
+                // Deleted in another tab or on another phone after it was picked. Nothing is saved, so say which one it is.
+                throw new ValidationException(new LocalText("{0} was deleted from your foods. Take it out or choose another food.", string.IsNullOrWhiteSpace(picked.Title) ? $"#{picked.FoodItemId}" : picked.Title));
+            }
         }
 
         await log.AddAsync(entries, ct);
@@ -300,7 +308,8 @@ public class FoodController(
     private const int MaxPicked = 50;
 
     /// <param name="Name">The name given to a product Open Food Facts has none for.</param>
-    public record PickedFood(int FoodItemId, decimal Grams, EntrySource Source, string? Name);
+    /// <param name="Title">The name shown in the list, for a message about it.</param>
+    public record PickedFood(int FoodItemId, decimal Grams, EntrySource Source, string? Name, string? Title = null);
 
     /// <summary>A food of this account or a shared one as a log entry, with its own values.</summary>
     private async Task<NewEntry> FoodEntryAsync(DateOnly date, Meal meal, int foodItemId, decimal grams, EntrySource source, string? name, CancellationToken ct)

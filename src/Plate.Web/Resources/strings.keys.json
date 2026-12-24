@@ -82,6 +82,9 @@
   "A bulk can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "A change applies from the next time you log it. What you have already logged stays as it is.": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
   "A cut can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
@@ -114,6 +117,9 @@
   ],
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "A workout or template uses this exercise. Archive it instead.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
   "AI estimate": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
@@ -220,6 +226,9 @@
   "Add Plate to your Home Screen": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Add a food the database doesn't have. Only you see it.": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
   "Add a passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
@@ -259,6 +268,9 @@
   ],
   "Add the first exercise to start logging sets.": [
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "Add the first one here, or log today's weight on the Today page.": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "Add the front or another side of the pack if the table doesn't show the name or serving.": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
@@ -342,6 +354,12 @@
   ],
   "All": [
     "range"
+  ],
+  "All equipment": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
+  "All muscles": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -480,7 +498,8 @@
   "Barcode": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Barcode.cshtml",
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Barcode digits": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -606,6 +625,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -643,6 +663,9 @@
   ],
   "Chin-up": [
     "exercise"
+  ],
+  "Choose a day between 1 January 2000 and today.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
@@ -807,6 +830,9 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
+  "Date": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -824,17 +850,38 @@
   ],
   "Delete": [
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Delete entry": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "Delete exercise": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Delete food": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Delete measurement": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Delete recipe": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Delete saved meal": [
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+  ],
+  "Delete this exercise? This can't be undone.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Delete this food? Days you logged it on keep it. This can't be undone.": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Delete this measurement? This can't be undone.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Delete this recipe? Food you logged from it stays.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
@@ -976,10 +1023,14 @@
   ],
   "Energy": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Enter a cooked weight above zero, or leave it empty.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
+  "Enter a date.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
   "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -999,10 +1050,14 @@
     "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Enter a weight.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs",
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Enter it by hand instead": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Enter the energy, protein, carbs and fat.": [
+    "src/Plate.Web/Features/Food/OwnFoodService.cs"
   ],
   "Enter {0} or less.": [
     "wwwroot/js"
@@ -1014,7 +1069,8 @@
     "extra"
   ],
   "Equipment": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Error": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -1041,8 +1097,14 @@
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Exercise deleted.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs"
+  ],
   "Exercise removed.": [
     "extra"
+  ],
+  "Exercise saved.": [
+    "src/Plate.Web/Controllers/SettingsExercisesController.cs"
   ],
   "Exercise settings": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -1063,6 +1125,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1082,6 +1145,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1131,8 +1195,15 @@
   "Food database": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Food deleted.": [
+    "src/Plate.Web/Controllers/OwnFoodsController.cs"
+  ],
   "Food name, e.g. Кисело мляко 2%": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Food saved.": [
+    "src/Plate.Web/Controllers/OwnFoodsController.cs"
   ],
   "Food search": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -1142,6 +1213,9 @@
   ],
   "Foods you log in the next 30 days show up here for one-tap logging.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "Foods you share with other users aren't listed here, because others log them too.": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -1173,7 +1247,8 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
   "From the label": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "From your history": [
     "src/Plate.Web/Views/Food/_TypeSuggestions.cshtml"
@@ -1545,7 +1620,8 @@
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
   "Main muscle": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Maintain": [
     "enum"
@@ -1583,6 +1659,21 @@
   ],
   "Meal": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
+  ],
+  "Measure the waist halfway between the lowest rib and the top of the hip bone, after breathing out.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
+  "Measurement deleted.": [
+    "src/Plate.Web/Controllers/MeasurementsController.cs"
+  ],
+  "Measurement saved.": [
+    "src/Plate.Web/Controllers/MeasurementsController.cs"
+  ],
+  "Measurements": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Message": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
@@ -1627,6 +1718,7 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
@@ -1666,6 +1758,14 @@
   "New exercise": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
+  ],
+  "New food": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
+  "New measurement": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "New password": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
@@ -1715,8 +1815,17 @@
   "No food logged in the last 4 weeks.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "No food matches.": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
+  "No foods of your own yet": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
   "No ingredients yet.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "No measurements yet": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "No nutrition data": [
     "src/Plate.Web/Views/Food/Barcode.cshtml"
@@ -1843,8 +1952,12 @@
   "Offline and sending": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Older measurements": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
+  ],
   "One serving": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Only the first minute was turned into text.": [
     "wwwroot/js"
@@ -1877,6 +1990,9 @@
   "Open Plate on your phone to add it to its Home Screen. On a computer, Chrome and Edge offer Install in the address bar or the menu.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
+  "Open it to change it or add your waist.": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
   "Open the rest timer": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
@@ -1893,6 +2009,8 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Or type the digits": [
@@ -1955,12 +2073,14 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Per 100 ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Per meal: about 0.3 g of protein per kg at breakfast, lunch and dinner; 0.4 g and at least 25 g from 65. Morton 2018.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -2015,7 +2135,8 @@
     "wwwroot/js"
   ],
   "Portion": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Preacher curl": [
     "exercise"
@@ -2037,6 +2158,7 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "Progress": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
@@ -2053,6 +2175,7 @@
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -2207,8 +2330,7 @@
     "wwwroot/js"
   ],
   "Rename": [
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
   ],
   "Reorder": [
     "src/Plate.Web/Views/Shared/Reorder.cshtml"
@@ -2296,10 +2418,13 @@
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -2394,7 +2519,8 @@
   "Search foods": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml"
+    "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
   "Seated cable row": [
     "exercise"
@@ -2459,6 +2585,7 @@
     "src/Plate.Web/Views/Feedback/Index.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
@@ -2979,11 +3106,15 @@
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "This day already has a measurement. Open it from the list to change it.": [
+    "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
   "This exercise already has {0} rows of this kind.": [
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
   "This food form is out of date. Check whether it was saved, then reload before trying again.": [
     "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Controllers/OwnFoodsController.cs",
     "src/Plate.Web/Features/Food/FoodItemService.cs",
     "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
@@ -3026,6 +3157,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Today is already measured": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Today's weight": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -3170,7 +3304,8 @@
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "Values per": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Values per 100 g are impossible (over 900 kcal or over 100 g of macros).": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
@@ -3180,6 +3315,15 @@
   ],
   "Voice input has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
+  ],
+  "Waist": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
+  "Waist must be between {0} and {1} cm.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
+  ],
+  "Waist {0} cm": [
+    "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
   "Wait a few minutes and try again.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -3218,11 +3362,16 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weight": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Weight and rep suggestions": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Weight and waist": [
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Weight can have at most two decimal places.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -3347,7 +3496,8 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "You already have a food with that barcode.": [
-    "src/Plate.Web/Features/Food/FoodItemService.cs"
+    "src/Plate.Web/Features/Food/FoodItemService.cs",
+    "src/Plate.Web/Features/Food/OwnFoodService.cs"
   ],
   "You already have a food with this barcode, so this one is saved without it.": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
@@ -3406,7 +3556,10 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "Your foods": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
+    "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Your profile": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
@@ -3435,6 +3588,9 @@
   "Your voice goes to an AI model through OpenRouter and isn't kept.": [
     "wwwroot/js"
   ],
+  "Your workouts or templates use it, so it can be hidden but not deleted.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -3454,6 +3610,7 @@
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "cm": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -3485,6 +3642,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -3504,6 +3662,8 @@
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -3518,6 +3678,8 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "kg": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml",
+    "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
@@ -3543,7 +3705,8 @@
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
   "of which saturated": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "packs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
@@ -3742,6 +3905,10 @@
   "{0} srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} was deleted from your foods. Take it out or choose another food.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "{0} × a pack of {1} g": [
     "extra"

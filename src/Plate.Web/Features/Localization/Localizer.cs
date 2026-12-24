@@ -86,10 +86,11 @@ public class Localizer
     /// <summary>
     /// The status shown beside an entry's name: the one saved with it ("boiled", in the language it was logged in), or
     /// raw or cooked as the food's database name says; null when neither says. A Bulgarian status agrees with the name
-    /// it sits beside ("Ориз · варен", "Паста · варена"), also one saved before it did.
+    /// it sits beside ("Ориз · варен", "Паста · варена"), also one saved before it did. A saved "raw" or "cooked" is
+    /// translated too: OwnFoodService stores the plain word, whatever the language.
     /// </summary>
     public string? Status(string? saved, Plate.Core.Nutrition.FoodState fromFood, string? name) =>
-        !string.IsNullOrWhiteSpace(saved) ? BulgarianAgreement.Agree(saved, name) : State(fromFood, name);
+        !string.IsNullOrWhiteSpace(saved) ? BulgarianAgreement.Agree(saved is "raw" or "cooked" ? this[saved] : saved, name) : State(fromFood, name);
 
     /// <summary>"raw" or "cooked" in the user's language, agreeing with <paramref name="name"/>; null for a food that is neither.</summary>
     public string? State(Plate.Core.Nutrition.FoodState state, string? name) => state switch
@@ -101,7 +102,11 @@ public class Localizer
 
     /// <summary>An entry's status: its own, or from the linked food when the query loaded it.</summary>
     public string? Status(Plate.Core.Domain.FoodLogEntry entry) =>
-        Status(entry.Status, entry.FoodItem is { } food ? Plate.Core.Nutrition.FoodStates.FromName(food.Name, food.NameBg) : default, Entry(entry.Description));
+        Status(entry, entry.FoodItem is { } food ? Plate.Core.Nutrition.FoodStates.FromName(food.Name, food.NameBg) : default);
+
+    /// <summary>The same with the linked food's state given.</summary>
+    public string? Status(Plate.Core.Domain.FoodLogEntry entry, Plate.Core.Nutrition.FoodState fromFood) =>
+        entry.Status == Plate.Core.Domain.FoodLogEntry.NoStatus ? null : Status(entry.Status, fromFood, Entry(entry.Description));
 
     public string Exercise(Plate.Core.Domain.Exercise exercise) =>
         Exercise(exercise.Name, exercise.OwnerUserId is not null);

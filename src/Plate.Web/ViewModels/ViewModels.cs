@@ -45,6 +45,13 @@ public record TodayViewModel(
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
+/// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
+public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food);
+
+/// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
+/// <param name="Todays">For a new one, the measurement today already has, or null.</param>
+public record MeasurementViewModel(int? Id, DateOnly Date, decimal? WeightKg, decimal? WaistCm, DateOnly Today, BodyweightEntry? Todays = null);
+
 public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
 
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
@@ -234,7 +241,8 @@ public record ExercisePickerViewModel(
 public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(int Id, string Name)> Items);
 
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
-public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo);
+/// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
+public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false);
 
 /// <summary>One exercise's fields in the template editor.</summary>
 public record TemplateExerciseFormViewModel(TemplateExercise Item, int DefaultWorkingSets, int DefaultRestSeconds);

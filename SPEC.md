@@ -162,7 +162,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 ### Body
 
 **BodyweightEntry**
-- `Id`, `UserId`, `Date` (unique per user and date; a second entry the same day overwrites), `WeightKg`
+- `Id`, `UserId`, `Date` (unique per user and date; a weight entered on Today overwrites that day's), `WeightKg`, `WaistCm` (nullable; section 7, Measurements)
 
 ### Nutrition
 
@@ -215,7 +215,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `FoodItemId` (nullable), `Source` (Barcode, Search, Ai, Manual, Recent, Quick). A Quick entry is calories and macros typed directly: no food, `Grams` 0, edited by its numbers and never scaled.
 - `AiModel` (nullable; the OpenRouter parser model id for AI-parsed entries, so a shift in estimates after a model change can be traced; an estimate's values come from the estimator model recorded on its parse run, 6.1 step 6)
 - `MatchModel` (nullable; the decision model version that chose the matched food or decided there is none, for the same reason; null when the database ranking decided)
-- `Status` (nullable, up to 30 characters; how the food is, shown beside its name: "raw", "boiled", "dried", in the language it was logged in. Set for parsed entries and kept when a meal is copied; other entries show raw or cooked read from the linked food's name)
+- `Status` (nullable, up to 30 characters; how the food is, shown beside its name: "raw", "boiled", "dried", in the language it was logged in. Set for parsed entries and kept when a meal is copied; other entries show raw or cooked read from the linked food's name. When one of the user's own foods is deleted, or renamed so that it says something else, those entries first get what the old name said, an empty string for neither)
 - `ParseRunId` (nullable, set null on delete) and `ParseItemIndex` (nullable; the item's position in the original parse, kept across food changes so repeat changes still update `UsualFood`)
 - `CreatedAt`
 
@@ -272,7 +272,7 @@ Working sets per muscle per ISO week. A set belongs to the local week in which i
 
 ### 5.4 Trend weight
 
-Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). Return a series of `(Date, RawWeight?, TrendWeight)`.
+Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). A weigh-in 28 days or more after the previous one starts the trend again at its own weight: old measurements can be added by hand (7, Measurements), and a weight from years ago, or one typed with a wrong year, would otherwise still pull today's trend after weeks of new weigh-ins. Trend values from before and after such a start are never compared: the estimate's window (5.5) begins at it, and the pace check (5.9), the weekly summary (6.5) and the change shown on Today and Progress leave it out. Return a series of `(Date, RawWeight?, TrendWeight)`.
 
 ### 5.5 Adaptive maintenance estimate
 
@@ -291,7 +291,7 @@ Checked when the Today page loads. The estimate is updated **once per week**: if
 
    Why this equation: it predicts total expenditure directly rather than resting rate times a guessed factor, and BMR-times-multiplier calculators overestimate for most gym-goers with desk jobs. All equations still miss individuals by more than 10% about half the time (a 2024 doubly labeled water comparison), which is why the adaptive estimate below replaces the prior as soon as there is data. Lean-mass equations (Katch-McArdle, Cunningham) were no more accurate in a 2023 meta-analysis of athletes and need a body fat figure that home scales measure poorly, so body fat is not asked.
 2. **Window:** the most recent 21 days ending yesterday (today's log is incomplete).
-3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the first weigh-in, since the trend begins there), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
+3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the trend does: at the first weigh-in, or at the one that started it again, 5.4), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
 4. **Calculation:**
    - `avgIntake` = mean daily kcal over days that have food logged. Unlogged days are assumed to equal this average.
    - `deltaTrend` = trend weight at window end minus trend weight at window start.
@@ -332,6 +332,7 @@ One set of limits in Core (`ProfileLimits`), used by profile validation, the wei
 | `BirthYear` | age 18 to 100 in the current year (the energy equations, the calorie floors and the rate caps are adult guidance) |
 | `HeightCm` | 120 to 230 |
 | Bodyweight | 30 to 300 kg |
+| Waist | empty or 40 to 250 cm |
 | `InitialMaintenanceKcal` | 1,200 to 6,000 |
 | `Sex`, `Goal`, `ActivityLevel` | a defined value (a posted number outside the enum is refused) |
 | `TargetRatePercentPerWeek` | 0 to 1.0 for Cut, 0 to 0.5 for Bulk (5.6) |
@@ -585,7 +586,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Under them, three small meters: fat (floor to ceiling), carbs (the range) and fiber (the minimum).
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
-- Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it.
+- Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it and a link to all measurements under it.
 - Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
@@ -613,7 +614,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
   - Finish button ends the session and shows a summary: duration, total working sets, new e1RM records, and a "First time" list for exercises done for the first time (a baseline, not a record). The confirmation says how many planned sets are not logged. The summary's back link goes to Train.
 - **History:** sessions list, newest first; tap to view or edit a past session, or delete a finished workout from its menu (permanently removes the session, its exercises and all sets).
 - **Templates:** create, edit, duplicate (the copy goes to the end of the list as "Name (copy)", keeping supersets), reorder exercises, pair or split supersets, and set rep ranges, sets and rest per exercise. Every field saves on its own when it changes, with an inline error that keeps what was typed. Duplicate and Archive are in each template's menu on the list and on its edit page.
-- **Exercise picker** (adding to a template or a session): pick several at once, added in the order tapped; exercises already there are marked. The search looks at the English and Bulgarian names: each word typed matches a word of the name in any order, as its start or as another form of it ("cable flies" finds Cable fly, "hip abductor" finds Hip abduction machine), and spaces and hyphens are ignored ("pull down", "pushup"). When nothing matches the search, it offers to create a custom exercise with that name.
+- **Exercise picker** (adding to a template or a session): pick several at once, added in the order tapped; exercises already there are marked. Two choices under the search, the main muscle and the equipment, narrow the same list together with it. The search looks at the English and Bulgarian names: each word typed matches a word of the name in any order, as its start or as another form of it ("cable flies" finds Cable fly, "hip abductor" finds Hip abduction machine), and spaces and hyphens are ignored ("pull down", "pushup"). When nothing matches the search, it offers to create a custom exercise with that name.
 
 ### Food
 - Date selector (defaults to today), entries grouped by meal, daily totals at the top. Future days, and days before 2000 (which only come from hand-typed or broken links), can't be opened or logged; opening one goes to today. A past day shows the captured targets in force then (`NutritionTargetDay`, section 4), without applying today's profile. Days from before snapshots existed are captured on first use (section 4); days before the first estimate say when targets start.
@@ -639,15 +640,25 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Deleting a food entry or a set, and removing an exercise from a session or a template, happen at once with an Undo toast for 6 seconds (no confirm). Archiving a template, finishing or deleting a workout, removing a passkey, signing out everywhere and deleting a saved meal still ask first, in the app's own confirmation sheet (never the browser's `confirm`). The Undo toast belongs to the page it was shown on and goes away on another page; its timer pauses while it is pressed, and a failed undo says so.
 
 ### Progress
+- A link to the measurements at the top.
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
 - Weekly volume per muscle group as a bar chart for the current and previous week, with a shaded 10 to 20 sets band (visible in both dark and light themes) and the footnote "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."
 - Calories: daily intake versus target for the last 4 weeks, with the maintenance estimate as a line. The calorie and protein averages count completed days with at least 200 kcal logged.
 - Protein: daily intake against the minimum and aim for the same 4 weeks, and the This week card (5.8).
 
+### Measurements
+The history of bodyweight and waist (`/progress/measurements`, opened from Today and Progress): a measurement can be added, changed or deleted for any past day, not only for today.
+- A day has at most one measurement. Saving one for a day that already has one is refused instead of replacing it, so a wrong date can't erase an old measurement. The field on Today still replaces today's weight, and leaves the waist alone.
+- The day is from 1 January 2000 to today, in the user's time zone. The weight is required and the waist optional, with the limits in 5.7.
+- A new measurement starts at today. When today is already measured, the form starts at the last day without a measurement, with a link to today's above it.
+- The list goes by month, newest first, 100 to a page. Deleting asks first and can't be undone.
+- Changing an old measurement changes the trend and today's target, but past days keep the targets they were shown with, so `NutritionTargets.CaptureHistoryAsync` runs before every change, as it does when the profile changes.
+- The form says to measure the waist halfway between the lowest rib and the top of the hip bone, after breathing out, as the World Health Organization advises (Waist circumference and waist-hip ratio: report of a WHO expert consultation, Geneva, 2008).
+
 ### Settings
-Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the custom exercise editor.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
+Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the editors of a custom exercise and of an own food.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises, Your foods; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
 - Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, protein, starting maintenance, then activity level.
@@ -659,7 +670,11 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
     - Very active: more than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.
     Under it: "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate." (An hour of lifting is about 3.5 to 5 MET, so 200 to 320 kcal above rest for 80 kg; four a week is 115 to 185 kcal a day against about 220 kcal between inactive and low active.)
 - Training page: weight increase (added when all sets hit the top reps); default working sets (1 to 20, default 3) and default rest timer (0 to 1800 s, default 120 s; both used for new exercises and templates whose own field is left empty; 0 rest turns the timer off); bar and plates (the profile bar weight and which plates the gym has).
-- Custom exercises: create (name, primary muscle, equipment, optional secondary muscles), rename and archive the user's own exercises. They appear in the picker with the shared library and are never visible to other accounts.
+- Custom exercises: create the user's own exercises (name, primary muscle, equipment, optional secondary muscles) and change any of those fields; past workouts and templates show an exercise as it is now. One that no workout or template has can be deleted. A used one can only be archived, which hides it from the picker. They appear in the picker with the shared library and are never visible to other accounts.
+- Your foods (`/settings/foods`): the foods the user typed in by hand, by name, with a search by name and barcode. A food can be added without logging it, changed in every field and deleted.
+  - The checks are the same as on the Label tab (`FoodItemService.CheckManual`), and an empty energy, protein, carbs or fat is refused instead of being read as zero.
+  - What is already logged keeps the name, amount, unit, values and raw or cooked label it was logged with, and so do saved meals and the ingredients of recipes. A change applies from the next time the food is logged; Recent and the typed suggestions offer its values as they are now. Deleting it sets the link to it to null, so past days stay the same, and takes it out of the foods picked on the Search tab. One deleted elsewhere is named when the picks or Check foods are saved, and nothing is saved until it is taken out.
+  - Foods shared for a barcode are used by other accounts too and recipes have their own screen (5.12), so neither can be changed from here. Someone else's food answers 404.
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter: calories, macros, weight trend and workouts, without your name."
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.
 - Settings shows nothing about the AI models or the key. Only the developer manages them, in the admin area (section 12).
@@ -978,6 +993,12 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 21: Tablet and computer
 - The wide layout, the navigation on the left and the page transitions on a wide screen (section 7, "Tablet and computer"), and the same spacing for cards, rows and buttons on every page.
 - **Done when:** at 390 px the pages are in one column; at 768, 1024 and 1280 px neighbouring cards begin and end on the same lines, every page is as wide as a form and nothing scrolls sideways, with the navigation at the bottom or on the left, in Chromium and WebKit; on a computer every Settings page opens and closes with the same transition; a title keeps its size while the page changes; an open sheet doesn't cover the navigation (`WideScreenTests`).
+
+### Phase 22: Measurements, own foods and exercises
+- `BodyweightEntry.WaistCm`, `MeasurementService` and the measurement pages (section 7, Measurements), and the waist in `bodyweight.csv`.
+- `OwnFoodService` and Your foods in Settings (section 7).
+- Every field of a custom exercise, deleting an unused one, and the muscle and equipment choices in the exercise picker.
+- **Done when:** at 390 px in Bulgarian a user opens the measurements from Today, adds a weight and waist for a past day, changes and deletes them, and a second one for the same day is refused without losing what was typed; of eight saved at once for a day one is kept; the targets of past days don't change; and nobody else's measurement can be opened, changed or deleted. An own food is added, changed and deleted; what was logged three days ago shows the same after the change and after the deletion; a second food with the same barcode is refused; and someone else's food, a shared food and a recipe can't be opened, changed or deleted from there. A custom exercise is changed in every field; one in a workout or a template, also a removed row that Undo can bring back, can't be deleted; and the picker narrows by muscle, equipment and text together.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

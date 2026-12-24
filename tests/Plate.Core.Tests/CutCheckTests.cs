@@ -48,6 +48,13 @@ public class CutCheckTests
         Checks(Cut((decimal)rate), Losing((decimal)lossKg)).Should().NotContain(c => c.Kind == CutCheckKind.TooFast);
 
     [Fact]
+    public void The_pace_is_not_taken_from_before_a_long_gap()
+    {
+        List<WeighIn> weighIns = [new(Today.AddDays(-60), 95m), .. Enumerable.Range(0, 5).Select(d => new WeighIn(Today.AddDays(d - 4), 80m))];
+        Checks(Cut(), weighIns).Should().NotContain(c => c.Kind == CutCheckKind.TooFast);
+    }
+
+    [Fact]
     public void The_pace_needs_14_days_of_trend()
     {
         var recent = Losing(1.5m).TakeLast(10).ToList();

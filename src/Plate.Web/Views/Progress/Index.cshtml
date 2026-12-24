@@ -47,6 +47,16 @@
     <h1 class="large-title">@L["Progress"]</h1>
 </header>
 
+<div class="list in-a-row">
+    <a class="row row-link" href="/progress/measurements">
+        <span class="row-main">
+            <span class="row-title" style="display: block">@L["Measurements"]</span>
+            <span class="row-sub" style="display: block">@L["Weight and waist"]</span>
+        </span>
+        @Ui.Icon("chevron", "row-chevron")
+    </a>
+</div>
+
 <div class="columns">
 <section class="section">
     <h2 class="section-title">@L["Bodyweight"]</h2>
@@ -75,10 +85,10 @@
                 <div>
                     @* The trend is the big number; under it, how much it moved over the range shown (it used to repeat it). *@
                     <div class="chart-value num">@points[^1].TrendKg.Kg(1)<small>@L["kg"]</small></div>
-                    @{ var change = Math.Round(points[^1].TrendKg - points[0].TrendKg, 1); }
-                    <div class="footnote num" data-trend-change>@(points.Count < 2
-                        ? L["Trend weight"]
-                        : L["{0} kg over this range", (change > 0 ? "+" : change < 0 ? "−" : "±") + Math.Abs(change).Kg(1)])</div>
+                    @{ var change = Plate.Core.Nutrition.TrendWeight.Change(points) is { } moved ? Math.Round(moved, 1) : (decimal?)null; }
+                    <div class="footnote num" data-trend-change>@(change is { } kg
+                        ? L["{0} kg over this range", (kg > 0 ? "+" : kg < 0 ? "−" : "±") + Math.Abs(kg).Kg(1)]
+                        : L["Trend weight"])</div>
                 </div>
             </div>
             @if (weighIns < 3)

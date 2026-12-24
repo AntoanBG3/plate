@@ -738,18 +738,22 @@
         return typed.length > 0 && typed.every((w) => itemWords.some((word) => sameWord(w, word)));
     }
 
+    // The search field and the choices beside it name the same list: data-filter="#list" for the text, and
+    // data-filter-by="muscle" on a select whose value an item must have as its data-muscle. An empty choice is "all".
     document.addEventListener("input", (event) => {
-        const input = event.target.closest("[data-filter]");
-        if (!input) {
+        const changed = event.target.closest("[data-filter]");
+        if (!changed) {
             return;
         }
-        const scope = document.querySelector(input.dataset.filter);
-        const q = input.value;
+        const controls = $$("[data-filter]").filter((el) => el.dataset.filter === changed.dataset.filter);
+        const choices = controls.filter((el) => el.dataset.filterBy && el.value);
+        const scope = document.querySelector(changed.dataset.filter);
+        const q = controls.find((el) => !el.dataset.filterBy)?.value ?? "";
         let any = false;
         $$("[data-filter-group]", scope).forEach((group) => {
             let shown = 0;
             $$("[data-filter-item]", group).forEach((item) => {
-                const match = filterMatches(q, item.dataset.filterItem);
+                const match = choices.every((el) => item.dataset[el.dataset.filterBy] === el.value) && filterMatches(q, item.dataset.filterItem);
                 item.hidden = !match;
                 shown += match ? 1 : 0;
             });
