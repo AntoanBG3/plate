@@ -1,10 +1,39 @@
 -- Four weeks of demo data for demo@plate.local: workouts, weigh-ins, meals, a recipe and saved meals, and two programs from
--- trainer@plate.local, one followed since the start and one waiting for an answer.
+-- trainer@plate.local, one followed since the start and one waiting for an answer. Around them, ten more accounts (one a
+-- second trainer) with programs, workouts and weigh-ins, so that the lists have something to show.
 -- tools/demo/run.sh loads it into the local database on every start. DemoSeedTests loads it into the current schema, so
 -- a renamed or removed column fails there first. It can run again on any day: it replaces only the demo accounts' data,
--- dated up to today. Create the accounts with create-user before running it.
+-- dated up to today. Create the four accounts of run.sh with create-user before running it; the ten are made here.
 
 BEGIN;
+
+-- The ten more people, with the password of the demo account.
+CREATE TEMP TABLE demo_people ON COMMIT DROP AS
+SELECT * FROM (VALUES
+    ('ivan',      'Иван',      'Male',   182, 1990, 86.0,  0.00),
+    ('desislava', 'Десислава', 'Female', 166, 1998, 63.5, -0.05),
+    ('kristina',  'Кристина',  'Female', 171, 2001, 70.2, -0.30),
+    ('martin',    'Мартин',    'Male',   178, 2003, 71.0,  0.20),
+    ('nikolay',   'Николай',   'Male',   185, 1985, 96.4, -0.45),
+    ('petar',     'Петър',     'Male',   176, 1995, 79.8,  0.05),
+    ('raya',      'Рая',       'Female', 163, 2004, 57.1,  0.10),
+    ('stefan',    'Стефан',    'Male',   190, 1979, 101.5, -0.60),
+    ('viktoria',  'Виктория',  'Female', 169, 1993, 66.0, -0.20),
+    ('yoana',     'Йоана',     'Female', 174, 1999, 68.3,  0.00)
+) AS p (login, name, sex, height, born, weight, weekly); -- the weight four weeks ago and its change per week, in kg
+
+INSERT INTO "AspNetUsers" ("Id", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "PasswordHash", "SecurityStamp",
+    "ConcurrencyStamp", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+SELECT gen_random_uuid()::text, email, upper(email), email, upper(email), demo."PasswordHash", gen_random_uuid()::text,
+    gen_random_uuid()::text, demo."EmailConfirmed", false, false, true, 0
+FROM (SELECT login || '@plate.local' AS email FROM demo_people) p
+JOIN "AspNetUsers" demo ON demo."Email" = 'demo@plate.local'
+ON CONFLICT ("NormalizedUserName") DO NOTHING;
+
+INSERT INTO "Profiles" ("UserId", "DisplayName", "TimeZoneId", "Goal", "TargetRatePercentPerWeek", "DefaultWeightIncrementKg")
+SELECT u."Id", p.name, 'Europe/Sofia', 'Maintain', 0, 2.5
+FROM demo_people p JOIN "AspNetUsers" u ON u."Email" = p.login || '@plate.local'
+ON CONFLICT ("UserId") DO NOTHING;
 
 DO $$
 DECLARE
@@ -726,11 +755,246 @@ BEGIN
         (v_uid, v_today - 14, 2667, 2216, 180, 81.93, 14, 1.000, 'Adaptive', false),
         (v_uid, v_today -  7, 2621, 2172, 180, 81.56, 21, 1.000, 'Adaptive', false);
 
-    -- 12. The other demo accounts have no history; they only skip the first-run setup.
+    -- 12. The other demo accounts only skip the first-run setup.
     UPDATE "Profiles"
     SET "Theme" = 'Light', "Language" = 'Bulgarian', "OnboardedAt" = NOW(), "ChangelogSeenAt" = NOW()
-    WHERE "UserId" IN (SELECT "Id" FROM "AspNetUsers" WHERE "Email" IN ('student2@plate.local', 'trainer@plate.local', 'admin@plate.local'));
+    WHERE "UserId" = ANY (v_accounts) AND "UserId" <> v_uid;
     UPDATE "Profiles" SET "DisplayName" = 'Елена' WHERE "UserId" = (SELECT "Id" FROM "AspNetUsers" WHERE "Email" = 'admin@plate.local');
 END $$;
+
+-- 13. The ten more people: a profile, and a weigh-in every other day for four weeks.
+CREATE TEMP TABLE demo_ids ON COMMIT DROP AS
+SELECT p.*, u."Id" AS id, (now() AT TIME ZONE 'Europe/Sofia')::date AS today
+FROM demo_people p JOIN "AspNetUsers" u ON u."Email" = p.login || '@plate.local';
+
+UPDATE "Profiles"
+SET "HeightCm" = p.height, "Sex" = p.sex, "BirthYear" = p.born, "ActivityLevel" = 'LowActive',
+    "Goal" = CASE WHEN p.weekly <= -0.2 THEN 'Cut' WHEN p.weekly >= 0.1 THEN 'Bulk' ELSE 'Maintain' END,
+    "TargetRatePercentPerWeek" = CASE WHEN p.weekly <= -0.2 THEN 0.5 WHEN p.weekly >= 0.1 THEN 0.2 ELSE 0 END,
+    "GoalChangedOn" = p.today - 28,
+    "CutStartedOn" = CASE WHEN p.weekly <= -0.2 THEN p.today - 28 END,
+    "WeeklySummaryEnabled" = false
+FROM demo_ids p WHERE "UserId" = p.id;
+
+INSERT INTO "Bodyweights" ("UserId", "Date", "WeightKg")
+SELECT p.id, p.today - 28 + d, round((p.weight + p.weekly * d / 7 + (d * 5 % 7 - 3) * 0.1)::numeric, 1)
+FROM demo_ids p CROSS JOIN generate_series(0, 28, 2) AS d;
+
+-- Ivan was approved as a trainer before the four weeks.
+INSERT INTO "AspNetUserRoles" ("UserId", "RoleId")
+SELECT p.id, r."Id" FROM demo_ids p JOIN "AspNetRoles" r ON r."Name" = 'Trainer' WHERE p.login = 'ivan';
+INSERT INTO "TrainerRequests" ("UserId", "Message", "Status", "CreatedAt", "DecidedAt")
+SELECT id, 'Водя силови тренировки от осем години.', 'Approved', now() - INTERVAL '41 days', now() - INTERVAL '40 days' FROM demo_ids WHERE login = 'ivan';
+
+-- 14. Ten more programs. An exercise has sets, a range of reps and rest, or sets and seconds when it is timed.
+CREATE TEMP TABLE demo_programs ON COMMIT DROP AS
+SELECT * FROM (VALUES
+    ('trainer', 'Цяло тяло за начинаещи',   'Три тренировки седмично, като A и B се редуват. Започни леко и увеличавай тежестта, когато направиш всички повторения.'),
+    ('trainer', 'Бутане, дърпане, крака',   'Три или шест тренировки седмично, в този ред.'),
+    ('trainer', 'Седалище и крака',         'Две тренировки седмично с поне два дни между тях.'),
+    ('trainer', 'Вкъщи с дъмбели',          'Нужни са само чифт дъмбели и постелка.'),
+    ('trainer', 'Подготовка за 5 км',       'Два пъти седмично. Темпото е такова, че да можеш да говориш, докато бягаш.'),
+    ('trainer', 'Разтягане за всеки ден',   'Десетина минути вечер или след тренировка.'),
+    ('ivan',    'Сила с основни движения',  'Три тренировки седмично. Почивай пълното време между сериите.'),
+    ('ivan',    'Гръб и стойка',            'Веднъж или два пъти седмично, след основната тренировка.'),
+    ('ivan',    'Кондиция на уреди',        'Една тренировка с различни уреди без почивка между тях.'),
+    ('ivan',    'Ръце и рамене',            NULL)
+) AS p (trainer, name, description);
+
+CREATE TEMP TABLE demo_exercises ON COMMIT DROP AS
+SELECT * FROM (VALUES
+    ('Цяло тяло за начинаещи', 0, 'Цяло тяло A', 0, 'Leg press', 3, 10, 12, 120, NULL::int),
+    ('Цяло тяло за начинаещи', 0, 'Цяло тяло A', 1, 'Machine chest press', 3, 10, 12, 90, NULL),
+    ('Цяло тяло за начинаещи', 0, 'Цяло тяло A', 2, 'Lat pulldown', 3, 10, 12, 90, NULL),
+    ('Цяло тяло за начинаещи', 0, 'Цяло тяло A', 3, 'Crunch', 3, 12, 15, 60, NULL),
+    ('Цяло тяло за начинаещи', 1, 'Цяло тяло B', 0, 'Goblet squat', 3, 10, 12, 120, NULL),
+    ('Цяло тяло за начинаещи', 1, 'Цяло тяло B', 1, 'Seated dumbbell shoulder press', 3, 10, 12, 90, NULL),
+    ('Цяло тяло за начинаещи', 1, 'Цяло тяло B', 2, 'Seated cable row', 3, 10, 12, 90, NULL),
+    ('Цяло тяло за начинаещи', 1, 'Цяло тяло B', 3, 'Back extension', 3, 12, 15, 60, NULL),
+    ('Бутане, дърпане, крака', 0, 'Бутане', 0, 'Bench press', 4, 6, 8, 150, NULL),
+    ('Бутане, дърпане, крака', 0, 'Бутане', 1, 'Overhead press', 3, 8, 10, 120, NULL),
+    ('Бутане, дърпане, крака', 0, 'Бутане', 2, 'Lateral raise', 3, 12, 15, 60, NULL),
+    ('Бутане, дърпане, крака', 0, 'Бутане', 3, 'Triceps pushdown', 3, 10, 12, 60, NULL),
+    ('Бутане, дърпане, крака', 1, 'Дърпане', 0, 'Barbell row', 4, 6, 8, 150, NULL),
+    ('Бутане, дърпане, крака', 1, 'Дърпане', 1, 'Lat pulldown', 3, 8, 12, 90, NULL),
+    ('Бутане, дърпане, крака', 1, 'Дърпане', 2, 'Face pull', 3, 12, 15, 60, NULL),
+    ('Бутане, дърпане, крака', 1, 'Дърпане', 3, 'Dumbbell curl', 3, 10, 12, 60, NULL),
+    ('Бутане, дърпане, крака', 2, 'Крака', 0, 'Squat', 4, 6, 8, 180, NULL),
+    ('Бутане, дърпане, крака', 2, 'Крака', 1, 'Romanian deadlift', 3, 8, 10, 150, NULL),
+    ('Бутане, дърпане, крака', 2, 'Крака', 2, 'Leg extension', 3, 10, 12, 90, NULL),
+    ('Бутане, дърпане, крака', 2, 'Крака', 3, 'Standing calf raise', 3, 12, 15, 60, NULL),
+    ('Седалище и крака', 0, 'Седалище', 0, 'Hip thrust', 4, 8, 10, 150, NULL),
+    ('Седалище и крака', 0, 'Седалище', 1, 'Bulgarian split squat', 3, 8, 10, 120, NULL),
+    ('Седалище и крака', 0, 'Седалище', 2, 'Hip abduction machine', 3, 12, 15, 60, NULL),
+    ('Седалище и крака', 0, 'Седалище', 3, 'Back extension', 3, 12, 15, 60, NULL),
+    ('Седалище и крака', 1, 'Бедра', 0, 'Leg press', 4, 8, 10, 150, NULL),
+    ('Седалище и крака', 1, 'Бедра', 1, 'Seated leg curl', 3, 10, 12, 90, NULL),
+    ('Седалище и крака', 1, 'Бедра', 2, 'Dumbbell lunge', 3, 10, 12, 90, NULL),
+    ('Седалище и крака', 1, 'Бедра', 3, 'Seated calf raise', 3, 12, 15, 60, NULL),
+    ('Вкъщи с дъмбели', 0, 'Вкъщи A', 0, 'Goblet squat', 3, 12, 15, 90, NULL),
+    ('Вкъщи с дъмбели', 0, 'Вкъщи A', 1, 'Push-up', 3, 8, 15, 90, NULL),
+    ('Вкъщи с дъмбели', 0, 'Вкъщи A', 2, 'Dumbbell row', 3, 10, 12, 90, NULL),
+    ('Вкъщи с дъмбели', 0, 'Вкъщи A', 3, 'Crunch', 3, 12, 15, 60, NULL),
+    ('Вкъщи с дъмбели', 1, 'Вкъщи B', 0, 'Dumbbell Romanian deadlift', 3, 10, 12, 90, NULL),
+    ('Вкъщи с дъмбели', 1, 'Вкъщи B', 1, 'Seated dumbbell shoulder press', 3, 10, 12, 90, NULL),
+    ('Вкъщи с дъмбели', 1, 'Вкъщи B', 2, 'Hammer curl', 3, 10, 12, 60, NULL),
+    ('Вкъщи с дъмбели', 1, 'Вкъщи B', 3, 'Glute bridge', 3, 12, 15, 60, NULL),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 0, 'Brisk walking', 1, 0, 0, 0, 300),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 1, 'Running', 4, 0, 0, 90, 300),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 2, 'Hamstring stretch', 2, 0, 0, 30, 45),
+    ('Подготовка за 5 км', 0, 'Бягане с ходене', 3, 'Calf stretch', 2, 0, 0, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 0, 'Cat-cow', 2, 0, 0, 30, 60),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 1, 'Hip flexor stretch', 2, 0, 0, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 2, 'Hamstring stretch', 2, 0, 0, 30, 45),
+    ('Разтягане за всеки ден', 0, 'Разтягане', 3, 'Chest stretch', 2, 0, 0, 30, 45),
+    ('Сила с основни движения', 0, 'Клек', 0, 'Squat', 5, 4, 5, 180, NULL),
+    ('Сила с основни движения', 0, 'Клек', 1, 'Leg press', 3, 8, 10, 120, NULL),
+    ('Сила с основни движения', 0, 'Клек', 2, 'Seated leg curl', 3, 8, 10, 90, NULL),
+    ('Сила с основни движения', 0, 'Клек', 3, 'Hanging knee raise', 3, 10, 15, 60, NULL),
+    ('Сила с основни движения', 1, 'Лежанка', 0, 'Bench press', 5, 4, 5, 180, NULL),
+    ('Сила с основни движения', 1, 'Лежанка', 1, 'Incline dumbbell press', 3, 8, 10, 120, NULL),
+    ('Сила с основни движения', 1, 'Лежанка', 2, 'Barbell row', 4, 6, 8, 150, NULL),
+    ('Сила с основни движения', 1, 'Лежанка', 3, 'Skull crusher', 3, 8, 10, 90, NULL),
+    ('Сила с основни движения', 2, 'Тяга', 0, 'Deadlift', 4, 3, 5, 210, NULL),
+    ('Сила с основни движения', 2, 'Тяга', 1, 'Overhead press', 4, 5, 6, 150, NULL),
+    ('Сила с основни движения', 2, 'Тяга', 2, 'Lat pulldown', 3, 8, 10, 90, NULL),
+    ('Сила с основни движения', 2, 'Тяга', 3, 'Barbell curl', 3, 8, 10, 90, NULL),
+    ('Гръб и стойка', 0, 'Гръб и стойка', 0, 'Chest-supported row', 3, 10, 12, 90, NULL),
+    ('Гръб и стойка', 0, 'Гръб и стойка', 1, 'Face pull', 3, 12, 15, 60, NULL),
+    ('Гръб и стойка', 0, 'Гръб и стойка', 2, 'Back extension', 3, 12, 15, 60, NULL),
+    ('Гръб и стойка', 0, 'Гръб и стойка', 3, 'Chest stretch', 2, 0, 0, 30, 45),
+    ('Кондиция на уреди', 0, 'Уреди', 0, 'Rowing machine', 1, 0, 0, 0, 480),
+    ('Кондиция на уреди', 0, 'Уреди', 1, 'Exercise bike', 1, 0, 0, 0, 600),
+    ('Кондиция на уреди', 0, 'Уреди', 2, 'Stair climber', 1, 0, 0, 0, 360),
+    ('Кондиция на уреди', 0, 'Уреди', 3, 'Elliptical trainer', 1, 0, 0, 0, 600),
+    ('Ръце и рамене', 0, 'Ръце и рамене', 0, 'Seated dumbbell shoulder press', 3, 8, 10, 120, NULL),
+    ('Ръце и рамене', 0, 'Ръце и рамене', 1, 'Lateral raise', 4, 12, 15, 60, NULL),
+    ('Ръце и рамене', 0, 'Ръце и рамене', 2, 'Barbell curl', 3, 8, 10, 90, NULL),
+    ('Ръце и рамене', 0, 'Ръце и рамене', 3, 'Triceps pushdown', 3, 10, 12, 60, NULL)
+) AS e (program, "order", workout, place, exercise, sets, rep_min, rep_max, rest, seconds);
+INSERT INTO "Programs" ("UserId", "Name", "Description")
+SELECT u."Id", p.name, p.description FROM demo_programs p JOIN "AspNetUsers" u ON u."Email" = p.trainer || '@plate.local';
+
+INSERT INTO "Templates" ("UserId", "ProgramId", "Name", "SortOrder", "IsArchived")
+SELECT DISTINCT g."UserId", g."Id", e.workout, e."order", false
+FROM demo_exercises e JOIN "Programs" g ON g."Name" = e.program
+JOIN "AspNetUsers" u ON u."Id" = g."UserId" AND u."Email" IN ('trainer@plate.local', 'ivan@plate.local');
+
+-- A name the shared library doesn't have would leave a workout short, so it stops the script instead: ExerciseId can't be null.
+INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds", "DurationSeconds")
+SELECT t."Id", x."Id", e.place, e.sets, e.rep_min, e.rep_max, e.rest, e.seconds
+FROM demo_exercises e
+JOIN "Programs" g ON g."Name" = e.program
+JOIN "AspNetUsers" u ON u."Id" = g."UserId" AND u."Email" IN ('trainer@plate.local', 'ivan@plate.local')
+JOIN "Templates" t ON t."ProgramId" = g."Id" AND t."Name" = e.workout
+LEFT JOIN "Exercises" x ON x."OwnerUserId" IS NULL AND x."SeedName" = e.exercise;
+
+-- 15. Who has which program, and how many of its workouts they have done. Accepting copies the workouts, as in the app.
+DO $$
+DECLARE
+    v_given   record;
+    v_id      int;
+    v_first   int;
+    v_n       int;
+    v_plan    int;
+    v_start   timestamptz;
+    v_session int;
+BEGIN
+    FOR v_given IN
+        SELECT a.*, g."Id" AS program_id, p.id AS user_id, p.sex, p.weight, p.today
+        FROM (VALUES
+            ('Горна и долна част, 4 дни', 'nikolay',   'Accepted', 11, TIME '07:10'),
+            ('Горна и долна част, 4 дни', 'viktoria',  'Pending',   0, NULL),
+            ('Корем за почивните дни',    'raya',      'Accepted',  6, TIME '20:00'),
+            ('Корем за почивните дни',    'kristina',  'Declined',  0, NULL),
+            ('Цяло тяло за начинаещи',    'yoana',     'Accepted',  9, TIME '18:30'),
+            ('Цяло тяло за начинаещи',    'desislava', 'Accepted',  7, TIME '08:00'),
+            ('Бутане, дърпане, крака',    'martin',    'Accepted', 12, TIME '16:45'),
+            ('Бутане, дърпане, крака',    'stefan',    'Declined',  0, NULL),
+            ('Седалище и крака',          'kristina',  'Accepted',  8, TIME '19:15'),
+            ('Седалище и крака',          'raya',      'Pending',   0, NULL),
+            ('Вкъщи с дъмбели',           'viktoria',  'Accepted', 10, TIME '06:50'),
+            ('Подготовка за 5 км',        'desislava', 'Accepted',  5, TIME '18:00'),
+            ('Подготовка за 5 км',        'stefan',    'Pending',   0, NULL),
+            ('Разтягане за всеки ден',    'yoana',     'Accepted', 14, TIME '21:30'),
+            ('Сила с основни движения',   'petar',     'Accepted', 10, TIME '17:20'),
+            ('Сила с основни движения',   'stefan',    'Accepted',  8, TIME '12:15'),
+            ('Гръб и стойка',             'petar',     'Accepted',  4, TIME '09:30'),
+            ('Гръб и стойка',             'nikolay',   'Pending',   0, NULL),
+            ('Кондиция на уреди',         'martin',    'Pending',   0, NULL),
+            ('Ръце и рамене',             'petar',     'Declined',  0, NULL)
+        ) AS a (program, login, status, done, at)
+        JOIN demo_ids p ON p.login = a.login
+        JOIN "Programs" g ON g."Name" = a.program
+        JOIN "AspNetUsers" u ON u."Id" = g."UserId" AND u."Email" IN ('trainer@plate.local', 'ivan@plate.local')
+        ORDER BY a.login, a.done DESC
+    LOOP
+        INSERT INTO "ProgramAssignments" ("ProgramId", "UserId", "Status", "AssignedAt", "RespondedAt")
+        VALUES (v_given.program_id, v_given.user_id, v_given.status,
+            now() - CASE v_given.status WHEN 'Pending' THEN INTERVAL '2 days' ELSE INTERVAL '30 days' END,
+            CASE WHEN v_given.status <> 'Pending' THEN now() - INTERVAL '29 days' END)
+        RETURNING "Id" INTO v_id;
+        CONTINUE WHEN v_given.status <> 'Accepted';
+
+        SELECT coalesce(max("SortOrder") + 1, 0) INTO v_first FROM "Templates" WHERE "UserId" = v_given.user_id;
+        INSERT INTO "Templates" ("UserId", "AssignmentId", "Name", "SortOrder", "IsArchived")
+        SELECT v_given.user_id, v_id, "Name", v_first + "SortOrder", false FROM "Templates" WHERE "ProgramId" = v_given.program_id;
+        GET DIAGNOSTICS v_n = ROW_COUNT;
+        INSERT INTO "TemplateExercises" ("TemplateId", "ExerciseId", "SortOrder", "WorkingSets", "RepMin", "RepMax", "RestSeconds", "DurationSeconds")
+        SELECT copy."Id", e."ExerciseId", e."SortOrder", e."WorkingSets", e."RepMin", e."RepMax", e."RestSeconds", e."DurationSeconds"
+        FROM "Templates" t
+        JOIN "Templates" copy ON copy."AssignmentId" = v_id AND copy."Name" = t."Name"
+        JOIN "TemplateExercises" e ON e."TemplateId" = t."Id"
+        WHERE t."ProgramId" = v_given.program_id;
+
+        -- The workouts in turn, spread over the four weeks up to yesterday.
+        FOR v_w IN 0 .. v_given.done - 1 LOOP
+            SELECT "Id" INTO v_plan FROM "Templates" WHERE "AssignmentId" = v_id ORDER BY "SortOrder" OFFSET v_w % v_n LIMIT 1;
+            v_start := ((v_given.today - 1 - (v_given.done - 1 - v_w) * 27 / v_given.done)::timestamp + v_given.at) AT TIME ZONE 'Europe/Sofia';
+            INSERT INTO "Sessions" ("UserId", "TemplateId", "StartedAt", "EndedAt")
+            SELECT v_given.user_id, v_plan, v_start,
+                v_start + INTERVAL '5 minutes' + sum("WorkingSets" * ("RestSeconds" + coalesce("DurationSeconds", 45))) * INTERVAL '1 second'
+            FROM "TemplateExercises" WHERE "TemplateId" = v_plan
+            RETURNING "Id" INTO v_session;
+            INSERT INTO "SessionExercises" ("SessionId", "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", "WarmupSlots", "WeightIncrementKg", "RestSeconds", "DurationSeconds")
+            SELECT v_session, "ExerciseId", "SortOrder", "RepMin", "RepMax", "WorkingSets", 0, 2.5, "RestSeconds", "DurationSeconds"
+            FROM "TemplateExercises" WHERE "TemplateId" = v_plan;
+
+            -- The weight is a share of the person's own, by what the exercise is done with, and goes up every few workouts.
+            INSERT INTO "Sets" ("SessionExerciseId", "SetNumber", "WeightKg", "Reps", "IsWarmup", "CompletedAt", "ClientId", "DurationSeconds")
+            SELECT e."Id", n,
+                CASE WHEN e."DurationSeconds" IS NOT NULL OR x."Equipment" = 'Bodyweight' THEN 0
+                     ELSE 2.5 * (v_w / 4 + greatest(1, round(v_given.weight * CASE v_given.sex WHEN 'Female' THEN 0.7 ELSE 1 END * CASE x."Equipment"
+                         WHEN 'Barbell' THEN CASE WHEN x."PrimaryMuscle" IN ('Quads', 'Hamstrings', 'Glutes', 'Back') THEN 0.8 WHEN x."PrimaryMuscle" = 'Chest' THEN 0.65 ELSE 0.35 END
+                         WHEN 'Machine' THEN 0.6 WHEN 'Cable' THEN 0.4 ELSE CASE x."SeedName" WHEN 'Lateral raise' THEN 0.06 ELSE 0.15 END END / 2.5))) END,
+                CASE WHEN e."DurationSeconds" IS NOT NULL THEN 0 ELSE greatest(e."RepMin", e."RepMax" - n + v_w % 2) END,
+                false, v_start + (e."SortOrder" * 12 + n * 3) * INTERVAL '1 minute', gen_random_uuid(), e."DurationSeconds"
+            FROM "SessionExercises" e
+            JOIN "Exercises" x ON x."Id" = e."ExerciseId"
+            CROSS JOIN generate_series(1, e."WorkingSets") AS n
+            WHERE e."SessionId" = v_session;
+        END LOOP;
+    END LOOP;
+END $$;
+
+-- 16. What the trainers wrote about these programs: to everyone with the program, or to one person. Nothing about the
+-- programs of the demo account, which would see it as new.
+INSERT INTO "ProgramComments" ("ProgramId", "AssignmentId", "Text", "CreatedAt")
+SELECT g."Id", a."Id", c.text, now() - c.days * INTERVAL '1 day'
+FROM (VALUES
+    ('Цяло тяло за начинаещи',  NULL,        'Ако пропуснеш тренировка, продължи със следващата по ред.', 26),
+    ('Цяло тяло за начинаещи',  'yoana',     'Добро темпо. От следващата седмица увеличи лег пресата с 5 кг.', 6),
+    ('Бутане, дърпане, крака',  NULL,        'Румънската тяга е с почти прави крака и изправен гръб.', 22),
+    ('Бутане, дърпане, крака',  'martin',    'Спи поне седем часа преди тренировката за крака.', 9),
+    ('Седалище и крака',        'kristina',  'Задръж за секунда горе при повдигането на таза.', 12),
+    ('Вкъщи с дъмбели',         NULL,        'Когато дъмбелите станат леки, спускай за три секунди.', 15),
+    ('Подготовка за 5 км',      'desislava', 'Следващата седмица опитай без ходене между второто и третото бягане.', 4),
+    ('Сила с основни движения', NULL,        'Последната серия трябва да е тежка, но без загуба на техника.', 25),
+    ('Сила с основни движения', 'stefan',    'Намали тягата с 10 кг за една седмица и после продължи.', 3)
+) AS c (program, login, text, days)
+JOIN "Programs" g ON g."Name" = c.program
+JOIN "AspNetUsers" u ON u."Id" = g."UserId" AND u."Email" IN ('trainer@plate.local', 'ivan@plate.local')
+LEFT JOIN demo_ids p ON p.login = c.login
+LEFT JOIN "ProgramAssignments" a ON a."ProgramId" = g."Id" AND a."UserId" = p.id;
 
 COMMIT;
