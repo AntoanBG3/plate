@@ -27,7 +27,8 @@ public record AnalysisPage(
     IReadOnlyList<Recommendation> Recommendations);
 
 /// <summary>
-/// The Analysis page (SPEC 5.13): reads the person's data and hands it to the calculations in Plate.Core/Analysis.
+/// The Analysis page and its recommendations, which Today and Progress show too (SPEC 5.13): reads the person's data and
+/// hands it to the calculations in Plate.Core/Analysis.
 /// No AI model and no other service takes part.
 /// </summary>
 public class AnalysisService(AppDbContext db, ProfileService profiles, BodyweightService bodyweights, NutritionTargets targets, FoodLogService food)
@@ -38,12 +39,10 @@ public class AnalysisService(AppDbContext db, ProfileService profiles, Bodyweigh
         var profile = await profiles.GetAsync(ct);
         var today = await profiles.TodayAsync(ct);
         var daily = await targets.ForTodayAsync(ct);
-        var weighIns = (await bodyweights.WeighInsAsync(ct)).Where(w => w.Date <= today).Select(w => new DayValue(w.Date, w.WeightKg)).ToList();
+        var weighIns = await WeighInsAsync(today, ct);
         DayValue? weight = weighIns.Count > 0 ? weighIns[^1] : null;
+        var (bmi, adult) = Index(profile, today, weight);
         int? age = profile.BirthYear is { } born ? today.Year - born : null;
-
-        decimal? bmi = weight is { } w1 && profile.HeightCm is { } height ? BodyMassIndex.Of(w1.Value, height) : null;
-        var adult = age is null or >= BodyMassIndex.AdultAge;
         int? basal = weight is { } w2 && profile is { Sex: { } sex, HeightCm: { } cm } && age is { } years
             ? BasalMetabolism.MifflinStJeor(sex, w2.Value, cm, years)
             : null;
@@ -60,6 +59,24 @@ public class AnalysisService(AppDbContext db, ProfileService profiles, Bodyweigh
             profile is { Goal: not Goal.Maintain, GoalWeightKg: { } goalKg } ? GoalForecast.For(weighIns, today, profile.Goal, goalKg) : null,
             Recommendations.For(await InputAsync(profile, today, daily, weighIns, adult ? bmi : null, ct)));
     }
+
+    /// <summary>Only the recommendations, for the other pages; <paramref name="daily"/> is today's target, which they already have.</summary>
+    public async Task<IReadOnlyList<Recommendation>> RecommendationsAsync(DailyTargets daily, CancellationToken ct)
+    {
+        var profile = await profiles.GetAsync(ct);
+        var today = await profiles.TodayAsync(ct);
+        var weighIns = await WeighInsAsync(today, ct);
+        var (bmi, adult) = Index(profile, today, weighIns.Count > 0 ? weighIns[^1] : null);
+        return Recommendations.For(await InputAsync(profile, today, daily, weighIns, adult ? bmi : null, ct));
+    }
+
+    private async Task<List<DayValue>> WeighInsAsync(DateOnly today, CancellationToken ct) =>
+        (await bodyweights.WeighInsAsync(ct)).Where(w => w.Date <= today).Select(w => new DayValue(w.Date, w.WeightKg)).ToList();
+
+    /// <summary>The body mass index, and whether its categories fit the person: not under 20.</summary>
+    private static (decimal? Bmi, bool Adult) Index(UserProfile profile, DateOnly today, DayValue? weight) => (
+        weight is { } last && profile.HeightCm is { } height ? BodyMassIndex.Of(last.Value, height) : null,
+        profile.BirthYear is not { } born || today.Year - born >= BodyMassIndex.AdultAge);
 
     /// <summary>The figures the rules look at: the last four weeks of weigh-ins and workouts, and the last seven full days of food.</summary>
     private async Task<RecommendationInput> InputAsync(

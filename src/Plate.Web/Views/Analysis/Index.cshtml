@@ -177,17 +177,7 @@
     }
     else
     {
-        <div class="list even">
-            @foreach (var recommendation in Model.Recommendations)
-            {
-                <div class="row" data-recommendation="@recommendation.Kind">
-                    <span class="row-main">
-                        <span class="row-title headline" style="display: block">@L[recommendation.Advice]</span>
-                        <span class="row-sub" style="display: block">@L[recommendation.Reason]</span>
-                    </span>
-                </div>
-            }
-        </div>
+        <div class="list even"><partial name="_Recommendations" model="Model.Recommendations" /></div>
     }
     <p class="section-footer">@L["These are general rules, not medical advice. Talk to a doctor before a big change."]</p>
 </section>

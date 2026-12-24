@@ -524,6 +524,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
+  "All recommendations ({0})": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
@@ -3443,8 +3446,12 @@
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Recommendation": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "Recommendations": [
-    "src/Plate.Web/Views/Analysis/Index.cshtml"
+    "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Record up to a minute at a time.": [
     "src/Plate.Core/Speech/Dictation.cs",

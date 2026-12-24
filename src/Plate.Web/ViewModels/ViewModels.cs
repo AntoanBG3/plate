@@ -43,7 +43,8 @@ public record TodayViewModel(
     DateOnly? DietBreakUntil,
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
     IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
-    IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem>? NewPrograms = null);
+    IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem>? NewPrograms = null,
+    Plate.Core.Analysis.Recommendation? Advice = null);
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, IReadOnlyList<Plate.Web.Features.Programs.AssignedProgramListItem> Programs);
 
@@ -235,7 +236,8 @@ public record ProgressViewModel(
     VolumeComparison Volume,
     Plate.Web.Features.Body.WeightChart Weight,
     IReadOnlyList<Plate.Web.Features.Body.CalorieDay> Calories,
-    Plate.Web.Features.Food.WeekCard? Week);
+    Plate.Web.Features.Food.WeekCard? Week,
+    IReadOnlyList<Plate.Core.Analysis.Recommendation> Recommendations);
 
 public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
 

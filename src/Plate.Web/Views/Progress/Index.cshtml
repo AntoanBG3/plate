@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = L["Progress"];
     ViewData["Page"] = "progress";
+    const int TopRecommendations = 3;
     var points = Model.Weight.Points;
     var weightYears = points.Select(p => p.Date.Year).Distinct().Skip(1).Any();
     var e1rmYears = Model.E1rm.Select(p => p.Date.Year).Distinct().Skip(1).Any();
@@ -72,6 +73,19 @@
 </div>
 
 <div class="columns">
+@if (Model.Recommendations.Count > 0)
+{
+    <section class="section wide" data-recommendations>
+        <h2 class="section-title">@L["Recommendations"]</h2>
+        <div class="list">
+            <partial name="_Recommendations" model="Model.Recommendations.Take(TopRecommendations)" />
+            @if (Model.Recommendations.Count > TopRecommendations)
+            {
+                <a class="row row-link" href="/progress/analysis" data-all-recommendations><span class="row-main">@L["All recommendations ({0})", Model.Recommendations.Count]</span>@Ui.Icon("chevron", "row-chevron")</a>
+            }
+        </div>
+    </section>
+}
 <section class="section">
     <h2 class="section-title">@L["Bodyweight"]</h2>
     <div class="stack">

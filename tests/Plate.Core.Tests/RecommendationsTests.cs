@@ -197,4 +197,18 @@ public class RecommendationsTests
         Kinds(AtTheMinimum(1750, -0.1m)).Should().Equal([RecommendationKind.TargetRaised], "0.18% a week off is within what counts as steady");
         Kinds(AtTheMinimum(1750, -0.28m) with { FloorApplied = false }).Should().Equal(RecommendationKind.LosingTooSlowly);
     }
+
+    [Fact]
+    public void Today_shows_the_first_that_asks_for_a_change()
+    {
+        RecommendationKind? First(RecommendationInput x) => Recommendations.ForToday(Recommendations.For(x), x.Goal)?.Kind;
+
+        First(Person(Goal.Cut, 0.5m, -0.5m)).Should().BeNull("keeping on is not a change");
+        First(Person(Goal.Cut, 0.5m, -0.5m) with { Workouts = 2 }).Should().Be(RecommendationKind.TrainMoreOften, "the pace that is right comes first in the list");
+        // Losing 2% a week with little protein: on a cut, Today's check-ins say both.
+        var fast = Person(Goal.Cut, 0.5m, -2m) with { ProteinG = 100, Workouts = 2 };
+        Kinds(fast).Should().Equal(RecommendationKind.LosingTooFast, RecommendationKind.ProteinLow, RecommendationKind.TrainMoreOften);
+        First(fast).Should().Be(RecommendationKind.TrainMoreOften);
+        First(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 100 }).Should().Be(RecommendationKind.ProteinLow, "there are no check-ins while bulking");
+    }
 }
