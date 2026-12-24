@@ -69,7 +69,7 @@ public class ExerciseCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixtu
         (await phone.Page.Locator("[data-effort]").IsVisibleAsync()).Should().BeFalse("only cardio has an effort");
         await phone.Page.SelectOptionAsync("#category", "Cardio");
         (await phone.Page.Locator("[data-effort]").IsVisibleAsync()).Should().BeTrue();
-        await phone.Page.FillAsync("#name", "Sled push");
+        await phone.Page.FillAsync("#name", "Running");
         await phone.Page.FillAsync("#description", "Push the sled across the hall.");
         await phone.Page.Locator("input[name=photo]").SetInputFilesAsync(
             Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "label.jpg")));
@@ -79,6 +79,13 @@ public class ExerciseCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixtu
         await phone.Page.Locator("input[name=photo]").SetInputFilesAsync(
             Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "label.jpg")));
         await phone.Page.WaitForFunctionAsync("() => !document.querySelector('form[data-module=exercise-photo] button[type=submit]').disabled && document.querySelector('input[name=photo]').files.length === 1");
+        // A refused name leaves the form as it was, with the photo.
+        await phone.TapAsync("main form[data-module=exercise-photo] button[type=submit]");
+        await phone.Page.GetByText("There is already an exercise called Running.").WaitForAsync();
+        (await phone.Page.InputValueAsync("#description")).Should().Be("Push the sled across the hall.");
+        phone.Errors.Should().ContainSingle().Which.Should().Contain("400"); // the browser notes the refusal
+        phone.Errors.Clear();
+        await phone.Page.FillAsync("#name", "Sled push");
         await phone.NavigateByAsync(() => phone.TapAsync("main form[data-module=exercise-photo] button[type=submit]"), "/settings/exercises");
 
         await phone.GoAsync("/train/exercises");
