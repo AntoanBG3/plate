@@ -5,7 +5,7 @@ namespace Plate.Core.Nutrition;
 /// <param name="Today">The user's current day. The window ends the day before, because today's log is incomplete.</param>
 /// <param name="PriorKcal">The starting estimate (stated maintenance or the NASEM 2023 estimate), if it can be computed.</param>
 /// <param name="LastAdaptiveKcal">The most recent estimate that was calculated from logged data, if any.</param>
-/// <param name="WeighIns">All of the user's weigh-ins; the trend is seeded with the first one.</param>
+/// <param name="WeighIns">All of the user's weigh-ins; the trend is made from them.</param>
 /// <param name="IntakeByDay">Total kcal logged per day; days with nothing logged can be left out.</param>
 public record MaintenanceInput(
     DateOnly Today,
@@ -61,8 +61,8 @@ public static class AdaptiveMaintenance
             return new MaintenanceResult(previous, MaintenanceMethod.Initial, 0, 0, false);
         }
 
-        // The window can't start before the first weigh-in, because the trend doesn't exist before it.
-        var window = trend.TakeLast(WindowDays).ToList();
+        // The window can't start before the trend does: at the first weigh-in, or at the one after a long gap.
+        var window = trend.Skip(trend.FindLastIndex(p => p.Starts)).TakeLast(WindowDays).ToList();
         var days = window.Count;
         var logged = window.Where(p => input.IntakeByDay.TryGetValue(p.Date, out var kcal) && kcal >= MinLoggedKcal).ToList();
         var loggedShare = (decimal)logged.Count / days;

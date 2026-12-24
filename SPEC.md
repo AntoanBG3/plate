@@ -272,7 +272,7 @@ Working sets per muscle per ISO week. A set belongs to the local week in which i
 
 ### 5.4 Trend weight
 
-Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). Return a series of `(Date, RawWeight?, TrendWeight)`.
+Exponential moving average with smoothing factor 0.1, seeded with the first weigh-in. For days with no weigh-in, carry the previous trend value forward unchanged (do not interpolate). A weigh-in 28 days or more after the previous one starts the trend again at its own weight: old measurements can be added by hand (7, Measurements), and a weight from years ago, or one typed with a wrong year, would otherwise still pull today's trend after weeks of new weigh-ins. Trend values from before and after such a start are never compared: the estimate's window (5.5) begins at it, and the pace check (5.9) and the weekly summary (6.5) leave the change out. Return a series of `(Date, RawWeight?, TrendWeight)`.
 
 ### 5.5 Adaptive maintenance estimate
 
@@ -291,7 +291,7 @@ Checked when the Today page loads. The estimate is updated **once per week**: if
 
    Why this equation: it predicts total expenditure directly rather than resting rate times a guessed factor, and BMR-times-multiplier calculators overestimate for most gym-goers with desk jobs. All equations still miss individuals by more than 10% about half the time (a 2024 doubly labeled water comparison), which is why the adaptive estimate below replaces the prior as soon as there is data. Lean-mass equations (Katch-McArdle, Cunningham) were no more accurate in a 2023 meta-analysis of athletes and need a body fat figure that home scales measure poorly, so body fat is not asked.
 2. **Window:** the most recent 21 days ending yesterday (today's log is incomplete).
-3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the first weigh-in, since the trend begins there), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
+3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the trend does: at the first weigh-in, or at the one that started it again, 5.4), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
 4. **Calculation:**
    - `avgIntake` = mean daily kcal over days that have food logged. Unlogged days are assumed to equal this average.
    - `deltaTrend` = trend weight at window end minus trend weight at window start.
