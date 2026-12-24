@@ -8,7 +8,7 @@ Self-hosted gym and nutrition tracker ("Plate", the same Latin name in Bulgarian
 Projects: `src/Plate.Core` (domain and pure calculations), `src/Plate.Web` (MVC app, EF, CLI commands), `tests/Plate.Core.Tests`, `tests/Plate.Web.Tests` (integration, real Postgres), `tests/Plate.E2E.Tests` (Playwright, Chromium and WebKit), `tests/js` (Node tests for client scripts, service worker, scanner, deploy and translation tooling, and seed data).
 
 ## Commands
-- All checks, as CI and `tools/deploy.sh` run them: `bash tools/check.sh` (JS tests, restore, Release build with `-warnaserror`, every .NET test). It is the authority for "done"; a plain `dotnet build` doesn't enforce warnings as errors.
+- All checks, as CI and `tools/deploy.sh` run them: `bash tools/check.sh` (JS tests, restore, Release build with `-warnaserror`, every .NET test). CI's run of it on the pull request is the authority for "done"; a plain `dotnet build` doesn't enforce warnings as errors.
 - Tests: run `dotnet test` per project, one at a time (`tests/Plate.Core.Tests`, `tests/Plate.Web.Tests`, `tests/Plate.E2E.Tests`), or use `bash tools/check.sh`. A solution-wide `dotnet test` runs Web and E2E concurrently, each class with its own Postgres, and can fill Docker Desktop's disk. One class: `dotnet test tests/Plate.Web.Tests --filter "FullyQualifiedName~FeedbackTests"`
 - JS tests: `node --test tests/js/*.test.cjs` (Node 24 or newer)
 - Tools: `dotnet tool restore` (dotnet-ef is a local tool)
@@ -23,7 +23,7 @@ Test environment:
 - Docker Desktop must be running. Web and E2E tests start their own `postgres:18` through Testcontainers; without Docker every one fails in about 1 ms, which is an environment problem, not a code one. `tools/check.sh` stops early with a message.
 - If pulls fail with "authentication required", run `docker pull testcontainers/ryuk:0.14.0` once.
 - Each Web and E2E test class gets its own database copied from a template, and classes run in parallel. New classes use `IClassFixture<PostgresFixture>` (Web) or `IClassFixture<E2EFixture>` (E2E), not a shared collection.
-- Cadence: per change, run the affected test classes plus all Core and Web tests (under a minute). Run the full E2E suite (about two minutes) at the end of a workstream and before merging.
+- Cadence: per change, run the affected Web and E2E test classes, all Core tests and, for a script, the JS tests. Leave the full Web and E2E suites to the pull request's CI, which runs them in about three minutes on GitHub's machines; on wizard they take about ten, on the four cores that also serve the live apps. Run `bash tools/check.sh` locally only when GitHub Actions is down, or when a change to the test fixtures or `check.sh` itself needs looking into. Never run a full suite locally while CI runs the same commit.
 - A test script must exit non-zero on failure. Don't pipe test output through `grep` in a way that hides the exit code.
 
 ## Rules
@@ -61,7 +61,7 @@ These came up in reviews; check them before calling a change done.
 - Work for Antoan's diploma exam goes on the long-lived `diploma` branch, never on `main`: read `diploma/README.md` there first. `main` is merged into it, never the other way round.
 - No AI attribution anywhere in this public repository: no co-author or session trailers in commits or pull requests, and no mention of the AI coding tools used to write it in commits, code, docs or file names.
 - Commit as you go: small, focused commits with descriptive messages (what changed and why, no filler), one concern per commit. Don't leave a branch's work uncommitted for review.
-- Run `bash tools/check.sh` (or the affected per-project `dotnet test` runs, one at a time) before saying a task is done, and report the actual results. If tests could not run (no Docker, no network), say so instead of reporting a pass.
+- Before saying a task is done, run the affected tests (Cadence, above), open the pull request and wait for its CI to pass: that is the full gate. Report the actual results of both. If tests could not run (no Docker, no network, no Actions), say so instead of reporting a pass.
 - If the spec is ambiguous or seems wrong, stop and ask instead of guessing. When a change alters behaviour described in SPEC.md, update SPEC.md (and README.md where it explains the behaviour) in the same commit.
 - Add a What's new entry only for a major new user-facing feature: something users can now do that they couldn't before, such as a new screen, flow or capability. Bug fixes, small UI tweaks, wording, performance, refactors, admin-only, CLI and log changes get no entry; say in the report that none was added. Once the deploy is verified: `ssh wizard docker exec plate-app dotnet Plate.Web.dll feedback changelog add --en "..." --bg "..." --version <sha>`, one entry per feature. One or two plain sentences on what the user can now do and where to find it, no internal detail; Bulgarian uses the informal "ти" and the app's own screen and button names from `strings.bg.json`. Match the tone of `feedback changelog list`.
 - If you can't reach wizard over SSH, write the exact commands for Antoan to run instead of skipping the step.
