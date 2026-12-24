@@ -1950,6 +1950,9 @@
   "New template": [
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
+  "Next": [
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
+  ],
   "Next day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -2239,6 +2242,12 @@
   "Overweight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Page {0} of {1}": [
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
+  ],
+  "Pages": [
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
+  ],
   "Passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
@@ -2341,6 +2350,9 @@
   ],
   "Preacher curl": [
     "exercise"
+  ],
+  "Previous": [
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
   ],
   "Previous day": [
     "src/Plate.Web/Views/Food/Index.cshtml"

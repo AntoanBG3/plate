@@ -52,8 +52,8 @@ public class TrainController(
     }
 
     [HttpGet("history")]
-    public async Task<IActionResult> History(CancellationToken ct) =>
-        View(await sessions.HistoryAsync(200, ct));
+    public async Task<IActionResult> History(int page, CancellationToken ct) =>
+        View(await sessions.HistoryAsync(page, ct));
 
     [HttpGet("sessions/{id:int}")]
     public async Task<IActionResult> Session(int id, CancellationToken ct)

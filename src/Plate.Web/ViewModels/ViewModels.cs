@@ -448,3 +448,7 @@ public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyLi
 
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
     IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);
+
+/// <summary>The links to the other pages of a list; nothing is shown when there is only one.</summary>
+/// <param name="Url">The address of a page.</param>
+public record PagerViewModel(int Number, int Pages, Func<int, string> Url);
