@@ -60,7 +60,8 @@ public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Foo
 /// <param name="Todays">For a new one, the measurement today already has, or null.</param>
 public record MeasurementViewModel(int? Id, DateOnly Date, decimal? WeightKg, decimal? WaistCm, DateOnly Today, BodyweightEntry? Todays = null);
 
-public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId);
+/// <param name="Library">The library's exercises by the name the plans use, which can be called something else now (SPEC 14.14).</param>
+public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string RecommendedId, IReadOnlyDictionary<string, Exercise> Library);
 
 /// <summary>One row in an exercise card: a logged set, or an empty row to fill in, pre-filled from the suggestion when there is one.</summary>
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
@@ -264,6 +265,37 @@ public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(in
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
 public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false,
     ExerciseInfo? Info = null, string? PhotoUrl = null);
+
+/// <summary>The part of an exercise's form about its kind and muscles.</summary>
+/// <param name="ExactMet">The effort is a number, as in the library, instead of one of three words.</param>
+public record ExerciseBodyViewModel(ExerciseCategory Category, decimal? Met, Muscle Primary, Equipment Equipment, IReadOnlyList<Muscle> Secondary, bool Used, bool ExactMet = false);
+
+/// <summary>The part of an exercise's form with its video and photo.</summary>
+public record ExerciseMediaViewModel(string? VideoUrl, string? PhotoUrl);
+
+/// <summary>One amount in a food's form; its name is the field's too.</summary>
+public record FoodAmountViewModel(string Name, string Label, decimal? Value, int Max, bool Required = true);
+
+/// <summary>The form for an exercise of the shared library (SPEC 14.14): a new one without an id.</summary>
+/// <param name="Used">Someone's workout or template has it, so it can be archived but not deleted.</param>
+public record SharedExerciseViewModel(Exercise Exercise, bool Used, string? PhotoUrl);
+
+/// <summary>The form for a shared food: a new one when <paramref name="Id"/> is null.</summary>
+public record SharedFoodViewModel(int? Id, FoodSource Source, Plate.Web.Features.Admin.SharedFoodInput Food);
+
+/// <summary>A page of the shared foods with what was searched for.</summary>
+public record SharedFoodsViewModel(Plate.Web.Features.Admin.FoodQuery Query, Plate.Web.Features.Admin.FoodPage Page)
+{
+    /// <summary>The address of the list with the same search on another page.</summary>
+    public string Url(int page) => "/admin/foods" + Microsoft.AspNetCore.Http.QueryString.Create(new Dictionary<string, string?>
+    {
+        ["q"] = Query.Q,
+        ["category"] = Query.Category?.ToString(),
+        ["source"] = Query.Source?.ToString(),
+        ["sort"] = Query.Sort == Plate.Web.Features.Admin.FoodSort.Name ? null : Query.Sort.ToString(),
+        ["page"] = page > 1 ? page.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+    }.Where(p => !string.IsNullOrEmpty(p.Value)));
+}
 
 /// <summary>An exercise's page in the catalogue. ReturnUrl is the workout it was opened from.</summary>
 public record ExerciseViewModel(Exercise Exercise, string? PhotoUrl, string? ReturnUrl);

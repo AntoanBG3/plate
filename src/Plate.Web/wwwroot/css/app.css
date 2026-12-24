@@ -142,6 +142,8 @@ a.section-aside { color: var(--accent-text) !important; }
 /* The choices under a search field that narrow the same list. */
 .filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
 .filter-bar .select { min-width: 0; text-overflow: ellipsis; }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin-top: var(--s-4); }
 .section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
 .section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
 

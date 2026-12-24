@@ -149,7 +149,7 @@
                 <select id="exerciseId" name="exerciseId">
                     @foreach (var exercise in Model.Exercises)
                     {
-                        <option value="@exercise.Id" selected="@(exercise.Id == Model.Selected.Id)">@L.Exercise(exercise.Name, exercise.IsCustom)</option>
+                        <option value="@exercise.Id" selected="@(exercise.Id == Model.Selected.Id)">@L.Exercise(exercise.Name, exercise.IsCustom, exercise.NameBg)</option>
                     }
                 </select>
             </div>

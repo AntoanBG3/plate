@@ -1,0 +1,63 @@
+@model ExerciseBodyViewModel
+@using Plate.Core.Domain
+@using Plate.Core.Training
+@* The kind, effort and muscles in the form of a custom or a shared exercise. *@
+<div class="field-row">
+    <label for="category">@L["Kind"]</label>
+    @* Its sets are either weight and reps or time, so the kind stays once a workout has it. *@
+    <select id="category" name="category" disabled="@Model.Used">
+        @foreach (var c in Enum.GetValues<ExerciseCategory>())
+        {
+            <option value="@c" selected="@(c == Model.Category)">@L.Enum(c)</option>
+        }
+    </select>
+    @if (Model.Used)
+    {
+        <input type="hidden" name="category" value="@Model.Category" />
+    }
+</div>
+<div class="field-row" data-effort>
+    <label for="met">@L["Effort"]</label>
+    @if (Model.ExactMet)
+    {
+        <input id="met" class="num" type="text" name="met" value="@((Model.Met ?? TimedExercise.ModerateMet).Kg())" min="1" max="20" step="0.1" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" />
+        <span class="unit">MET</span>
+    }
+    else
+    {
+        <select id="met" name="met">
+            @foreach (var met in new[] { TimedExercise.EasyMet, TimedExercise.ModerateMet, TimedExercise.HardMet })
+            {
+                <option value="@met.Kg()" selected="@(met == (Model.Met ?? TimedExercise.ModerateMet))">@L.Effort(met)</option>
+            }
+        </select>
+    }
+</div>
+<div class="field-row">
+    <label for="primary">@L["Main muscle"]</label>
+    <select id="primary" name="primaryMuscle">
+        @foreach (var m in Enum.GetValues<Muscle>())
+        {
+            <option value="@m" selected="@(m == Model.Primary)">@L.Enum(m)</option>
+        }
+    </select>
+</div>
+<div class="field-row">
+    <label for="equipment">@L["Equipment"]</label>
+    <select id="equipment" name="equipment">
+        @foreach (var e in Enum.GetValues<Equipment>())
+        {
+            <option value="@e" selected="@(e == Model.Equipment)">@L.Enum(e)</option>
+        }
+    </select>
+</div>
+<fieldset class="field-row stacked" style="border: 0; margin: 0">
+    <legend class="sr-only">@L["Also works"]</legend>
+    <span aria-hidden="true">@L["Also works"]</span>
+    <div class="plate-choices">
+        @foreach (var m in Enum.GetValues<Muscle>())
+        {
+            <label class="plate-choice"><input type="checkbox" name="secondaryMuscles" value="@m" checked="@Model.Secondary.Contains(m)" /><span>@L.Enum(m)</span></label>
+        }
+    </div>
+</fieldset>

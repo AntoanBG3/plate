@@ -35,7 +35,7 @@
                             <span class="headline">@L[template.Name]</span>
                             <span class="footnote num">@L["{0} min", StarterPlans.EstimatedMinutes(template)]</span>
                         </div>
-                        <p class="footnote starter-plan-exercises">@string.Join(", ", template.Exercises.Select(e => L.Exercise(e.ExerciseName, false)))</p>
+                        <p class="footnote starter-plan-exercises">@string.Join(", ", template.Exercises.Select(e => L.Exercise(Model.Library[e.ExerciseName])))</p>
                     </div>
                 }
             </div>

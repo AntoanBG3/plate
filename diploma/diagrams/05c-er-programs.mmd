@@ -60,14 +60,18 @@ erDiagram
         int Id PK
         text OwnerUserId FK
         varchar Name
+        varchar NameBg
+        varchar SeedName
         varchar PrimaryMuscle
         int[] SecondaryMuscles
         varchar Equipment
         varchar Category
         varchar Description
+        varchar DescriptionBg
         varchar VideoUrl
         numeric Met
         bool IsArchived
+        timestamptz EditedAt
     }
 
     ExercisePhotos {

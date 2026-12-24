@@ -1,0 +1,87 @@
+@model SharedFoodsViewModel
+@using Plate.Core.Domain
+@using Plate.Web.Features.Admin
+@{
+    ViewData["Title"] = L["Foods"];
+    ViewData["BackUrl"] = "/admin";
+    ViewData["BackLabel"] = L["Admin"];
+    var (query, page) = (Model.Query, Model.Page);
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Foods"]</h1>
+</header>
+<partial name="_AdminNav" />
+
+<form method="get" action="/admin/foods">
+    <div class="search-field">
+        @Ui.Icon("search")
+        <input type="search" class="input" name="q" value="@query.Q" placeholder="@L["Name, brand or barcode"]" aria-label="@L["Search foods"]" enterkeyhint="search" autocomplete="off" />
+    </div>
+    <div class="filter-bar">
+        <select class="select" name="category" aria-label="@L["Category"]" autocomplete="off">
+            <option value="">@L["All categories"]</option>
+            @foreach (var category in Enum.GetValues<FoodCategory>())
+            {
+                <option value="@category" selected="@(category == query.Category)">@L.Enum(category)</option>
+            }
+        </select>
+        <select class="select" name="source" aria-label="@L["Source"]" autocomplete="off">
+            <option value="">@L["All sources"]</option>
+            @foreach (var source in SharedFoods.Sources)
+            {
+                <option value="@source" selected="@(source == query.Source)">@L.SourceName(source)</option>
+            }
+        </select>
+    </div>
+    <div class="filter-bar">
+        <select class="select" name="sort" aria-label="@L["Sort by"]" autocomplete="off">
+            <option value="Name" selected="@(query.Sort == FoodSort.Name)">@L["By name"]</option>
+            <option value="Newest" selected="@(query.Sort == FoodSort.Newest)">@L["Newest first"]</option>
+            <option value="MostEnergy" selected="@(query.Sort == FoodSort.MostEnergy)">@L["Most energy first"]</option>
+            <option value="MostProtein" selected="@(query.Sort == FoodSort.MostProtein)">@L["Most protein first"]</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">@L["Show"]</button>
+    </div>
+</form>
+
+<div class="btn-stack" style="margin-top: var(--s-4)">
+    <a class="btn btn-secondary" href="/admin/foods/new">@Ui.Icon("plus")@L["New food"]</a>
+</div>
+
+<section class="section">
+    <h2 class="section-header" data-total>@L.Count(page.Total, "1 food", "{0} foods")</h2>
+    @if (page.Foods.Count == 0)
+    {
+        <p class="empty">@L["No food matches."]</p>
+    }
+    else
+    {
+        <div class="list in-two">
+            @foreach (var food in page.Foods)
+            {
+                <a class="row row-link" href="/admin/foods/@food.Id">
+                    <span class="row-main">
+                        <span class="row-title" style="display: block">@FoodNames.DisplayName(food)@(food.Brand is { } brand ? $" ({brand})" : "")</span>
+                        <span class="row-sub num" style="display: block">@Math.Round(food.KcalPer100g) @L["kcal"] · @L["{0} g protein", food.ProteinPer100g.Kg(1)] · @L.SourceName(food.Source)</span>
+                    </span>
+                    @Ui.Icon("chevron", "row-chevron")
+                </a>
+            }
+        </div>
+    }
+    @if (page.Pages > 1)
+    {
+        <nav class="pager" aria-label="@L["Pages"]">
+            @if (page.Number > 1)
+            {
+                <a class="btn btn-secondary" rel="prev" href="@Model.Url(page.Number - 1)">@L["Previous"]</a>
+            }
+            <span class="footnote num">@L["Page {0} of {1}", page.Number, page.Pages]</span>
+            @if (page.Number < page.Pages)
+            {
+                <a class="btn btn-secondary" rel="next" href="@Model.Url(page.Number + 1)">@L["Next"]</a>
+            }
+        </nav>
+    }
+    <p class="section-footer">@L["Everyone has these. What people add for themselves isn't shown here."]</p>
+</section>

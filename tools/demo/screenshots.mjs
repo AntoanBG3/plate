@@ -138,6 +138,26 @@ const screens = {
         await page.locator(".feedback-item", { hasText: "student2@plate.local" }).locator("a").click();
         await page.waitForURL(/\/admin\/users\/.+/);
     }],
+    "admin-exercises": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/exercises");
+    }],
+    "admin-exercise": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/exercises");
+        await page.locator("#shared-exercises").getByText("Лежанка", { exact: true }).tap();
+        await page.waitForURL(/\/admin\/exercises\/\d+/);
+    }],
+    "admin-foods": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/foods?q=леща");
+    }],
+    "admin-food": ["admin", async (page) => {
+        await unlockAdmin(page);
+        await page.goto("/admin/foods?q=леща");
+        await page.getByText("Леща, суха", { exact: true }).tap();
+        await page.waitForURL(/\/admin\/foods\/\d+/);
+    }],
     "today-tablet": ["demo", (page) => page.goto("/today"), "tablet"],
     "progress-tablet": ["demo", (page) => page.goto("/progress"), "tablet"],
     "today-computer": ["demo", (page) => page.goto("/today"), "computer"],

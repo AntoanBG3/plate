@@ -48,24 +48,24 @@ public static class ExerciseCatalogue
     public static IReadOnlyList<Exercise> All()
     {
         var all = ExerciseSeed.All().Concat(Timed()).ToList();
-        all.ForEach(e => e.Description = Descriptions[e.Name]);
+        all.ForEach(e => (e.SeedName, e.Description) = (e.Name, Descriptions[e.Name]));
         return all;
     }
 
     /// <summary>
-    /// Adds what the shared library lacks, and fills in the details of the exercises it had before there were any. What an
-    /// administrator wrote stays.
+    /// Adds what the shared library lacks, and fills in the details of the exercises it had before there were any. One that
+    /// an administrator renamed is still known by its first name, and what they wrote or cleared stays (SPEC 14.14).
     /// </summary>
     public static async Task SeedAsync(AppDbContext db, CancellationToken ct)
     {
-        var existing = await db.Exercises.IgnoreQueryFilters().Where(e => e.OwnerUserId == null).ToDictionaryAsync(e => e.Name, ct);
+        var existing = await db.Exercises.IgnoreQueryFilters().Where(e => e.OwnerUserId == null).ToDictionaryAsync(e => e.SeedName ?? e.Name, ct);
         foreach (var exercise in All())
         {
             if (!existing.TryGetValue(exercise.Name, out var known))
             {
                 db.Exercises.Add(exercise);
             }
-            else
+            else if (known.EditedAt is null)
             {
                 known.Description ??= exercise.Description;
             }

@@ -44,15 +44,13 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Fact]
-    public async Task Admin_users_creates_and_revokes_a_reset_link_on_a_phone()
+    /// <summary>A phone signed in as an administrator with a passkey, with the admin area unlocked.</summary>
+    internal static async Task<Phone> AdminPhoneAsync(E2EFixture app)
     {
-        var (targetEmail, _) = await app.App.CreateUserAsync();
-        var (devEmail, devPassword) = await app.App.CreateUserAsync();
-        (await Plate.Web.Cli.RoleCommand.RunAsync(app.App.Services, ["role", "grant", "dev", "--email", devEmail], new StringWriter())).Should().Be(0);
-
-        await using var phone = await app.PhoneAsync(E2EFixture.Chromium, 390);
-        await phone.SignInAsync(devEmail, devPassword);
+        var (email, password) = await app.App.CreateUserAsync();
+        (await Plate.Web.Cli.RoleCommand.RunAsync(app.App.Services, ["role", "grant", "dev", "--email", email], new StringWriter())).Should().Be(0);
+        var phone = await app.PhoneAsync(E2EFixture.Chromium, 390);
+        await phone.SignInAsync(email, password);
         var cdp = await phone.Page.Context.NewCDPSessionAsync(phone.Page);
         await cdp.SendAsync("WebAuthn.enable");
         await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
@@ -68,6 +66,14 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/admin/unlock");
         await phone.Page.Locator("[data-module=passkey-unlock]").TapAsync();
         await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin") && !url.Contains("/unlock"));
+        return phone;
+    }
+
+    [Fact]
+    public async Task Admin_users_creates_and_revokes_a_reset_link_on_a_phone()
+    {
+        var (targetEmail, _) = await app.App.CreateUserAsync();
+        await using var phone = await AdminPhoneAsync(app);
 
         await phone.GoAsync("/admin/users");
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))

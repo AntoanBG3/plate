@@ -17,6 +17,15 @@ public static class FoodNames
 
     public static string DisplayName(this Plate.Core.Nutrition.ProductInfo product) =>
         Localizer.IsBulgarian && !string.IsNullOrEmpty(product.NameBg) ? product.NameBg : product.Name;
+
+    /// <summary>Where a shared food came from, in a few words.</summary>
+    public static string SourceName(this Localizer L, Plate.Core.Domain.FoodSource source) => source switch
+    {
+        Plate.Core.Domain.FoodSource.Usda => L["USDA"],
+        Plate.Core.Domain.FoodSource.OpenFoodFacts => L["Open Food Facts"],
+        Plate.Core.Domain.FoodSource.Reference => L["Bulgarian foods"],
+        _ => L["Added by hand"],
+    };
 }
 
 public class Localizer
@@ -90,7 +99,6 @@ public class Localizer
     public static string Humanize(string name) =>
         string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
 
-    /// <summary>Seeded exercises have English names that are translated; a user's own exercises keep their name.</summary>
     /// <summary>A food entry's name as shown: without a leading amount (older entries kept it), "Quick add" when empty.</summary>
     public string Entry(string description) =>
         string.IsNullOrWhiteSpace(description) ? this["Quick add"] : Plate.Core.Text.FoodText.StripAmount(description);
@@ -121,9 +129,14 @@ public class Localizer
         entry.Status == Plate.Core.Domain.FoodLogEntry.NoStatus ? null : Status(entry.Status, fromFood, Entry(entry.Description));
 
     public string Exercise(Plate.Core.Domain.Exercise exercise) =>
-        Exercise(exercise.Name, exercise.OwnerUserId is not null);
+        Exercise(exercise.Name, exercise.OwnerUserId is not null, exercise.NameBg);
 
-    public string Exercise(string name, bool isCustom) => isCustom ? name : this[name];
+    /// <summary>
+    /// The library's exercises have English names that are translated, unless an administrator gave them a Bulgarian one
+    /// (SPEC 14.14); a user's own exercises keep their name.
+    /// </summary>
+    public string Exercise(string name, bool isCustom, string? nameBg) =>
+        isCustom ? name : IsBulgarian && nameBg is not null ? nameBg : this[name];
 
     /// <summary>"45 min" or "1 h 5 min" in the user's language.</summary>
     public string Duration(TimeSpan span) => span.TotalHours >= 1

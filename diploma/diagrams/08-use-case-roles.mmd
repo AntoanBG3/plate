@@ -16,6 +16,7 @@ flowchart LR
             UC_Unlock(["Отключване с ключ за достъп"])
             UC_Users(["Управление на потребители, роли и покани"])
             UC_Approve(["Одобряване на заявки за треньор"])
+            UC_Catalogue(["Управление на общите упражнения и храни"])
             UC_AiCfg(["Настройка на AI модели и преглед на журнала"])
             UC_Triage(["Преглед на грешки, сигнали и новини"])
         end
@@ -31,9 +32,11 @@ flowchart LR
 
     Admin --> UC_Users
     Admin --> UC_Approve
+    Admin --> UC_Catalogue
     Admin --> UC_AiCfg
     Admin --> UC_Triage
     UC_Users -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
     UC_Approve -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
+    UC_Catalogue -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
     UC_AiCfg -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock
     UC_Triage -. "&lt;&lt;include&gt;&gt;" .-> UC_Unlock

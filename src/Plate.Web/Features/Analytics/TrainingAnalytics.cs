@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Analytics;
 
-public record PersonalRecord(string ExerciseName, decimal E1rmKg, decimal? PreviousBestKg, bool IsCustom = false);
+public record PersonalRecord(string ExerciseName, decimal E1rmKg, decimal? PreviousBestKg, bool IsCustom = false, string? NameBg = null);
 
 public record E1rmPoint(DateOnly Date, decimal E1rmKg);
 
-public record ExerciseOption(int Id, string Name, bool IsCustom = false, bool HasE1rm = false);
+public record ExerciseOption(int Id, string Name, bool IsCustom = false, bool HasE1rm = false, string? NameBg = null);
 
 public record VolumeComparison(IsoWeek ThisWeek, IReadOnlyList<(Muscle Muscle, decimal ThisWeek, decimal LastWeek)> Muscles);
 
@@ -86,7 +86,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             // The first time an exercise is done is not a record, just a baseline.
             if (previous is not null && Round(best.Value) > Round(previous.Value))
             {
-                records.Add(new PersonalRecord(group.First().Exercise.Name, Round(best.Value), Round(previous.Value), group.First().Exercise.OwnerUserId is not null));
+                records.Add(new PersonalRecord(group.First().Exercise.Name, Round(best.Value), Round(previous.Value), group.First().Exercise.OwnerUserId is not null, group.First().Exercise.NameBg));
             }
         }
 
@@ -113,16 +113,16 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .Where(g => !done.Contains(g.Key))
             .Select(g => (Exercise: g.First().Exercise, Best: OneRepMax.Best(g.SelectMany(e => e.Sets).Select(ToLogged))))
             .Where(x => x.Best is not null)
-            .Select(x => new PersonalRecord(x.Exercise.Name, Round(x.Best!.Value), null, x.Exercise.OwnerUserId is not null))
+            .Select(x => new PersonalRecord(x.Exercise.Name, Round(x.Best!.Value), null, x.Exercise.OwnerUserId is not null, x.Exercise.NameBg))
             .ToList();
     }
 
     public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct) =>
         (await db.Sets
             .Where(s => !s.IsWarmup && s.SessionExercise.Exercise.Category == ExerciseCategory.Strength)
-            .GroupBy(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, s.SessionExercise.Exercise.OwnerUserId })
+            .GroupBy(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, s.SessionExercise.Exercise.NameBg, s.SessionExercise.Exercise.OwnerUserId })
             .Select(g => new ExerciseOption(g.Key.ExerciseId, g.Key.Name, g.Key.OwnerUserId != null,
-                g.Any(s => s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
+                g.Any(s => s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12), g.Key.NameBg))
             .ToListAsync(ct))
         .ToList();
 

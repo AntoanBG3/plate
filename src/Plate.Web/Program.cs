@@ -124,6 +124,8 @@ builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 // The admin area (SPEC 12).
 builder.Services.AddScoped<AdminAuditLog>();
 builder.Services.AddScoped<InviteAdmin>();
+builder.Services.AddScoped<SharedExercises>();
+builder.Services.AddScoped<SharedFoods>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<RoleAdmin>();
 builder.Services.AddScoped<UserDeleter>();

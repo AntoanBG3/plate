@@ -29,6 +29,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<UserExerciseSettings> ExerciseSettings => Set<UserExerciseSettings>();
     public DbSet<BodyweightEntry> Bodyweights => Set<BodyweightEntry>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
+    public DbSet<RemovedSeedFood> RemovedSeedFoods => Set<RemovedSeedFood>();
     public DbSet<FoodShortName> FoodShortNames => Set<FoodShortName>();
     public DbSet<FoodLogEntry> FoodLog => Set<FoodLogEntry>();
     public DbSet<FoodLogRequest> FoodLogRequests => Set<FoodLogRequest>();
@@ -87,10 +88,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         builder.Entity<Exercise>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.NameBg).HasMaxLength(100);
+            e.Property(x => x.SeedName).HasMaxLength(100);
             e.Property(x => x.PrimaryMuscle).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Equipment).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Category).HasConversion<string>().HasMaxLength(12);
             e.Property(x => x.Description).HasMaxLength(Exercise.MaxDescriptionLength);
+            e.Property(x => x.DescriptionBg).HasMaxLength(Exercise.MaxDescriptionLength);
             e.Property(x => x.VideoUrl).HasMaxLength(Exercise.MaxVideoUrlLength);
             e.Property(x => x.Met).HasPrecision(4, 1);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
@@ -249,6 +253,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasIndex(x => x.NameBg).HasMethod("gin").HasOperators("gin_trgm_ops");
             e.HasIndex(x => x.Brand).HasMethod("gin").HasOperators("gin_trgm_ops");
             e.HasQueryFilter(x => x.OwnerUserId == null || x.OwnerUserId == CurrentUserId);
+        });
+
+        builder.Entity<RemovedSeedFood>(e =>
+        {
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(220);
         });
 
         builder.Entity<FoodShortName>(e =>

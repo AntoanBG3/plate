@@ -3,7 +3,7 @@
     var path = Context.Request.Path.Value ?? "";
     (string Href, string Label)[] links =
     [
-        ("/admin", L["Overview"]), ("/admin/users", L["Users"]), ("/admin/invites", L["Invites"]), ("/admin/audit", L["Audit"]), ("/admin/feedback", L["Reports"]),
+        ("/admin", L["Overview"]), ("/admin/users", L["Users"]), ("/admin/invites", L["Invites"]), ("/admin/exercises", L["Exercises"]), ("/admin/foods", L["Foods"]), ("/admin/audit", L["Audit"]), ("/admin/feedback", L["Reports"]),
         ("/admin/errors", L["Errors"]), ("/admin/parses", L["Parses"]), ("/admin/labels", L["Labels"]), ("/admin/changelog", L["What's new"]), ("/admin/ai", L["AI"]), ("/admin/ai/eval", L["Eval"]),
     ];
     string? Current(string href) => (href == "/admin" ? path == "/admin" : path.StartsWith(href, StringComparison.Ordinal) && !(href == "/admin/ai" && path.StartsWith("/admin/ai/eval", StringComparison.Ordinal))) ? "page" : null;

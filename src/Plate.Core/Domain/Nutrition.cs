@@ -121,6 +121,22 @@ public class FoodItem
     /// for everyone (feedback #5).
     /// </summary>
     public bool Unnamed { get; set; }
+
+    /// <summary>When an administrator last changed a shared food (SPEC 14.14). From then on a start of the app corrects nothing in it.</summary>
+    public DateTimeOffset? EditedAt { get; set; }
+}
+
+/// <summary>
+/// A food of the seed files that an administrator deleted or that goes by another name or barcode now, so that the next
+/// start doesn't add it again (SPEC 14.14).
+/// </summary>
+public class RemovedSeedFood
+{
+    /// <summary>"barcode:" with a product's barcode, or "reference:" with a generic food's Bulgarian name.</summary>
+    public string Key { get; set; } = "";
+
+    public const string BarcodePrefix = "barcode:";
+    public const string ReferencePrefix = "reference:";
 }
 
 /// <summary>
