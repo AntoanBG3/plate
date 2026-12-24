@@ -21,10 +21,15 @@ services:
       # The postgres 18 image keeps data under /var/lib/postgresql/18/docker; mount the parent.
       - ../db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      # Each check starts a shell and a client: every 10 s, that was all of the idle database's CPU time. Only the app's
+      # start waits for the result, so check often while the database starts and once a minute after that.
+      # -h: a new database first runs a set-up server that only answers on its socket, and isn't ready yet.
+      interval: 60s
       timeout: 5s
-      retries: 10
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
     mem_limit: 256m
     # Test and build containers on wizard run beside this one: win CPU over them, and keep this much memory out of swap.
     # wizard protects 512 MB for all containers together, so Plate's and Kino's reservations must add up to less.
