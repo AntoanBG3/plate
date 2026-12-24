@@ -147,6 +147,9 @@
   "About bar weight": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "About changing a food": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
   "About cooked weight": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -158,6 +161,12 @@
   ],
   "About maintenance calories": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "About measuring the waist": [
+    "src/Plate.Web/Views/Measurements/Edit.cshtml"
+  ],
+  "About more photos": [
+    "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
   "About partial values": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -177,14 +186,23 @@
   "About the forecast": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "About this week": [
+    "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
+  ],
   "About weekly sets": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "About weekly summary": [
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
+  "About weight increase": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "About you": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
+  ],
+  "About your foods": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
   "About: the suggestion for {0}": [
     "src/Plate.Web/Features/Feedback/FeedbackSnapshots.cs"
@@ -336,7 +354,6 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Added when all sets hit the top reps.": [
-    "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Added {0}": [
@@ -1358,7 +1375,7 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "From 65, under 1.2 g per kg is below what keeps muscle when you train.": [
-    "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
+    "src/Plate.Web/Views/Settings/_ProteinWarning.cshtml"
   ],
   "From a starting maintenance of about {0} kcal, with {1} g of protein. It adapts as you log food and weight.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
@@ -1574,7 +1591,7 @@
     "src/Plate.Web/Features/Undo/UndoService.cs"
   ],
   "Judged on the 7 days before today, against today's targets.": [
-    "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+    "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
   ],
   "Just the bar": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"

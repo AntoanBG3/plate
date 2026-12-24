@@ -179,7 +179,11 @@ public sealed class Phone : IAsyncDisposable
         await GoAsync(path);
         (await Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - window.innerWidth")).Should().BeLessThanOrEqualTo(0, $"{path} does not scroll sideways");
         // offsetHeight, because an entrance animation scales the box that getBoundingClientRect gives.
-        var targets = await Page.EvaluateAsync<double[]>("(s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => e.offsetHeight)", tapped);
+        // A small ? takes taps on its ::before, which reaches past the icon.
+        var targets = await Page.EvaluateAsync<double[]>("""
+            (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent)
+                .map((e) => e.matches('.info-btn') ? parseFloat(getComputedStyle(e, '::before').height) : e.offsetHeight)
+            """, tapped);
         targets.Should().NotBeEmpty().And.OnlyContain(h => h >= 44, $"everything to tap on {path} is a full touch target");
     }
 
