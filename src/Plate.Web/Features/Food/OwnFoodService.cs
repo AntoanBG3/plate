@@ -36,14 +36,19 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
         foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit);
 
     /// <summary>
-    /// Changes the food for later entries. What is already logged keeps the name, amount and totals it was logged with,
-    /// and so do saved meals and recipes that contain it.
+    /// Changes the food for later entries. What is already logged keeps the name, amount, totals and raw or cooked label
+    /// it was logged with, and saved meals and recipes that contain it stay as they are too.
     /// </summary>
     public async Task<FoodItem> UpdateAsync(int id, OwnFoodInput input, CancellationToken ct)
     {
         var food = await GetAsync(id, ct);
         var per100 = Per100(input);
         var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit);
+
+        if (FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg))
+        {
+            await KeepLabelsAsync(food, ct);
+        }
 
         food.Name = name;
         food.Barcode = barcode;
@@ -71,8 +76,33 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     /// <summary>Deletes the food; the foreign keys are set to null, so entries, saved meals and recipes stay as they are.</summary>
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        db.FoodItems.Remove(await GetAsync(id, ct));
+        var food = await GetAsync(id, ct);
+        if (FoodStates.FromName(food.Name, food.NameBg) != FoodState.NotApplicable)
+        {
+            await KeepLabelsAsync(food, ct);
+        }
+
+        db.FoodItems.Remove(food);
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Entries without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
+    /// get what it says now, so past days don't change. Saved together with the change to the food.
+    /// </summary>
+    private async Task KeepLabelsAsync(FoodItem food, CancellationToken ct)
+    {
+        var label = FoodStates.FromName(food.Name, food.NameBg) switch
+        {
+            FoodState.Raw => "raw",
+            FoodState.Cooked => "cooked",
+            _ => FoodLogEntry.NoStatus,
+        };
+        // Deleted entries too: Undo can bring them back.
+        foreach (var entry in await db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(e => e.FoodItemId == food.Id && e.Status == null).ToListAsync(ct))
+        {
+            entry.Status = label;
+        }
     }
 
     private IQueryable<FoodItem> Own()

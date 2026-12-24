@@ -1153,5 +1153,6 @@
   "Delete this exercise? This can't be undone.": "Да се изтрие ли упражнението? Това не може да се отмени.",
   "Exercise deleted.": "Упражнението е изтрито.",
   "Exercise saved.": "Упражнението е запазено.",
-  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие."
+  "Your workouts or templates use it, so it can be hidden but not deleted.": "То е в твои тренировки или шаблони, затова може да се скрие, но не и да се изтрие.",
+  "{0} was deleted from your foods. Take it out or choose another food.": "„{0}“ е изтрита от твоите храни. Махни я или избери друга храна."
 }

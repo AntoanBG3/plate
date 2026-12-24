@@ -80,14 +80,12 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 throw new ValidationException(new LocalText("{0}: {1}", e.Description, error));
             }
 
-            // An entry is counted in its food's unit (SPEC 4): ml for a food from a per-100 ml label. A drink counted in ml
-            // (SPEC 6.1, Liquid) stays in ml on a food stored per 100 g, taking 1 ml as 1 g.
             var unit = e.Unit;
             if (e.FoodItemId is { } id)
             {
                 var foodUnit = await db.FoodItems.Where(f => f.Id == id).Select(f => (FoodUnit?)f.Unit).SingleOrDefaultAsync(ct)
-                    ?? throw new NotFoundException("Food not found.");
-                unit = foodUnit == FoodUnit.Grams && e.Unit == FoodUnit.Millilitres ? FoodUnit.Millilitres : foodUnit;
+                    ?? throw new ValidationException(new LocalText("{0} was deleted from your foods. Take it out or choose another food.", e.Description));
+                unit = UnitFor(foodUnit, e.Unit);
             }
 
             var grams = Math.Round(e.Grams, 1, MidpointRounding.AwayFromZero);
@@ -299,18 +297,21 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     private async Task<List<RecentFood>> RecentFoodsAsync(List<RecentRow> rows, IReadOnlyList<RecentGroup> groups, CancellationToken ct)
     {
         var byId = rows.ToDictionary(r => r.Use.EntryId);
-        // A recipe can be edited, so Recent offers its values now, not the ones its last entry was logged with.
+        // A recipe and a food typed in by hand can be edited, so Recent offers their values now, not the ones the last entry
+        // was logged with.
         var foodIds = groups.Select(g => byId[g.LastEntryId].Use.FoodItemId).OfType<int>().Distinct().ToList();
-        var recipes = await db.FoodItems.Where(f => foodIds.Contains(f.Id) && f.Source == FoodSource.Recipe).ToDictionaryAsync(f => f.Id, ct);
+        var editable = await db.FoodItems
+            .Where(f => foodIds.Contains(f.Id) && (f.Source == FoodSource.Recipe || f.Source == FoodSource.Manual && f.OwnerUserId != null))
+            .ToDictionaryAsync(f => f.Id, ct);
 
         return groups
             .Select(g =>
             {
                 var last = byId[g.LastEntryId];
                 var use = last.Use;
-                if (use.FoodItemId is { } recipeId && recipes.TryGetValue(recipeId, out var recipe))
+                if (use.FoodItemId is { } foodId && editable.TryGetValue(foodId, out var food))
                 {
-                    return new RecentFood(use.Description, use.FoodItemId, use.Grams, recipe.Per100(), g.Times);
+                    return new RecentFood(use.Description, use.FoodItemId, use.Grams, food.Per100(), g.Times, UnitFor(food.Unit, last.Unit));
                 }
 
                 return new RecentFood(use.Description, use.FoodItemId, use.Grams,
@@ -318,6 +319,13 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             })
             .ToList();
     }
+
+    /// <summary>
+    /// An entry is counted in its food's unit (SPEC 4): ml for a food from a per-100 ml label. A drink counted in ml
+    /// (SPEC 6.1, Liquid) stays in ml on a food stored per 100 g, taking 1 ml as 1 g.
+    /// </summary>
+    private static FoodUnit UnitFor(FoodUnit food, FoodUnit entry) =>
+        food == FoodUnit.Grams && entry == FoodUnit.Millilitres ? FoodUnit.Millilitres : food;
 
     /// <summary>Copies one meal's entries from one day to another. Returns how many were copied.</summary>
     public async Task<int> CopyMealAsync(DateOnly from, DateOnly to, Meal meal, CancellationToken ct)

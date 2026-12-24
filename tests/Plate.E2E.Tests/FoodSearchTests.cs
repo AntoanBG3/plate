@@ -152,4 +152,42 @@ public class FoodSearchTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("[data-pick]").WaitForAsync();
         (await Phone.BoxAsync(toggle)).Y.Should().BeApproximately(before, 2);
     }
+
+    [Fact]
+    public async Task A_food_deleted_in_settings_leaves_the_picks_and_one_deleted_elsewhere_is_named()
+    {
+        var tag = "Zq" + Guid.NewGuid().ToString("N")[..6];
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var userId = await app.UserIdAsync(phone);
+        FoodItem Own(string name) => new()
+        {
+            Name = $"{tag} {name}", OwnerUserId = userId, AddedByUserId = userId, Source = FoodSource.Manual, KcalPer100g = 50, ProteinPer100g = 5, CarbsPer100g = 5, FatPer100g = 1,
+        };
+        var (soup, bread, salad) = (Own("soup"), Own("bread"), Own("salad"));
+        await using var db = app.Db.CreateContext(userId);
+        db.FoodItems.AddRange(soup, bread, salad);
+        await db.SaveChangesAsync();
+        var search = $"/food/add?meal=Lunch&tab=search&q={tag}&date={Today}";
+        await phone.GoAsync(search);
+        foreach (var food in new[] { soup, bread, salad })
+        {
+            await Result(phone, food.Name).Locator("[data-pick-toggle]").TapAsync();
+        }
+
+        await phone.GoAsync($"/settings/foods/{soup.Id}");
+        await phone.Page.Locator("form[action$='/delete'] button").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator("#confirm-sheet [data-confirm-yes]").TapAsync(), "/settings/foods");
+        await phone.GoAsync(search);
+        (await phone.Page.Locator("[data-picks-list] [data-pick-name]").AllTextContentsAsync()).Should().Equal(bread.Name, salad.Name);
+
+        db.FoodItems.Remove(bread);
+        await db.SaveChangesAsync();
+        await phone.Page.Locator(".review-save").TapAsync();
+        await Assertions.Expect(phone.Page.Locator(".toast")).ToContainTextAsync($"{bread.Name} was deleted");
+        (await LoggedAsync(phone.Email)).Should().BeEmpty();
+
+        await Picked(phone, bread.Name).Locator("[data-unpick]").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator(".review-save").TapAsync(), "/food");
+        (await LoggedAsync(phone.Email)).Should().ContainSingle().Which.Description.Should().Be(salad.Name);
+    }
 }

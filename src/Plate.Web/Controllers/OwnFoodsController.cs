@@ -13,6 +13,9 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
 {
     private const string ListUrl = "/settings/foods";
 
+    /// <summary>The food just deleted, which the list's script takes out of the foods picked on the Search tab.</summary>
+    public const string DeletedKey = "DeletedFood";
+
     /// <summary>The list of the account's own foods.</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
@@ -53,6 +56,7 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     {
         await ownFoods.DeleteAsync(id, ct);
         TempData.Notice("Food deleted.");
+        TempData[DeletedKey] = id;
         return Redirect(ListUrl);
     }
 
