@@ -6,7 +6,6 @@ namespace Plate.Web.Tests;
 
 public class UndoEndpointTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private readonly PostgresFixture fixture = host.Db;
     private readonly AppFactory app = host.App;
 
     private static FormUrlEncodedContent Form(string token, params (string Name, string Value)[] fields) =>

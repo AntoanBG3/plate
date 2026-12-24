@@ -22,11 +22,16 @@ public sealed class AppFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        if (app is not null)
+        try
         {
-            await app.DisposeAsync();
+            if (app is not null)
+            {
+                await app.DisposeAsync();
+            }
         }
-
-        await Db.DisposeAsync();
+        finally
+        {
+            await Db.DisposeAsync();
+        }
     }
 }
