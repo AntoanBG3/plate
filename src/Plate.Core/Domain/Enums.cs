@@ -27,6 +27,14 @@ public enum Equipment
     Other,
 }
 
+/// <summary>The kind of an exercise (SPEC 14.12). It decides what a set records, weight and reps or time, and how its calories are calculated.</summary>
+public enum ExerciseCategory
+{
+    Strength,
+    Cardio,
+    Stretching,
+}
+
 /// <summary>Sex, for the energy equations and the lowest calorie target.</summary>
 public enum Sex
 {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, int? RestSeconds);
+public record TemplateExerciseInput(int? WorkingSets, int RepMin, int RepMax, int? RestSeconds, int? DurationSeconds = null);
 
 public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
@@ -173,10 +173,14 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         TemplateExercise? first = null;
         foreach (var id in exerciseIds)
         {
+            var plan = TimedExercise.PlanFor(live[id].Category);
             var item = new TemplateExercise
             {
                 ExerciseId = id,
                 SortOrder = next++,
+                WorkingSets = plan.WorkingSets,
+                RestSeconds = plan.RestSeconds,
+                DurationSeconds = plan.DurationSeconds,
             };
             template.Exercises.Add(item);
             first ??= item;
@@ -189,10 +193,17 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     {
         Validate(input);
         var item = await FindExerciseAsync(templateExerciseId, ct);
+        var category = await db.Exercises.Where(e => e.Id == item.ExerciseId).Select(e => e.Category).SingleAsync(ct);
+        if (category.IsTimed() && SetRules.ValidateDuration(input.DurationSeconds) is { } wrongTime)
+        {
+            throw new ValidationException(wrongTime);
+        }
+
         item.WorkingSets = input.WorkingSets;
         item.RepMin = input.RepMin;
         item.RepMax = input.RepMax;
         item.RestSeconds = input.RestSeconds;
+        item.DurationSeconds = category.IsTimed() ? input.DurationSeconds : null;
         await db.SaveChangesAsync(ct);
     }
 

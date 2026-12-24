@@ -38,6 +38,7 @@ classDiagram
         +int RepMin
         +int RepMax
         +int? RestSeconds
+        +int? DurationSeconds
         +int? SupersetGroup
         +Copy() TemplateExercise
     }
@@ -49,7 +50,18 @@ classDiagram
         +Muscle PrimaryMuscle
         +List~Muscle~ SecondaryMuscles
         +Equipment Equipment
+        +ExerciseCategory Category
+        +string? Description
+        +string? VideoUrl
+        +decimal? Met
         +bool IsArchived
+    }
+
+    class ExerciseCategory {
+        <<enumeration>>
+        Strength
+        Cardio
+        Stretching
     }
 
     class WorkoutSession {
@@ -69,6 +81,7 @@ classDiagram
         +int RepMax
         +decimal WeightIncrementKg
         +int RestSeconds
+        +int? DurationSeconds
         +int WarmupSlots
         +int? SupersetGroup
     }
@@ -78,6 +91,7 @@ classDiagram
         +int SetNumber
         +decimal WeightKg
         +int Reps
+        +int? DurationSeconds
         +decimal? Rpe
         +bool IsWarmup
         +DateTimeOffset CompletedAt
@@ -103,3 +117,4 @@ classDiagram
     SessionExercise *-- "0..*" SetEntry : Sets
     Exercise "1" <-- UserExerciseSettings : ExerciseId
     ProgramAssignment ..> AssignmentStatus
+    Exercise ..> ExerciseCategory

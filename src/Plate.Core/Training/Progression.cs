@@ -3,7 +3,8 @@ using Plate.Core.Text;
 namespace Plate.Core.Training;
 
 /// <summary>A set as it was done.</summary>
-public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false);
+/// <param name="DurationSeconds">For cardio and stretching, whose weight and reps are 0 (SPEC 14.12).</param>
+public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false, int? DurationSeconds = null);
 
 /// <summary>The rules for one exercise as snapshotted on the session.</summary>
 public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight);

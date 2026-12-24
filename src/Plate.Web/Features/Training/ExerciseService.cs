@@ -1,9 +1,14 @@
 using Plate.Core.Domain;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Plate.Web.Features.Training;
+
+/// <summary>What the catalogue says about an exercise besides its name, muscles and equipment (SPEC 14.12).</summary>
+/// <param name="Met">How hard a cardio exercise is; ignored for the others.</param>
+public record ExerciseInfo(ExerciseCategory Category = ExerciseCategory.Strength, string? Description = null, string? VideoUrl = null, decimal? Met = null);
 
 public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
 {
@@ -25,10 +30,14 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
             .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-    public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    public Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct) =>
+        CreateAsync(name, primary, equipment, secondary, new ExerciseInfo(), ct);
+
+    public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, ExerciseInfo info, CancellationToken ct)
     {
         var exercise = new Exercise { OwnerUserId = UserId };
         await SetAsync(exercise, name, primary, equipment, secondary, ct);
+        SetInfo(exercise, info);
         db.Exercises.Add(exercise);
         await db.SaveChangesAsync(ct);
         return exercise;
@@ -38,6 +47,20 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
     public async Task UpdateAsync(int id, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
     {
         await SetAsync(await OwnAsync(id, ct), name, primary, equipment, secondary, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>The same with its catalogue details. The kind stays once it is used: its sets are weight and reps or time, not both.</summary>
+    public async Task UpdateAsync(int id, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, ExerciseInfo info, CancellationToken ct)
+    {
+        var exercise = await OwnAsync(id, ct);
+        if (info.Category != exercise.Category && await IsUsedAsync(id, ct))
+        {
+            throw new ValidationException("A workout or template uses this exercise, so its kind can't change.");
+        }
+
+        await SetAsync(exercise, name, primary, equipment, secondary, ct);
+        SetInfo(exercise, info);
         await db.SaveChangesAsync(ct);
     }
 
@@ -97,6 +120,39 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         exercise.PrimaryMuscle = primary;
         exercise.Equipment = equipment;
         exercise.SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList();
+    }
+
+    private static void SetInfo(Exercise exercise, ExerciseInfo info)
+    {
+        if (!Enum.IsDefined(info.Category))
+        {
+            throw new ValidationException("Choose a valid kind of exercise.");
+        }
+
+        var description = info.Description?.Trim();
+        if (description?.Length > Exercise.MaxDescriptionLength)
+        {
+            throw new ValidationException(new Core.Text.LocalText("A description can be at most {0} characters.", Exercise.MaxDescriptionLength));
+        }
+
+        var video = info.VideoUrl?.Trim();
+        // Only a web page: a link is opened by whoever gets the exercise with a program.
+        if (!string.IsNullOrEmpty(video)
+            && (video.Length > Exercise.MaxVideoUrlLength || !Uri.TryCreate(video, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ValidationException("Enter the video's full address, starting with https://.");
+        }
+
+        var met = info.Category == ExerciseCategory.Cardio ? info.Met ?? TimedExercise.ModerateMet : (decimal?)null;
+        if (met is < 1 or > 20)
+        {
+            throw new ValidationException("Choose how hard the exercise is.");
+        }
+
+        exercise.Category = info.Category;
+        exercise.Description = string.IsNullOrEmpty(description) ? null : description;
+        exercise.VideoUrl = string.IsNullOrEmpty(video) ? null : video;
+        exercise.Met = met;
     }
 
     /// <summary>A trimmed name of 1 to 60 characters that no library or own exercise already has.</summary>

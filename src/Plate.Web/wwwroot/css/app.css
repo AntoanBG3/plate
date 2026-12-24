@@ -1779,3 +1779,16 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 @media (min-width: 768px) and (max-width: 1023.98px) {
     [data-training-totals] .in-a-row { grid-auto-columns: auto; }
 }
+
+/* ---------- the exercise catalogue, only in the diploma version (SPEC 14.12) ---------- */
+/* A timed exercise has one field where the others have weight and reps. */
+.set-time { grid-column: span 2; text-align: center; }
+.exercise-photo { display: block; width: 100%; max-height: 420px; object-fit: contain; margin-bottom: var(--s-4); }
+/* Only a cardio exercise is asked how hard it is. */
+[data-effort] { display: none; }
+form:has(#category option[value="Cardio"]:checked) [data-effort] { display: flex; }
+/* Three filters next to each other on a phone would all be cut to "All…", so the kind has a row of its own. */
+@media (max-width: 767.98px) {
+    .filter-bar:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-bar:has(> :nth-child(3)) > :first-child { grid-column: 1 / -1; }
+}

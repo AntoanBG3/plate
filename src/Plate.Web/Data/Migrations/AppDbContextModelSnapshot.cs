@@ -422,6 +422,15 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Equipment")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -429,6 +438,10 @@ namespace Plate.Web.Data.Migrations
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
+
+                    b.Property<decimal?>("Met")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -447,11 +460,37 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId");
 
                     b.ToTable("Exercises");
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.ExercisePhoto", b =>
+                {
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ExerciseId");
+
+                    b.ToTable("ExercisePhotos");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.Feedback", b =>
@@ -1431,6 +1470,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
 
@@ -1488,6 +1530,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsWarmup")
                         .HasColumnType("boolean");
 
@@ -1528,6 +1573,9 @@ namespace Plate.Web.Data.Migrations
 
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
@@ -2176,6 +2224,17 @@ namespace Plate.Web.Data.Migrations
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.ExercisePhoto", b =>
+                {
+                    b.HasOne("Plate.Core.Domain.Exercise", "Exercise")
+                        .WithOne()
+                        .HasForeignKey("Plate.Core.Domain.ExercisePhoto", "ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.Feedback", b =>

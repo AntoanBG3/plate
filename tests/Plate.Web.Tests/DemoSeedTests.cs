@@ -31,7 +31,9 @@ public class DemoSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Sofia")).DateTime);
         (await db.Profiles.Select(p => p.GoalWeightKg).SingleAsync()).Should().Be(78);
-        (await db.Sessions.CountAsync()).Should().Be(16);
+        (await db.Sessions.CountAsync()).Should().Be(20);
+        (await db.Sessions.CountAsync(s => s.TemplateId == null)).Should().Be(4, "a run each week, which isn't part of the program");
+        (await db.Sets.CountAsync(s => s.DurationSeconds != null && s.WeightKg == 0 && s.Reps == 0)).Should().Be(12);
         (await db.Bodyweights.CountAsync()).Should().Be(29);
         (await db.Bodyweights.MaxAsync(w => w.Date)).Should().Be(today);
         (await db.Bodyweights.Where(w => w.WaistCm != null).OrderBy(w => w.Date).Select(w => w.WaistCm).ToListAsync()).Should().Equal([88.0m, 87.6m, 87.1m, 86.8m], "today's is left to add while showing the app");

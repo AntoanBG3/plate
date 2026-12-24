@@ -53,6 +53,13 @@ public class DataExport(AppDbContext db)
                 await using var writer = new StreamWriter(entry.Open(), Utf8WithBom);
                 await writer.WriteAsync(csv.ToString());
             }
+
+            foreach (var photo in await db.ExercisePhotos.AsNoTracking().Where(p => p.Exercise.OwnerUserId != null).ToListAsync(ct))
+            {
+                var entry = zip.CreateEntry($"exercise_photos/{photo.ExerciseId}.{photo.ContentType["image/".Length..]}", CompressionLevel.NoCompression);
+                await using var file = entry.Open();
+                await file.WriteAsync(photo.Bytes, ct);
+            }
         }
 
         return stream.ToArray();
@@ -105,7 +112,7 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> SetsAsync(CancellationToken ct)
     {
-        var csv = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
+        var csv = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc", "duration_s");
         var sets = await db.Sets.AsNoTracking()
             .OrderBy(s => s.SessionExercise.Session.StartedAt)
             .ThenBy(s => s.SessionExercise.SortOrder)
@@ -122,11 +129,12 @@ public class DataExport(AppDbContext db)
                 s.Reps,
                 s.Rpe,
                 s.CompletedAt,
+                s.DurationSeconds,
             })
             .ToListAsync(ct);
         foreach (var s in sets)
         {
-            csv.Row(s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt);
+            csv.Row(s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt, s.DurationSeconds);
         }
 
         return csv;
@@ -134,7 +142,7 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> TemplatesAsync(CancellationToken ct)
     {
-        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds", "program_id");
+        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds", "program_id", "duration_s");
         var templates = await db.Templates.AsNoTracking()
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             // The user's own templates, then the workouts of the programs they made for others.
@@ -143,12 +151,12 @@ public class DataExport(AppDbContext db)
         {
             if (template.Exercises.Count == 0)
             {
-                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null, template.ProgramId);
+                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null, template.ProgramId, null);
             }
             foreach (var item in template.Exercises)
             {
                 csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.SupersetGroup, item.WorkingSets,
-                    item.RepMin, item.RepMax, item.RestSeconds, template.ProgramId);
+                    item.RepMin, item.RepMax, item.RestSeconds, template.ProgramId, item.DurationSeconds);
             }
         }
 
@@ -185,11 +193,11 @@ public class DataExport(AppDbContext db)
 
     private async Task<Csv> CustomExercisesAsync(CancellationToken ct)
     {
-        var csv = new Csv("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id");
+        var csv = new Csv("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id", "category", "description", "video_url", "met");
         var custom = await db.Exercises.AsNoTracking().Where(e => e.OwnerUserId != null).OrderBy(e => e.Name).ToListAsync(ct);
         foreach (var e in custom)
         {
-            csv.Row(e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id);
+            csv.Row(e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id, e.Category.ToString(), e.Description, e.VideoUrl, e.Met);
         }
 
         return csv;

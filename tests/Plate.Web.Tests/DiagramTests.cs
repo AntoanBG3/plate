@@ -200,7 +200,9 @@ public partial class DiagramTests
 
     private static string[] Kind(Type type) =>
         type.IsEnum ? ["<<enumeration>>"]
+        : type.IsInterface ? ["<<interface>>"]
         : type is { IsAbstract: true, IsSealed: true } ? ["<<static>>"]
+        : type is { IsAbstract: true } ? ["<<abstract>>"]
         : type.GetMethod("PrintMembers", BindingFlags.Instance | BindingFlags.NonPublic) is not null ? ["<<record>>"]
         : [];
 
@@ -240,6 +242,15 @@ public partial class DiagramTests
     private static void CheckClassLink(string file, GroupCollection link)
     {
         var arrow = link["arrow"].Value;
+        if (arrow is "<|--" or "<|..")
+        {
+            // A hollow arrow points to the base class, or with a dashed line to the interface.
+            var (parent, child) = (CoreType(link["left"].Value), CoreType(link["right"].Value));
+            (arrow == "<|--" ? child.BaseType == parent : child.GetInterfaces().Contains(parent) && parent.IsInterface)
+                .Should().BeTrue("{0} draws {1} as a kind of {2}", Path.GetFileName(file), child.Name, parent.Name);
+            return;
+        }
+
         var fromLeft = arrow is "*--" or "-->" or "..>";
         var (owner, other, count) = fromLeft
             ? (CoreType(link["left"].Value), CoreType(link["right"].Value), link["rightCount"].Value)
@@ -282,7 +293,7 @@ public partial class DiagramTests
     [GeneratedRegex(@"^    (?<left>\w+) (?<leftEnd>\S\S)--(?<rightEnd>\S\S) (?<right>\w+) : ""[^""]*""$")]
     private static partial Regex DatabaseLink();
 
-    [GeneratedRegex(@"^    (?<left>\w+)( ""(?<leftCount>\S+)"")? (?<arrow>\*--|--\*|-->|<--|\.\.>|<\.\.)( ""(?<rightCount>\S+)"")? (?<right>\w+)( : (?<label>\w+))?$")]
+    [GeneratedRegex(@"^    (?<left>\w+)( ""(?<leftCount>\S+)"")? (?<arrow><\|--|<\|\.\.|\*--|--\*|-->|<--|\.\.>|<\.\.)( ""(?<rightCount>\S+)"")? (?<right>\w+)( : (?<label>\w+))?$")]
     private static partial Regex ClassLink();
 
     [GeneratedRegex(@"\(.*?\)")]

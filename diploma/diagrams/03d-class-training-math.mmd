@@ -23,6 +23,7 @@ classDiagram
         +decimal WeightKg
         +int Reps
         +bool IsWarmup
+        +int? DurationSeconds
     }
 
     class ProgressionSuggestion {
@@ -76,11 +77,6 @@ classDiagram
         +decimal TotalKg
         +bool Exact
         +bool BelowBar
-    }
-
-    class EnergyBurned {
-        <<static>>
-        +Kcal(weightKg, duration)$ int
     }
 
     class Tonnage {

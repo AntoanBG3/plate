@@ -1,0 +1,60 @@
+%%{init: {"htmlLabels": false, "themeCSS": ".edgeTerminals { font-size: 14px; }", "class": {"htmlLabels": false, "padding": 6, "hideEmptyMembersBox": true}, "state": {"nodeSpacing": 25, "rankSpacing": 60}}}%%
+classDiagram
+    direction TB
+
+    class ICalorieCalculator {
+        <<interface>>
+        +Kcal(weightKg) decimal
+    }
+
+    class ExerciseEffort {
+        <<abstract>>
+        +decimal Met
+        +TimeSpan Time
+        +Kcal(weightKg) decimal
+        +Of(exercise, strengthSetTime)$ ExerciseEffort
+    }
+
+    class StrengthEffort {
+        +decimal Met
+        +TimeSpan Time
+    }
+
+    class CardioEffort {
+        +decimal Met
+        +TimeSpan Time
+    }
+
+    class StretchingEffort {
+        +decimal Met
+        +TimeSpan Time
+    }
+
+    class DoneExercise {
+        <<record>>
+        +ExerciseCategory Category
+        +decimal? Met
+        +int Sets
+        +int Seconds
+    }
+
+    class EnergyBurned {
+        <<static>>
+        +Of(weightKg, duration, exercises)$ BurnedEnergy
+        +Kcal(weightKg, duration)$ int
+    }
+
+    class BurnedEnergy {
+        <<record>>
+        +int Kcal
+        +IReadOnlyList~int~ PerExercise
+    }
+
+    ICalorieCalculator <|.. ExerciseEffort
+    ExerciseEffort <|-- StrengthEffort
+    ExerciseEffort <|-- CardioEffort
+    ExerciseEffort <|-- StretchingEffort
+    ExerciseEffort ..> DoneExercise
+    EnergyBurned ..> ExerciseEffort : извиква
+    EnergyBurned ..> DoneExercise
+    EnergyBurned ..> BurnedEnergy

@@ -126,7 +126,7 @@ public class WeeklySummaryService(
         }
 
         var working = sessions.SelectMany(x => x.Exercises).SelectMany(x => x.Sets.Where(set => !set.IsWarmup).Select(_ => x.Exercise)).ToList();
-        var muscles = WeeklyVolume.Calculate(working.Select(x => new VolumeSet(monday, x.PrimaryMuscle, x.SecondaryMuscles)))
+        var muscles = WeeklyVolume.Calculate(working.Where(x => x.Category == ExerciseCategory.Strength).Select(x => new VolumeSet(monday, x.PrimaryMuscle, x.SecondaryMuscles)))
             .Values.SelectMany(v => v)
             .OrderByDescending(m => m.Value)
             .Take(TopMuscles)

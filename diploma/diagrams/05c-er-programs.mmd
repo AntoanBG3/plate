@@ -42,6 +42,7 @@ erDiagram
         int RepMin
         int RepMax
         int RestSeconds
+        int DurationSeconds
         int SupersetGroup
         timestamptz DeletedAt
     }
@@ -53,7 +54,18 @@ erDiagram
         varchar PrimaryMuscle
         int[] SecondaryMuscles
         varchar Equipment
+        varchar Category
+        varchar Description
+        varchar VideoUrl
+        numeric Met
         bool IsArchived
+    }
+
+    ExercisePhotos {
+        int ExerciseId PK,FK
+        varchar ContentType
+        bytea Bytes
+        timestamptz UpdatedAt
     }
 
     ExerciseSettings {
@@ -75,3 +87,4 @@ erDiagram
     Templates ||--o{ TemplateExercises : "съдържа"
     Exercises ||--o{ TemplateExercises : "участва в"
     Exercises ||--o{ ExerciseSettings : "има"
+    Exercises ||--o| ExercisePhotos : "има"

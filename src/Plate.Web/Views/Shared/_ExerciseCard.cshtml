@@ -1,5 +1,7 @@
 @model ExerciseCardViewModel
+@using Plate.Core.Training
 @{
+    var timed = Model.Category.IsTimed();
     var Ex = Model.Exercise;
     var warmups = Ex.Sets.Where(s => s.IsWarmup).OrderBy(s => s.SetNumber).ToList();
     var working = Ex.Sets.Where(s => !s.IsWarmup).OrderBy(s => s.SetNumber).ToList();
@@ -10,8 +12,9 @@
     var planned = Math.Max(Ex.WorkingSets, working.Count);
     var target = Model.TargetFor(working.Count);
     // The folded card's plan before any set; session.js writes it once sets are logged (SPEC 7).
-    var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), L["{0}–{1} reps", Ex.RepMin, Ex.RepMax], target is null ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
-    var last = Model.LastTime?.Select(s => new[] { s.WeightKg.ToString("0.##", inv), s.Reps.ToString(inv) }).ToList();
+    var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), L.Plan(Ex.RepMin, Ex.RepMax, Ex.DurationSeconds, Model.Category), target is null ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
+    var last = Model.LastTime?.Select(s => timed ? new[] { L.Time(s.DurationSeconds ?? 0, Model.Category) } : new[] { s.WeightKg.ToString("0.##", inv), s.Reps.ToString(inv) }).ToList();
+    string? LastFor(int i) => last is not null && i < last.Count ? string.Join(" × ", last[i]) : null;
     var cardClasses = Model.InSuperset
         ? "exercise superset-member"
         : $"exercise ex-card session-card{(Model.Folded ? " is-folded" : "")}{(Model.IsActive ? " is-foldable" : "")}";
@@ -39,13 +42,13 @@
             {
                 <p class="ex-note">@note</p>
             }
-            <p class="ex-meta">@L["{0}–{1} reps · {2} · rest {3}", Ex.RepMin, Ex.RepMax, L.Count(Ex.WorkingSets, "1 set", "{0} sets"), Format.Rest(Ex.RestSeconds)]</p>
+            <p class="ex-meta">@L["{0} · {1} · rest {2}", L.Plan(Ex.RepMin, Ex.RepMax, Ex.DurationSeconds, Model.Category), L.Count(Ex.WorkingSets, "1 set", "{0} sets"), Format.Rest(Ex.RestSeconds)]</p>
             @if (Model.LastTime is { Count: > 0 } lastTime)
             {
                 @* The Last column says the same per set; on a phone narrower than 360 px there is no room for it. *@
-                <p class="ex-meta ex-last-line num" data-last-time>@L["Last time: {0}", string.Join(" · ", lastTime.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}"))]</p>
+                <p class="ex-meta ex-last-line num" data-last-time>@L["Last time: {0}", string.Join(" · ", lastTime.Select(s => L.Set(s.WeightKg, s.Reps, s.DurationSeconds, Model.Category)))]</p>
             }
-            else if (Model.IsActive && Model.Suggestion is null && working.Count == 0)
+            else if (Model.IsActive && Model.Suggestion is null && working.Count == 0 && !timed)
             {
                 <p class="ex-meta" data-first-time-hint>@L["First time: pick a weight you could lift 2 or 3 more times."]</p>
             }
@@ -73,6 +76,7 @@
                 {
                     <form method="post" asp-antiforgery="true" action="/train/session-exercises/@Ex.Id/unlink"><button type="submit" role="menuitem">@L["Remove from superset"]@Ui.Icon("unlink")</button></form>
                 }
+                <a href="/train/exercises/@Ex.ExerciseId?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" role="menuitem">@L["How to do it"]@Ui.Icon("help")</a>
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
                 @* In a finished workout a swap with sets would add an empty exercise to it, so there it is only a rename. *@
                 @if (Model.IsActive || Ex.Sets.Count == 0)
@@ -92,7 +96,7 @@
         <p class="suggestion @suggestion.Kind.ToString().ToLowerInvariant()">@Ui.Icon(suggestion.Kind == Plate.Core.Training.ProgressionKind.Deload ? "deload" : "trend")<span>@L[suggestion.Reason]</span></p>
     }
     <div class="ex-body">
-        <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span><span>@L["kg"]</span><span>@L["reps"]</span><span></span></div>
+        <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span>@if (timed) { <span class="set-time">@(Model.Category == ExerciseCategory.Cardio ? L["min"] : L["s"])</span> } else { <span>@L["kg"]</span><span>@L["reps"]</span> }<span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {
@@ -100,23 +104,26 @@
             }
             @for (var i = 0; i < warmupBlanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, true)" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, true, category: Model.Category)" />
             }
         </div>
         <div class="rows working" id="rows-@Ex.Id">
             @for (var i = 0; i < working.Count; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.For(working[i]) with { Number = i + 1, Last = Model.LastFor(i) }" />
+                <partial name="_SetRow" model="SetRowViewModel.For(working[i]) with { Number = i + 1, Last = LastFor(i) }" />
             }
             @for (var i = 0; i < blanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i)) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = Model.LastFor(working.Count + i) }" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i), Model.Category, Model.TargetSeconds) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = LastFor(working.Count + i) }" />
             }
         </div>
         <div class="ex-actions">
             <button type="button" data-add-slot="working" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=false" hx-target="#rows-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Add set"]</button>
-            <button type="button" data-add-slot="warmup" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=true" hx-target="#warmups-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Warm-up"]</button>
-            @if (Model.BarKg is not null)
+            @if (!timed)
+            {
+                <button type="button" data-add-slot="warmup" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=true" hx-target="#warmups-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Warm-up"]</button>
+            }
+            @if (Model.BarKg is not null && !timed)
             {
                 <button type="button" hx-get="/train/session-exercises/@Ex.Id/plates?suggested=@(Model.TargetFor(0)?.WeightKg.Kg())" hx-target="#plates-body" hx-swap="innerHTML" data-sheet-open="plates-sheet">@Ui.Icon("list")@L["Plates"]</button>
             }

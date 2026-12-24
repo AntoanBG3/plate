@@ -122,7 +122,8 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "A description can be at most {0} characters.": [
-    "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
+    "src/Plate.Web/Features/Programs/TrainerPrograms.cs",
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
   "A diet break pauses a cut.": [
     "src/Plate.Web/Controllers/TodayController.cs"
@@ -159,6 +160,9 @@
   ],
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "A workout or template uses this exercise, so its kind can't change.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
   "A workout or template uses this exercise. Archive it instead.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
@@ -327,6 +331,9 @@
   "Add a passkey in Settings first": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
+  "Add a photo": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "Add a screenshot": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
@@ -469,7 +476,12 @@
   "All invites": [
     "src/Plate.Web/Views/AdminInvites/Index.cshtml"
   ],
+  "All kinds": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
   "All muscles": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "All sets hit {0}, +{1} kg": [
@@ -482,6 +494,7 @@
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
   ],
   "Also works": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Alternate sets · rest after each round": [
@@ -571,7 +584,8 @@
   ],
   "Attach a photo (JPEG, PNG or WebP).": [
     "src/Plate.Web/Controllers/FoodController.cs",
-    "src/Plate.Web/Features/Food/LabelScanService.cs"
+    "src/Plate.Web/Features/Food/LabelScanService.cs",
+    "src/Plate.Web/Features/Training/ExercisePhotos.cs"
   ],
   "Attach a screenshot or photo (JPEG, PNG or WebP).": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
@@ -601,7 +615,8 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Back": [
-    "enum"
+    "enum",
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
   ],
   "Back extension": [
     "exercise"
@@ -683,6 +698,15 @@
   "Bench press": [
     "exercise"
   ],
+  "Bend forward with a flat back and let the dumbbells hang. Raise your arms out to the sides, feel the back of the shoulders work and lower them slowly.": [
+    "exercise"
+  ],
+  "Bend forward with a flat back and the bar hanging from straight arms. Pull it to your stomach, squeeze your shoulder blades together and lower it.": [
+    "exercise"
+  ],
+  "Bend forward with your upper arm along your body. Straighten the elbow until the arm is level with your back and return slowly.": [
+    "exercise"
+  ],
   "Biceps": [
     "enum"
   ],
@@ -716,6 +740,12 @@
   "Breakfast": [
     "enum"
   ],
+  "Bring one arm across your chest and press it towards you with the other. Keep the shoulder down and hold.": [
+    "exercise"
+  ],
+  "Brisk walking": [
+    "exercise"
+  ],
   "Bulgarian split squat": [
     "exercise"
   ],
@@ -725,8 +755,11 @@
   "Bulk": [
     "enum"
   ],
-  "Burned calories are an estimate: {0} MET × weight × hours. Your target for the day already covers training, so they don't change it.": [
+  "Burned calories are an estimate: how hard the exercise is (MET) × weight × hours. Your target for the day already covers training, so they don't change it.": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "Butterfly stretch": [
+    "exercise"
   ],
   "By the regression line, R² = {0}": [
     "src/Plate.Web/Views/Report/Index.cshtml"
@@ -753,6 +786,9 @@
     "exercise"
   ],
   "Cable lateral raise": [
+    "exercise"
+  ],
+  "Calf stretch": [
     "exercise"
   ],
   "Calorie balance": [
@@ -826,6 +862,12 @@
   "Carbs: whatever calories are left after protein and fat.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "Cardio": [
+    "enum"
+  ],
+  "Cat-cow": [
+    "exercise"
+  ],
   "Category": [
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
@@ -841,6 +883,9 @@
   ],
   "Change password": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
+  ],
+  "Change the photo": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Change this entry's amount instead.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -860,7 +905,13 @@
   "Chest": [
     "enum"
   ],
+  "Chest stretch": [
+    "exercise"
+  ],
   "Chest-supported row": [
+    "exercise"
+  ],
+  "Child's pose": [
     "exercise"
   ],
   "Chin-up": [
@@ -887,9 +938,18 @@
   "Choose a slower rate, about {0}% a week.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Choose a valid kind of exercise.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
   "Choose a valid muscle and equipment.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs",
     "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
+  "Choose how hard the exercise is.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
+  "Circuit training": [
+    "exercise"
   ],
   "Close": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -899,6 +959,9 @@
   ],
   "Closest you can load: {0} kg (you asked for {1})": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
+  ],
+  "Cobra stretch": [
+    "exercise"
   ],
   "Concentration curl": [
     "exercise"
@@ -1024,6 +1087,7 @@
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
   "Custom exercises": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
@@ -1036,6 +1100,9 @@
   ],
   "Cuts are capped at 1% and bulks at 0.5% of bodyweight per week; the rate is ignored for maintain. Leave maintenance empty unless you know it from tracking.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
+  ],
+  "Cycling": [
+    "exercise"
   ],
   "Daily calories against target for the last 4 weeks": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1210,6 +1277,9 @@
   "Dismiss for a week": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Do several exercises one after another, such as squats, push-ups and jumps, without resting between them. Log the whole time.": [
+    "exercise"
+  ],
   "Done": [
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
@@ -1267,6 +1337,9 @@
     "src/Plate.Core/Nutrition/RecipeMath.cs",
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Easy": [
+    "src/Plate.Web/Features/Localization/ExerciseText.cs"
+  ],
   "Eat about {0} g more protein a day.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
@@ -1287,6 +1360,7 @@
     "wwwroot/js"
   ],
   "Edit": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Shared/_TemplateList.cshtml"
   ],
@@ -1302,6 +1376,13 @@
   ],
   "Edit workout": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "Effort": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Elliptical trainer": [
+    "exercise"
   ],
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
@@ -1331,6 +1412,9 @@
   "Enter a home-cooked dish's ingredients once, then log it by weight like any food.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "Enter a time of up to {0} hours.": [
+    "src/Plate.Core/Training/SetRules.cs"
+  ],
   "Enter a valid email address.": [
     "src/Plate.Web/Features/Programs/TrainerPrograms.cs",
     "src/Plate.Web/Features/Users/UserCreator.cs"
@@ -1356,6 +1440,9 @@
   "Enter the energy, protein, carbs and fat.": [
     "src/Plate.Web/Features/Food/OwnFoodService.cs"
   ],
+  "Enter the video's full address, starting with https://.": [
+    "src/Plate.Web/Features/Training/ExerciseService.cs"
+  ],
   "Enter {0} or less.": [
     "wwwroot/js"
   ],
@@ -1366,6 +1453,7 @@
     "extra"
   ],
   "Equipment": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
@@ -1400,6 +1488,9 @@
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Exercise bike": [
+    "exercise"
+  ],
   "Exercise deleted.": [
     "src/Plate.Web/Controllers/SettingsExercisesController.cs"
   ],
@@ -1414,12 +1505,18 @@
     "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Exercises": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "Export all data": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Face pull": [
+    "exercise"
+  ],
+  "Fasten the low cable to the ankle of the far leg and hold on to the machine. Move the leg out to the side without leaning and return slowly.": [
     "exercise"
   ],
   "Fat": [
@@ -1494,6 +1591,9 @@
   "Fish and seafood": [
     "enum"
   ],
+  "Fix your feet in the machine with your hips on the pad. Lower your upper body with a flat back and raise it until your body is in a straight line.": [
+    "exercise"
+  ],
   "Fixed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -1547,6 +1647,9 @@
   ],
   "For a height of {0} cm": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "For example: feet on the platform, press until the knees are almost straight": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -1636,6 +1739,9 @@
   "Glute bridge": [
     "exercise"
   ],
+  "Glute stretch": [
+    "exercise"
+  ],
   "Glutes": [
     "enum"
   ],
@@ -1678,14 +1784,38 @@
   "Hammer curl": [
     "exercise"
   ],
+  "Hamstring stretch": [
+    "exercise"
+  ],
   "Hamstrings": [
     "enum"
+  ],
+  "Hang from the bar with straight arms. Bring your knees up towards your chest without swinging and lower them slowly.": [
+    "exercise"
+  ],
+  "Hang from the bar with straight arms. Raise your legs almost straight up to hip height or higher without swinging, and lower them slowly.": [
+    "exercise"
+  ],
+  "Hang from the bar with your palms facing away, a little wider than your shoulders. Pull yourself up until your chin passes the bar and lower yourself slowly.": [
+    "exercise"
+  ],
+  "Hang from the bar with your palms facing you, at shoulder width. Pull yourself up until your chin passes the bar and lower yourself slowly.": [
+    "exercise"
+  ],
+  "Hang from the parallel handles with your palms facing each other. Pull yourself up until your chin is above your hands and lower yourself slowly.": [
+    "exercise"
+  ],
+  "Hang under a low bar with your body straight and your heels on the floor. Pull your chest to the bar and lower yourself until your arms are straight.": [
+    "exercise"
   ],
   "Hanging knee raise": [
     "exercise"
   ],
   "Hanging leg raise": [
     "exercise"
+  ],
+  "Hard": [
+    "src/Plate.Web/Features/Localization/ExerciseText.cs"
   ],
   "Height": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -1695,6 +1825,9 @@
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Hip abduction machine": [
+    "exercise"
+  ],
+  "Hip flexor stretch": [
     "exercise"
   ],
   "Hip thrust": [
@@ -1707,6 +1840,51 @@
   ],
   "Hit {0} at the top weight, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Hold a dumbbell at each side and take a long step forward. Lower yourself until the back knee almost touches the floor and push back up.": [
+    "exercise"
+  ],
+  "Hold a dumbbell at each side with straight arms. Lift your shoulders straight up towards your ears, pause and lower them.": [
+    "exercise"
+  ],
+  "Hold one dumbbell above your head with both hands. Lower it behind your head by bending your elbows and straighten your arms again.": [
+    "exercise"
+  ],
+  "Hold one dumbbell upright against your chest with both hands. Squat down between your knees with an upright back and stand up.": [
+    "exercise"
+  ],
+  "Hold the angled parts of the bar, which are easier on the wrists. Bring it up to your chest with your elbows at your sides and lower it slowly.": [
+    "exercise"
+  ],
+  "Hold the bar at shoulder width. Lower it to the bottom of your chest with your elbows close to your body and press it up.": [
+    "exercise"
+  ],
+  "Hold the bar in front of your thighs at shoulder width. Pull it up along your body, leading with the elbows, until they are level with your shoulders.": [
+    "exercise"
+  ],
+  "Hold the bar in front of your thighs with straight arms. Lift your shoulders straight up towards your ears, pause and lower them.": [
+    "exercise"
+  ],
+  "Hold the bar on the front of your shoulders with your elbows high. Squat down with an upright back and stand up without letting the elbows drop.": [
+    "exercise"
+  ],
+  "Hold the bar on your upper chest with your hands just outside your shoulders. Press it straight above your head without leaning back and lower it.": [
+    "exercise"
+  ],
+  "Hold the bar with your palms facing down. Bend your elbows without moving the upper arms and lower the bar slowly.": [
+    "exercise"
+  ],
+  "Hold the dumbbells in front of your thighs. Push your hips back and lower them along your legs with a flat back, then stand up.": [
+    "exercise"
+  ],
+  "Hold the dumbbells in front of your thighs. Raise them forward with almost straight arms up to shoulder height and lower them slowly.": [
+    "exercise"
+  ],
+  "Hold the dumbbells with your palms facing each other, as you would hold a hammer. Bend your elbows without turning your hands and lower slowly.": [
+    "exercise"
+  ],
+  "Hold yourself up on the parallel bars with straight arms. Lean slightly forward, lower yourself until your upper arms are level with the floor, and push back up.": [
+    "exercise"
   ],
   "Hold {0} kg, add a rep": [
     "src/Plate.Core/Training/Progression.cs"
@@ -1725,6 +1903,11 @@
   ],
   "How to add": [
     "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "How to do it": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "How your targets are set": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -1828,6 +2011,12 @@
   "Judged on the 7 days before today, against today's targets.": [
     "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
   ],
+  "Jump just high enough for the rope to pass and land softly on the front of your feet. Turn the rope with your wrists.": [
+    "exercise"
+  ],
+  "Jump rope": [
+    "exercise"
+  ],
   "Just the bar": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
@@ -1850,7 +2039,22 @@
     "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
   "Kind": [
-    "src/Plate.Web/Views/Feedback/New.cshtml"
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
+    "src/Plate.Web/Views/Feedback/New.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
+  "Kneel and hold the wheel under your shoulders. Roll it forward with tight abs as far as you can without arching your back and pull it back.": [
+    "exercise"
+  ],
+  "Kneel facing the high pulley and hold the rope beside your head. Curl your upper body down towards your knees using your abs and return slowly.": [
+    "exercise"
+  ],
+  "Kneel on one knee with the other foot in front of you. Push your hips forward with an upright back until the front of the hip stretches, and hold.": [
+    "exercise"
+  ],
+  "Kneel, sit back on your heels and stretch your arms forward on the floor. Let your forehead rest on the floor and breathe calmly.": [
+    "exercise"
   ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1908,6 +2112,9 @@
   "Layout and design": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Lean on a wall with one leg back. Keep the back knee straight and its heel on the floor until the calf stretches, and hold.": [
+    "exercise"
+  ],
   "Leave empty to use your default of {0} kg.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
@@ -1944,11 +2151,53 @@
   "Let's set you up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
+  "Lie face down with the pad just above your heels. Bend your knees to bring it towards your buttocks and lower it slowly.": [
+    "exercise"
+  ],
+  "Lie face down with your hands under your shoulders. Lift your chest by straightening your arms while your hips stay on the floor, and hold.": [
+    "exercise"
+  ],
+  "Lie on a bench that slopes down towards your head, with your feet held. Lower the bar to the bottom of your chest and press it up.": [
+    "exercise"
+  ],
+  "Lie on the bench and hold one dumbbell above your chest with both hands. Lower it in an arc behind your head with almost straight arms and bring it back.": [
+    "exercise"
+  ],
+  "Lie on the bench with a dumbbell in each hand beside your chest. Press both up until your arms are straight and lower them slowly to chest level.": [
+    "exercise"
+  ],
+  "Lie on the bench with the bar above you. Bend only your elbows to lower it towards your forehead and straighten your arms again.": [
+    "exercise"
+  ],
+  "Lie on the bench with the dumbbells above your chest and your elbows slightly bent. Open your arms wide until you feel a stretch in the chest and bring them back together.": [
+    "exercise"
+  ],
+  "Lie on the bench with your eyes under the bar and your shoulder blades pulled together. Lower the bar to the middle of your chest and press it back up until your arms are straight.": [
+    "exercise"
+  ],
+  "Lie on your back and cross one ankle over the other knee. Pull the lower leg towards your chest until the buttock stretches, and hold.": [
+    "exercise"
+  ],
+  "Lie on your back with bent knees and your feet on the floor. Lift your hips until your body is straight from the knees to the shoulders and lower them.": [
+    "exercise"
+  ],
+  "Lie on your back with bent knees. Lift your head and shoulders by curling your upper body, without pulling on your neck, and lower them slowly.": [
+    "exercise"
+  ],
+  "Lie on your back with your lower back pressed to the floor. Raise your straight legs until they are upright and lower them without touching the floor.": [
+    "exercise"
+  ],
+  "Lie on your side and rest on one forearm. Lift your hips until your body is in a straight line and hold, then change sides.": [
+    "exercise"
+  ],
   "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate.": [
     "src/Plate.Core/Nutrition/ActivityLevels.cs"
   ],
   "Light": [
     "extra"
+  ],
+  "Link to a video": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
@@ -2049,6 +2298,8 @@
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
   "Main muscle": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
@@ -2146,6 +2397,9 @@
   ],
   "Missed a food": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Moderate": [
+    "src/Plate.Web/Features/Localization/ExerciseText.cs"
   ],
   "More": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
@@ -2296,6 +2550,7 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "No exercise matches.": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "No exercises yet": [
@@ -2499,6 +2754,12 @@
   "Older measurements": [
     "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
+  "On a bench set to about 30 degrees, open your arms wide with slightly bent elbows and bring the dumbbells together above your upper chest.": [
+    "exercise"
+  ],
+  "On your hands and knees, round your back up as you breathe out and let it sink as you breathe in. Move slowly for the whole time.": [
+    "exercise"
+  ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
@@ -2654,6 +2915,9 @@
   "Per side": [
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
+  "Photo of the exercise": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "Photograph a label": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -2673,6 +2937,15 @@
   ],
   "Picking the right food": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Place the bench so that the bar comes down to the middle of your chest. Turn the bar to unlock it, lower it to your chest and press it up along the rails.": [
+    "exercise"
+  ],
+  "Place your hands a little wider than your shoulders and keep your body in a straight line. Lower your chest almost to the floor and push back up.": [
+    "exercise"
+  ],
+  "Place your hands under your chest so that the thumbs and index fingers touch. Lower your chest to your hands with your elbows close to your body and push up.": [
+    "exercise"
   ],
   "Plank": [
     "exercise"
@@ -2803,7 +3076,22 @@
   "Pull-up": [
     "exercise"
   ],
+  "Push with your legs first, then lean back slightly and pull the handle to your stomach. Return in the opposite order: arms, back, legs.": [
+    "exercise"
+  ],
   "Push-up": [
+    "exercise"
+  ],
+  "Put only the front of your feet on the lower edge of the platform with almost straight legs. Push it with your toes and lower it until your calves stretch.": [
+    "exercise"
+  ],
+  "Put your forearm on a door frame with the elbow at shoulder height. Turn your body away from it until the chest stretches, and hold.": [
+    "exercise"
+  ],
+  "Put your hands on the edge of a bench behind you and your legs out in front. Lower yourself until your elbows are bent at a right angle and push back up.": [
+    "exercise"
+  ],
+  "Quad stretch": [
     "exercise"
   ],
   "Quads": [
@@ -2832,6 +3120,9 @@
   ],
   "RPE must be between 5 and 10 in steps of 0.5.": [
     "src/Plate.Core/Training/SetRules.cs"
+  ],
+  "Raise one arm and bend the elbow so that the hand is behind your head. Pull the elbow gently with the other hand and hold.": [
+    "exercise"
   ],
   "Raised to the minimum for your sex.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
@@ -2918,6 +3209,7 @@
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Programs/Edit.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml",
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ArchiveTemplate.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml"
@@ -3011,11 +3303,32 @@
   "Rest must be between {0} and {1} seconds.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "Rest on your forearms and toes with your body in a straight line. Tighten your abs and buttocks and hold without letting your hips drop.": [
+    "exercise"
+  ],
   "Rest over": [
     "wwwroot/js"
   ],
+  "Rest the bar on your upper back and bend your knees slightly. Push your hips back and lean forward with a flat back, then stand up.": [
+    "exercise"
+  ],
+  "Rest the bar on your upper back and stand with your feet at shoulder width. Sit down until your thighs are at least level with the floor and stand up.": [
+    "exercise"
+  ],
   "Rest timer": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Rest your chest on the pad so that your lower back does no work. Pull the handles back, squeeze your shoulder blades together and return slowly.": [
+    "exercise"
+  ],
+  "Rest your forearms on your thighs or a bench with your palms up. Let the bar pull your wrists down and curl it up using only the wrists.": [
+    "exercise"
+  ],
+  "Rest your upper arms on the sloping pad. Lift the bar until your forearms are upright and lower it slowly until your arms are almost straight.": [
+    "exercise"
+  ],
+  "Rest your upper back on a bench with the bar across your hips. Lift your hips until your body is level from the knees to the shoulders, pause and lower them.": [
+    "exercise"
   ],
   "Rest {0}": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
@@ -3043,8 +3356,17 @@
   "Romanian deadlift": [
     "exercise"
   ],
+  "Rowing machine": [
+    "exercise"
+  ],
+  "Run at a pace at which you can still say a short sentence. Take short, quick steps and land with your foot under your body.": [
+    "exercise"
+  ],
   "Run the setup chat again": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "Running": [
+    "exercise"
   ],
   "Russian twist": [
     "exercise"
@@ -3169,6 +3491,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Search exercises": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Search foods": [
@@ -3176,6 +3499,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
+  "Search for a video on YouTube": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
   ],
   "Seated cable row": [
     "exercise"
@@ -3226,11 +3552,35 @@
   "Set a goal weight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Set a speed of about 5 km/h and walk without holding on to the rails. Add some incline when it becomes easy.": [
+    "exercise"
+  ],
   "Set deleted.": [
     "wwwroot/js"
   ],
   "Set new password": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
+  "Set the bench to about 30 degrees. Lower the bar to the upper chest, just below the collarbones, and press it straight up.": [
+    "exercise"
+  ],
+  "Set the bench to about 30 degrees. Press the dumbbells up from the sides of your upper chest and lower them under control.": [
+    "exercise"
+  ],
+  "Set the rope at face height. Pull it towards your forehead with your elbows high, so that your hands end up beside your ears, and return slowly.": [
+    "exercise"
+  ],
+  "Set the saddle so that your knee stays slightly bent at the lowest point. Pedal lightly and evenly rather than in a heavy gear.": [
+    "exercise"
+  ],
+  "Set the seat level with your hips when you stand beside it. Pedal evenly at a resistance that makes you breathe harder.": [
+    "exercise"
+  ],
+  "Set the seat so that the handles are at shoulder height. Push them up without lifting your back from the pad and lower them slowly.": [
+    "exercise"
+  ],
+  "Set the seat so that the handles are level with the middle of your chest. Push them forward without lifting your back from the pad, then return slowly.": [
+    "exercise"
   ],
   "Set up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
@@ -3282,6 +3632,9 @@
   "Should be split or joined": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Shoulder stretch": [
+    "exercise"
+  ],
   "Shoulders": [
     "enum"
   ],
@@ -3318,6 +3671,51 @@
   ],
   "Signing in and passkeys": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Sit and rest your elbow on the inside of your thigh. Lift the dumbbell towards your shoulder, pause and lower it slowly.": [
+    "exercise"
+  ],
+  "Sit back on a bench set to about 45 degrees and let your arms hang. Bend your elbows without moving the upper arms forward and lower slowly.": [
+    "exercise"
+  ],
+  "Sit facing the machine and hold the handles at shoulder height. Open your arms back in a wide arc and return slowly.": [
+    "exercise"
+  ],
+  "Sit in the machine with your feet on the platform at shoulder width. Lower it until your knees are bent at a right angle and push it back without locking the knees.": [
+    "exercise"
+  ],
+  "Sit with bent knees and lean back slightly. Turn your upper body from side to side, touching the floor beside your hips each time.": [
+    "exercise"
+  ],
+  "Sit with one leg straight and the other bent. Lean forward from the hips towards the straight leg with a long back and hold.": [
+    "exercise"
+  ],
+  "Sit with slightly bent knees and an upright back. Pull the handle to your stomach, squeeze your shoulder blades together and return without rounding your back.": [
+    "exercise"
+  ],
+  "Sit with the pad above your ankles. Straighten your knees, pause at the top and lower the weight slowly.": [
+    "exercise"
+  ],
+  "Sit with the pad behind your ankles and your thighs held down. Bend your knees as far as you can and return slowly.": [
+    "exercise"
+  ],
+  "Sit with the pad on your knees and the front of your feet on the step. Raise your heels as high as you can and lower them slowly.": [
+    "exercise"
+  ],
+  "Sit with the pads on the outside of your knees. Push your legs apart, pause and bring them back slowly.": [
+    "exercise"
+  ],
+  "Sit with the soles of your feet together and your knees out to the sides. Sit tall and let your knees drop towards the floor.": [
+    "exercise"
+  ],
+  "Sit with your back against the pad and the dumbbells at ear height. Press them above your head until your arms are straight and lower them slowly.": [
+    "exercise"
+  ],
+  "Sit with your back against the pad and your arms open at chest height. Bring the handles together in front of you and open them slowly.": [
+    "exercise"
+  ],
+  "Sit with your thighs under the pads and hold the bar wider than your shoulders. Pull it down to your upper chest without swinging and let it up slowly.": [
+    "exercise"
   ],
   "Skip": [
     "src/Plate.Web/Views/Food/Confirm.cshtml",
@@ -3393,6 +3791,75 @@
   "Squat": [
     "exercise"
   ],
+  "Stair climber": [
+    "exercise"
+  ],
+  "Stand at the high pulley with your elbows at your sides. Push the handle down until your arms are straight and let it up slowly.": [
+    "exercise"
+  ],
+  "Stand between the two pulleys with your elbows slightly bent. Bring your hands together in front of your chest in a wide arc and open them slowly.": [
+    "exercise"
+  ],
+  "Stand facing the high pulley with almost straight arms. Push the bar down in an arc to your thighs and let it up slowly.": [
+    "exercise"
+  ],
+  "Stand facing the low pulley with your elbows at your sides. Bring the bar up to your chest and lower it slowly against the pull of the cable.": [
+    "exercise"
+  ],
+  "Stand in front of a bench and put the top of one foot on it behind you. Lower yourself on the front leg until its thigh is level with the floor and push up.": [
+    "exercise"
+  ],
+  "Stand in the machine with your back and shoulders against the pads. Lower yourself until your thighs are level with the platform and push up.": [
+    "exercise"
+  ],
+  "Stand inside the bar and hold the handles at your sides. Keep your back flat and stand up by pushing the floor away.": [
+    "exercise"
+  ],
+  "Stand on one leg and pull the other heel towards your buttock. Keep your knees together and your hips forward, and hold.": [
+    "exercise"
+  ],
+  "Stand over the bar, bend forward with a flat back and take hold of the handle. Pull the weight to your chest and lower it under control.": [
+    "exercise"
+  ],
+  "Stand sideways to the low pulley and hold the handle with the far hand. Raise the arm out to the side up to shoulder height and lower it slowly.": [
+    "exercise"
+  ],
+  "Stand under the bar with your feet slightly forward. Turn the bar to unlock it, squat down until your thighs are level with the floor and stand up.": [
+    "exercise"
+  ],
+  "Stand upright with your whole foot on the pedals. Push and pull the handles in time with your legs.": [
+    "exercise"
+  ],
+  "Stand with a dumbbell at each side and your elbows slightly bent. Raise your arms out to the sides up to shoulder height and lower them slowly.": [
+    "exercise"
+  ],
+  "Stand with a dumbbell at each side. Bend your elbows and turn your palms up as you lift, then lower the dumbbells slowly.": [
+    "exercise"
+  ],
+  "Stand with almost straight legs and lower the bar by bending at the hips with a flat back. Go as low as your hamstrings allow and stand up.": [
+    "exercise"
+  ],
+  "Stand with the bar in front of your thighs and your knees slightly bent. Push your hips back and lower it along your legs until your hamstrings stretch, then stand up.": [
+    "exercise"
+  ],
+  "Stand with the bar in front of your thighs, palms facing forward. Bend your elbows to bring it up to your chest without moving the upper arms, and lower it slowly.": [
+    "exercise"
+  ],
+  "Stand with the bar over the middle of your feet, bend down and take hold of it with a flat back. Push the floor away and stand up, keeping the bar close to your legs.": [
+    "exercise"
+  ],
+  "Stand with the front of your feet on the edge and your heels hanging. Rise onto your toes as high as you can and lower your heels below the edge.": [
+    "exercise"
+  ],
+  "Stand with your back to the low pulley and let the cable pull your arm behind you. Bend the elbow without moving the upper arm and return slowly.": [
+    "exercise"
+  ],
+  "Stand with your back to the pulley and hold the rope behind your head. Straighten your arms forward and up without moving the elbows, then return slowly.": [
+    "exercise"
+  ],
+  "Stand with your feet wide apart, toes pointing out, and hold the bar between your knees. Keep your chest up and stand up by pushing your knees out.": [
+    "exercise"
+  ],
   "Standing calf raise": [
     "exercise"
   ],
@@ -3405,6 +3872,9 @@
   ],
   "Start an empty workout": [
     "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "Start with the dumbbells in front of your shoulders and your palms facing you. Turn your palms forward while you press up, and turn them back on the way down.": [
+    "exercise"
   ],
   "Start {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml",
@@ -3425,6 +3895,9 @@
   "Statistics and charts between two dates": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Step with your whole foot and keep your back upright. Touch the rails only for balance.": [
+    "exercise"
+  ],
   "Stiff-leg deadlift": [
     "exercise"
   ],
@@ -3439,6 +3912,12 @@
   ],
   "Straight-arm pulldown": [
     "exercise"
+  ],
+  "Strength": [
+    "enum"
+  ],
+  "Stretching": [
+    "enum"
   ],
   "Suggested for you": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
@@ -3460,6 +3939,9 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
+  "Support yourself on the bench with one hand and one knee. Pull the dumbbell towards your hip with the other hand and lower it until the arm is straight.": [
+    "exercise"
+  ],
   "Swap exercise": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
@@ -3468,6 +3950,15 @@
   ],
   "Sweets and snacks": [
     "enum"
+  ],
+  "Swim at an even pace with long strokes and breathe out under the water. Rest at the wall between lengths when you need to.": [
+    "exercise"
+  ],
+  "Swimming": [
+    "exercise"
+  ],
+  "Swing the kettlebell back between your legs with a flat back. Push your hips forward sharply so that it flies up to chest height, and let it swing back.": [
+    "exercise"
   ],
   "T-bar row": [
     "exercise"
@@ -3592,7 +4083,8 @@
   ],
   "That photo is too large.": [
     "src/Plate.Web/Controllers/FoodController.cs",
-    "src/Plate.Web/Features/Food/LabelScanService.cs"
+    "src/Plate.Web/Features/Food/LabelScanService.cs",
+    "src/Plate.Web/Features/Training/ExercisePhotos.cs"
   ],
   "That picture is too large. Try a screenshot instead of a photo.": [
     "src/Plate.Web/Controllers/FeedbackController.cs",
@@ -3824,6 +4316,9 @@
   "There is no account with the email {0}.": [
     "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
+  "There is no description yet.": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
+  ],
   "There is no empty warm-up row to remove.": [
     "src/Plate.Web/Controllers/TrainController.cs"
   ],
@@ -3869,6 +4364,12 @@
   "This exercise already has {0} rows of this kind.": [
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
+  "This exercise is measured in time.": [
+    "src/Plate.Web/Features/Training/SessionService.cs"
+  ],
+  "This exercise is measured in weight and reps.": [
+    "src/Plate.Web/Features/Training/SessionService.cs"
+  ],
   "This food form is out of date. Check whether it was saved, then reload before trying again.": [
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Controllers/OwnFoodsController.cs",
@@ -3906,6 +4407,15 @@
   ],
   "Tick at least one food to save.": [
     "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Time": [
+    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+  ],
+  "Time in minutes": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Time in seconds": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Time zone": [
     "src/Plate.Web/Views/Settings/General.cshtml"
@@ -3956,6 +4466,7 @@
   ],
   "Train": [
     "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml",
     "src/Plate.Web/Views/Programs/Index.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml",
@@ -3986,6 +4497,9 @@
   "Trap bar deadlift": [
     "exercise"
   ],
+  "Treadmill walking": [
+    "exercise"
+  ],
   "Trend": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
@@ -4001,6 +4515,9 @@
     "exercise"
   ],
   "Triceps pushdown": [
+    "exercise"
+  ],
+  "Triceps stretch": [
     "exercise"
   ],
   "Try again": [
@@ -4145,9 +4662,15 @@
   "Waiting to send": [
     "src/Plate.Web/Views/Feedback/Index.cshtml"
   ],
+  "Walk fast enough to breathe harder but still talk. Keep your back upright and swing your arms.": [
+    "exercise"
+  ],
   "Warm-up": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "wwwroot/js"
+  ],
+  "Watch the video": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
   ],
   "We recognized 1 food": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
@@ -4470,6 +4993,9 @@
   "Your workouts or templates use it, so it can be hidden but not deleted.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "Yours": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Index.cshtml"
+  ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -4602,6 +5128,11 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
   ],
+  "min": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
+    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+  ],
   "min {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -4657,6 +5188,8 @@
   ],
   "s": [
     "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
   ],
   "srvs": [
@@ -4753,6 +5286,7 @@
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
+    "src/Plate.Web/Views/Train/Summary.cshtml",
     "wwwroot/js"
   ],
   "{0} kcal eaten": [
@@ -4802,7 +5336,9 @@
   ],
   "{0} min": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
-    "src/Plate.Web/Views/Train/Plans.cshtml"
+    "src/Plate.Web/Features/Localization/SetText.cs",
+    "src/Plate.Web/Views/Train/Plans.cshtml",
+    "wwwroot/js"
   ],
   "{0} ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
@@ -4854,6 +5390,10 @@
   "{0} planned sets aren't logged. Finish anyway?": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "{0} s": [
+    "src/Plate.Web/Features/Localization/SetText.cs",
+    "wwwroot/js"
+  ],
   "{0} saved, {1} corrected before saving. Ratings: {2} up, {3} down.": [
     "src/Plate.Web/Views/Admin/Index.cshtml"
   ],
@@ -4888,6 +5428,10 @@
     "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
     "src/Plate.Web/Views/Programs/Edit.cshtml"
   ],
+  "{0} · {1} · rest {2}": [
+    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "{0} × a pack of {1} g": [
     "extra"
   ],
@@ -4900,14 +5444,13 @@
   "{0}% a week": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "{0}, suggested {1}": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
   "{0}–{1} g": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "{0}–{1} reps": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
-  ],
-  "{0}–{1} reps · {2} · rest {3}": [
-    "src/Plate.Web/Views/AssignedPrograms/Show.cshtml",
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+    "src/Plate.Web/Features/Localization/SetText.cs"
   ]
 }

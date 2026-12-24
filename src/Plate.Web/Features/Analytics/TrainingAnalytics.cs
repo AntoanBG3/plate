@@ -26,7 +26,8 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         foreach (var exercise in session.Exercises)
         {
             var history = histories.GetValueOrDefault(exercise.ExerciseId) ?? [];
-            suggestions[exercise.Id] = Progression.Suggest(Rules(exercise), history);
+            // Progression adds weight; cardio and stretching have none (SPEC 14.12).
+            suggestions[exercise.Id] = exercise.Exercise.Category.IsTimed() ? null : Progression.Suggest(Rules(exercise), history);
             if (history.Count > 0)
             {
                 lastTime[exercise.Id] = history[0].Where(s => !s.IsWarmup).ToList();
@@ -118,7 +119,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
     public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct) =>
         (await db.Sets
-            .Where(s => !s.IsWarmup)
+            .Where(s => !s.IsWarmup && s.SessionExercise.Exercise.Category == ExerciseCategory.Strength)
             .GroupBy(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, s.SessionExercise.Exercise.OwnerUserId })
             .Select(g => new ExerciseOption(g.Key.ExerciseId, g.Key.Name, g.Key.OwnerUserId != null,
                 g.Any(s => s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
@@ -156,7 +157,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         var since = new DateTimeOffset(lastWeek.Monday.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
         var rows = await db.Sets
-            .Where(s => !s.IsWarmup && s.SessionExercise.Session.StartedAt >= since)
+            .Where(s => !s.IsWarmup && s.SessionExercise.Session.StartedAt >= since && s.SessionExercise.Exercise.Category == ExerciseCategory.Strength)
             .Select(s => new { s.SessionExercise.Session.StartedAt, s.SessionExercise.Exercise.PrimaryMuscle, s.SessionExercise.Exercise.SecondaryMuscles })
             .ToListAsync(ct);
 
@@ -179,11 +180,11 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                 .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id).Take(2)
             from set in db.Sets.Where(s => s.SessionExercise.SessionId == previous.Id && s.SessionExercise.ExerciseId == exercise.Id)
             orderby previous.StartedAt descending, previous.Id descending, set.CompletedAt, set.SetNumber, set.Id
-            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup }
+            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.DurationSeconds }
         ).ToListAsync(ct);
 
         return rows.GroupBy(r => r.ExerciseId).ToDictionary(g => g.Key, g => g.GroupBy(r => r.SessionId)
-            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup)).ToList())
+            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup, r.DurationSeconds)).ToList())
             .ToList());
     }
 

@@ -1,10 +1,10 @@
 using Plate.Core.Domain;
-using Microsoft.EntityFrameworkCore;
 using static Plate.Core.Domain.Equipment;
 using static Plate.Core.Domain.Muscle;
 
 namespace Plate.Web.Data.Seed;
 
+/// <summary>The strength exercises of the shared library. <see cref="ExerciseCatalogue"/> adds the rest and seeds them.</summary>
 public static class ExerciseSeed
 {
     private static Exercise E(string name, Equipment equipment, Muscle primary, params Muscle[] secondary) =>
@@ -117,24 +117,4 @@ public static class ExerciseSeed
         E("Side plank", Bodyweight, Abs),
         E("Ab wheel rollout", Other, Abs, Shoulders),
     ];
-
-    /// <summary>
-    /// Adds every library exercise the shared library doesn't have yet, matched by name, so exercises added here reach
-    /// an existing database. Custom exercises are not counted; archived shared ones are, so they stay archived.
-    /// </summary>
-    public static async Task SeedAsync(AppDbContext db, CancellationToken ct)
-    {
-        var existing = await db.Exercises.IgnoreQueryFilters()
-            .Where(e => e.OwnerUserId == null)
-            .Select(e => e.Name)
-            .ToListAsync(ct);
-        var missing = All().ExceptBy(existing, e => e.Name).ToList();
-        if (missing.Count == 0)
-        {
-            return;
-        }
-
-        db.Exercises.AddRange(missing);
-        await db.SaveChangesAsync(ct);
-    }
 }

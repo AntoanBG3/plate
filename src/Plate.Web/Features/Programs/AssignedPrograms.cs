@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,9 +76,19 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
         foreach (var workout in workouts)
         {
             var copy = new WorkoutTemplate { UserId = UserId, AssignmentId = id, Name = workout.Name, SortOrder = ++order };
-            foreach (var exercise in workout.Exercises.Select(e => e.Copy()))
+            foreach (var planned in workout.Exercises)
             {
-                exercise.ExerciseId = exercises.GetValueOrDefault(exercise.ExerciseId, exercise.ExerciseId);
+                var exercise = planned.Copy();
+                if (exercises.GetValueOrDefault(planned.ExerciseId) is { } own)
+                {
+                    exercise.ExerciseId = own.Id;
+                    if (own.Category != planned.Exercise.Category)
+                    {
+                        // Theirs with this name is of another kind, so the trainer's time or repetitions don't fit it.
+                        exercise.DurationSeconds = TimedExercise.PlanFor(own.Category).DurationSeconds;
+                    }
+                }
+
                 copy.Exercises.Add(exercise);
             }
 
@@ -141,9 +152,9 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
     /// The user's exercise for each custom one of the trainer's, which the user can't see: one with the same name if there
     /// is any, otherwise a new custom exercise like it. Shared exercises are the same for everyone and aren't listed.
     /// </summary>
-    private async Task<Dictionary<int, int>> OwnExercisesAsync(List<WorkoutTemplate> workouts, CancellationToken ct)
+    private async Task<Dictionary<int, Exercise>> OwnExercisesAsync(List<WorkoutTemplate> workouts, CancellationToken ct)
     {
-        var own = new Dictionary<int, int>();
+        var own = new Dictionary<int, Exercise>();
         foreach (var custom in workouts.SelectMany(w => w.Exercises).Select(e => e.Exercise).Where(e => e.OwnerUserId is not null).DistinctBy(e => e.Id))
         {
             var name = custom.Name.ToLowerInvariant();
@@ -157,12 +168,23 @@ public class AssignedPrograms(AppDbContext db, ICurrentUser currentUser, TimePro
                     PrimaryMuscle = custom.PrimaryMuscle,
                     SecondaryMuscles = [.. custom.SecondaryMuscles],
                     Equipment = custom.Equipment,
+                    Category = custom.Category,
+                    Description = custom.Description,
+                    VideoUrl = custom.VideoUrl,
+                    Met = custom.Met,
                 };
                 db.Exercises.Add(exercise);
+                // The trainer's own exercise is behind the query filter, and so is its photo.
+                var photo = await db.ExercisePhotos.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(p => p.ExerciseId == custom.Id, ct);
+                if (photo is not null)
+                {
+                    db.ExercisePhotos.Add(new ExercisePhoto { Exercise = exercise, ContentType = photo.ContentType, Bytes = photo.Bytes, UpdatedAt = photo.UpdatedAt });
+                }
+
                 await db.SaveChangesAsync(ct);
             }
 
-            own[custom.Id] = exercise.Id;
+            own[custom.Id] = exercise;
         }
 
         return own;

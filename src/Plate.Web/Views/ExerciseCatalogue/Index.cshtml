@@ -1,0 +1,61 @@
+@model List<Exercise>
+@using Plate.Core.Training
+@{
+    ViewData["Title"] = L["Exercises"];
+    ViewData["BackUrl"] = "/train";
+    ViewData["BackLabel"] = L["Train"];
+    // Strength exercises by main muscle, then cardio and stretching.
+    var groups = Model.GroupBy(e => (e.Category, Muscle: e.Category.IsTimed() ? (Muscle?)null : e.PrimaryMuscle))
+        .OrderBy(g => g.Key.Category).ThenBy(g => g.Key.Muscle);
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Exercises"]</h1>
+</header>
+
+<div class="search-field">
+    @Ui.Icon("search")
+    <input type="search" class="input" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#catalogue" autocomplete="off" />
+</div>
+<div class="filter-bar">
+    <select class="select" aria-label="@L["Kind"]" data-filter="#catalogue" data-filter-by="category" autocomplete="off">
+        <option value="">@L["All kinds"]</option>
+        @foreach (var category in Enum.GetValues<ExerciseCategory>())
+        {
+            <option value="@category">@L.Enum(category)</option>
+        }
+    </select>
+    <select class="select" aria-label="@L["Main muscle"]" data-filter="#catalogue" data-filter-by="muscle" autocomplete="off">
+        <option value="">@L["All muscles"]</option>
+        @foreach (var muscle in Enum.GetValues<Muscle>())
+        {
+            <option value="@muscle">@L.Enum(muscle)</option>
+        }
+    </select>
+</div>
+
+<div id="catalogue">
+    @foreach (var group in groups)
+    {
+        <section class="section" data-filter-group style="margin-top: var(--s-5)">
+            <h2 class="section-header">@(group.Key.Muscle is { } muscle ? L.Enum(muscle) : L.Enum(group.Key.Category))</h2>
+            <div class="list in-two">
+                @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
+                {
+                    <a class="row row-link" href="/train/exercises/@exercise.Id" data-filter-item="@L.Exercise(exercise) @exercise.Name" data-category="@exercise.Category" data-muscle="@exercise.PrimaryMuscle">
+                        <span class="row-main"><span class="row-title">@L.Exercise(exercise)</span></span>
+                        @if (exercise.OwnerUserId is not null)
+                        {
+                            <span class="chip">@L["Yours"]</span>
+                        }
+                        @Ui.Icon("chevron", "row-chevron")
+                    </a>
+                }
+            </div>
+        </section>
+    }
+    <p class="empty" data-filter-empty hidden>@L["No exercise matches."]</p>
+</div>
+
+<div class="btn-stack" style="margin-top: var(--s-5)">
+    <a class="btn btn-secondary" href="/settings/exercises">@L["Custom exercises"]</a>
+</div>

@@ -1,0 +1,52 @@
+@model ExerciseViewModel
+@{
+    var exercise = Model.Exercise;
+    var name = L.Exercise(exercise);
+    var (videoUrl, isSearch) = ExerciseText.Video(exercise);
+    ViewData["Title"] = name;
+    ViewData["BackUrl"] = Model.ReturnUrl ?? "/train/exercises";
+    ViewData["BackLabel"] = Model.ReturnUrl is null ? L["Exercises"] : L["Back"];
+}
+<header class="page-head">
+    <p class="eyebrow">@L.Enum(exercise.Category)</p>
+    <h1 class="large-title">@name</h1>
+</header>
+
+<div class="columns">
+<section class="section">
+    @if (Model.PhotoUrl is { } photo)
+    {
+        <img class="exercise-photo card" src="@photo" alt="@name" />
+    }
+    <div class="card card-pad">
+        <h2 class="headline">@L["How to do it"]</h2>
+        <p class="subhead" style="margin-top: var(--s-2); white-space: pre-line; overflow-wrap: anywhere" data-description>@(L.Description(exercise) ?? L["There is no description yet."])</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="list">
+        <div class="row"><span class="row-main">@L["Main muscle"]</span><span class="row-value">@L.Enum(exercise.PrimaryMuscle)</span></div>
+        @if (exercise.SecondaryMuscles.Count > 0)
+        {
+            <div class="row"><span class="row-main">@L["Also works"]</span><span class="row-value">@string.Join(", ", exercise.SecondaryMuscles.Select(m => L.Enum(m)))</span></div>
+        }
+        <div class="row"><span class="row-main">@L["Equipment"]</span><span class="row-value">@L.Enum(exercise.Equipment)</span></div>
+        @if (exercise.Met is { } met)
+        {
+            <div class="row"><span class="row-main">@L["Effort"]</span><span class="row-value num">@L.Effort(met) · @met.Kg() MET</span></div>
+        }
+        <a class="row row-link" href="@videoUrl" target="_blank" rel="noopener noreferrer" data-video>
+            <span class="row-icon neutral">@Ui.Icon("play")</span>
+            <span class="row-main">@(isSearch ? L["Search for a video on YouTube"] : L["Watch the video"])</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    </div>
+    @if (exercise.OwnerUserId is not null && !exercise.IsArchived)
+    {
+        <div class="btn-stack" style="margin-top: var(--s-4)">
+            <a class="btn btn-secondary" href="/settings/exercises/@exercise.Id">@Ui.Icon("pencil")@L["Edit"]</a>
+        </div>
+    }
+</section>
+</div>

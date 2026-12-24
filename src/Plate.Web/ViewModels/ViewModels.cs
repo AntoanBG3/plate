@@ -61,19 +61,23 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
 /// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null)
+/// <param name="Category">Cardio and stretching have one field for the time instead of weight and reps (SPEC 14.12).</param>
+/// <param name="TargetSeconds">The time suggested in that field.</param>
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null,
+    ExerciseCategory Category = ExerciseCategory.Strength, int? TargetSeconds = null)
 {
-    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null) =>
-        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target);
+    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, ExerciseCategory category = ExerciseCategory.Strength, int? targetSeconds = null) =>
+        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Category: category, TargetSeconds: targetSeconds);
 
-    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId);
+    /// <param name="set">With its exercise loaded.</param>
+    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId, Category: set.SessionExercise.Exercise.Category);
 
     /// <summary>
     /// The row for a set the phone sent. Blank when that set was deleted meanwhile, or its exercise removed, so a retry
     /// from the offline queue doesn't put it back on screen.
     /// </summary>
     public static SetRowViewModel AfterLog(SetEntry set) =>
-        set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup);
+        set.DeletedAt is null && set.SessionExercise.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup, category: set.SessionExercise.Exercise.Category);
 }
 
 /// <param name="LastTime">The previous session's working sets per session exercise, for the "Last time" line.</param>
@@ -188,8 +192,15 @@ public record ExerciseCardViewModel(
     public string? LastFor(int index) =>
         LastTime is { } last && index < last.Count ? $"{last[index].WeightKg.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} × {last[index].Reps}" : null;
 
+    public ExerciseCategory Category => Exercise.Exercise.Category;
+
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };
+
+    /// <summary>The time suggested for the next sets of a timed exercise: the last one logged here, else the planned one. Null for strength.</summary>
+    public int? TargetSeconds => !Category.IsTimed() ? null
+        : Exercise.Sets.Where(x => !x.IsWarmup).MaxBy(x => x.SetNumber)?.DurationSeconds
+            ?? Plate.Web.Features.Localization.SetText.PlannedSeconds(Exercise.DurationSeconds, Category);
 
     /// <summary>
     /// The target for the n-th working set (0-based), repeating the last one past the planned count. Without a
@@ -203,13 +214,13 @@ public record ExerciseCardViewModel(
         }
 
         var last = Exercise.Sets.Where(x => !x.IsWarmup).MaxBy(x => x.SetNumber);
-        return last is null ? null : new SetTarget(last.WeightKg, last.Reps);
+        return last is null || Category.IsTimed() ? null : new SetTarget(last.WeightKg, last.Reps);
     }
 }
 
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
-/// <param name="BurnedKcal">Null when no weight was ever measured.</param>
-public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes, int? BurnedKcal = null);
+/// <param name="Burned">Null when no weight was ever measured.</param>
+public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes, WorkoutKcal? Burned = null);
 
 public record ProgressViewModel(
     IReadOnlyList<ExerciseOption> Exercises,
@@ -246,7 +257,11 @@ public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(in
 
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
-public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false);
+public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false,
+    ExerciseInfo? Info = null, string? PhotoUrl = null);
+
+/// <summary>An exercise's page in the catalogue. ReturnUrl is the workout it was opened from.</summary>
+public record ExerciseViewModel(Exercise Exercise, string? PhotoUrl, string? ReturnUrl);
 
 /// <summary>One exercise's fields in the template editor.</summary>
 public record TemplateExerciseFormViewModel(TemplateExercise Item, int DefaultWorkingSets, int DefaultRestSeconds);

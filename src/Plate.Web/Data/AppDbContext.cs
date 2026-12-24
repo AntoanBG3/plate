@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<WorkoutSession> Sessions => Set<WorkoutSession>();
     public DbSet<SessionExercise> SessionExercises => Set<SessionExercise>();
     public DbSet<SetEntry> Sets => Set<SetEntry>();
+    public DbSet<ExercisePhoto> ExercisePhotos => Set<ExercisePhoto>();
     public DbSet<UserExerciseSettings> ExerciseSettings => Set<UserExerciseSettings>();
     public DbSet<BodyweightEntry> Bodyweights => Set<BodyweightEntry>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
@@ -86,8 +87,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.Name).HasMaxLength(100);
             e.Property(x => x.PrimaryMuscle).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Equipment).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(12);
+            e.Property(x => x.Description).HasMaxLength(Exercise.MaxDescriptionLength);
+            e.Property(x => x.VideoUrl).HasMaxLength(Exercise.MaxVideoUrlLength);
+            e.Property(x => x.Met).HasPrecision(4, 1);
             e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => x.OwnerUserId == null || x.OwnerUserId == CurrentUserId);
+        });
+
+        // Visible to whoever sees the exercise: everyone for the shared library, the owner for their own.
+        builder.Entity<ExercisePhoto>(e =>
+        {
+            e.HasKey(p => p.ExerciseId);
+            e.Property(p => p.ContentType).HasMaxLength(20);
+            e.HasOne(p => p.Exercise).WithOne().HasForeignKey<ExercisePhoto>(p => p.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(p => p.Exercise.OwnerUserId == null || p.Exercise.OwnerUserId == CurrentUserId);
         });
 
         builder.Entity<WorkoutTemplate>(e =>

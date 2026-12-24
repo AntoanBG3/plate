@@ -26,7 +26,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
     private static ReportService Reports(UserScope s)
     {
         var profiles = new ProfileService(s.Db, TimeProvider.System);
-        return new(s.Db, profiles, s.Bodyweights, new BodyAnalytics(s.Db, s.Bodyweights), new WorkoutEnergy(s.Bodyweights, profiles));
+        return new(s.Db, profiles, s.Bodyweights, new BodyAnalytics(s.Db, s.Bodyweights), new WorkoutEnergy(s.Db, s.Bodyweights, profiles));
     }
 
     private static FoodLogEntry Eaten(string userId, DateOnly date, decimal kcal, decimal protein, decimal carbs, decimal fat) =>

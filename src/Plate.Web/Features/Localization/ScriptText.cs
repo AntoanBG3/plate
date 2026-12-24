@@ -74,6 +74,8 @@ public static class ScriptText
         "{0} of {1} sets",
         "In progress · {0}",
         "{0} kg × {1}",
+        "{0} min",
+        "{0} s",
         "Superset",
         "{0} · {1}",
         // motion.js

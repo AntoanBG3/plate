@@ -112,9 +112,9 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
     }
 
     [HttpPost("exercises/{id:int}")]
-    public async Task<IActionResult> UpdateExercise(int id, int? workingSets, int repMin, int repMax, int? restSeconds, CancellationToken ct)
+    public async Task<IActionResult> UpdateExercise(int id, int? workingSets, int repMin, int repMax, int? restSeconds, decimal? minutes, int? seconds, CancellationToken ct)
     {
-        var input = new TemplateExerciseInput(workingSets, repMin, repMax, restSeconds);
+        var input = new TemplateExerciseInput(workingSets, repMin, repMax, restSeconds, SetText.Seconds(minutes, seconds));
         await templates.UpdateExerciseAsync(id, input, ct);
         if (Request.Headers.ContainsKey("HX-Request"))
         {
