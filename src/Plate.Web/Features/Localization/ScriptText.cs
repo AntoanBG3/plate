@@ -15,6 +15,8 @@ public static class ScriptText
         "Couldn't load the page.",
         "Enter {0} or more.",
         "Enter {0} or less.",
+        "Link copied.",
+        "Couldn't copy; select the link instead.",
         "OK",
         "Add",
         "Add {0}",

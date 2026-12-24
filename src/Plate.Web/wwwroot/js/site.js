@@ -492,6 +492,17 @@
         }
     });
     document.addEventListener("gym:page", syncRates);
+
+    // The effort of an exercise is only for cardio. For another kind its row is hidden (app.css), and a wrong number in
+    // it would stop the form with nothing to see.
+    const syncEffort = () => document.querySelectorAll("form:has([data-effort])").forEach((form) => {
+        form.elements.met.disabled = form.querySelector("#category").value !== "Cardio";
+    });
+    document.addEventListener("change", (event) => {
+        if (event.target.id === "category") syncEffort();
+    });
+    document.addEventListener("gym:page", syncEffort);
+    syncEffort();
     document.body.addEventListener("htmx:afterSettle", syncRates); // the setup card redrawn from the chat
 
     // Forms that take a while (the food text parser): show the busy state and stop a second send.
@@ -1236,15 +1247,15 @@
         };
     });
 
-    // A new invite link in the admin area (English only): copy it, or hand it to the phone's share sheet.
+    // A new invite link in the admin area: copy it, or hand it to the phone's share sheet.
     window.gymModule("invite-link", (root) => {
         const link = root.dataset.link;
         const copy = root.querySelector("[data-copy]");
         const share = root.querySelector("[data-share]");
         copy.addEventListener("click", () => {
             navigator.clipboard.writeText(link).then(
-                () => window.gymToast("Link copied."),
-                () => window.gymToast("Couldn't copy; select the link instead."));
+                () => window.gymToast(t("Link copied.")),
+                () => window.gymToast(t("Couldn't copy; select the link instead.")));
         });
         if (navigator.share) {
             share.hidden = false;

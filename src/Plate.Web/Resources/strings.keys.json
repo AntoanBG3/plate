@@ -688,8 +688,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Back": [
-    "enum",
-    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
+    "enum"
   ],
   "Back extension": [
     "exercise"
@@ -1129,6 +1128,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Couldn't add the passkey. Try again.": [
+    "wwwroot/js"
+  ],
+  "Couldn't copy; select the link instead.": [
     "wwwroot/js"
   ],
   "Couldn't find a nutrition table in that photo.": [
@@ -1928,6 +1930,7 @@
     "enum"
   ],
   "Go back": [
+    "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml"
   ],
@@ -2394,6 +2397,9 @@
   ],
   "Light": [
     "extra"
+  ],
+  "Link copied.": [
+    "wwwroot/js"
   ],
   "Link to a video": [
     "src/Plate.Web/Views/Shared/_ExerciseMedia.cshtml"

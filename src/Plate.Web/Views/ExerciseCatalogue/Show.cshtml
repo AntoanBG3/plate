@@ -5,7 +5,7 @@
     var (videoUrl, isSearch) = ExerciseText.Video(exercise);
     ViewData["Title"] = name;
     ViewData["BackUrl"] = Model.ReturnUrl ?? "/train/exercises";
-    ViewData["BackLabel"] = Model.ReturnUrl is null ? L["Exercises"] : L["Back"];
+    ViewData["BackLabel"] = Model.ReturnUrl is null ? L["Exercises"] : L["Go back"];
 }
 <header class="page-head">
     <p class="eyebrow">@L.Enum(exercise.Category)</p>

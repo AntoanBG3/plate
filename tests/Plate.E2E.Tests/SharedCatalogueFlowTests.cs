@@ -22,6 +22,12 @@ public class SharedCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixture
         await page.Locator("#nameBg").FillAsync("Бутане на шейна");
         await page.Locator("#name").FillAsync("Sled push");
         await page.Locator("#category").SelectOptionAsync("Cardio");
+        // A wrong effort doesn't stand in the way of another kind, where its field can't be seen.
+        await page.Locator("#met").FillAsync("90");
+        (await page.Locator("form:has(#met)").EvaluateAsync<bool>("form => form.checkValidity()")).Should().BeFalse();
+        await page.Locator("#category").SelectOptionAsync("Stretching");
+        (await page.Locator("form:has(#met)").EvaluateAsync<bool>("form => form.checkValidity()")).Should().BeTrue();
+        await page.Locator("#category").SelectOptionAsync("Cardio");
         await page.Locator("#met").FillAsync("8.5");
         await phone.NavigateByAsync(() => page.Locator("form[data-module=exercise-photo] button[type=submit]").TapAsync());
         await FitsAsync(phone);

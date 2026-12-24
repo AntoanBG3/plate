@@ -1732,5 +1732,7 @@
   "Latest report first": "По последен сигнал",
   "1 account": "1 акаунт",
   "{0} accounts": "{0} акаунта",
-  "No account matches.": "Няма такъв акаунт."
+  "No account matches.": "Няма такъв акаунт.",
+  "Link copied.": "Връзката е копирана.",
+  "Couldn't copy; select the link instead.": "Не се копира. Маркирай връзката и я копирай ръчно."
 }

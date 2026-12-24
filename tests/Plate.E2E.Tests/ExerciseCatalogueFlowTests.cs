@@ -74,6 +74,11 @@ public class ExerciseCatalogueFlowTests(E2EFixture app) : IClassFixture<E2EFixtu
         await phone.Page.Locator("input[name=photo]").SetInputFilesAsync(
             Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "label.jpg")));
         await phone.Page.Locator("[data-photo-preview]").WaitForAsync();
+        await phone.Page.Locator("input[name=photo]").SetInputFilesAsync(new FilePayload { Name = "notes.jpg", MimeType = "image/jpeg", Buffer = [1, 2, 3] });
+        await phone.Page.GetByText("Couldn't read that picture. Try another photo.").WaitForAsync();
+        await phone.Page.Locator("input[name=photo]").SetInputFilesAsync(
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "label.jpg")));
+        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('form[data-module=exercise-photo] button[type=submit]').disabled && document.querySelector('input[name=photo]').files.length === 1");
         await phone.NavigateByAsync(() => phone.TapAsync("main form[data-module=exercise-photo] button[type=submit]"), "/settings/exercises");
 
         await phone.GoAsync("/train/exercises");
