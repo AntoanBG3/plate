@@ -123,7 +123,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         // Sunday 31 May 2026 ends a week and a month, and Monday 1 June begins both.
         var (sunday, monday) = (new DateOnly(2026, 5, 31), new DateOnly(2026, 6, 1));
         s.Db.FoodLog.AddRange(
-            Eaten(s.UserId, sunday, 2000, 100, 200, 80),
+            Eaten(s.UserId, sunday, 2000.5m, 100, 200, 80), // the half goes up in the days and in the weeks
             Eaten(s.UserId, monday, 1000, 50, 100, 40), Eaten(s.UserId, monday, 1200, 70, 120, 40),
             Eaten(s.UserId, monday.AddDays(6), 2600, 140, 300, 90),
             Eaten(s.UserId, monday.AddDays(2), 150, 5, 5, 5), // too little to count
@@ -140,7 +140,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
         var weeks = await Reports(s).GetAsync(new(sunday, monday.AddDays(20), PeriodGrouping.Week), default);
 
         weeks.FoodGroups.Should().Equal(
-            new FoodGroup(sunday.AddDays(-6), 1, 2000, 100, 200, 80),
+            new FoodGroup(sunday.AddDays(-6), 1, 2001, 100, 200, 80),
             new FoodGroup(monday, 2, 2400, 130, 260, 85),
             new FoodGroup(monday.AddDays(7), 1, 1800, 90, 180, 60));
         // 22:30 UTC on Sunday is already Monday in Sofia.
@@ -149,7 +149,7 @@ public class ReportTests(PostgresFixture fixture) : IDisposable, IClassFixture<P
             new TrainingGroup(monday.AddDays(7), 0, 0, 0), new TrainingGroup(monday.AddDays(14), 0, 0, 0));
 
         var months = await Reports(s).GetAsync(new(sunday, monday.AddDays(20), PeriodGrouping.Month), default);
-        months.FoodGroups.Select(g => (g.Start, g.Days, g.Kcal)).Should().Equal((new DateOnly(2026, 5, 1), 1, 2000m), (monday, 3, 2200m));
+        months.FoodGroups.Select(g => (g.Start, g.Days, g.Kcal)).Should().Equal((new DateOnly(2026, 5, 1), 1, 2001m), (monday, 3, 2200m));
         months.TrainingGroups.Select(g => (g.Start, g.Workouts, g.TonnageKg)).Should().Equal((new DateOnly(2026, 5, 1), 1, 500m), (monday, 2, 1000m));
         months.TrainingGroups.Sum(g => g.TonnageKg).Should().Be(months.Training.TonnageKg);
 

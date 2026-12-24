@@ -64,16 +64,19 @@ public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
             var eaten = intake.GetValueOrDefault(day);
             days.Add(new CalorieDay(
                 day,
-                eaten is null ? null : decimal.Round(eaten.Kcal),
+                eaten is null ? null : Whole(eaten.Kcal),
                 snapshot is null ? estimate?.TargetKcal : snapshot.Target.Kcal,
                 snapshot?.MaintenanceKcal ?? estimate?.EstimatedTdeeKcal,
-                eaten is null ? null : decimal.Round(eaten.ProteinG),
+                eaten is null ? null : Whole(eaten.ProteinG),
                 snapshot is null ? estimate?.TargetProteinG : snapshot.Target.ProteinG,
                 snapshot?.Target.Macros?.ProteinMinG,
-                eaten is null ? null : decimal.Round(eaten.CarbsG),
-                eaten is null ? null : decimal.Round(eaten.FatG)));
+                eaten is null ? null : Whole(eaten.CarbsG),
+                eaten is null ? null : Whole(eaten.FatG)));
         }
 
         return days;
     }
+
+    /// <summary>Halves go up, as in PostgreSQL, so a day has the same number here and in the report's queries.</summary>
+    private static decimal Whole(decimal value) => decimal.Round(value, MidpointRounding.AwayFromZero);
 }
