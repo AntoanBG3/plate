@@ -55,8 +55,11 @@ public class TrainController(
     }
 
     [HttpGet("history")]
-    public async Task<IActionResult> History(CancellationToken ct) =>
-        View(await energy.WithKcalAsync(await sessions.HistoryAsync(200, ct), ct));
+    public async Task<IActionResult> History(HistorySort sort, int page, CancellationToken ct)
+    {
+        var shown = await sessions.HistoryAsync(sort, page, ct);
+        return View(new HistoryViewModel(sort, shown with { Items = await energy.WithKcalAsync(shown.Items, ct) }));
+    }
 
     [HttpGet("sessions/{id:int}")]
     public async Task<IActionResult> Session(int id, CancellationToken ct)

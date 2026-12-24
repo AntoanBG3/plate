@@ -65,7 +65,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null, FoodCategory? category = null)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null, FoodCategory? category = null, int show = FoodSearchSteps.First)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -77,7 +77,7 @@ public class FoodController(
         var m = meal ?? await DefaultMealAsync();
         tab = Tabs.Contains(tab) ? tab! : "text";
 
-        var local = tab == "search" ? await foods.SearchForPickerAsync(q ?? "", 20, ct, category: category) : [];
+        var local = tab == "search" ? await foods.SearchForPickerAsync(q ?? "", FoodSearchSteps.Clamp(show), ct, category: category) : [];
         var offResults = tab == "search" && off && !string.IsNullOrWhiteSpace(q) ? await foods.SearchOpenFoodFactsAsync(q, ct) : null;
         var recents = tab == "recent" ? await log.RecentsAsync(today, m, ct) : [];
         var saved = tab == "recent" ? await savedMeals.ListAsync(ct) : [];
@@ -89,7 +89,7 @@ public class FoodController(
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
-            VoiceAvailable: voiceAvailable, Category: category));
+            VoiceAvailable: voiceAvailable, Category: category, Shown: FoodSearchSteps.Clamp(show)));
     }
 
     /// <summary>

@@ -74,7 +74,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     [InlineData("/admin/invites", "Нова покана", "Създай линк")]
     [InlineData("/admin/exercises", "Упражнения", "Ново упражнение")]
     [InlineData("/admin/foods", "Храни", "Страница 1 от")]
-    [InlineData("/admin/audit", "Журнал", "Последните 200 записа.")]
+    [InlineData("/admin/audit", "Журнал", "Администрация")]
     public async Task The_pages_an_administrator_works_with_follow_the_accounts_language(string path, string title, string text)
     {
         var (client, email, passkey) = await DevAsync(app);
@@ -390,7 +390,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
         await SetAsync(true);
         (await RolesAsync()).Should().Be($"{email}  Trainer");
-        var page = System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users"));
+        var page = System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/users?q={email}"));
         page.Should().Contain("· Trainer</span>").And.Contain("Remove trainer role").And.Contain($"{email} is a trainer now.");
         // Dev is named first whatever order the roles were given in: tools/demo/run.sh looks for it there.
         await RoleCommand.RunAsync(app.Services, ["role", "grant", "dev", "--email", email], new StringWriter());
@@ -399,7 +399,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
         await SetAsync(false);
         (await RolesAsync()).Should().Be(email);
-        System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users")).Should().NotContain("· Trainer</span>");
+        System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/users?q={email}")).Should().Contain("Make trainer").And.NotContain("· Trainer</span>");
 
         (await RoleCommand.RunAsync(app.Services, ["role", "grant", "trainer", "--email", email], new StringWriter())).Should().Be(0);
         (await RolesAsync()).Should().Be($"{email}  Trainer");
@@ -431,7 +431,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             return await response.Content.ReadAsStringAsync();
         }
 
-        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
+        (await admin.GetStringAsync($"/admin/users?q={email}")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
         // With the list's name the browser would take the list after saving for this same page and keep this address (nav.js).
         (await admin.GetStringAsync(page)).Should().NotContain("data-page=\"admin-users\"");
         (await RefusedAsync(page, new() { ["name"] = " ", ["email"] = email })).Should().Be("Name must be 1 to 50 characters.");
@@ -441,7 +441,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
         var changed = "changed-" + email;
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/users").Should().BeTrue();
-        (await admin.GetStringAsync("/admin/users")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
+        (await admin.GetStringAsync($"/admin/users?q={changed}")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
         await AppFactory.LoginAsync(app.NewClient(), changed, password);
 
         (await RefusedAsync($"{page}/delete", new() { ["email"] = email })).Should().Be("That isn't this account's email.");
@@ -498,7 +498,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var token = await AppFactory.TokenAsync(admin, "/admin/users");
 
-        (await admin.GetStringAsync("/admin/users")).Should().NotContain($"href=\"/admin/users/{id}\"");
+        (await admin.GetStringAsync($"/admin/users?q={email}")).Should().Contain(email).And.NotContain($"href=\"/admin/users/{id}\"");
         (await admin.GetAsync($"/admin/users/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AppFactory.PostAsync(admin, $"/admin/users/{id}", token, new() { ["name"] = "X", ["email"] = "x@test.local" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AppFactory.PostAsync(admin, $"/admin/users/{id}/delete", token, new() { ["email"] = email })).StatusCode.Should().Be(HttpStatusCode.NotFound);

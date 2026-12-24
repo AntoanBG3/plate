@@ -169,6 +169,13 @@
                     </div>
                 </section>
             }
+            @if (Model.Local.Count >= Model.Shown && Model.Shown < Plate.Web.Features.Food.FoodSearchSteps.Most)
+            {
+                var more = $"/food/add?date={date}&meal={Model.Meal}&tab=search&q={Uri.EscapeDataString(searched)}&category={Model.Category}&show={Plate.Web.Features.Food.FoodSearchSteps.Clamp(Model.Shown + Plate.Web.Features.Food.FoodSearchSteps.More)}";
+                <div class="btn-stack" style="margin-top: var(--s-4)">
+                    <button type="button" class="btn btn-secondary" data-more hx-get="@more" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML" hx-replace-url="true">@L["Show more"]</button>
+                </div>
+            }
             @if (Model.OpenFoodFacts is null)
             {
                 <div class="section" style="margin-top: var(--s-5)">

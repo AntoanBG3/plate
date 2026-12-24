@@ -94,7 +94,7 @@ public partial class AdminInvitesTests(PostgresFixture fixture) : IAsyncLifetime
         };
         AppFactory.IsRedirectTo(await joiner.PostAsync(path, new FormUrlEncodedContent(fields)), "/").Should().BeTrue();
 
-        WebUtility.HtmlDecode(await client.GetStringAsync("/admin/users")).Should().Contain("invited: Maria, Dad's friend");
+        WebUtility.HtmlDecode(await client.GetStringAsync($"/admin/users?q={fields["email"]}")).Should().Contain("invited: Maria, Dad's friend");
     }
 
     [GeneratedRegex(@"https://localhost/join/[A-Za-z0-9_-]{43}")]

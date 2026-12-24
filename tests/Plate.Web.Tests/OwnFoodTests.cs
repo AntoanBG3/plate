@@ -42,7 +42,7 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         }
 
         await s.OwnFoods.DeleteAsync(food.Id, default);
-        (await s.OwnFoods.ListAsync(default)).Should().BeEmpty();
+        (await s.OwnFoods.ListAsync(null, FoodSort.Name, 1, default)).Items.Should().BeEmpty();
         await s.Invoking(x => x.OwnFoods.DeleteAsync(food.Id, default)).Should().ThrowAsync<NotFoundException>();
     }
 
@@ -83,7 +83,7 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         s.Db.FoodItems.Add(recipe);
         await s.Db.SaveChangesAsync();
 
-        (await s.OwnFoods.ListAsync(default)).Should().BeEmpty();
+        (await s.OwnFoods.ListAsync(null, FoodSort.Name, 1, default)).Items.Should().BeEmpty();
         foreach (var id in new[] { theirs.Id, shared.Id, recipe.Id })
         {
             await s.Invoking(x => x.OwnFoods.GetAsync(id, default)).Should().ThrowAsync<NotFoundException>();
@@ -117,7 +117,7 @@ public class OwnFoodTests(PostgresFixture fixture) : IDisposable, IClassFixture<
         await s.Invoking(x => x.OwnFoods.UpdateAsync(food.Id, input, default)).Should().ThrowAsync<ValidationException>().WithMessage(error);
 
         await using var fresh = new UserScope(fixture, s.UserId);
-        (await fresh.OwnFoods.ListAsync(default)).Should().HaveCount(2);
+        (await fresh.OwnFoods.ListAsync(null, FoodSort.Name, 1, default)).Total.Should().Be(2);
         OwnFoodInput.From(await fresh.OwnFoods.GetAsync(food.Id, default)).Should().Be(Lentils);
     }
 

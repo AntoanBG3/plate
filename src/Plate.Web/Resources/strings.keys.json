@@ -16,6 +16,9 @@
   "+{0} kg at top reps": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "1 account": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "1 day": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -26,6 +29,7 @@
   "1 food": [
     "src/Plate.Web/Views/AdminFoods/Index.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "wwwroot/js"
   ],
   "1 ingredient": [
@@ -489,6 +493,9 @@
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
   ],
+  "Administrators": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "After cooking": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
@@ -526,6 +533,9 @@
   ],
   "All recommendations ({0})": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "All roles": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -838,11 +848,15 @@
   "By day": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "By email": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "By month": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "By name": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/Shared/_FoodSort.cshtml"
   ],
   "By the regression line, R² = {0}": [
     "src/Plate.Web/Views/Report/Index.cshtml"
@@ -2291,6 +2305,9 @@
   "Latest": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Latest report first": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Layout and design": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -2425,6 +2442,9 @@
   ],
   "Logging workouts": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Longest first": [
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Look up": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2595,13 +2615,13 @@
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "Most energy first": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodSort.cshtml"
   ],
   "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Most protein first": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodSort.cshtml"
   ],
   "Move down": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -2659,6 +2679,12 @@
   "Name must be 1 to {0} characters.": [
     "src/Plate.Core/Domain/ProfileRules.cs",
     "src/Plate.Core/Onboarding/OnboardingDraft.cs"
+  ],
+  "Name or barcode": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
+  "Name or email": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "Name, brand or barcode": [
     "src/Plate.Web/Views/AdminFoods/Index.cshtml"
@@ -2738,10 +2764,11 @@
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Newest first": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodSort.cshtml",
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Next": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
   ],
   "Next day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -2751,6 +2778,9 @@
   ],
   "No OpenRouter key is set.": [
     "src/Plate.Web/Features/Feedback/ParseEvaluation.cs"
+  ],
+  "No account matches.": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "No barcode found in that photo. Try again closer, or type the digits.": [
     "wwwroot/js"
@@ -2986,6 +3016,9 @@
   "Older measurements": [
     "src/Plate.Web/Views/Measurements/Index.cshtml"
   ],
+  "Oldest first": [
+    "src/Plate.Web/Views/Train/History.cshtml"
+  ],
   "On a bench set to about 30 degrees, open your arms wide with slightly bent elbows and bring the dumbbells together above your upper chest.": [
     "exercise"
   ],
@@ -3111,10 +3144,10 @@
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Page {0} of {1}": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
   ],
   "Pages": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
   ],
   "Parses": [
     "src/Plate.Web/Views/Shared/_AdminNav.cshtml"
@@ -3238,7 +3271,7 @@
     "exercise"
   ],
   "Previous": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Shared/_Pager.cshtml"
   ],
   "Previous day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -3627,6 +3660,9 @@
   "Revoke this reset link? It will stop working at once.": [
     "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
+  "Role": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Romanian deadlift": [
     "exercise"
   ],
@@ -3781,6 +3817,9 @@
   "Search for a video on YouTube": [
     "src/Plate.Web/Views/ExerciseCatalogue/Show.cshtml"
   ],
+  "Search users": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "Seated cable row": [
     "exercise"
   ],
@@ -3924,12 +3963,14 @@
     "enum"
   ],
   "Show": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml",
     "src/Plate.Web/Views/Menu/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Show me how": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Show more": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Shown only now; only its hash is stored. Send it yourself: the app sends no email.": [
     "src/Plate.Web/Views/AdminInvites/Index.cshtml"
@@ -4055,7 +4096,9 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Sort by": [
-    "src/Plate.Web/Views/AdminFoods/Index.cshtml"
+    "src/Plate.Web/Views/Admin/Users.cshtml",
+    "src/Plate.Web/Views/Shared/_FoodSort.cshtml",
+    "src/Plate.Web/Views/Train/History.cshtml"
   ],
   "Source": [
     "src/Plate.Web/Views/AdminFoods/Index.cshtml"
@@ -4525,9 +4568,6 @@
   "The label's kJ and kcal disagree; the kcal value was used.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
-  "The latest 200 entries.": [
-    "src/Plate.Web/Views/Admin/Audit.cshtml"
-  ],
   "The line explains {0}% of the changes.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -4804,6 +4844,9 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Trainer": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
+  "Trainers": [
     "src/Plate.Web/Views/Admin/Users.cshtml"
   ],
   "Training": [
@@ -5583,6 +5626,9 @@
   "{0} / {1} kcal · {2} / {3} g protein": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "{0} accounts": [
+    "src/Plate.Web/Views/Admin/Users.cshtml"
+  ],
   "{0} already has this program.": [
     "src/Plate.Web/Features/Programs/TrainerPrograms.cs"
   ],
@@ -5602,6 +5648,7 @@
   "{0} foods": [
     "src/Plate.Web/Views/AdminFoods/Index.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml",
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "wwwroot/js"
   ],
   "{0} g": [

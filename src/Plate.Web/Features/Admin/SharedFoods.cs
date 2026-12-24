@@ -21,27 +21,8 @@ public record SharedFoodInput(string? Name, string? NameBg, string? Brand, strin
         food.DefaultServingGrams, food.PieceGrams, food.PackGrams, food.ValuesEstimated);
 }
 
-/// <summary>How the shared foods are sorted.</summary>
-public enum FoodSort
-{
-    Name,
-    Newest,
-    MostEnergy,
-    MostProtein,
-}
-
 /// <summary>What the list of shared foods shows; a null filter lets everything through.</summary>
 public record FoodQuery(string? Q = null, FoodCategory? Category = null, FoodSource? Source = null, FoodSort Sort = FoodSort.Name);
-
-/// <summary>One page of the shared foods.</summary>
-/// <param name="Total">How many there are on all the pages.</param>
-/// <param name="Number">Which page this is, from 1.</param>
-public record FoodPage(IReadOnlyList<FoodItem> Foods, int Total, int Number)
-{
-    public const int Size = 50;
-
-    public int Pages => Math.Max(1, (Total + Size - 1) / Size);
-}
 
 /// <summary>
 /// The foods everyone has, as the administrator keeps them (SPEC 14.14): finding, adding, changing and deleting. The foods and
@@ -52,24 +33,15 @@ public class SharedFoods(AppDbContext db, AdminAuditLog audit, TimeProvider time
     /// <summary>Where a shared food can come from, for the filter.</summary>
     public static readonly IReadOnlyList<FoodSource> Sources = [FoodSource.Reference, FoodSource.Usda, FoodSource.OpenFoodFacts, FoodSource.Manual];
 
+    public const int PageSize = 50;
+
     private const int MaxTextLength = 200;
     private const decimal MaxPackGrams = 10000;
 
-    /// <summary>
-    /// A page of them. Every word of the search has to be in a name or the brand; a number also finds a barcode that starts
-    /// with it. A page past the last one shows the last.
-    /// </summary>
-    public async Task<FoodPage> ListAsync(FoodQuery query, int page, CancellationToken ct)
+    /// <summary>A page of the ones that match.</summary>
+    public Task<Paged<FoodItem>> ListAsync(FoodQuery query, int page, CancellationToken ct)
     {
-        var foods = Shared().AsNoTracking();
-        foreach (var word in (query.Q ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(8))
-        {
-            var text = word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-            var (inside, start) = ($"%{text}%", $"{text}%");
-            foods = foods.Where(f => EF.Functions.ILike(f.Name, inside, "\\") || EF.Functions.ILike(f.NameBg!, inside, "\\")
-                || EF.Functions.ILike(f.Brand!, inside, "\\") || EF.Functions.ILike(f.Barcode!, start, "\\"));
-        }
-
+        var foods = Shared().AsNoTracking().Matching(query.Q);
         if (query.Category is { } category)
         {
             foods = foods.Where(f => f.Category == category);
@@ -80,17 +52,7 @@ public class SharedFoods(AppDbContext db, AdminAuditLog audit, TimeProvider time
             foods = foods.Where(f => f.Source == source);
         }
 
-        var total = await foods.CountAsync(ct);
-        var number = Math.Clamp(page, 1, new FoodPage([], total, 1).Pages);
-        var bulgarian = Localizer.IsBulgarian;
-        var sorted = query.Sort switch
-        {
-            FoodSort.Newest => foods.OrderByDescending(f => f.Id),
-            FoodSort.MostEnergy => foods.OrderByDescending(f => f.KcalPer100g).ThenBy(f => f.Id),
-            FoodSort.MostProtein => foods.OrderByDescending(f => f.ProteinPer100g).ThenBy(f => f.Id),
-            _ => foods.OrderBy(f => bulgarian ? f.NameBg ?? f.Name : f.Name).ThenBy(f => f.Id),
-        };
-        return new FoodPage(await sorted.Skip((number - 1) * FoodPage.Size).Take(FoodPage.Size).ToListAsync(ct), total, number);
+        return foods.Sorted(query.Sort).PageAsync(page, PageSize, ct);
     }
 
     public async Task<FoodItem> GetAsync(int id, CancellationToken ct) =>

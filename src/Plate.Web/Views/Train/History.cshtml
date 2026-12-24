@@ -1,16 +1,19 @@
-@model List<HistoryItem>
+@model HistoryViewModel
 @inject UserTime Time
 @{
     ViewData["Title"] = L["History"];
     ViewData["BackUrl"] = "/train";
     ViewData["BackLabel"] = L["Train"];
-    var local = new List<(HistoryItem Item, DateTimeOffset Started)>(Model.Count);
-    foreach (var item in Model) local.Add((item, await Time.LocalAsync(item.StartedAt)));
+    var page = Model.Page;
+    // The longest ones are from all over the calendar, so only the other two orders have months.
+    var months = Model.Sort != HistorySort.Longest;
+    var local = new List<(HistoryItem Item, DateTimeOffset Started)>(page.Items.Count);
+    foreach (var item in page.Items) local.Add((item, await Time.LocalAsync(item.StartedAt)));
 }
 <header class="page-head">
     <h1 class="large-title">@L["History"]</h1>
 </header>
-@if (Model.Count == 0)
+@if (page.Total == 0)
 {
     <div class="card empty">
         <div class="empty-icon">@Ui.Icon("history")</div>
@@ -21,49 +24,66 @@
 }
 else
 {
-    @foreach (var month in local.GroupBy(row => (row.Started.Year, row.Started.Month)))
-    {
-        var first = month.First().Started;
-        <section class="section">
-            <h2 class="section-header">@(char.ToUpper(first.ToString("MMMM yyyy", Localizer.DateCulture)[0]) + first.ToString("MMMM yyyy", Localizer.DateCulture)[1..])</h2>
-            <div class="list in-two">
-                @foreach (var (item, started) in month)
+    @* Choosing swaps the list below for the new one, and the address keeps what was chosen. *@
+    <form method="get" action="/train/history" hx-get="/train/history" hx-trigger="change, submit" hx-sync="this:replace"
+          hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-replace-url="true">
+        <div class="filter-bar">
+            <select class="select" name="sort" aria-label="@L["Sort by"]" autocomplete="off">
+                <option value="Newest" selected="@(Model.Sort == HistorySort.Newest)">@L["Newest first"]</option>
+                <option value="Oldest" selected="@(Model.Sort == HistorySort.Oldest)">@L["Oldest first"]</option>
+                <option value="Longest" selected="@(Model.Sort == HistorySort.Longest)">@L["Longest first"]</option>
+            </select>
+        </div>
+    </form>
+    <div id="results">
+        @foreach (var month in local.GroupBy(row => months ? (row.Started.Year, row.Started.Month) : default))
+        {
+            var first = month.First().Started;
+            <section class="section">
+                @if (months)
                 {
-                    var title = item.Name == "Freestyle" ? L["Freestyle"] : item.Name;
-                    @if (item.EndedAt is { } end)
+                    <h2 class="section-header">@(char.ToUpper(first.ToString("MMMM yyyy", Localizer.DateCulture)[0]) + first.ToString("MMMM yyyy", Localizer.DateCulture)[1..])</h2>
+                }
+                <div class="list in-two">
+                    @foreach (var (item, started) in month)
                     {
-                        <div class="row">
-                            <a class="row-main tap" href="/train/sessions/@item.Id" style="color: inherit">
-                                <span class="row-title headline" style="display: block">@title</span>
-                                <span class="row-sub" style="display: block">
-                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L.Duration(end - item.StartedAt)@(item.BurnedKcal is { } burned ? $" · {L["{0} kcal", burned]}" : "")
-                                </span>
-                            </a>
-                            <div class="menu-wrap">
-                                <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", title]">@Ui.Icon("more")</button>
-                                <div class="menu" role="menu">
-                                    <a href="/train/sessions/@item.Id/summary" role="menuitem">@L["Summary"]@Ui.Icon("medal")</a>
-                                    <form method="post" asp-antiforgery="true" action="/train/sessions/@item.Id/delete" data-confirm="@L["Delete this workout and all its sets? This can't be undone."]" data-confirm-action="@L["Delete"]">
-                                        <button type="submit" role="menuitem" class="danger">@L["Delete workout"]@Ui.Icon("trash")</button>
-                                    </form>
+                        var title = item.Name == "Freestyle" ? L["Freestyle"] : item.Name;
+                        @if (item.EndedAt is { } end)
+                        {
+                            <div class="row">
+                                <a class="row-main tap" href="/train/sessions/@item.Id" style="color: inherit">
+                                    <span class="row-title headline" style="display: block">@title</span>
+                                    <span class="row-sub" style="display: block">
+                                        @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L.Duration(end - item.StartedAt)@(item.BurnedKcal is { } burned ? $" · {L["{0} kcal", burned]}" : "")
+                                    </span>
+                                </a>
+                                <div class="menu-wrap">
+                                    <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", title]">@Ui.Icon("more")</button>
+                                    <div class="menu" role="menu">
+                                        <a href="/train/sessions/@item.Id/summary" role="menuitem">@L["Summary"]@Ui.Icon("medal")</a>
+                                        <form method="post" asp-antiforgery="true" action="/train/sessions/@item.Id/delete" data-confirm="@L["Delete this workout and all its sets? This can't be undone."]" data-confirm-action="@L["Delete"]">
+                                            <button type="submit" role="menuitem" class="danger">@L["Delete workout"]@Ui.Icon("trash")</button>
+                                        </form>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <a class="row row-link" href="/train/sessions/@item.Id">
-                            <span class="row-main">
-                                <span class="row-title headline" style="display: block">@title</span>
-                                <span class="row-sub" style="display: block">
-                                    @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L["in progress"]
+                        }
+                        else
+                        {
+                            <a class="row row-link" href="/train/sessions/@item.Id">
+                                <span class="row-main">
+                                    <span class="row-title headline" style="display: block">@title</span>
+                                    <span class="row-sub" style="display: block">
+                                        @Ui.ShortDate(started.DateTime), @Ui.Time(started.DateTime) · @L.Count(item.WorkingSets, "1 set", "{0} sets") · @L["in progress"]
+                                    </span>
                                 </span>
-                            </span>
-                            @Ui.Icon("chevron", "row-chevron")
-                        </a>
+                                @Ui.Icon("chevron", "row-chevron")
+                            </a>
+                        }
                     }
-                }
-            </div>
-        </section>
-    }
+                </div>
+            </section>
+        }
+        <partial name="_Pager" model="new PagerViewModel(page.Number, page.Pages, Model.Url)" />
+    </div>
 }

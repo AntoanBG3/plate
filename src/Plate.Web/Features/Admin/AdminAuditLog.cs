@@ -32,6 +32,12 @@ public class AdminAuditLog(AppDbContext db, IHttpContextAccessor http, TimeProvi
     /// <summary>"the CLI" or "the web from 1.2.3.4", for alert texts.</summary>
     public string Origin => http.HttpContext is { } context ? $"the web from {context.Connection.RemoteIpAddress}" : "the CLI";
 
+    public const int PageSize = 50;
+
+    /// <summary>A page of all of it, newest first.</summary>
+    public Task<Paged<AdminAudit>> PageAsync(int page, CancellationToken ct) =>
+        db.AdminAudit.AsNoTracking().OrderByDescending(a => a.At).ThenByDescending(a => a.Id).PageAsync(page, PageSize, ct);
+
     public Task<List<AdminAudit>> RecentAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
         db.AdminAudit.AsNoTracking().Where(a => a.At >= since).OrderByDescending(a => a.At).Take(limit).ToListAsync(ct);
 }
