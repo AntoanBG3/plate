@@ -30,8 +30,17 @@
         </div>
     }
 }
-<header class="page-head">
+<header class="page-head has-info">
     <h1 class="large-title">@title</h1>
+    @if (!isNew)
+    {
+        <span class="info-wrap">
+            <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About changing a food"]">@Ui.Icon("help", "icon-sm")</button>
+            <div class="info-popover" role="region">
+                <p>@L["A change applies from the next time you log it. What you have already logged stays as it is."]</p>
+            </div>
+        </span>
+    }
 </header>
 
 <form method="post" asp-antiforgery="true" action="@(isNew ? "/settings/foods" : $"/settings/foods/{Model.Id}")">
@@ -70,10 +79,6 @@
     <div class="list">
         @{ Amount("servingGrams", "servingGrams", L["One serving"], food.ServingGrams, 3000, required: false); }
     </div>
-    @if (!isNew)
-    {
-        <p class="section-footer">@L["A change applies from the next time you log it. What you have already logged stays as it is."]</p>
-    }
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
 </form>
 

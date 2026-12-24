@@ -256,7 +256,12 @@
 @if (Model.Week is { } week)
 {
     <section class="section" data-week>
-        <h2 class="section-title">@L["This week"]</h2>
+        <h2 class="section-title">
+            <span class="section-title-group">
+                <span>@L["This week"]</span>
+                <partial name="_WeekInfo" />
+            </span>
+        </h2>
         <partial name="_WeekCard" model="week" view-data="@(new ViewDataDictionary(ViewData) { ["Untitled"] = true })" />
     </section>
 }

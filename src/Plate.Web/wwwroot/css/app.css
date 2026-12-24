@@ -121,6 +121,8 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
     overflow-wrap: anywhere; hyphens: auto;
 }
 .page-head .subhead { margin-top: var(--s-1); }
+.page-head.has-info { display: flex; align-items: center; gap: var(--s-1); }
+.page-head.has-info > .large-title { min-width: 0; }
 
 .section { margin-top: var(--s-7); }
 .page-head + .section, .page-head + :is(form, .columns) > .section:first-child, .page-head + [hidden] + .columns > .section:first-child, .page-head + form > [type="hidden"] + .section, .page-head + [data-module="install-guide"] > .section, .page > .section:first-child { margin-top: 0; }
@@ -175,7 +177,6 @@ a.section-aside { color: var(--accent-text) !important; }
 a.row-main.tap { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); }
 .row-title { overflow-wrap: anywhere; }
 .row-sub { font-size: var(--text-footnote); color: var(--label-2); margin-top: 2px; line-height: 1.38; }
-.field-row > label > .row-sub { display: block; }
 .row-value { color: var(--label-2); text-align: right; flex: none; max-width: 55%; }
 .row-chevron { width: 14px; height: 14px; flex: none; color: var(--label-3); stroke-width: 2.4; }
 .row-link { transition: background-color var(--dur-small) var(--ease-out); }
@@ -594,7 +595,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-week-row::before { content: ""; position: absolute; top: 0; left: 0; right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
 .food-day .row-chevron { margin-right: 9px; }
 .fd-week-text { flex: 1; min-width: 0; font-size: var(--text-subhead); line-height: 1.3333; }
-.fd-footnote { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 
 /* The add sheet: copy the day before, four ways in, then quick add, saved meals and save as a meal. */
 .sheet-panel.fd-sheet-panel { border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s-2) var(--s-5) max(34px, calc(env(safe-area-inset-bottom) + var(--s-3))); color: var(--label); }
@@ -650,7 +650,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .label-slot-pick:has(input:disabled) { opacity: 0.5; cursor: default; }
 .label-slot-remove { position: absolute; top: 0; right: 0; width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--label); }
 .label-slot-remove .icon { padding: 3px; border-radius: 50%; background: var(--material); }
-.label-panel .btn + .btn, .label-panel .section-footer + .btn { margin-top: var(--s-2); }
+.label-panel .btn-with-info, .label-panel .btn-with-info + .btn { margin-top: var(--s-2); }
 [data-label-button]:has(input:disabled) { opacity: 0.5; }
 .thinking { display: none; align-items: center; gap: var(--s-2); margin: var(--s-4) var(--s-4) 0; color: var(--label-2); font-size: var(--text-subhead); }
 form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
@@ -1642,7 +1642,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns > .section { grid-column: auto; grid-row: span 3; display: grid; grid-template: subgrid / minmax(0, 1fr); row-gap: 0; margin-bottom: 0 !important; padding-bottom: var(--gap); }
     .columns > .section > * { grid-row: 2; }
     .columns > .section > .section-title { grid-row: 1; }
-    .columns > .section > :is(.section-footer, .fd-footnote) { grid-row: 3; justify-self: start; }
+    .columns > .section > .section-footer { grid-row: 3; justify-self: start; }
     .columns > .section.wide { grid-column: 1 / -1; }
     .columns > .section.tall { grid-row: span 6; }
     .columns > .section.tall > * { grid-row: 2 / span 4; }
