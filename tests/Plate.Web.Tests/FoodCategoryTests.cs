@@ -212,19 +212,6 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
     private static ProductInfo Product(string barcode, string name, FoodCategory? category) => new(barcode, name, null, new Per100g(60, 3, 5, 3), null, Category: category);
 
     [Fact]
-    public async Task A_product_already_stored_without_a_category_takes_the_one_it_is_found_with()
-    {
-        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        const string barcode = "4000417025005";
-        s.FoodDatabase.Products[barcode] = new(LookupStatus.Found, Product(barcode, "Chocolate", null));
-        (await s.Foods.LookupBarcodeAsync(barcode, default)).Item!.Category.Should().BeNull();
-
-        (await s.Foods.CacheAsync(Product(barcode, "Other name", FoodCategory.SweetsAndSnacks), default))
-            .Should().Match<FoodItem>(f => f.Category == FoodCategory.SweetsAndSnacks && f.Name == "Chocolate");
-        (await s.Foods.CacheAsync(Product(barcode, "Chocolate", FoodCategory.Drinks), default)).Category.Should().Be(FoodCategory.SweetsAndSnacks, "the one it has stays");
-    }
-
-    [Fact]
     public async Task The_categories_of_products_from_before_them_are_filled_in_from_the_command_line()
     {
         var off = new FakeFoodDatabase();

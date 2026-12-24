@@ -497,12 +497,6 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     {
         if (!string.IsNullOrEmpty(p.Barcode) && await db.FoodItems.IgnoreQueryFilters().SingleOrDefaultAsync(f => f.Barcode == p.Barcode && f.OwnerUserId == null, ct) is { } existing)
         {
-            if (existing.Category is null && p.Category is not null)
-            {
-                existing.Category = p.Category;
-                await db.SaveChangesAsync(ct);
-            }
-
             return existing;
         }
 

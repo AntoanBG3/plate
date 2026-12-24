@@ -652,7 +652,7 @@ A food has none when it isn't known, or when none fits, such as baby food.
 - **A food typed in by hand:** an optional choice on the form. A label doesn't print one, so the choice is kept when the label is read from a photo.
 - **A recipe:** always Dishes.
 
-At startup, seeded foods from before the column get their category: USDA foods by English name, products by barcode, generic Bulgarian foods by Bulgarian name. A category already stored is never changed, by the seed or by a later read from Open Food Facts, and users' own foods are left as they are, except recipes, which become dishes. Products scanned before the column get theirs from `admin fill-categories` (section 12), run once after the deploy, or when they are opened from an Open Food Facts search.
+At startup, seeded foods from before the column get their category: USDA foods by English name, products by barcode, generic Bulgarian foods by Bulgarian name. A category already stored is never changed, by the seed or by a later read from Open Food Facts, and users' own foods are left as they are, except recipes, which become dishes. Products scanned before the column get theirs from `admin fill-categories` (section 12), run once after the deploy.
 
 ## 7. Screens
 
