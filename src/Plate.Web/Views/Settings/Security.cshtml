@@ -41,10 +41,6 @@
     </section>
 </form>
 
-<section class="section">
-    <div class="list">
-        <form method="post" asp-antiforgery="true" action="/settings/logout-everywhere" class="row" style="padding-top: 0; padding-bottom: 0" data-confirm="@L["Sign out on every device, including this one?"]">
-            <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">@L["Log out everywhere"]</button>
-        </form>
-    </div>
-</section>
+<form method="post" asp-antiforgery="true" action="/settings/logout-everywhere" class="section" data-confirm="@L["Sign out on every device, including this one?"]">
+    <button type="submit" class="btn btn-destructive btn-block">@L["Log out everywhere"]</button>
+</form>

@@ -47,14 +47,19 @@
     <h1 class="large-title">@L["Progress"]</h1>
 </header>
 
+<div class="columns">
 <section class="section">
     <h2 class="section-title">@L["Bodyweight"]</h2>
-    <nav class="segmented" aria-label="@L["Range"]" style="margin-bottom: var(--s-3)">
-        @foreach (var (key, label) in Plate.Web.Features.Body.BodyAnalytics.Ranges)
-        {
-            <a class="segment@(key == Model.Weight.Range ? " is-active" : "")" aria-current="@(key == Model.Weight.Range ? "page" : null)" href="/progress?range=@key@(Model.Selected is null ? "" : $"&exerciseId={Model.Selected.Id}")">@L[label]</a>
-        }
-    </nav>
+    <div class="stack">
+    @if (Model.Weight.AnyWeighIn)
+    {
+        <nav class="segmented" aria-label="@L["Range"]">
+            @foreach (var (key, label) in Plate.Web.Features.Body.BodyAnalytics.Ranges)
+            {
+                <a class="segment@(key == Model.Weight.Range ? " is-active" : "")" aria-current="@(key == Model.Weight.Range ? "page" : null)" href="/progress?range=@key@(Model.Selected is null ? "" : $"&exerciseId={Model.Selected.Id}")">@L[label]</a>
+            }
+        </nav>
+    }
     <div class="card chart-card">
         @if (points.Count == 0)
         {
@@ -88,6 +93,7 @@
             <script type="application/json" id="weight-data">@Html.Raw(weight)</script>
         }
     </div>
+    </div>
 </section>
 
 <section class="section">
@@ -102,6 +108,7 @@
             </span>
         </span>
     </h2>
+    <div class="stack">
     @if (Model.Selected is null)
     {
         <div class="card empty">
@@ -112,7 +119,7 @@
     }
     else
     {
-        <form method="get" action="/progress" class="list" style="margin-bottom: var(--s-3)" data-autosubmit data-soft-get>
+        <form method="get" action="/progress" class="list" data-autosubmit data-soft-get>
             <div class="field-row">
                 <label for="exerciseId">@L["Exercise"]</label>
                 <select id="exerciseId" name="exerciseId">
@@ -155,9 +162,10 @@
             }
         </div>
     }
+    </div>
 </section>
 
-<section class="section">
+<section class="section" data-weekly-sets>
     <h2 class="section-title">
         <span class="section-title-group">
             <span>@L["Weekly sets"]</span>
@@ -230,8 +238,12 @@
 
 @if (Model.Week is { } week)
 {
-    <partial name="_WeekCard" model="week" />
+    <section class="section" data-week>
+        <h2 class="section-title">@L["This week"]</h2>
+        <partial name="_WeekCard" model="week" view-data="@(new ViewDataDictionary(ViewData) { ["Untitled"] = true })" />
+    </section>
 }
+</div>
 
 <div data-module="progress" hidden></div>
 <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>

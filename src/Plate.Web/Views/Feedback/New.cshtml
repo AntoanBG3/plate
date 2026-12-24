@@ -27,16 +27,13 @@
         <div class="banner" role="note">@Ui.Icon("info")<span>@(draft.About is not null ? L[draft.About] : L["About the error on the previous page ({0}).", Model.TraceId!])</span></div>
     }
 
-    <section class="section">
+    <div class="stack">
         <div class="segmented" role="radiogroup" aria-label="@L["Kind"]">
             @foreach (var (kind, text) in FeedbackText.Kinds)
             {
                 <label class="segment"><input type="radio" name="kind" value="@kind" checked="@(kind == draft.Kind)" />@L[text]</label>
             }
         </div>
-    </section>
-
-    <section class="section">
         <div class="list">
             <div class="field-row">
                 <label for="area">@L["About"]</label>
@@ -53,7 +50,7 @@
                 </select>
             </div>
         </div>
-    </section>
+    </div>
 
     @if (draft.ShowReasons)
     {
@@ -68,13 +65,15 @@
         </section>
     }
 
-    <section class="section">
-        <label for="message" class="sr-only">@L["Message"]</label>
-        <textarea id="message" class="textarea" name="message" rows="6" maxlength="2000" required="@(!draft.ShowReasons)"
-                  placeholder="@(draft.Kind == Plate.Core.Domain.FeedbackKind.Idea ? L["What would you like it to do?"] : L["What happened, and what did you expect?"])"></textarea>
-    </section>
-
-    <section class="section">
+    <section class="section" style="margin-top: @(draft.ShowReasons ? null : "var(--s-3)")">
+        <div class="stack">
+        <div class="list">
+            <div class="field-row stacked">
+                <label for="message" class="sr-only">@L["Message"]</label>
+                <textarea id="message" class="textarea in-card" name="message" rows="6" maxlength="2000" required="@(!draft.ShowReasons)"
+                          placeholder="@(draft.Kind == Plate.Core.Domain.FeedbackKind.Idea ? L["What would you like it to do?"] : L["What happened, and what did you expect?"])"></textarea>
+            </div>
+        </div>
         <div class="list">
             <div class="row shot-pick" data-shot-pick>
                 <span class="row-icon neutral">@Ui.Icon("photo")</span>
@@ -86,6 +85,7 @@
                 <span class="row-main footnote" data-shot-size></span>
                 <button type="button" class="btn btn-plain" data-shot-remove>@L["Remove"]</button>
             </div>
+        </div>
         </div>
         <p class="section-footer" data-shot-offline hidden>@L["Screenshots need a connection. The message alone can wait on this phone."]</p>
         <div class="section-footer info-row">
@@ -100,5 +100,5 @@
     </section>
 
     <div class="banner is-success" role="status" data-queued hidden>@Ui.Icon("pending")<span data-queued-text>@L["Saved on this phone. It will send when you're back online."]</span></div>
-    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Send"]</button>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Send"]</button>
 </form>
