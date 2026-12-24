@@ -22,9 +22,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A merge usually has exactly the files its pull request was tested with a few minutes before. Then the tests aren't run
+  # again: the pull request's run left a marker named after the target branch and the git tree (the `tested` job). The
+  # branch is in the name because some checks depend on it. Any doubt or error here means the tests run.
+  reuse:
+    name: Look for a tested copy
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - name: Look for a pull request's marker for these files
+        id: find
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          files=$(gh api "$api/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename')
+          # The comparison lists at most 300 files.
+          [ "$(wc -l <<< "$files")" -lt 300 ]
+          # Pull requests can only read caches saved on their target branch, so a new set of packages has to run here.
+          if grep -qE '\.csproj$|(^|/)global\.json$' <<< "$files"; then
+            echo "Project files changed: running the tests to save their caches."
+            exit 0
+          fi
+          tree=$(gh api "$api/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          # A fork's run could upload any marker, so only this repository's own branches count.
+          found=$(gh api "$api/actions/artifacts?name=tested-$GITHUB_REF_NAME-$tree" --jq '[.artifacts[]
+            | select(.expired | not)
+            | select(.workflow_run.repository_id != null and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
+          if [ "$found" -gt 0 ]; then
+            echo "A pull request's run already passed with tree $tree."
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No finished run for tree $tree: running the tests."
+          fi
+
   test:
     name: ${{ matrix.name }}
-    if: ${{ inputs.image_tag == '' }}
+    needs: reuse
+    # `reuse` is skipped except on a push, and a skipped job would skip this one too without a status function here.
+    if: ${{ !cancelled() && inputs.image_tag == '' && needs.reuse.outputs.tested != 'true' }}
     # Pinned: when ubuntu-latest moved to 26.04 (between 2026-11-08 and 2026-11-14) WebKit began to drop taps and
     # stall there, failing a different browser test on almost every run. 24.04 was the last image with green runs.
     # Move to 26.04 when a Playwright release with a steadier WebKit for it passes several runs in a row.
@@ -137,9 +182,11 @@ jobs:
           git ls-files -z '*.sh' | xargs -0 shellcheck
 
   # Catch a broken Dockerfile or startup crash before pushing to GHCR or touching production.
+  # Always built on main, where the image carries the merge commit's version and is the one that gets deployed.
   docker:
     name: Docker image
-    if: ${{ inputs.image_tag == '' }}
+    needs: reuse
+    if: ${{ !cancelled() && inputs.image_tag == '' && (github.ref == 'refs/heads/main' || needs.reuse.outputs.tested != 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -183,12 +230,45 @@ jobs:
           [ -n "$digest" ] || { echo "The pushed image has no digest." >&2; exit 1; }
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
 
+  # Leaves the marker `reuse` looks for: every check passed on the merge of this pull request into its target branch.
+  tested:
+    name: Record the tested files
+    needs: [test, shellcheck, docker]
+    # The results are named because `reuse`, which these jobs wait for, is skipped on a pull request: without a status
+    # function here that would skip this job as well.
+    if: >-
+      !cancelled() && needs.test.result == 'success' && needs.shellcheck.result == 'success' &&
+      needs.docker.result == 'success' && github.event_name == 'pull_request' &&
+      contains(fromJSON('["main", "diploma"]'), github.base_ref) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Name the marker after the tested tree
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          [[ "$tree" =~ ^[0-9a-f]{40}$ ]]
+          echo "$tree" > tree
+          echo "sha=$tree" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ github.base_ref }}-${{ steps.tree.outputs.sha }}
+          path: tree
+          retention-days: 3
+          overwrite: true
+
   # Gives the image the docker job built and smoke-tested its real tags, by digest, once every check has passed. It isn't
   # built again, so wizard runs exactly what was tested.
   publish:
     name: Publish image
-    needs: [test, shellcheck, docker]
+    needs: [reuse, test, shellcheck, docker]
+    # The tests may only be missing when `reuse` found that these files passed them.
     if: >-
+      !cancelled() && needs.shellcheck.result == 'success' && needs.docker.result == 'success' &&
+      (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.reuse.outputs.tested == 'true')) &&
       github.ref == 'refs/heads/main' && (
         github.event_name == 'push' ||
         (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')
