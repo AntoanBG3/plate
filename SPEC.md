@@ -339,7 +339,7 @@ One set of limits in Core (`ProfileLimits`), used by profile validation, the wei
 | `Sex`, `Goal`, `ActivityLevel` | a defined value (a posted number outside the enum is refused) |
 | `TargetRatePercentPerWeek` | 0 to 1.0 for Cut, 0 to 0.5 for Bulk (5.6) |
 | `GoalWeightKg` | empty or 30 to 300 kg, as for a weigh-in |
-| `ProteinGramsPerKg` | empty (Auto) or 0.8 to 3.5; at 65 and over, a value under 1.2 shows a warning but saves |
+| `ProteinGramsPerKg` | empty (Auto) or 0.8 to 3.5; at 65 and over, a value under 1.2 shows a warning under the field but saves |
 | `DefaultWeightIncrementKg` | 0.25 to 20 |
 | `BarWeightKg` | 0 to 50 |
 | `PlatesKg` | from the plate list |

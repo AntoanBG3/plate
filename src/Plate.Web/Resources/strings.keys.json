@@ -1375,7 +1375,7 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "From 65, under 1.2 g per kg is below what keeps muscle when you train.": [
-    "src/Plate.Web/Views/Settings/_ProteinNote.cshtml"
+    "src/Plate.Web/Views/Settings/_ProteinWarning.cshtml"
   ],
   "From a starting maintenance of about {0} kcal, with {1} g of protein. It adapts as you log food and weight.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"

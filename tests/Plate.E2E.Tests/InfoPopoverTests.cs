@@ -1,11 +1,12 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Plate.Core.Domain;
 using Plate.Core.Time;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>The explanations behind a ?, on a phone in Bulgarian.</summary>
+/// <summary>The explanations behind a ?, and the protein warning that isn't behind one, on a phone in Bulgarian.</summary>
 public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     /// <summary>Taps the ? with this name and checks that its text opens next to it, inside the screen.</summary>
@@ -81,6 +82,36 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#ex-increment").WaitForAsync();
         await phone.AnimationsDoneAsync("#exercise-sheet");
         await OpensAsync(phone, "За качването на тежестта", "Остави празно");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task A_protein_value_too_low_from_65_warns_under_the_field_without_a_tap()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        var userId = await app.UserIdAsync(phone);
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            await db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.BirthYear, 1950));
+        }
+
+        await phone.GoAsync("/settings/goal");
+        var warning = phone.Page.Locator("#protein-warning p");
+        (await warning.CountAsync()).Should().Be(0);
+        async Task SetAsync(string value)
+        {
+            await phone.Page.FillAsync("#protein", value);
+            await phone.Page.Locator("#protein").BlurAsync();
+        }
+
+        await SetAsync("1");
+        await warning.WaitForAsync();
+        (await warning.IsVisibleAsync()).Should().BeTrue();
+        var (field, text) = (await Phone.BoxAsync(phone.Page.Locator("#protein")), await Phone.BoxAsync(warning));
+        (text.Y - (field.Y + field.Height)).Should().BeInRange(0, 24, "it is under the field");
+        await SetAsync("1.6");
+        await warning.WaitForAsync(new() { State = WaitForSelectorState.Detached });
         phone.ShouldHaveNoErrors();
     }
 }

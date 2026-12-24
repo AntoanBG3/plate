@@ -87,7 +87,7 @@ public class SettingsController(
         var daily = await targets.ForTodayAsync(ct);
         if (autosave && Request.Headers.ContainsKey("HX-Request"))
         {
-            // Nothing to swap but today's protein numbers, sent out of band.
+            // Nothing to swap but today's protein numbers and the warning under the field, sent out of band.
             return PartialView("_ProteinNote", new ProteinNoteViewModel(await profiles.GetAsync(ct), daily, OutOfBand: true));
         }
 

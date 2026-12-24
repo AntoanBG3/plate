@@ -177,6 +177,7 @@ a.section-aside { color: var(--accent-text) !important; }
 a.row-main.tap { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); }
 .row-title { overflow-wrap: anywhere; }
 .row-sub { font-size: var(--text-footnote); color: var(--label-2); margin-top: 2px; line-height: 1.38; }
+.field-warning { padding: 0 var(--s-4) var(--s-3); font-size: var(--text-footnote); line-height: 1.38; }
 .row-value { color: var(--label-2); text-align: right; flex: none; max-width: 55%; }
 .row-chevron { width: 14px; height: 14px; flex: none; color: var(--label-3); stroke-width: 2.4; }
 .row-link { transition: background-color var(--dur-small) var(--ease-out); }
