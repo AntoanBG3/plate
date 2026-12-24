@@ -35,7 +35,7 @@ public class TrainController(
         var profile = await profiles.GetAsync(ct);
         var today = UserClock.Today(clock.GetUtcNow(), profile.TimeZoneId);
         var recommended = StarterPlans.Recommend(profile.BirthYear, today.Year);
-        return View(new StarterPlansViewModel(StarterPlans.All, recommended.Id));
+        return View(new StarterPlansViewModel(StarterPlans.All, recommended.Id, await exercises.LibraryAsync(ct)));
     }
 
     [HttpPost("plans")]

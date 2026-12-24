@@ -431,6 +431,13 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("DescriptionBg")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Equipment")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -448,6 +455,10 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("NameBg")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("OwnerUserId")
                         .HasColumnType("text");
 
@@ -459,6 +470,10 @@ namespace Plate.Web.Data.Migrations
                     b.PrimitiveCollection<int[]>("SecondaryMuscles")
                         .IsRequired()
                         .HasColumnType("integer[]");
+
+                    b.Property<string>("SeedName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("VideoUrl")
                         .HasMaxLength(300)
@@ -650,6 +665,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<decimal?>("DefaultServingGrams")
                         .HasPrecision(7, 1)
                         .HasColumnType("numeric(7,1)");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("FatPer100g")
                         .HasPrecision(6, 2)
@@ -1395,6 +1413,17 @@ namespace Plate.Web.Data.Migrations
                     b.HasIndex("RecipeFoodItemId");
 
                     b.ToTable("RecipeIngredients");
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.RemovedSeedFood", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("RemovedSeedFoods");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.SavedMeal", b =>

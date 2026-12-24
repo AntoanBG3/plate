@@ -1,0 +1,18 @@
+@model ExerciseMediaViewModel
+@using Plate.Core.Domain
+@* The video and photo in the form of a custom or a shared exercise; exercise-photo.js works on the form around it. *@
+<div class="field-row stacked">
+    <label for="videoUrl">@L["Link to a video"]</label>
+    <input id="videoUrl" type="url" name="videoUrl" value="@Model.VideoUrl" maxlength="@Exercise.MaxVideoUrlLength" placeholder="https://" autocomplete="off" />
+</div>
+<div class="row shot-pick">
+    <span class="row-icon neutral">@Ui.Icon("photo")</span>
+    <span class="row-main">@(Model.PhotoUrl is null ? L["Add a photo"] : L["Change the photo"])</span>
+    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/*" aria-label="@(Model.PhotoUrl is null ? L["Add a photo"] : L["Change the photo"])" />
+</div>
+<div class="shot-preview" data-photo-preview hidden="@(Model.PhotoUrl is null)">
+    <img src="@Model.PhotoUrl" alt="@L["Photo of the exercise"]" />
+    <span class="row-main"></span>
+    <button type="button" class="btn btn-plain" data-photo-remove>@L["Remove"]</button>
+</div>
+<input type="hidden" name="removePhoto" value="false" />

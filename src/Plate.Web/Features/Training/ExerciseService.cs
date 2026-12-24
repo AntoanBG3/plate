@@ -20,6 +20,10 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
             .OrderBy(e => e.PrimaryMuscle).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
+    /// <summary>The exercises the app comes with, by the name they have in it, also when an administrator calls them something else now.</summary>
+    public Task<Dictionary<string, Exercise>> LibraryAsync(CancellationToken ct) =>
+        db.Exercises.AsNoTracking().Where(e => e.OwnerUserId == null && e.SeedName != null).ToDictionaryAsync(e => e.SeedName!, ct);
+
     /// <summary>One exercise from the shared library or the user's own; another user's custom exercise is not found.</summary>
     public async Task<Exercise> GetAsync(int id, CancellationToken ct) =>
         await db.Exercises.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException("Exercise not found.");
@@ -111,18 +115,24 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
 
     private async Task SetAsync(Exercise exercise, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
     {
+        SetBody(exercise, primary, equipment, secondary);
+        exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
+    }
+
+    /// <summary>What it works and with what. The main muscle isn't repeated among the others.</summary>
+    internal static void SetBody(Exercise exercise, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary)
+    {
         if (!Enum.IsDefined(primary) || !Enum.IsDefined(equipment) || secondary.Any(m => !Enum.IsDefined(m)))
         {
             throw new ValidationException("Choose a valid muscle and equipment.");
         }
 
-        exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
         exercise.PrimaryMuscle = primary;
         exercise.Equipment = equipment;
         exercise.SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList();
     }
 
-    private static void SetInfo(Exercise exercise, ExerciseInfo info)
+    internal static void SetInfo(Exercise exercise, ExerciseInfo info)
     {
         if (!Enum.IsDefined(info.Category))
         {
@@ -155,15 +165,18 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         exercise.Met = met;
     }
 
+    internal static string CleanName(string? name)
+    {
+        var clean = name?.Trim() ?? "";
+        return clean.Length is 0 or > MaxNameLength
+            ? throw new ValidationException(new Core.Text.LocalText("A name is 1 to {0} characters.", MaxNameLength))
+            : clean;
+    }
+
     /// <summary>A trimmed name of 1 to 60 characters that no library or own exercise already has.</summary>
     private async Task<string> CheckNameAsync(string? name, int exceptId, CancellationToken ct)
     {
-        var clean = name?.Trim() ?? "";
-        if (clean.Length is 0 or > MaxNameLength)
-        {
-            throw new ValidationException(new Core.Text.LocalText("A name is 1 to {0} characters.", MaxNameLength));
-        }
-
+        var clean = CleanName(name);
         var lower = clean.ToLowerInvariant();
         var taken = await db.Exercises.AnyAsync(e => e.Id != exceptId && !e.IsArchived && e.Name.ToLower() == lower, ct);
         if (taken)

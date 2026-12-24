@@ -47,7 +47,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
 
         if (FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg))
         {
-            await KeepLabelsAsync(food, ct);
+            await KeepLabelsAsync(db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]), food, ct);
         }
 
         food.Name = name;
@@ -80,7 +80,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
         var food = await GetAsync(id, ct);
         if (FoodStates.FromName(food.Name, food.NameBg) != FoodState.NotApplicable)
         {
-            await KeepLabelsAsync(food, ct);
+            await KeepLabelsAsync(db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]), food, ct);
         }
 
         db.FoodItems.Remove(food);
@@ -91,7 +91,8 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     /// Entries without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
     /// get what it says now, so past days don't change. Saved together with the change to the food.
     /// </summary>
-    private async Task KeepLabelsAsync(FoodItem food, CancellationToken ct)
+    /// <param name="log">The entries that may have the food, with the deleted ones: Undo can bring them back.</param>
+    internal static async Task KeepLabelsAsync(IQueryable<FoodLogEntry> log, FoodItem food, CancellationToken ct)
     {
         var label = FoodStates.FromName(food.Name, food.NameBg) switch
         {
@@ -99,8 +100,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             FoodState.Cooked => "cooked",
             _ => FoodLogEntry.NoStatus,
         };
-        // Deleted entries too: Undo can bring them back.
-        foreach (var entry in await db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(e => e.FoodItemId == food.Id && e.Status == null).ToListAsync(ct))
+        foreach (var entry in await log.Where(e => e.FoodItemId == food.Id && e.Status == null).ToListAsync(ct))
         {
             entry.Status = label;
         }

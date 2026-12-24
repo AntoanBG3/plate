@@ -1,0 +1,69 @@
+@model SharedFoodViewModel
+@using Plate.Core.Domain
+@{
+    var isNew = Model.Id is null;
+    var food = Model.Food;
+    var title = isNew ? L["New food"] : Localizer.IsBulgarian && food.NameBg is { } bg ? bg : food.Name!;
+    ViewData["Title"] = title;
+    ViewData["BackUrl"] = "/admin/foods";
+    ViewData["BackLabel"] = L["Foods"];
+}
+<header class="page-head">
+    <h1 class="large-title">@title</h1>
+    @if (!isNew)
+    {
+        <p class="subhead">@L["Source: {0}. A change reaches everyone from the next time they log it; what is already logged stays as it is.", L.SourceName(Model.Source)]</p>
+    }
+</header>
+
+<form method="post" asp-antiforgery="true" action="@(isNew ? "/admin/foods" : $"/admin/foods/{Model.Id}")">
+    <div class="list">
+        <div class="field-row stacked"><label for="name">@L["Name"]</label><input id="name" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" /></div>
+        <div class="field-row stacked"><label for="nameBg">@L["Name in Bulgarian"]</label><input id="nameBg" type="text" name="nameBg" value="@food.NameBg" maxlength="200" autocomplete="off" placeholder="@L["Optional"]" /></div>
+        <div class="field-row"><label for="brand">@L["Brand"]</label><input id="brand" type="text" name="brand" value="@food.Brand" maxlength="200" autocomplete="off" placeholder="@L["Optional"]" /></div>
+        <div class="field-row"><label for="barcode">@L["Barcode"]</label><input id="barcode" class="num" type="text" name="barcode" value="@food.Barcode" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" /></div>
+        <div class="field-row is-wide">
+            <label for="category">@L["Category"]</label>
+            <select id="category" name="category">
+                <option value="">@L["Optional"]</option>
+                @foreach (var category in Enum.GetValues<FoodCategory>())
+                {
+                    <option value="@category" selected="@(category == food.Category)">@L.Enum(category)</option>
+                }
+            </select>
+        </div>
+    </div>
+    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Values"]</h2>
+    <div class="segmented-wrap">
+        <div class="segmented" role="radiogroup" aria-label="@L["Values per"]">
+            <label class="segment"><input type="radio" name="unit" value="Grams" checked="@(food.Unit == FoodUnit.Grams)" />@L["Per 100 g"]</label>
+            <label class="segment"><input type="radio" name="unit" value="Millilitres" checked="@(food.Unit == FoodUnit.Millilitres)" />@L["Per 100 ml"]</label>
+        </div>
+    </div>
+    <div class="list">
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("kcal", L["Energy"], food.Kcal, 900)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("protein", L["Protein"], food.Protein, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("carbs", L["Carbs"], food.Carbs, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("fat", L["Fat"], food.Fat, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("saturatedFat", L["of which saturated"], food.SaturatedFat, 100, Required: false)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("fiber", L["Fiber"], food.Fiber, 100, Required: false)' />
+        <label class="row">
+            <span class="row-main">@L["The values are an estimate"]</span>
+            <input type="checkbox" class="switch" name="estimated" value="true" checked="@food.Estimated" />
+        </label>
+    </div>
+    <h2 class="section-header" style="margin-top: var(--s-5)">@L["Portion"]</h2>
+    <div class="list">
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("servingGrams", L["One serving"], food.ServingGrams, 3000, Required: false)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("pieceGrams", L["One piece"], food.PieceGrams, 10000, Required: false)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("packGrams", L["The whole pack"], food.PackGrams, 10000, Required: false)' />
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
+</form>
+
+@if (!isNew)
+{
+    <form method="post" asp-antiforgery="true" action="/admin/foods/@Model.Id/delete" data-confirm="@L["Delete this food for everyone? Days it was logged on keep it. This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Delete food"]</button>
+    </form>
+}

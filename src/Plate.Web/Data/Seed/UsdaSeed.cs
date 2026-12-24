@@ -69,7 +69,7 @@ public static class UsdaSeed
     /// </summary>
     private static async Task AddBulgarianNamesAsync(AppDbContext db, string path, CancellationToken ct)
     {
-        var missing = await db.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.Usda && f.NameBg == null).ToListAsync(ct);
+        var missing = await db.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.Usda && f.EditedAt == null && f.NameBg == null).ToListAsync(ct);
         if (missing.Count == 0)
         {
             return;
@@ -108,7 +108,7 @@ public static class UsdaSeed
     private static async Task AddMissingValuesAsync(AppDbContext db, string path, CancellationToken ct)
     {
         var unknown = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.Source == FoodSource.Usda && f.OwnerUserId == null && (f.FiberPer100g == null || f.SaturatedFatPer100g == null || f.Category == null))
+            .Where(f => f.Source == FoodSource.Usda && f.OwnerUserId == null && f.EditedAt == null && (f.FiberPer100g == null || f.SaturatedFatPer100g == null || f.Category == null))
             .ToListAsync(ct);
         if (unknown.Count == 0)
         {

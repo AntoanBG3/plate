@@ -15,7 +15,7 @@ public class ProgressController(TrainingAnalytics analytics, BodyAnalytics body,
     public async Task<IActionResult> Index(int? exerciseId, string? range, CancellationToken ct)
     {
         var exercises = (await analytics.ExercisesWithHistoryAsync(ct))
-            .OrderBy(e => localizer.Exercise(e.Name, e.IsCustom), StringComparer.Create(Localizer.DateCulture, true))
+            .OrderBy(e => localizer.Exercise(e.Name, e.IsCustom, e.NameBg), StringComparer.Create(Localizer.DateCulture, true))
             .ToList();
         var selected = exercises.FirstOrDefault(e => e.Id == exerciseId)
             ?? exercises.FirstOrDefault(e => e.HasE1rm) ?? exercises.FirstOrDefault();

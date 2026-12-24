@@ -13,7 +13,8 @@ public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int Po
 
 /// <summary>
 /// Corrections to stored data, run at startup after the seeds. Each is idempotent: run again, it finds nothing to change.
-/// Most have done their work after one start; saved recipes catch up whenever a food gains a value.
+/// Most have done their work after one start; saved recipes catch up whenever a food gains a value. A shared food that an
+/// administrator changed keeps what they saved (SPEC 14.14).
 /// </summary>
 public static class DataFixups
 {
@@ -81,7 +82,7 @@ public static class DataFixups
         foreach (var (name, bg) in UsdaBgCorrections)
         {
             usdaNames += await db.FoodItems.IgnoreQueryFilters()
-                .Where(f => f.Source == FoodSource.Usda && f.Name == name && f.NameBg != bg)
+                .Where(f => f.Source == FoodSource.Usda && f.EditedAt == null && f.Name == name && f.NameBg != bg)
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
 
@@ -112,7 +113,7 @@ public static class DataFixups
             var f = UsdaSeed.ParseCsvLine(line);
             var (barcode, kcal) = (f[0], decimal.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture));
             count += await db.FoodItems.IgnoreQueryFilters()
-                .Where(x => x.OwnerUserId == null && x.Source == FoodSource.OpenFoodFacts && x.Barcode == barcode && x.KcalPer100g == kcal)
+                .Where(x => x.OwnerUserId == null && x.EditedAt == null && x.Source == FoodSource.OpenFoodFacts && x.Barcode == barcode && x.KcalPer100g == kcal)
                 .ExecuteDeleteAsync(ct);
         }
 
@@ -138,7 +139,7 @@ public static class DataFixups
         string[] Keys(string match) => [.. weights.Keys.Where(k => k.Match == match).Select(k => k.Key)];
         var (usda, reference, barcodes) = (Keys("usda"), Keys("reference"), Keys("barcode"));
         var foods = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && (f.PieceGrams == null || f.DefaultServingGrams == null))
+            .Where(f => f.OwnerUserId == null && f.EditedAt == null && (f.PieceGrams == null || f.DefaultServingGrams == null))
             .Where(f => (f.Source == FoodSource.Usda && usda.Contains(f.Name))
                 || (f.Source == FoodSource.Reference && reference.Contains(f.NameBg!))
                 || (f.Source == FoodSource.OpenFoodFacts && barcodes.Contains(f.Barcode!)))
@@ -174,7 +175,7 @@ public static class DataFixups
         var fiber = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).ToDictionary(f => f[0], f => D(f[3]));
         var names = fiber.Keys.ToArray();
         var foods = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
+            .Where(f => f.OwnerUserId == null && f.EditedAt == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
             .ToListAsync(ct);
         foreach (var food in foods)
         {
@@ -267,7 +268,7 @@ public static class DataFixups
             var f = UsdaSeed.ParseCsvLine(line);
             var (nameBg, oldKcal) = (f[0], D(f[1]));
             var rows = await db.FoodItems.IgnoreQueryFilters()
-                .Where(x => x.OwnerUserId == null && x.Source == FoodSource.Reference && x.NameBg == nameBg && x.KcalPer100g == oldKcal)
+                .Where(x => x.OwnerUserId == null && x.EditedAt == null && x.Source == FoodSource.Reference && x.NameBg == nameBg && x.KcalPer100g == oldKcal)
                 .ToListAsync(ct);
             foreach (var food in rows)
             {

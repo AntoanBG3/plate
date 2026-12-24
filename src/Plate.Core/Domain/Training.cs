@@ -8,6 +8,10 @@ public class Exercise
 
     public int Id { get; set; }
     public string Name { get; set; } = "";
+
+    /// <summary>The Bulgarian name an administrator gave a shared exercise (SPEC 14.14). Null uses the app's translation of <see cref="Name"/>.</summary>
+    public string? NameBg { get; set; }
+
     public Muscle PrimaryMuscle { get; set; }
     public List<Muscle> SecondaryMuscles { get; set; } = [];
     public Equipment Equipment { get; set; }
@@ -15,6 +19,9 @@ public class Exercise
 
     /// <summary>How it is done. In English for the shared library, whose text is translated like its names; as typed for a user's own.</summary>
     public string? Description { get; set; }
+
+    /// <summary>The same in Bulgarian, as an administrator wrote it. Null uses the app's translation of <see cref="Description"/>.</summary>
+    public string? DescriptionBg { get; set; }
 
     /// <summary>A video that shows it, or null.</summary>
     public string? VideoUrl { get; set; }
@@ -24,6 +31,15 @@ public class Exercise
 
     /// <summary>Null for the shared seed library; set for a user's custom exercise.</summary>
     public string? OwnerUserId { get; set; }
+
+    /// <summary>
+    /// The name a shared exercise has in the app's own library, which stays when an administrator renames it: the starter
+    /// plans and the seed find it by this one. Null for exercises that aren't from the library.
+    /// </summary>
+    public string? SeedName { get; set; }
+
+    /// <summary>When an administrator last changed a shared exercise. From then on a start of the app fills nothing in.</summary>
+    public DateTimeOffset? EditedAt { get; set; }
 
     public bool IsArchived { get; set; }
 }

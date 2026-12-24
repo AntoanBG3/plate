@@ -72,6 +72,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     [InlineData("/admin", "Последните 7 дни", "Заключи сега")]
     [InlineData("/admin/users", "Потребители", "Промени или изтрий")]
     [InlineData("/admin/invites", "Нова покана", "Създай линк")]
+    [InlineData("/admin/exercises", "Упражнения", "Ново упражнение")]
+    [InlineData("/admin/foods", "Храни", "Страница 1 от")]
     [InlineData("/admin/audit", "Журнал", "Последните 200 записа.")]
     public async Task The_pages_an_administrator_works_with_follow_the_accounts_language(string path, string title, string text)
     {
@@ -113,6 +115,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     [InlineData("/admin/feedback")]
     [InlineData("/admin/audit")]
     [InlineData("/admin/invites")]
+    [InlineData("/admin/exercises")]
+    [InlineData("/admin/foods")]
     public async Task Other_accounts_get_a_404_and_anonymous_visitors_the_login_page(string path)
     {
         (await app.NewClient().GetAsync(path)).Headers.Location!.AbsolutePath.Should().Be("/account/login");

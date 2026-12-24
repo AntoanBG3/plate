@@ -1,0 +1,57 @@
+@model List<Exercise>
+@using Plate.Core.Domain
+@{
+    ViewData["Title"] = L["Exercises"];
+    ViewData["BackUrl"] = "/admin";
+    ViewData["BackLabel"] = L["Admin"];
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Exercises"]</h1>
+</header>
+<partial name="_AdminNav" />
+
+<div class="search-field">
+    @Ui.Icon("search")
+    <input type="search" class="input" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#shared-exercises" autocomplete="off" />
+</div>
+<div class="filter-bar">
+    <select class="select" aria-label="@L["Kind"]" data-filter="#shared-exercises" data-filter-by="category" autocomplete="off">
+        <option value="">@L["All kinds"]</option>
+        @foreach (var category in Enum.GetValues<ExerciseCategory>())
+        {
+            <option value="@category">@L.Enum(category)</option>
+        }
+    </select>
+    <select class="select" aria-label="@L["Main muscle"]" data-filter="#shared-exercises" data-filter-by="muscle" autocomplete="off">
+        <option value="">@L["All muscles"]</option>
+        @foreach (var muscle in Enum.GetValues<Muscle>())
+        {
+            <option value="@muscle">@L.Enum(muscle)</option>
+        }
+    </select>
+</div>
+
+<div class="btn-stack" style="margin-top: var(--s-4)">
+    <a class="btn btn-secondary" href="/admin/exercises/new">@Ui.Icon("plus")@L["New exercise"]</a>
+</div>
+
+<div id="shared-exercises" style="margin-top: var(--s-4)">
+    <div class="list in-two" data-filter-group>
+        @foreach (var exercise in Model.OrderBy(e => L.Exercise(e), StringComparer.Create(Localizer.DateCulture, true)))
+        {
+            <a class="row row-link" href="/admin/exercises/@exercise.Id" data-filter-item="@L.Exercise(exercise) @exercise.Name" data-category="@exercise.Category" data-muscle="@exercise.PrimaryMuscle">
+                <span class="row-main">
+                    <span class="row-title" style="display: block">@L.Exercise(exercise)</span>
+                    <span class="row-sub" style="display: block">@L.Enum(exercise.Category) · @L.Enum(exercise.PrimaryMuscle) · @L.Enum(exercise.Equipment)</span>
+                </span>
+                @if (exercise.IsArchived)
+                {
+                    <span class="chip">@L["Archived"]</span>
+                }
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        }
+    </div>
+    <p class="empty" data-filter-empty hidden>@L["No exercise matches."]</p>
+</div>
+<p class="section-footer">@L["Everyone has these. What people add for themselves isn't shown here."]</p>

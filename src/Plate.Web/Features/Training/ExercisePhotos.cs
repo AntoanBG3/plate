@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Training;
 
-/// <summary>The photos of exercises (SPEC 14.12). Everyone sees those of the shared library; one's own can be changed.</summary>
+/// <summary>
+/// The photos of exercises (SPEC 14.12). Everyone sees those of the shared library, which only the admin area changes
+/// (<c>shared</c>, SPEC 14.14); one's own can be changed by anyone.
+/// </summary>
 public class ExercisePhotos(AppDbContext db, ICurrentUser currentUser, TimeProvider time)
 {
     public Task<ExercisePhoto?> GetAsync(int exerciseId, CancellationToken ct) =>
@@ -28,11 +31,11 @@ public class ExercisePhotos(AppDbContext db, ICurrentUser currentUser, TimeProvi
         return ImageSniffer.ContentType(bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
     }
 
-    /// <summary>Sets or replaces the photo of the user's own exercise.</summary>
-    public async Task SetAsync(int exerciseId, byte[] bytes, CancellationToken ct)
+    /// <summary>Sets or replaces the photo of the user's own exercise, or of a shared one.</summary>
+    public async Task SetAsync(int exerciseId, byte[] bytes, CancellationToken ct, bool shared = false)
     {
         var type = CheckType(bytes);
-        await CheckOwnAsync(exerciseId, ct);
+        await CheckAsync(exerciseId, shared, ct);
         var photo = await db.ExercisePhotos.SingleOrDefaultAsync(p => p.ExerciseId == exerciseId, ct);
         if (photo is null)
         {
@@ -46,15 +49,15 @@ public class ExercisePhotos(AppDbContext db, ICurrentUser currentUser, TimeProvi
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task RemoveAsync(int exerciseId, CancellationToken ct)
+    public async Task RemoveAsync(int exerciseId, CancellationToken ct, bool shared = false)
     {
-        await CheckOwnAsync(exerciseId, ct);
+        await CheckAsync(exerciseId, shared, ct);
         await db.ExercisePhotos.Where(p => p.ExerciseId == exerciseId).ExecuteDeleteAsync(ct);
     }
 
-    private async Task CheckOwnAsync(int exerciseId, CancellationToken ct)
+    private async Task CheckAsync(int exerciseId, bool shared, CancellationToken ct)
     {
-        var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+        var userId = shared ? null : currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         if (!await db.Exercises.AnyAsync(e => e.Id == exerciseId && e.OwnerUserId == userId, ct))
         {
             throw new NotFoundException("Exercise not found.");

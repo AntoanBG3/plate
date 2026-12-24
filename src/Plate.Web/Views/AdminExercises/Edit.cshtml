@@ -1,0 +1,66 @@
+@model SharedExerciseViewModel
+@using Plate.Core.Domain
+@{
+    var exercise = Model.Exercise;
+    var isNew = exercise.Id == 0;
+    var title = isNew ? L["New exercise"] : L.Exercise(exercise);
+    ViewData["Title"] = title;
+    ViewData["BackUrl"] = "/admin/exercises";
+    ViewData["BackLabel"] = L["Exercises"];
+    // The library's own translations fill the Bulgarian fields until an administrator writes others.
+    string? Bulgarian(string? own, string? english) => own ?? (english is not null && L.Catalogue.TryGetValue(english, out var text) ? text : null);
+}
+<header class="page-head">
+    <h1 class="large-title">@title</h1>
+    @if (exercise.IsArchived)
+    {
+        <p class="subhead">@L["Archived: it is in no list, but the workouts and templates that have it keep it."]</p>
+    }
+</header>
+
+<form method="post" asp-antiforgery="true" action="@(isNew ? "/admin/exercises" : $"/admin/exercises/{exercise.Id}")" enctype="multipart/form-data" data-module="exercise-photo">
+    <div class="list">
+        <div class="field-row stacked"><label for="nameBg">@L["Name in Bulgarian"]</label><input id="nameBg" type="text" name="nameBg" value="@Bulgarian(exercise.NameBg, exercise.Name)" maxlength="@ExerciseService.MaxNameLength" required autocomplete="off" /></div>
+        <div class="field-row stacked"><label for="name">@L["Name in English"]</label><input id="name" type="text" name="name" value="@exercise.Name" maxlength="@ExerciseService.MaxNameLength" required autocomplete="off" /></div>
+        <partial name="_ExerciseBody" model="new ExerciseBodyViewModel(exercise.Category, exercise.Met, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, Model.Used, ExactMet: true)" />
+    </div>
+
+    <h2 class="section-header" style="margin-top: var(--s-5)">@L["How to do it"]</h2>
+    <div class="list">
+        <div class="field-row stacked">
+            <label for="descriptionBg">@L["In Bulgarian"]</label>
+            <textarea id="descriptionBg" name="descriptionBg" rows="3" maxlength="@Exercise.MaxDescriptionLength" class="textarea in-card" style="field-sizing: content; min-height: 3lh">@Bulgarian(exercise.DescriptionBg, exercise.Description)</textarea>
+        </div>
+        <div class="field-row stacked">
+            <label for="description">@L["In English"]</label>
+            <textarea id="description" name="description" rows="3" maxlength="@Exercise.MaxDescriptionLength" class="textarea in-card" style="field-sizing: content; min-height: 3lh">@exercise.Description</textarea>
+        </div>
+        <partial name="_ExerciseMedia" model="new ExerciseMediaViewModel(exercise.VideoUrl, Model.PhotoUrl)" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(isNew ? L["Create exercise"] : L["Save"])</button>
+</form>
+
+@if (exercise.IsArchived)
+{
+    <form method="post" asp-antiforgery="true" action="/admin/exercises/@exercise.Id/archive" style="margin-top: var(--s-3)">
+        <input type="hidden" name="archived" value="false" />
+        <button type="submit" class="btn btn-secondary btn-block">@L["Restore exercise"]</button>
+    </form>
+}
+else if (!isNew)
+{
+    <form method="post" asp-antiforgery="true" action="/admin/exercises/@exercise.Id/archive" data-confirm="@L["Archive this exercise for everyone? Workouts and templates that use it keep it."]" data-confirm-action="@L["Archive"]" style="margin-top: var(--s-3)">
+        <input type="hidden" name="archived" value="true" />
+        <button type="submit" class="btn btn-destructive btn-block">@L["Archive exercise"]</button>
+    </form>
+}
+@if (!isNew && !Model.Used && exercise.SeedName is null)
+{
+    <form method="post" asp-antiforgery="true" action="/admin/exercises/@exercise.Id/delete" data-confirm="@L["Delete this exercise? This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Delete exercise"]</button>
+    </form>
+}
+
+@section Overlays {
+    <script src="~/js/exercise-photo.js" asp-append-version="true"></script>
+}

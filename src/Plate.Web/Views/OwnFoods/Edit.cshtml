@@ -7,28 +7,6 @@
     ViewData["Title"] = title;
     ViewData["BackUrl"] = "/settings/foods";
     ViewData["BackLabel"] = L["Your foods"];
-    // Numbers are written with a dot in both languages (SPEC 8).
-    string? Value(decimal? v) => v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-
-    void Amount(string id, string name, string label, decimal? value, int max, bool required = true)
-    {
-        <div class="field-row@(required ? "" : " is-optional")">
-            <label for="@id">@label</label>
-            <input id="@id" class="num" type="text" name="@name" value="@Value(value)" min="0" max="@max" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required="@required" placeholder="@(required ? null : L["Optional"])" />
-            @if (name == "kcal")
-            {
-                <span class="unit">@L["kcal"]</span>
-            }
-            else if (name == "servingGrams")
-            {
-                @Ui.UnitWords(L)
-            }
-            else
-            {
-                <span class="unit">@L["g"]</span>
-            }
-        </div>
-    }
 }
 <header class="page-head has-info">
     <h1 class="large-title">@title</h1>
@@ -66,18 +44,16 @@
         </div>
     </div>
     <div class="list">
-        @{
-            Amount("kcal", "kcal", L["Energy"], food.Kcal, 900);
-            Amount("protein", "protein", L["Protein"], food.Protein, 100);
-            Amount("carbs", "carbs", L["Carbs"], food.Carbs, 100);
-            Amount("fat", "fat", L["Fat"], food.Fat, 100);
-            Amount("saturatedFat", "saturatedFat", L["of which saturated"], food.SaturatedFat, 100, required: false);
-            Amount("fiber", "fiber", L["Fiber"], food.Fiber, 100, required: false);
-        }
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("kcal", L["Energy"], food.Kcal, 900)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("protein", L["Protein"], food.Protein, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("carbs", L["Carbs"], food.Carbs, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("fat", L["Fat"], food.Fat, 100)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("saturatedFat", L["of which saturated"], food.SaturatedFat, 100, Required: false)' />
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("fiber", L["Fiber"], food.Fiber, 100, Required: false)' />
     </div>
     <h2 class="section-header" style="margin-top: var(--s-5)">@L["Portion"]</h2>
     <div class="list">
-        @{ Amount("servingGrams", "servingGrams", L["One serving"], food.ServingGrams, 3000, required: false); }
+        <partial name="_FoodAmount" model='new FoodAmountViewModel("servingGrams", L["One serving"], food.ServingGrams, 3000, Required: false)' />
     </div>
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
 </form>

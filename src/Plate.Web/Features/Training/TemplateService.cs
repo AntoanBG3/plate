@@ -52,10 +52,11 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        // By the library's own name, whatever an administrator calls it now. An archived one stays in the plan: it only left the picker.
         var library = await db.Exercises
             .IgnoreQueryFilters()
-            .Where(e => e.OwnerUserId == null && !e.IsArchived && exerciseNames.Contains(e.Name))
-            .ToDictionaryAsync(e => e.Name, StringComparer.Ordinal, ct);
+            .Where(e => e.OwnerUserId == null && e.SeedName != null && exerciseNames.Contains(e.SeedName))
+            .ToDictionaryAsync(e => e.SeedName!, StringComparer.Ordinal, ct);
 
         foreach (var name in exerciseNames)
         {

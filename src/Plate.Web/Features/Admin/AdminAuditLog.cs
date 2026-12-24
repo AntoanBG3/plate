@@ -64,6 +64,14 @@ public static class AuditActions
     public const string PasswordResetLinkUse = "reset-link-use";
     public const string UserUpdate = "user-update";
     public const string UserDelete = "user-delete";
+    public const string ExerciseCreate = "exercise-create";
+    public const string ExerciseUpdate = "exercise-update";
+    public const string ExerciseArchive = "exercise-archive";
+    public const string ExerciseRestore = "exercise-restore";
+    public const string ExerciseDelete = "exercise-delete";
+    public const string FoodCreate = "food-create";
+    public const string FoodUpdate = "food-update";
+    public const string FoodDelete = "food-delete";
     public const string LabelPhotoDownload = "label-photo-download";
     public const string BarcodeRefresh = "barcode-refresh";
     public const string CategoryFill = "category-fill";

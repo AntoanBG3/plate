@@ -51,8 +51,8 @@ Plate е дипломният проект на Антоан за държавн
 | Релационна база данни и слой за модела | Готово: PostgreSQL 18, EF Core, `Plate.Web/Data` | |
 | CRUD: тренировки, хранения | Готово: `TrainController`, `FoodController` | |
 | CRUD: потребители | Готово: покани, списък, промяна и изтриване в `/admin/users` (`AdminController`, `Features/Admin/UserEditor.cs`, `UserDeleter.cs`), раздел 14.6 на `SPEC.md` | |
-| CRUD: упражнения | Готово: `SettingsExercisesController`, `Features/Training/ExerciseService.cs`; използвано упражнение се архивира, а не се изтрива | |
-| CRUD: храни | Готово: `OwnFoodsController`, `Features/Food/OwnFoodService.cs`, раздел 7 на `SPEC.md` | |
+| CRUD: упражнения | Готово: `SettingsExercisesController`, `Features/Training/ExerciseService.cs`; използвано упражнение се архивира, а не се изтрива; общите са при администратора (14.14 на `SPEC.md`) | |
+| CRUD: храни | Готово: `OwnFoodsController`, `Features/Food/OwnFoodService.cs`, раздел 7 на `SPEC.md`; общите са при администратора (14.14) | |
 | CRUD: измервания | Готово: `MeasurementsController`, `Features/Body/MeasurementService.cs`, раздел 7 на `SPEC.md` | |
 | Роли: администратор, треньор и потребител | Готово: `Dev` (администратор) и `Trainer` (`Features/Admin/RoleAdmin.cs`), без роля е потребител | |
 | Треньорът създава тренировъчни програми и ги възлага на потребители | Готово: `ProgramsController`, `AssignedProgramsController`, `Features/Programs`, раздел 14.1 на `SPEC.md` | |
@@ -86,7 +86,7 @@ Plate е дипломният проект на Антоан за държавн
 | Дневник на тренировките: тежест или продължителност | Готово, `SPEC.md`, 14.12 | |
 | Изразходвани калории според вида упражнение; йерархия на упражненията и интерфейс за изчисляването (Глави 2 и 3) | Готово, `SPEC.md`, 14.8 и `diagrams/03i-class-exercise-calories.mmd` | |
 | Треньорът коментира програмите | Готово: за всички с програмата или само за един човек, `SPEC.md`, 14.1 | |
-| Администраторът управлява каталозите | Липсва: вградените упражнения и общите храни нямат екран, всеки променя само своите | Екрани в `/admin` за упражнения и храни |
+| Администраторът управлява каталозите | Готово: общите упражнения и храни в `/admin/exercises` и `/admin/foods` (`Features/Admin/SharedExercises.cs`, `SharedFoods.cs`), `SPEC.md`, 14.14 | |
 | Администраторът одобрява регистрацията на треньори | Готово: заявка от настройките или при регистрацията, `SPEC.md`, 14.13 | |
 | Регистрация | Отчасти: само с покана (`JoinController`) | Да се потвърди с ръководителя, че е достатъчно |
 | Измервания: обиколки | Отчасти: само талия | Още обиколки, ако ръководителят ги иска; досегашното решение е само талия |

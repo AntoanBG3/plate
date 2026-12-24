@@ -24,7 +24,7 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, string? addTo, InfoForm info, CancellationToken ct)
     {
         CheckForm();
-        var photo = await PhotoAsync(info, ct);
+        var photo = await info.PhotoBytesAsync(ct);
         var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], info.ToInfo(), ct);
         if (photo is not null)
         {
@@ -57,7 +57,7 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, InfoForm info, CancellationToken ct)
     {
         CheckForm();
-        var photo = await PhotoAsync(info, ct);
+        var photo = await info.PhotoBytesAsync(ct);
         await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], info.ToInfo(), ct);
         if (photo is not null)
         {
@@ -87,24 +87,24 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
         return Redirect("/settings/exercises");
     }
 
-    /// <summary>The picked photo, checked before anything is saved; null when none was picked.</summary>
-    private static async Task<byte[]?> PhotoAsync(InfoForm form, CancellationToken ct)
-    {
-        if (form.Photo is not { Length: > 0 } file)
-        {
-            return null;
-        }
-
-        using var buffer = new MemoryStream((int)file.Length);
-        await file.CopyToAsync(buffer, ct);
-        ExercisePhotos.CheckType(buffer.ToArray());
-        return buffer.ToArray();
-    }
-
     /// <summary>The catalogue's fields of the form (SPEC 14.12).</summary>
     public record InfoForm(ExerciseCategory Category, string? Description, string? VideoUrl, decimal? Met, IFormFile? Photo, bool RemovePhoto)
     {
         public ExerciseInfo ToInfo() => new(Category, Description, VideoUrl, Met);
+
+        /// <summary>The picked photo, checked before anything is saved; null when none was picked.</summary>
+        public async Task<byte[]?> PhotoBytesAsync(CancellationToken ct)
+        {
+            if (Photo is not { Length: > 0 } file)
+            {
+                return null;
+            }
+
+            using var buffer = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(buffer, ct);
+            ExercisePhotos.CheckType(buffer.ToArray());
+            return buffer.ToArray();
+        }
     }
 
     /// <summary>A muscle or equipment this version doesn't know must not be read as the first one in the list.</summary>

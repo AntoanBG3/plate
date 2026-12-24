@@ -38,6 +38,18 @@ public static class BgFoodSeed
         // Compared normalised, so a stored name from before MixedScript (fixed at startup) isn't seeded a second time.
         var references = (await foods.Where(f => f.Source == FoodSource.Reference && f.NameBg != null).Select(f => f.NameBg!).ToListAsync(ct))
             .Select(MixedScript.Normalize).ToHashSet();
+        // What an administrator deleted or renamed isn't missing (SPEC 14.14).
+        foreach (var key in await db.RemovedSeedFoods.Select(r => r.Key).ToListAsync(ct))
+        {
+            if (key.StartsWith(RemovedSeedFood.BarcodePrefix, StringComparison.Ordinal))
+            {
+                barcodes.Add(key[RemovedSeedFood.BarcodePrefix.Length..]);
+            }
+            else
+            {
+                references.Add(key[RemovedSeedFood.ReferencePrefix.Length..]);
+            }
+        }
 
         var items = new List<FoodItem>();
         var extras = new Dictionary<string, (decimal? Fiber, decimal? Saturated)>(StringComparer.Ordinal);
@@ -121,7 +133,7 @@ public static class BgFoodSeed
         }
 
         var without = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Category == null && (f.Barcode != null || f.Source == FoodSource.Reference))
+            .Where(f => f.OwnerUserId == null && f.EditedAt == null && f.Category == null && (f.Barcode != null || f.Source == FoodSource.Reference))
             .ToListAsync(ct);
         foreach (var item in without)
         {
@@ -147,7 +159,7 @@ public static class BgFoodSeed
 
         var names = pieces.Keys.ToList();
         var stale = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.NameBg != null && names.Contains(f.NameBg))
+            .Where(f => f.OwnerUserId == null && f.EditedAt == null && f.Source == FoodSource.Reference && f.NameBg != null && names.Contains(f.NameBg))
             .Where(f => f.PieceGrams == null || !f.ValuesEstimated)
             .ToListAsync(ct);
         foreach (var item in stale)
@@ -168,7 +180,7 @@ public static class BgFoodSeed
     {
         var codes = extras.Keys.ToList();
         var missing = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Barcode != null && codes.Contains(f.Barcode) && f.FiberPer100g == null && f.SaturatedFatPer100g == null)
+            .Where(f => f.OwnerUserId == null && f.EditedAt == null && f.Barcode != null && codes.Contains(f.Barcode) && f.FiberPer100g == null && f.SaturatedFatPer100g == null)
             .ToListAsync(ct);
         foreach (var item in missing)
         {
