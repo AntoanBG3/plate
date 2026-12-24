@@ -259,7 +259,7 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
             workouts.Sum(w => w.Sets.Count(s => !s.IsWarmup)),
             workouts.Sum(w => Tonnage.Of(w.Sets)),
             burned.Count == 0 ? null
-                : query.Filtered ? workouts.Sum(w => w.Exercises.Sum(e => burned[w.Id].ByExercise.GetValueOrDefault(e)))
+                : query.Filtered ? workouts.Sum(w => w.Exercises.Sum(e => burned.GetValueOrDefault(w.Id)?.ByExercise.GetValueOrDefault(e) ?? 0))
                 : burned.Values.Sum(b => b.Kcal));
     }
 
