@@ -12,8 +12,8 @@ sequenceDiagram
 
     User->>MW: GET /progress/report?from=…&to=…
     Note over MW: Влязъл ли е? Има ли право?<br/>Кой контролер отговаря на адреса?
-    MW->>C: Index(from, to)
-    C->>S: GetAsync(from, to)
+    MW->>C: Index(query)
+    C->>S: GetAsync(query)
     S->>EF: LINQ заявка за измерванията, храната и тренировките
     Note over EF: Добавя условието, че редовете<br/>са на този потребител
     EF->>DB: SELECT … WHERE "UserId" = @user
@@ -24,3 +24,7 @@ sequenceDiagram
     S-->>C: PeriodReport (моделът)
     C->>V: View(модел)
     V-->>User: HTML страница
+    User->>C: GET /progress/report/data?from=…&to=… (fetch)
+    C->>S: GetAsync(query)
+    S-->>C: PeriodReport (по същия път)
+    C-->>User: JSON за графиките

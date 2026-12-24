@@ -75,6 +75,15 @@ const screens = {
         await page.goto("/progress/report");
         await scrollTo(page, "#balance-chart");
     }],
+    "report-shares": ["demo", async (page) => {
+        await page.goto("/progress/report");
+        await scrollTo(page, "[data-off-target]");
+    }],
+    "report-months": ["demo", async (page) => {
+        await page.goto("/progress/report");
+        await page.locator("[data-grouping] label:has([value=Month])").tap();
+        await scrollTo(page, "[data-groups]");
+    }],
     "menu": ["demo", (page) => page.goto("/food/menu")],
     "food-category": ["demo", (page) => page.goto("/food/add?tab=search&meal=Dinner&category=Legumes")],
     "own-foods": ["demo", (page) => page.goto("/settings/foods")],

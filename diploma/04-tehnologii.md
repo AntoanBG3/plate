@@ -28,7 +28,7 @@
 |---|---|---|
 | Microsoft SQL Server и SSMS | PostgreSQL 18 | Нови миграции и примерни данни, а търсенето по сходство (`pg_trgm`), масивите и `jsonb` колоните трябва да се направят по друг начин. Работещото приложение ползва PostgreSQL, затова двата клона биха се разделили |
 | Bootstrap 5 | Собствен CSS | Преработване на всички екрани |
-| JavaScript с Fetch API / AJAX | htmx 2 и собствен JavaScript | Не се налага: htmx също изпраща AJAX заявки. За графиките указанията искат и данни в JSON |
+| JavaScript с Fetch API / AJAX | htmx 2 и собствен JavaScript | Не се налага: htmx също изпраща AJAX заявки, а данните за графиките в справката се вземат с Fetch API като JSON |
 | Visual Studio 2022 или по-нова | .NET 10 SDK от командния ред | За .NET 10 е нужно Visual Studio 2026 |
 | draw.io или инструментите на Visual Studio и SSMS | Mermaid | Диаграмите се чертаят наново |
 
