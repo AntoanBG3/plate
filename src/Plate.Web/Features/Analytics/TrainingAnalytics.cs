@@ -117,13 +117,11 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     }
 
     public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct) =>
-        (await db.Sets
-            .Where(s => !s.IsWarmup)
-            .GroupBy(s => new { s.SessionExercise.ExerciseId, s.SessionExercise.Exercise.Name, s.SessionExercise.Exercise.OwnerUserId })
-            .Select(g => new ExerciseOption(g.Key.ExerciseId, g.Key.Name, g.Key.OwnerUserId != null,
-                g.Any(s => s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
-            .ToListAsync(ct))
-        .ToList();
+        await db.Exercises
+            .Where(e => db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id))
+            .Select(e => new ExerciseOption(e.Id, e.Name, e.OwnerUserId != null,
+                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
+            .ToListAsync(ct);
 
     /// <summary>Best e1RM per session for one exercise, oldest first.</summary>
     public async Task<List<E1rmPoint>> E1rmSeriesAsync(int exerciseId, CancellationToken ct)

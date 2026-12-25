@@ -44,8 +44,12 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
         var food = await GetAsync(id, ct);
         var per100 = Per100(input);
         var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit, input.Category);
+        var freezeStatus = FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg);
 
-        if (FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg))
+        await using var transaction = freezeStatus && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        if (freezeStatus)
         {
             await KeepLabelsAsync(food, ct);
         }
@@ -71,6 +75,11 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             throw new ValidationException("You already have a food with that barcode.");
         }
 
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
         return food;
     }
 
@@ -78,20 +87,30 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         var food = await GetAsync(id, ct);
-        if (FoodStates.FromName(food.Name, food.NameBg) != FoodState.NotApplicable)
+        var freezeStatus = FoodStates.FromName(food.Name, food.NameBg) != FoodState.NotApplicable;
+
+        await using var transaction = freezeStatus && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        if (freezeStatus)
         {
             await KeepLabelsAsync(food, ct);
         }
 
         db.FoodItems.Remove(food);
         await db.SaveChangesAsync(ct);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
     }
 
     /// <summary>
     /// Entries without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
     /// get what it says now, so past days don't change. Saved together with the change to the food.
     /// </summary>
-    private async Task KeepLabelsAsync(FoodItem food, CancellationToken ct)
+    private Task KeepLabelsAsync(FoodItem food, CancellationToken ct)
     {
         var label = FoodStates.FromName(food.Name, food.NameBg) switch
         {
@@ -99,11 +118,11 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             FoodState.Cooked => "cooked",
             _ => FoodLogEntry.NoStatus,
         };
-        // Deleted entries too: Undo can bring them back.
-        foreach (var entry in await db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(e => e.FoodItemId == food.Id && e.Status == null).ToListAsync(ct))
-        {
-            entry.Status = label;
-        }
+        // Deleted entries too: Undo can bring them back. Only SoftDelete is ignored so the owner filter stays active.
+        return db.FoodLog
+            .IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+            .Where(e => e.FoodItemId == food.Id && e.Status == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(e => e.Status, label), ct);
     }
 
     private IQueryable<FoodItem> Own()
