@@ -47,6 +47,15 @@ public class PilotTests(PostgresFixture fixture) : IClassFixture<PostgresFixture
     }
 
     [Fact]
+    public void Empty_columns_at_the_end_are_left_out_and_a_repeated_one_is_reported()
+    {
+        const string row = "1,,,staple,ориз,rice,150,130,2.7,28,0.3,table,,,,";
+
+        PilotEvaluation.Read([Header + ",,", row], "me@example.test").Meals.Should().ContainSingle();
+        PilotEvaluation.Read([Header + ",text", row], "me@example.test").Errors.Should().Equal("Line 1: repeated columns text.");
+    }
+
+    [Fact]
     public async Task A_pilot_meal_is_replayed_as_the_account_and_compared_with_what_was_weighed()
     {
         var item = new JsonObject
@@ -65,7 +74,7 @@ public class PilotTests(PostgresFixture fixture) : IClassFixture<PostgresFixture
             });
         var (_, email) = await app.SignedInClientAsync();
         var csv = new StringReader(string.Join('\n', Header,
-            $"7,,{email},counted,Две закуски с лютеница и сирене от Лидл,pastry,170,233,7.6,23.3,11.9,estimate,,weighed 2 pieces"));
+            $"7,2026-11-22 13:30,{email},counted,Две закуски с лютеница и сирене от Лидл,pastry,170,233,7.6,23.3,11.9,estimate,,weighed 2 pieces"));
         var output = new StringWriter();
 
         (await FeedbackCommand.RunAsync(app.Services, ["feedback", "pilot", "--parser", "openai/gpt-x", "--matcher", "off"], output, input: csv)).Should().Be(0);

@@ -149,6 +149,13 @@ public static class PilotEvaluation
             return ([], [$"Line 1: missing columns {string.Join(", ", missing)}."]);
         }
 
+        // A spreadsheet export can end in empty columns; a named one given twice is a mistake worth saying.
+        var repeated = header.Where(h => h.Length > 0).GroupBy(h => h).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        if (repeated.Count > 0)
+        {
+            return ([], [$"Line 1: repeated columns {string.Join(", ", repeated)}."]);
+        }
+
         var rows = new List<(int Line, Dictionary<string, string> Fields)>();
         for (var n = 1; n < lines.Count; n++)
         {
@@ -158,7 +165,7 @@ public static class PilotEvaluation
             }
 
             var f = UsdaSeed.ParseCsvLine(lines[n]);
-            rows.Add((n + 1, header.Select((h, i) => (h, v: i < f.Count ? f[i].Trim() : "")).ToDictionary(x => x.h, x => x.v)));
+            rows.Add((n + 1, header.Select((h, i) => (h, v: i < f.Count ? f[i].Trim() : "")).Where(x => x.h.Length > 0).ToDictionary(x => x.h, x => x.v)));
         }
 
         var meals = new List<WeighedMeal>();
@@ -178,11 +185,11 @@ public static class PilotEvaluation
             {
                 if ((time.Contains('+') || time.EndsWith('Z')) && DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.None, out var exact))
                 {
-                    eatenAt = exact;
+                    eatenAt = exact.ToUniversalTime(); // Postgres takes only UTC in the history queries.
                 }
                 else if (DateTime.TryParseExact(time, ["yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm", "yyyy-MM-dd"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
                 {
-                    eatenAt = new DateTimeOffset(local, Sofia.GetUtcOffset(local));
+                    eatenAt = new DateTimeOffset(local, Sofia.GetUtcOffset(local)).ToUniversalTime();
                 }
                 else
                 {

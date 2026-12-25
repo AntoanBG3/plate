@@ -94,8 +94,29 @@ public static class ParseBenchmark
             return args.Contains("--help") ? 0 : 2;
         }
 
+        string[] valued = ["--models", "--repeat", "--matcher"];
+        for (var n = 1; n < args.Length; n++)
+        {
+            if (valued.Contains(args[n]) && n + 1 < args.Length)
+            {
+                n++;
+            }
+            else if (args[n] != "--json")
+            {
+                Console.Error.WriteLine(valued.Contains(args[n]) ? $"{args[n]} needs a value; nothing was run." : $"Unknown option \"{args[n]}\" for parsebench; nothing was run.");
+                Console.Error.WriteLine(Usage);
+                return 2;
+            }
+        }
+
+        var repeats = 2;
+        if (Option(args, "--repeat") is { } times && (!int.TryParse(times, out repeats) || repeats is < 1 or > 5))
+        {
+            Console.Error.WriteLine("--repeat must be a whole number from 1 to 5; nothing was run.");
+            return 2;
+        }
+
         var specs = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
-        var repeats = int.TryParse(Option(args, "--repeat"), out var r) && r is > 0 and <= 5 ? r : 2;
         var cases = new List<ParseCase>();
         while (input.ReadLine() is { } line)
         {

@@ -120,6 +120,17 @@ public sealed class PostgresFixture : IAsyncLifetime
         return connection;
     }
 
+    /// <summary>Returns once a statement in this class's database waits for another transaction, so a test can race two on purpose.</summary>
+    public async Task WaitForLockAsync()
+    {
+        await using var db = CreateContext(null);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync(limit.Token) == 0)
+        {
+            await Task.Delay(20, limit.Token);
+        }
+    }
+
     public async Task DisposeAsync()
     {
         if (created.Count == 0 || !Shared.IsValueCreated || !Shared.Value.IsCompletedSuccessfully)

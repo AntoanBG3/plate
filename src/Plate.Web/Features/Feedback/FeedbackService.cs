@@ -61,6 +61,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
         if (existing is not null)
         {
             existing.Rating = rating;
+            existing.Kind = KindOf(rating);
             existing.ClientId = clientId;
             if (rating == FeedbackRating.Up)
             {
@@ -77,7 +78,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
             UserId = UserId,
             CreatedAt = time.GetUtcNow(),
             Source = FeedbackSource.ParseRating,
-            Kind = rating == FeedbackRating.Down ? FeedbackKind.Problem : FeedbackKind.Other,
+            Kind = KindOf(rating),
             Area = FeedbackArea.TextParsing,
             Rating = rating,
             ParseRunId = run.Id,
@@ -88,6 +89,8 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
         await SaveNewAsync(ct);
         return feedback.Id;
     }
+
+    private static FeedbackKind KindOf(FeedbackRating rating) => rating == FeedbackRating.Down ? FeedbackKind.Problem : FeedbackKind.Other;
 
     /// <summary>Reasons and a comment for a thumbs down, sent after it from the sheet. Notifies, since it now says something.</summary>
     public async Task AddParseDetailsAsync(Guid clientId, ParseReason reasons, string? message, CancellationToken ct)

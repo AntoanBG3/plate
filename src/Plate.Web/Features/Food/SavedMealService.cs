@@ -44,6 +44,7 @@ public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimePro
                 FiberG = e.FiberG,
                 SaturatedFatG = e.SaturatedFatG,
                 FoodItemId = e.FoodItemId,
+                Status = e.Status,
                 Source = e.Source,
             }).ToList(),
         };
@@ -94,6 +95,7 @@ public class SavedMealService(AppDbContext db, ICurrentUser currentUser, TimePro
                 FiberG = totals.FiberG,
                 SaturatedFatG = totals.SaturatedFatG,
                 FoodItemId = item.FoodItemId is { } f && visible.Contains(f) ? f : null,
+                Status = item.Status,
                 Source = quick ? EntrySource.Quick : EntrySource.Recent,
                 CreatedAt = now,
             });

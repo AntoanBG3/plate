@@ -16,6 +16,8 @@ public static class AdminCommand
 {
     public const string Name = "admin";
 
+    private const int AuditLimit = 500;
+
     public static async Task<int> RunAsync(IServiceProvider services, string[] args, TextWriter? output = null)
     {
         var o = output ?? Console.Out;
@@ -58,7 +60,13 @@ public static class AdminCommand
         }
 
         using var scope = services.CreateScope();
-        var entries = await scope.ServiceProvider.GetRequiredService<AdminAuditLog>().RecentAsync(since, 500, CancellationToken.None);
+        var entries = await scope.ServiceProvider.GetRequiredService<AdminAuditLog>().RecentAsync(since, AuditLimit + 1, CancellationToken.None);
+        if (entries.Count > AuditLimit)
+        {
+            entries.RemoveAt(AuditLimit);
+            Console.Error.WriteLine($"Only the newest {AuditLimit} entries are shown; use a shorter --since for the rest.");
+        }
+
         if (rest.Contains("--json"))
         {
             FeedbackCommand.WriteJson(o, entries);

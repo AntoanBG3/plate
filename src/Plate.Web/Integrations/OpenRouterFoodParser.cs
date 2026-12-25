@@ -194,6 +194,12 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
 
                 call.Retrying(AiAttempt.Reason(ex));
             }
+            catch (JsonException ex)
+            {
+                log.LogWarning(ex, "OpenRouter sent an unreadable answer");
+                call.Failed(AiAttempt.Unreadable);
+                return FoodParseResult.Failed("The food parser could not read that. Enter the food by hand.");
+            }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
                 throw;

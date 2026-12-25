@@ -244,11 +244,13 @@ window.gymModule("scanner", (root) => {
             acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         } catch (error) {
             if (attempt === generation) {
-                // Saying no to the camera isn't an error.
-                if (error.name !== "NotAllowedError") {
+                // Saying no to the camera isn't an error; no camera, or one in use by another app, is.
+                if (error.name === "NotAllowedError") {
+                    say(t("Camera access was refused. Type the digits or take a photo instead."));
+                } else {
                     window.gymReport?.("camera", error);
+                    say(t("This browser can't open the camera. Type the digits or take a photo instead."));
                 }
-                say(t("Camera access was refused. Type the digits or take a photo instead."));
             }
             return;
         }

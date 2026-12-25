@@ -145,6 +145,8 @@ public class UnitWeightTextTests
     [InlineData("1 portion (30 g)", 30.0, null)]
     [InlineData("1 порция (125 г)", 125.0, null)]
     [InlineData("2 tbsp (30 g)", 30.0, null)]
+    [InlineData("8 fl oz (240 ml)", 240.0, null)]
+    [InlineData("30 grammes (3 biscuits)", 30.0, null)]
     [InlineData("2 biscuits", 30.0, null)]
     [InlineData(null, 30.0, null)]
     public void A_piece_weight_needs_a_counted_serving(string? text, double serving, double? piece) =>

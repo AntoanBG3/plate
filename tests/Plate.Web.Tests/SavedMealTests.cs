@@ -55,6 +55,18 @@ public class SavedMealTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task A_saved_meal_keeps_each_entrys_label()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await s.FoodLog.AddAsync([new NewEntry(Day, Meal.Lunch, "Eggs", 100, new Per100g(155, 13, 1, 11), null, EntrySource.Ai) { Status = "boiled" }], default);
+        var saved = await s.SavedMeals.SaveFromMealAsync(Day, Meal.Lunch, "Eggs", default);
+
+        await s.SavedMeals.LogAsync(saved.Id, Day.AddDays(1), Meal.Lunch, [null], default);
+
+        (await s.FoodLog.DayAsync(Day.AddDays(1), default)).Entries.Single().Status.Should().Be("boiled");
+    }
+
+    [Fact]
     public async Task An_empty_meal_cannot_be_saved()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

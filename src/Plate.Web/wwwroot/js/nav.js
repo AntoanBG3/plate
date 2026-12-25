@@ -508,7 +508,7 @@
             }
             // A set edit still being typed is saved first, so the next page (or this one again) shows it.
             if (window.gymFlushEdits) {
-                if (document.querySelector(".is-dirty, .is-saving")) {
+                if (document.querySelector(".is-dirty, .is-saving, .is-unsaved")) {
                     forget();
                 }
                 await window.gymFlushEdits();
@@ -699,6 +699,9 @@
             // A swapped-out form is gone anyway; one still on screen (an error) must be usable again.
             form.classList.remove("is-busy");
             buttons.forEach((b) => { b.disabled = false; });
+            if (form.isConnected) {
+                form.dispatchEvent(new CustomEvent("gym:unsent", { bubbles: true }));
+            }
         });
     });
 

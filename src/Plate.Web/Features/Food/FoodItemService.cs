@@ -3,6 +3,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Plate.Web.Features.Food;
 
@@ -296,7 +297,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         if (q.Length >= 2 && !found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
             var read = await PickAsync(reading, take, excludeRecipes, category, ct);
-            found = (read.Any(StartsWithQuery) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
+            found = (read.Any(f => StartsWith(f, reading)) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
         // The reference tables repeat some USDA foods under the same name with slightly different numbers ("Bananas,
@@ -308,8 +309,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
     }
 
-    /// <summary>The picker's score adds 1 for a name that starts with the search (see the query below).</summary>
-    private static bool StartsWithQuery(FoodMatch f) => f.Score >= 1;
+    /// <summary>Matches a food whose English or Bulgarian name starts with the search.</summary>
+    private static bool StartsWith(FoodMatch f, string query) =>
+        f.Name.StartsWith(query, StringComparison.OrdinalIgnoreCase) || f.NameBg?.StartsWith(query, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Every word of the search starts a word of the food's name in either language.</summary>
     private static bool HasWords(FoodMatch f, string query)
@@ -556,7 +558,17 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             Unnamed = p.Unnamed,
         };
         db.FoodItems.Add(item);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Another scan of the same product stored it after the check above.
+            db.Entry(item).State = EntityState.Detached;
+            return await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Barcode == item.Barcode && f.OwnerUserId == null, ct);
+        }
+
         return item;
     }
 
@@ -634,8 +646,14 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
 
         var oldName = existing.Name;
         var oldNameBg = existing.NameBg;
-        existing.Name = Clip(p.Name);
-        existing.NameBg = p.NameBg is null ? null : Clip(p.NameBg);
+        // A name someone gave the product stands while Open Food Facts still has none.
+        if (!p.Unnamed || existing.Unnamed)
+        {
+            existing.Name = Clip(p.Name);
+            existing.NameBg = p.NameBg is null ? null : Clip(p.NameBg);
+            existing.Unnamed = p.Unnamed;
+        }
+
         existing.Brand = p.Brand is null ? null : Clip(p.Brand);
         existing.KcalPer100g = p.Per100.Kcal;
         existing.ProteinPer100g = p.Per100.Protein;
@@ -647,7 +665,6 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         existing.PieceGrams = p.PieceGrams;
         existing.PackGrams = p.PackGrams;
         existing.Category ??= p.Category; // the seed's was checked by hand
-        existing.Unnamed = p.Unnamed;
         await db.SaveChangesAsync(ct);
         return new BarcodeRefreshResult(LookupStatus.Found, existing, oldName, oldNameBg, true);
     }

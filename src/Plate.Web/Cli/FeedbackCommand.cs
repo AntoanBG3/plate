@@ -111,7 +111,7 @@ public static class FeedbackCommand
                     return 0;
 
                 case "status":
-                    if (rest.Length < 3 || !Enum.TryParse<FeedbackStatus>(rest[2], ignoreCase: true, out var status))
+                    if (rest.Length < 3 || !Enum.TryParse<FeedbackStatus>(rest[2], ignoreCase: true, out var status) || !Enum.IsDefined(status))
                     {
                         Console.Error.WriteLine("Usage: feedback status <id> <New|Seen|Planned|Fixed|WontFix|NeedsInfo> [--reply \"...\"] [--version <sha>]");
                         return 2;

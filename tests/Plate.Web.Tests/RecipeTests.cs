@@ -67,6 +67,24 @@ public class RecipeTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         (await s.FoodLog.RecentsAsync(today, Meal.Dinner, default)).Single().Per100.Should().Be(updated.Per100());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Entries_and_saved_meals_keep_their_raw_label_when_the_recipe_is_renamed_or_deleted(bool renamed)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var food = await MusakaAsync(s, "Raw cheesecake");
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        await s.FoodLog.AddAsync([new(day, Meal.Dinner, "Cake", 100, food.Per100(), food.Id, EntrySource.Search)], default);
+        await s.SavedMeals.SaveFromMealAsync(day, Meal.Dinner, "Cake night", default);
+
+        if (renamed) await Recipes(s).SaveAsync(food.Id, "Cheesecake", null, [new("Cheese", 100, null, new Per100g(300, 10, 5, 25))], default);
+        else await Recipes(s).DeleteAsync(food.Id, default);
+
+        (await s.Db.FoodLog.AsNoTracking().SingleAsync()).Status.Should().Be("raw");
+        (await s.Db.SavedMealItems.AsNoTracking().SingleAsync()).Status.Should().Be("raw");
+    }
+
     [Fact]
     public async Task Another_account_cannot_open_edit_delete_search_or_use_a_recipe()
     {

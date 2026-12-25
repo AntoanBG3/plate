@@ -400,6 +400,11 @@
         const answer = await post("/train/sets", body);
         if (!answer) return "stop";
         const { response, html } = answer;
+        if (response.status === 400 && (response.headers?.get("content-type") || "").startsWith("text/html")) {
+            // The error page, not a refused set: this page's antiforgery token is stale. The set stays until a reload.
+            tellOnce(t("Your sign-in changed. Reload this page before sending pending changes."));
+            return "stop";
+        }
         if (response.ok || response.status === 400 || response.status === 404) {
             return settle(item, response.ok ? 200 : response.status, html);
         }
@@ -489,6 +494,8 @@
         }
 
         markPending(form, item);
+        // The row's draft goes with it, or a reload would show the row as typed but not logged, beside the waiting set.
+        saveDrafts(form.parentElement);
         updateStatus();
 
         if (!item.isWarmup) {

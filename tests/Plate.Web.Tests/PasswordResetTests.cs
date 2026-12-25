@@ -58,6 +58,17 @@ public class PasswordResetTests(PostgresFixture fixture) : IDisposable, IClassFi
     }
 
     [Fact]
+    public async Task A_reset_over_SSH_closes_the_accounts_open_link()
+    {
+        var (userId, email, _) = await CreateUserAsync();
+        var (_, token) = await CreateLinkAsync(userId);
+
+        (await ResetPasswordCommand.RunAsync(app.Services, ["reset-password", "--email", email], new StringWriter(), new StringReader(NewPassword + "\n"))).Should().Be(0);
+
+        (await FindOpenAsync(token)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task Two_reset_links_cannot_share_a_token_hash()
     {
         var (userId, _, _) = await CreateUserAsync();

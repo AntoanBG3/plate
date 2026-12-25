@@ -3223,6 +3223,9 @@
   "The food matcher can't be reached right now ({0}).": [
     "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
   ],
+  "The food matcher can't be reached right now.": [
+    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+  ],
   "The food matcher has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
@@ -4052,7 +4055,8 @@
   ],
   "s": [
     "src/Plate.Web/Views/Settings/Training.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml"
+    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
+    "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",

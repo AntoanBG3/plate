@@ -61,6 +61,10 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
 
         var only = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d&edited=true"));
         only.Should().Contain($"/admin/labels/{edited.Id}").And.NotContain($"/admin/labels/{plain.Id}\"");
+
+        using var scope = app.Services.CreateScope();
+        var row = (await scope.ServiceProvider.GetRequiredService<LabelScanReport>().GetAsync(plain.Id, default))!.Scan;
+        row.Saved.Should().BeTrue("the food was saved, though it is gone now");
     }
 
     [Fact]

@@ -771,7 +771,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-card.is-started .ex-badge { color: var(--label); box-shadow: inset 0 0 0 2px var(--accent); }
 .session-card.is-complete .ex-badge { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .superset-card { border-left: 3px solid var(--accent); }
-.superset-member { margin-top: 0; border-top: 1px solid var(--sep); }
+.superset-member { margin-top: 0; border-top: 1px solid var(--separator); }
 .ss-banner { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); font-size: var(--text-caption); color: var(--label-2); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .ss-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--weight-semibold); font-size: var(--text-caption); letter-spacing: 0.02em; }
 .ss-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
