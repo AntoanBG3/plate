@@ -898,6 +898,7 @@
         toastMs = action ? 6000 : 5000;
         armToast();
     };
+    window.gymToast.hide = () => hideToast(false);
 
     // Undo offered by the server: after a redirect (data in #main) or by an htmx response (gym:undo event).
     function offerUndo(scope) {

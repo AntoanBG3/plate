@@ -1,13 +1,15 @@
 // Caches static files only (SPEC section 8). Pages and data always come from the server;
 // when a page can't be fetched, the offline page is shown instead. Static files carry ?v=<hash>,
 // so a cached copy of the exact URL is served without revalidating.
-const CACHE = "gym-static-v61";
+const CACHE = "gym-static-v62";
 // The pinned libraries under /lib (the barcode reader's 1.1 MB WASM, Chart.js, htmx, fonts) live in a cache of their
 // own that survives a CACHE bump, so a deploy doesn't download them again: Safari refetched all of them on every bump
 // (P12, docs/perf/2026-11-22-precache-reuse.md). Bump LIB whenever a file under /lib changes; tests/js/sw-lib.test.cjs
 // fails until it is bumped.
 const LIB = "gym-lib-v1";
 const OFFLINE = "/offline.html";
+const NAV_TIMEOUT_MS = 12000;
+const EDGE_ERRORS = [502, 503, 504, 520, 521, 522, 523, 524, 530];
 const PRECACHE = [
     OFFLINE,
     "/manifest.en.webmanifest",
@@ -118,6 +120,28 @@ async function staticResponse(event, request, url) {
     }
 }
 
+function navigateResponse(request) {
+    // No answer at all, a hang past 12 s, or the edge's own error while the app restarts:
+    // the offline page, which keeps trying.
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT_MS);
+        const settle = (fn, value) => {
+            clearTimeout(timer);
+            fn(value);
+        };
+        fetch(request).then(
+            (r) => {
+                if (EDGE_ERRORS.includes(r.status) && !r.headers.has("Server-Timing")) {
+                    settle(reject, r);
+                } else {
+                    settle(resolve, r);
+                }
+            },
+            (err) => settle(reject, err)
+        );
+    }).catch(() => caches.match(OFFLINE));
+}
+
 self.addEventListener("fetch", (event) => {
     const request = event.request;
     if (request.method !== "GET") {
@@ -132,6 +156,6 @@ self.addEventListener("fetch", (event) => {
     }
 
     if (request.mode === "navigate") {
-        event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+        event.respondWith(navigateResponse(request));
     }
 });

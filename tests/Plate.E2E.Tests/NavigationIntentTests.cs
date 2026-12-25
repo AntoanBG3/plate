@@ -63,13 +63,16 @@ public class NavigationIntentTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<int>("() => window.staleFallbacks")).Should().Be(0);
         if (mode == "failure")
         {
-            // The current intent must still use its ordinary offline fallback.
+            // The current intent still uses its fallback once steady() gives up after 45 s.
+            await phone.Page.Clock.InstallAsync();
             await phone.Page.EvaluateAsync("""
-                async () => {
+                () => {
                     window.fetch = () => Promise.reject(new TypeError("Synthetic current failure"));
-                    await window.gymNav("/train", { fallback: () => { window.staleFallbacks++; } });
+                    window.currentNavDone = window.gymNav("/train", { fallback: () => { window.staleFallbacks++; } });
                 }
                 """);
+            await phone.Page.Clock.FastForwardAsync(46_000);
+            await phone.Page.EvaluateAsync("() => window.currentNavDone");
             (await phone.Page.EvaluateAsync<int>("() => window.staleFallbacks")).Should().Be(1);
         }
     }
