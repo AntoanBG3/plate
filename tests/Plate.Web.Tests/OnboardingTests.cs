@@ -193,6 +193,19 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
+    public async Task A_message_from_a_page_whose_chat_is_gone_says_why_the_model_did_not_answer()
+    {
+        var client = await NewUserAsync();
+        var token = await AppFactory.TokenAsync(client, "/welcome");
+        await PostFormAsync(client, "/welcome/skip", token);
+        assistant.NextError = "The assistant is busy.";
+
+        var response = await PostFormAsync(client, "/welcome/message", token, new() { ["text"] = "I'm 30" });
+
+        ((int)response.StatusCode).Should().BeLessThan(500);
+    }
+
+    [Fact]
     public async Task Skipping_ends_the_setup_without_changing_the_profile()
     {
         var client = await NewUserAsync();

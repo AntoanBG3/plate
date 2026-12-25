@@ -523,6 +523,7 @@
   "The current password is wrong.": "Текущата парола е грешна.",
   "The food matcher answered, but did not pick the banana for \"a banana\".": "Разпознаването на храни отговори, но не избра банана за „a banana“.",
   "The food matcher can't be reached right now ({0}).": "Разпознаването на храни не е достъпно в момента ({0}).",
+  "The food matcher can't be reached right now.": "Разпознаването на храни не е достъпно в момента.",
   "The food matcher returned something unreadable.": "Разпознаването на храни върна нечетим отговор.",
   "The food matcher took too long.": "Разпознаването на храни отне твърде дълго.",
   "The food parser could not read that. Enter the food by hand.": "Текстът не можа да се разчете. Въведи храната ръчно.",
