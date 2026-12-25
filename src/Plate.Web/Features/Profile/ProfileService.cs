@@ -2,11 +2,12 @@ using Plate.Core.Domain;
 using Plate.Core.Time;
 using Plate.Web.Data;
 using Plate.Web.Features;
+using Plate.Web.Features.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Profile;
 
-public class ProfileService(AppDbContext db, TimeProvider time)
+public class ProfileService(AppDbContext db, TimeProvider time, IHttpContextAccessor? http = null)
 {
     // Read once per request: the layout, the targets and the page all need it.
     private UserProfile? profile;
@@ -17,11 +18,16 @@ public class ProfileService(AppDbContext db, TimeProvider time)
 
     /// <summary>The current user's profile, or null when there is none (a session can outlive a deleted account).</summary>
     public async Task<UserProfile?> FindAsync(CancellationToken ct) =>
-        profile ??= await db.Profiles.SingleOrDefaultAsync(ct);
+        profile ??= await db.Profiles.SingleOrDefaultAsync(ct)
+            ?? (StartupWarmUp.IsWarmUpUser(http?.HttpContext) ? StartupWarmUp.Profile(time.GetUtcNow()) : null);
 
     /// <summary>Saves the profile after checking it, including the SPEC 5.6 limits on cut and bulk rates.</summary>
     public async Task UpdateAsync(Action<UserProfile> change, CancellationToken ct)
     {
+        if (StartupWarmUp.IsWarmUpUser(http?.HttpContext))
+        {
+            throw new InvalidOperationException("Profile writes are disabled during startup warm-up.");
+        }
         var profile = await GetAsync(ct);
         var values = db.Entry(profile).CurrentValues;
         var before = values.Clone();
