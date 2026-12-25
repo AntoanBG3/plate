@@ -71,7 +71,7 @@ public class PasskeyTests(PostgresFixture db) : IDisposable, IClassFixture<Postg
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).Should().Contain("\"challenge\"")
-            .And.NotContain(Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(credentialId)).And.NotContain("allowCredentials\":[{");
+            .And.NotContain(WebEncoders.Base64UrlEncode(credentialId)).And.NotContain("allowCredentials\":[{");
     }
 
     [Fact]

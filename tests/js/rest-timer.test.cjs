@@ -54,10 +54,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     const store = new Map();
     const docListeners = {};
     const timeouts = [];
-    const intervals = [];
     const rafs = [];
     let nextTimerId = 1;
-    let nextIntervalId = 1;
     let nextRafId = 1;
     const hiddenSheets = [];
     let beepOscStarts = 0;
@@ -176,15 +174,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
             const entry = timeouts.find((t) => t.id === id);
             if (entry) entry.cleared = true;
         },
-        setInterval(fn, ms) {
-            const entry = { id: nextIntervalId++, fn, ms, cleared: false };
-            intervals.push(entry);
-            return entry.id;
-        },
-        clearInterval(id) {
-            const entry = intervals.find((t) => t.id === id);
-            if (entry) entry.cleared = true;
-        },
+        setInterval: () => 0,
+        clearInterval() {},
         requestAnimationFrame(fn) {
             const entry = { id: nextRafId++, fn, cancelled: false, ran: false };
             rafs.push(entry);
@@ -202,7 +193,6 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
 
     const activeTimeouts = () => timeouts.filter((t) => !t.cleared && !t.ran);
     const activeRafs = () => rafs.filter((r) => !r.cancelled && !r.ran);
-    const activeIntervals = () => intervals.filter((i) => !i.cleared);
 
     function mountSession(id = 7, active = true) {
         return modules.session({ dataset: { sessionId: String(id), active: String(active) } });
@@ -251,8 +241,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
 
     return {
         store, document, timerEl, restSheetEl, restSheetPanel, restTime, bigTime, barRing, bigRing, restLive,
-        timeouts, intervals, rafs, hiddenSheets,
-        activeTimeouts, activeRafs, activeIntervals,
+        timeouts, rafs, hiddenSheets,
+        activeTimeouts, activeRafs,
         dispatch, mountSession, seedRest, advanceBy, runFrame, resetWriteCounts,
         getBeepOscStarts() { return beepOscStarts; },
     };

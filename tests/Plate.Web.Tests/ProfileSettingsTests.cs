@@ -241,9 +241,8 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         training.Should().Contain("name=\"defaultRestSeconds\" value=\"120\" min=\"0\" max=\"1800\"");
     }
 
-    [Theory]
-    [InlineData("-1")]
-    public async Task Default_rest_outside_the_limits_is_refused(string seconds)
+    [Fact]
+    public async Task Default_rest_outside_the_limits_is_refused()
     {
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/settings/training");
@@ -251,7 +250,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
         {
             ["defaultWeightIncrementKg"] = "2.5",
-            ["defaultRestSeconds"] = seconds,
+            ["defaultRestSeconds"] = "-1",
             ["barWeightKg"] = "20",
         });
 
@@ -259,9 +258,8 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         (await response.Content.ReadAsStringAsync()).Should().Be("Rest must be between 0 and 1800 seconds.");
     }
 
-    [Theory]
-    [InlineData("0")]
-    public async Task Default_working_sets_outside_the_limits_is_refused(string sets)
+    [Fact]
+    public async Task Default_working_sets_outside_the_limits_is_refused()
     {
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/settings/training");
@@ -269,7 +267,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
         {
             ["defaultWeightIncrementKg"] = "2.5",
-            ["defaultWorkingSets"] = sets,
+            ["defaultWorkingSets"] = "0",
             ["defaultRestSeconds"] = "120",
             ["barWeightKg"] = "20",
         });

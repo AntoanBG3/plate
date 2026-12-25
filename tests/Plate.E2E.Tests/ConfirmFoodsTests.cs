@@ -11,6 +11,23 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task A_row_can_be_switched_to_another_food_and_saves_with_it()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var userId = await app.UserIdAsync(phone);
+        var ownName = $"Brown rice {Guid.NewGuid():N}"[..18] + ", raw";
+        await using (var seed = app.Db.CreateContext(userId))
+        {
+            seed.FoodItems.Add(new FoodItem
+            {
+                Name = ownName,
+                OwnerUserId = userId,
+                Source = FoodSource.Manual,
+                KcalPer100g = 362,
+                ProteinPer100g = 7.5m,
+                CarbsPer100g = 76,
+                FatPer100g = 2.7m,
+            });
+            await seed.SaveChangesAsync();
+        }
+
         await phone.GoAsync("/food/add?meal=Lunch&tab=text");
         await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("150 g cooked rice");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
@@ -20,6 +37,8 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         var name = row.Locator("textarea[name$='Description']");
         var matched = await name.InputValueAsync();
         matched.Should().NotBe("cooked rice");
+        (await row.GetAttributeAsync("data-source")).Should().Be("usda");
+        (await row.Locator("[data-source-label]").TextContentAsync()).Should().Be("USDA");
         (await row.Locator("[data-using]").TextContentAsync()).Should().Be($"Database: {matched}");
         (await row.Locator("[data-status]").TextContentAsync()).Should().Be("cooked");
 
@@ -27,26 +46,17 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         // field and starts that search, and text typed before the click has run would be replaced by it.
         await phone.Page.RunAndWaitForResponseAsync(() => row.Locator("[data-change-food]").TapAsync(), r => r.Url.Contains("/food/candidates"));
         var search = phone.Page.Locator("#change-food-sheet [data-change-search]");
-        await phone.Page.RunAndWaitForResponseAsync(() => search.FillAsync("brown rice"), r => r.Url.Contains("/food/candidates") && r.Url.Contains("brown"));
+        await phone.Page.RunAndWaitForResponseAsync(() => search.FillAsync(ownName), r => r.Url.Contains("/food/candidates") && r.Url.Contains("Brown"));
         await phone.Page.WaitForFunctionAsync("() => !document.querySelector('#change-food-results.htmx-settling, #change-food-results.htmx-swapping')");
         var first = phone.Page.Locator("#change-food-results [data-candidate]").First;
         await first.WaitForAsync(new() { Timeout = 5000 });
         var pickedId = int.Parse((await first.GetAttributeAsync("data-candidate"))!);
         var pickedName = await first.GetAttributeAsync("data-name");
         var pickedStatus = await first.GetAttributeAsync("data-status");
-        var pickedSource = await first.GetAttributeAsync("data-source");
         await first.TapAsync();
 
-        (await row.GetAttributeAsync("data-source")).Should().Be(pickedSource, "the card says where the new food's values come from");
-        var expectedLabel = pickedSource switch
-        {
-            "ai" => "AI estimate",
-            "usda" => "USDA",
-            "mine" => "Your food",
-            "off" => "Open Food Facts",
-            _ => "Database",
-        };
-        (await row.Locator("[data-source-label]").TextContentAsync()).Should().Be(expectedLabel);
+        (await row.GetAttributeAsync("data-source")).Should().Be("mine", "the card says where the new food's values come from");
+        (await row.Locator("[data-source-label]").TextContentAsync()).Should().Be("Your food");
 
         (await row.Locator("[data-using]").TextContentAsync()).Should().Be($"Database: {pickedName}");
         (await name.InputValueAsync()).Should().Be(pickedName, "the row is renamed after the food picked");
