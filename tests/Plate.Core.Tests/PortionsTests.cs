@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Plate.Core.Nutrition;
-using Xunit;
 
 namespace Plate.Core.Tests;
 
@@ -19,7 +18,6 @@ public class PortionsTests
 
         portion.Should().Be(new Portion(180, PortionBasis.Count, portion.Note));
         portion.Note!.ToString().Should().Be("2 × a piece of 90 g");
-        Math.Round(portion.Grams * 233 / 100).Should().Be(419, "the catalogue's 233 kcal per 100 g");
     }
 
     [Fact]

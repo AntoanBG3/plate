@@ -24,6 +24,6 @@ public class UserClockTests
 
     [Fact]
     public void Ignores_the_offset_of_the_input() =>
-        UserClock.Today(new DateTimeOffset(2026, 10, 2, 0, 30, 0, TimeSpan.FromHours(3)), "Europe/Sofia")
+        UserClock.Today(new DateTimeOffset(2026, 10, 1, 12, 30, 0, TimeSpan.FromHours(-9)), "Europe/Sofia")
             .Should().Be(new DateOnly(2026, 10, 2));
 }

@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Plate.Core.Nutrition;
-using Xunit;
 
 namespace Plate.Core.Tests;
 
