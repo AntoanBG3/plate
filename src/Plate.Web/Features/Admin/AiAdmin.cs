@@ -8,7 +8,7 @@ namespace Plate.Web.Features.Admin;
 /// Changes to the shared OpenRouter key and AI models, for the admin area and the CLI (SPEC 12). Every change is
 /// audited, and a key change also sends a Telegram alert. The key is never returned, logged or audited.
 /// </summary>
-public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, OpenRouterTranscriber transcriber, AdminAuditLog audit, IFeedbackNotifier notifier)
+public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, OpenRouterTranscriber transcriber, AdminAuditLog audit, FeedbackNotifier notifier)
 {
     public async Task SetKeyAsync(string key, CancellationToken ct)
     {

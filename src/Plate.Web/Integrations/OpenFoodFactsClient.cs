@@ -102,15 +102,15 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
     internal static ProductInfo? ReadProduct(JsonNode product, string barcode)
     {
         if (product is not JsonObject || product["nutriments"] is not JsonObject n) return null;
-        var kcal = Num(n?["energy-kcal_100g"]);
-        if (kcal is null && Num(n?["energy-kj_100g"] ?? n?["energy_100g"]) is { } kj)
+        var kcal = Num(n["energy-kcal_100g"]);
+        if (kcal is null && Num(n["energy-kj_100g"] ?? n["energy_100g"]) is { } kj)
         {
             kcal = Math.Round(kj / 4.184m, 1);
         }
 
-        var protein = Num(n?["proteins_100g"]);
-        var carbs = Num(n?["carbohydrates_100g"]);
-        var fat = Num(n?["fat_100g"]);
+        var protein = Num(n["proteins_100g"]);
+        var carbs = Num(n["carbohydrates_100g"]);
+        var fat = Num(n["fat_100g"]);
         if (kcal is null || protein is null || carbs is null || fat is null)
         {
             return null;
@@ -130,7 +130,7 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
         // No name in any field (feedback #5, a Monster can): the brand and quantity stand in until a user names it.
         var stand = string.Join(' ', new[] { brand, product["quantity"]?.ToString().Trim() }.Where(v => !string.IsNullOrEmpty(v)));
         var per100 = new Per100g(kcal.Value, protein.Value, carbs.Value, fat.Value,
-            Optional(n?["fiber_100g"], 100), Optional(n?["saturated-fat_100g"], Math.Min(fat.Value, 100.5m) + 0.5m));
+            Optional(n["fiber_100g"], 100), Optional(n["saturated-fat_100g"], Math.Min(fat.Value, 100.5m) + 0.5m));
         if (FoodMath.Validate(100, per100) is not null) return null;
 
         var serving = Num(product["serving_quantity"]) is { } s and >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? s : (decimal?)null;

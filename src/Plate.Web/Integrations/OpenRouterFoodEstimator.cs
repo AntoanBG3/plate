@@ -61,9 +61,6 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
         }
         """)!.AsObject();
 
-    // Cyrillic as itself, not \u escapes: fewer tokens and easier for the model to read.
-    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
     /// <summary>Estimates a Lidl pastry with the given model: null when it answers with possible values, otherwise why not.</summary>
     public async Task<LocalText?> TestAsync(string apiKey, string model, CancellationToken ct, string? effort = null)
     {
@@ -106,7 +103,6 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
                 if (!response.IsSuccessStatusCode)
                 {
                     call.Failed(AiAttempt.ErrorStatus);
-                    log.LogWarning("Food estimator: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
                     return failed;
                 }
 
@@ -125,7 +121,6 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 // A timeout is not retried: the whole call shares one 12 s budget (SPEC 6.1 step 6).
-                log.LogWarning("Food estimator: {Model} took longer than {Seconds} s", model, AttemptTimeout.TotalSeconds);
                 call.Failed(AiAttempt.TimedOut);
                 return failed;
             }
@@ -176,52 +171,13 @@ public class OpenRouterFoodEstimator(HttpClient http, OpenRouterModels catalog, 
         }).ToArray());
         var input = new JsonObject { ["userWrote"] = text, ["foods"] = foods };
         var info = await catalog.FindAsync(model, ct);
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions },
-                new JsonObject { ["role"] = "user", ["content"] = input.ToJsonString(Readable) }),
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "food_estimates", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0.2;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
+        return OpenRouterChat.Body(model, info, Instructions, input.ToJsonString(OpenRouterChat.Readable), "food_estimates", Schema, 0.2, effort);
     }
 
     /// <summary>One answer per item in order; an index out of range or repeated is ignored. Null when nothing is readable.</summary>
     internal static IReadOnlyList<Per100g?>? Read(JsonNode? response, int count)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return null;
-        }
-
-        JsonNode? parsed;
-        try
-        {
-            parsed = JsonNode.Parse(json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-
-        if (parsed?["estimates"] is not JsonArray estimates)
+        if (OpenRouterChat.ContentJson(response)?["estimates"] is not JsonArray estimates)
         {
             return null;
         }

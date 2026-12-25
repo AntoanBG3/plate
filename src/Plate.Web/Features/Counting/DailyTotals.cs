@@ -212,9 +212,6 @@ public sealed class ExternalCallCounter(string provider, DailyTotals totals, Tim
     public const string Telegram = "telegram";
     public const string Cloudflare = "cloudflare";
 
-    public static ExternalCallCounter For(IServiceProvider services, string provider) =>
-        ActivatorUtilities.CreateInstance<ExternalCallCounter>(services, provider);
-
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var started = time.GetTimestamp();
@@ -246,7 +243,7 @@ public static class ExternalCallCounterExtensions
 {
     /// <summary>Counts this client's requests under <paramref name="provider"/>.</summary>
     public static IHttpClientBuilder CountCalls(this IHttpClientBuilder client, string provider) =>
-        client.AddHttpMessageHandler(sp => ExternalCallCounter.For(sp, provider));
+        client.AddHttpMessageHandler(sp => ActivatorUtilities.CreateInstance<ExternalCallCounter>(sp, provider));
 }
 
 /// <summary>

@@ -15,7 +15,7 @@ public partial class FakeFoodParser : IFoodParser
     public Task<FoodParseResult> ParseAsync(string text, CancellationToken ct)
     {
         var items = new List<ParsedFoodItem>();
-        foreach (var part in Separator().Split(text ?? ""))
+        foreach (var part in Separator().Split(text))
         {
             var piece = part.Trim();
             if (piece.Length == 0)
@@ -37,7 +37,7 @@ public partial class FakeFoodParser : IFoodParser
             // "a banana", "2 eggs", "една баница": a count instead of a weight; the matcher makes it grams.
             decimal? units = null;
             var count = Count().Match(piece);
-            if (!match.Success && count.Success && piece.Length > count.Length)
+            if (!match.Success && count.Success)
             {
                 units = CountValue(count.Groups[1].Value);
                 given = !Article().IsMatch(count.Groups[1].Value);

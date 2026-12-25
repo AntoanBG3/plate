@@ -163,8 +163,13 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
+    private sealed class StubClientFactory(StubOpenRouter owner) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => owner.Client();
+    }
+
     public OpenRouterModels Catalog(MemoryCacheOptions? options = null) =>
-        new(Client(), new MemoryCache(options ?? new()), Logs.CreateLogger<OpenRouterModels>());
+        new(Client(), new MemoryCache(options ?? new()), Logs.CreateLogger<OpenRouterModels>(), new StubClientFactory(this));
 
     public OpenRouterFoodParser Parser() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterFoodParser>());
 

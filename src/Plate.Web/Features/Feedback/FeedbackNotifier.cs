@@ -6,17 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
 
-/// <summary>Tells Antoan about new reports, new errors and admin unlocks, without making the request wait (SPEC 11, 12).</summary>
-public interface IFeedbackNotifier
-{
-    void Enqueue(int feedbackId);
-
-    void EnqueueError(int errorEventId);
-
-    /// <summary>A short line of the app's own making, such as an admin unlock (SPEC 12). Never a secret or user data.</summary>
-    void EnqueueText(string text);
-}
-
 internal enum NoticeKind
 {
     Feedback,
@@ -35,8 +24,8 @@ public class TelegramOptions
     public bool Enabled => !string.IsNullOrWhiteSpace(BotToken) && !string.IsNullOrWhiteSpace(ChatId);
 }
 
-/// <summary>Queues notices for <see cref="FeedbackNotifierWorker"/>; does nothing when Telegram isn't configured.</summary>
-public sealed class FeedbackNotifier(Microsoft.Extensions.Options.IOptions<TelegramOptions> options) : IFeedbackNotifier
+/// <summary>Tells Antoan about new reports, new errors and admin unlocks, without making the request wait (SPEC 11, 12); does nothing when Telegram isn't configured.</summary>
+public sealed class FeedbackNotifier(Microsoft.Extensions.Options.IOptions<TelegramOptions> options)
 {
     internal readonly Channel<Notice> Queue = Channel.CreateBounded<Notice>(
         new BoundedChannelOptions(100) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });

@@ -22,7 +22,7 @@ public class AdminUnlockController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     AdminAuditLog audit,
-    IFeedbackNotifier notifier,
+    FeedbackNotifier notifier,
     TimeProvider time,
     ILogger<AdminUnlockController> log) : Controller
 {

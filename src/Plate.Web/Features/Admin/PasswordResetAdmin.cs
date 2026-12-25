@@ -14,7 +14,7 @@ public class PasswordResetAdmin(
     AppDbContext db,
     UserManager<AppUser> users,
     AdminAuditLog audit,
-    IFeedbackNotifier notifier,
+    FeedbackNotifier notifier,
     TimeProvider time)
 {
     /// <summary>

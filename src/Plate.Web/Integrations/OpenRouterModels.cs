@@ -57,7 +57,7 @@ public record OpenRouterModel(
 /// Once a list is loaded, an expired entry serves the last good list immediately while at most one background refresh
 /// runs. A failed refresh reuses the last good list for three minutes. With no saved list, the result is null.
 /// </summary>
-public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenRouterModels> log, IHttpClientFactory? httpClientFactory = null)
+public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenRouterModels> log, IHttpClientFactory httpClientFactory)
 {
     private static readonly TimeSpan FreshDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan BackoffDuration = TimeSpan.FromMinutes(3);
@@ -114,15 +114,7 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
             }
 
             slot.InFlight = true;
-            try
-            {
-                slot.Active = Task.Run(() => RefreshInBackgroundAsync(slot, url, key, parse, lastGoodKey, backoffKey));
-            }
-            catch
-            {
-                slot.InFlight = false;
-                throw;
-            }
+            slot.Active = Task.Run(() => RefreshInBackgroundAsync(slot, url, key, parse, lastGoodKey, backoffKey));
         }
     }
 
@@ -131,15 +123,8 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         try
         {
             using var timeout = new CancellationTokenSource(BackgroundRefreshTimeout);
-            if (httpClientFactory is not null)
-            {
-                using var client = httpClientFactory.CreateClient(nameof(OpenRouterModels));
-                await FetchAsync(client, url, key, parse, lastGoodKey, backoffKey, callerCt: CancellationToken.None, requestCt: timeout.Token);
-            }
-            else
-            {
-                await FetchAsync(http, url, key, parse, lastGoodKey, backoffKey, callerCt: CancellationToken.None, requestCt: timeout.Token);
-            }
+            using var client = httpClientFactory.CreateClient(nameof(OpenRouterModels));
+            await FetchAsync(client, url, key, parse, lastGoodKey, backoffKey, callerCt: CancellationToken.None, requestCt: timeout.Token);
         }
         catch (ObjectDisposedException)
         {

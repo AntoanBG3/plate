@@ -102,7 +102,6 @@ builder.Services.AddScoped<Plate.Web.Features.Feedback.ParseEvaluator>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.IParseEvaluator>(sp => sp.GetRequiredService<Plate.Web.Features.Feedback.ParseEvaluator>());
 builder.Services.Configure<Plate.Web.Features.Feedback.TelegramOptions>(config.GetSection("Telegram"));
 builder.Services.AddSingleton<Plate.Web.Features.Feedback.FeedbackNotifier>();
-builder.Services.AddSingleton<Plate.Web.Features.Feedback.IFeedbackNotifier>(sp => sp.GetRequiredService<Plate.Web.Features.Feedback.FeedbackNotifier>());
 builder.Services.AddHostedService<Plate.Web.Features.Feedback.FeedbackNotifierWorker>();
 builder.Services.AddSingleton<Plate.Web.Features.Feedback.ErrorRecorder>();
 builder.Services.AddExceptionHandler<Plate.Web.Features.Feedback.ErrorCaptureHandler>();
@@ -139,56 +138,31 @@ void OpenRouterClient(HttpClient c)
     c.DefaultRequestHeaders.Add("HTTP-Referer", "https://plate.peychev.uk");
     c.DefaultRequestHeaders.Add("X-Title", "Plate");
 }
+void AddOpenRouter<T>(int seconds, string label) where T : class =>
+    builder.Services.AddHttpClient<T>(c =>
+    {
+        OpenRouterClient(c);
+        c.Timeout = TimeSpan.FromSeconds(seconds);
+    }).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, label)).CountCalls(ExternalCallCounter.OpenRouter);
+
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<OpenRouterModels>(c =>
 {
     OpenRouterClient(c);
     c.Timeout = TimeSpan.FromSeconds(10);
 }).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterFoodParser>(c =>
-{
-    OpenRouterClient(c);
-    c.Timeout = TimeSpan.FromSeconds(40);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "parser")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<JevFoodMatchDecider>(c =>
-{
-    OpenRouterClient(c);
-    // The decider cancels each call after 3 s itself; this is only a backstop.
-    c.Timeout = TimeSpan.FromSeconds(10);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "matcher")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterFoodNamer>(c =>
-{
-    OpenRouterClient(c);
-    // Live parses cancel after 5 s; batch cache warming uses up to 50 s.
-    c.Timeout = TimeSpan.FromSeconds(60);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "namer")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterFoodEstimator>(c =>
-{
-    OpenRouterClient(c);
-    // The estimator cancels each call after 12 s itself; this is only a backstop.
-    c.Timeout = TimeSpan.FromSeconds(20);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "estimator")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterOnboardingAssistant>(c =>
-{
-    OpenRouterClient(c);
-    c.Timeout = TimeSpan.FromSeconds(40);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "onboarding")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterWeeklySummaryWriter>(c =>
-{
-    OpenRouterClient(c);
-    c.Timeout = TimeSpan.FromSeconds(50);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "weekly")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterLabelReader>(c =>
-{
-    OpenRouterClient(c);
-    c.Timeout = TimeSpan.FromSeconds(50);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "label")).CountCalls(ExternalCallCounter.OpenRouter);
-builder.Services.AddHttpClient<OpenRouterTranscriber>(c =>
-{
-    OpenRouterClient(c);
-    // The transcriber cancels each attempt after 25 s itself; this is only a backstop.
-    c.Timeout = TimeSpan.FromSeconds(60);
-}).AddHttpMessageHandler(sp => AiUsageRecorder.For(sp, "transcriber")).CountCalls(ExternalCallCounter.OpenRouter);
+AddOpenRouter<OpenRouterFoodParser>(40, "parser");
+// The decider cancels each call after 3 s itself; this is only a backstop.
+AddOpenRouter<JevFoodMatchDecider>(10, "matcher");
+// Live parses cancel after 5 s; batch cache warming uses up to 50 s.
+AddOpenRouter<OpenRouterFoodNamer>(60, "namer");
+// The estimator cancels each call after 12 s itself; this is only a backstop.
+AddOpenRouter<OpenRouterFoodEstimator>(20, "estimator");
+AddOpenRouter<OpenRouterOnboardingAssistant>(40, "onboarding");
+AddOpenRouter<OpenRouterWeeklySummaryWriter>(50, "weekly");
+AddOpenRouter<OpenRouterLabelReader>(50, "label");
+// The transcriber cancels each attempt after 25 s itself; this is only a backstop.
+AddOpenRouter<OpenRouterTranscriber>(60, "transcriber");
 builder.Services.AddScoped<OpenRouterSettings>();
 
 // OpenRouter when a key is set (in Settings or OPENROUTER_API_KEY), otherwise a simple built-in parser.
