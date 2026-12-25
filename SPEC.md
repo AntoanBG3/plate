@@ -204,7 +204,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `Id`, `UserId`, `Name` (up to 60 characters), `CreatedAt`
 
 **SavedMealItem**
-- `Id`, `SavedMealId`, `SortOrder`, `Description`, `Grams` (0 for a quick entry), `Unit` (the entry's), stored `Kcal`, `ProteinG`, `CarbsG`, `FatG`, `FiberG` and `SaturatedFatG` (both nullable), `FoodItemId` (nullable), `Source`
+- `Id`, `SavedMealId`, `SortOrder`, `Description`, `Grams` (0 for a quick entry), `Unit` (the entry's), stored `Kcal`, `ProteinG`, `CarbsG`, `FatG`, `FiberG` and `SaturatedFatG` (both nullable), `FoodItemId` (nullable), `Status` (the entry's), `Source`
 - A snapshot of a logged entry, so later food edits don't change the saved meal.
 
 **FoodLogEntry**

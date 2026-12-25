@@ -202,6 +202,15 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
 
         var values = RecipeMath.Calculate(parts, cooked).Per100;
         var item = recipe?.FoodItem ?? new FoodItem { OwnerUserId = userId, AddedByUserId = userId, Source = FoodSource.Recipe };
+        var freezeStatus = recipe is not null && FoodStates.FromName(name, item.NameBg) != FoodStates.FromName(item.Name, item.NameBg);
+        await using var transaction = freezeStatus && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        if (freezeStatus)
+        {
+            await OwnFoodService.KeepLabelsAsync(db, item, ct);
+        }
+
         item.Category = FoodCategory.Dishes;
         item.Name = name;
         (item.KcalPer100g, item.ProteinPer100g, item.CarbsPer100g, item.FatPer100g) = (values.Kcal, values.Protein, values.Carbs, values.Fat);
@@ -220,17 +229,28 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
         recipe.UpdatedAt = time.GetUtcNow();
         recipe.Ingredients = ingredients;
         await db.SaveChangesAsync(ct);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
         return item;
     }
 
     /// <summary>
-    /// Deletes a recipe and its food. Entries logged from it keep their name and totals; their link to the food is
+    /// Deletes a recipe and its food. Entries logged from it keep their name, totals and raw or cooked label; their link to the food is
     /// cleared by the foreign key, as for any deleted food.
     /// </summary>
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         var recipe = await db.Recipes.Include(r => r.FoodItem).SingleOrDefaultAsync(r => r.FoodItemId == id, ct) ?? throw new NotFoundException();
+        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        await OwnFoodService.KeepLabelsAsync(db, recipe.FoodItem, ct);
         db.FoodItems.Remove(recipe.FoodItem);
         await db.SaveChangesAsync(ct);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
     }
 }

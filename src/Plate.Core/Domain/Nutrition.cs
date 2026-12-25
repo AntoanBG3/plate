@@ -271,6 +271,10 @@ public class SavedMealItem
     public decimal? FiberG { get; set; }
     public decimal? SaturatedFatG { get; set; }
     public int? FoodItemId { get; set; }
+
+    /// <summary>The entry's <see cref="FoodLogEntry.Status"/>, for the entries logged from this meal.</summary>
+    public string? Status { get; set; }
+
     public EntrySource Source { get; set; }
 }
 

@@ -244,6 +244,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
         builder.Entity<SavedMealItem>(e =>
         {
+            e.Property(x => x.Status).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxStatusLength);
             e.HasOne(x => x.SavedMeal).WithMany(m => m.Items).HasForeignKey(x => x.SavedMealId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<FoodItem>().WithMany().HasForeignKey(x => x.FoodItemId).OnDelete(DeleteBehavior.SetNull);
             e.Property(x => x.Description).HasMaxLength(200);

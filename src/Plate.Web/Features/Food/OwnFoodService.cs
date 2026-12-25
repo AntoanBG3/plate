@@ -51,7 +51,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             : null;
         if (freezeStatus)
         {
-            await KeepLabelsAsync(food, ct);
+            await KeepLabelsAsync(db, food, ct);
         }
 
         food.Name = name;
@@ -94,7 +94,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             : null;
         if (freezeStatus)
         {
-            await KeepLabelsAsync(food, ct);
+            await KeepLabelsAsync(db, food, ct);
         }
 
         db.FoodItems.Remove(food);
@@ -107,10 +107,10 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     }
 
     /// <summary>
-    /// Entries without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
+    /// Entries and saved meals without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
     /// get what it says now, so past days don't change. Saved together with the change to the food.
     /// </summary>
-    private Task KeepLabelsAsync(FoodItem food, CancellationToken ct)
+    internal static async Task KeepLabelsAsync(AppDbContext db, FoodItem food, CancellationToken ct)
     {
         var label = FoodStates.FromName(food.Name, food.NameBg) switch
         {
@@ -119,10 +119,12 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             _ => FoodLogEntry.NoStatus,
         };
         // Deleted entries too: Undo can bring them back. Only SoftDelete is ignored so the owner filter stays active.
-        return db.FoodLog
+        await db.FoodLog
             .IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
             .Where(e => e.FoodItemId == food.Id && e.Status == null)
             .ExecuteUpdateAsync(u => u.SetProperty(e => e.Status, label), ct);
+        await db.SavedMealItems.Where(i => i.FoodItemId == food.Id && i.Status == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, label), ct);
     }
 
     private IQueryable<FoodItem> Own()

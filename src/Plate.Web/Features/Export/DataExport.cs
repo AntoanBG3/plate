@@ -214,14 +214,14 @@ public class DataExport(AppDbContext db)
     private async Task SavedMealItemsAsync(Csv csv, CancellationToken ct)
     {
         csv.Row("saved_meal_id", "position", "food_item_id", "description", "grams", "kcal", "protein_g",
-            "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "unit");
+            "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "unit", "status");
         var items = db.SavedMealItems.AsNoTracking()
             .OrderBy(i => i.SavedMealId).ThenBy(i => i.SortOrder).ThenBy(i => i.Id)
             .AsAsyncEnumerable().WithCancellation(ct);
         await foreach (var i in items)
         {
             await csv.RowAsync([i.SavedMealId, i.SortOrder, i.FoodItemId, i.Description, i.Grams, i.Kcal, i.ProteinG, i.CarbsG,
-                i.FatG, i.FiberG, i.SaturatedFatG, i.Source, UnitName(i.Unit)], ct);
+                i.FatG, i.FiberG, i.SaturatedFatG, i.Source, UnitName(i.Unit), i.Status], ct);
         }
     }
 
