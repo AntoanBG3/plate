@@ -3,6 +3,8 @@ namespace Plate.Core.Domain;
 public class UserProfile
 {
     public const string DefaultTimeZoneId = "Europe/Sofia";
+    public const decimal DefaultIncrementKg = 2.5m;
+    public const decimal DefaultBarWeightKg = 20m;
 
     public string UserId { get; set; } = "";
     public string DisplayName { get; set; } = "";
@@ -53,7 +55,7 @@ public class UserProfile
 
     /// <summary>Cut check-ins are hidden through this day.</summary>
     public DateOnly? CutCheckDismissedUntil { get; set; }
-    public decimal DefaultWeightIncrementKg { get; set; } = 2.5m;
+    public decimal DefaultWeightIncrementKg { get; set; } = DefaultIncrementKg;
     public int DefaultWorkingSets { get; set; } = TemplateExercise.DefaultWorkingSets;
     public int DefaultRestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
     public Theme Theme { get; set; } = Theme.Dark;
@@ -71,6 +73,6 @@ public class UserProfile
     /// <summary>Every plate Settings lets you tick.</summary>
     public static readonly decimal[] PlateChoicesKg = [25m, 20m, 15m, 10m, 5m, 2.5m, 2m, 1.25m, 1m, 0.5m];
 
-    public decimal BarWeightKg { get; set; } = 20m;
+    public decimal BarWeightKg { get; set; } = DefaultBarWeightKg;
     public List<decimal> PlatesKg { get; set; } = [.. DefaultPlatesKg];
 }

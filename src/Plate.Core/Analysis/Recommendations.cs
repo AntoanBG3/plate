@@ -119,11 +119,7 @@ public static class Recommendations
         {
             Add(RecommendationKind.LogMoreDays, new LocalText("Log everything you eat, every day."),
                 new LocalText("Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.", x.LoggedDays, MinLoggedDays));
-        }
-
-        // With fewer logged days the averages don't show how the person eats, as the advice above says, so nothing follows from them.
-        if (x.LoggedDays < MinLoggedDays)
-        {
+            // With fewer logged days the averages don't show how the person eats, as the advice above says, so nothing follows from them.
             x = x with { Kcal = null, ProteinG = null };
         }
 

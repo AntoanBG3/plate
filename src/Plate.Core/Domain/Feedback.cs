@@ -199,7 +199,6 @@ public class ErrorEvent
     public string? LastVersion { get; set; }
 }
 
-/// <summary>A What's new line shown to every user once, in their language.</summary>
 /// <summary>
 /// How often an error group happened on one UTC day (P10), so a period's total can be added up; the group's own
 /// <see cref="ErrorEvent.Count"/> is the lifetime total. Counted from when this table was added.
@@ -211,6 +210,7 @@ public class ErrorEventDay
     public int Count { get; set; }
 }
 
+/// <summary>A What's new line shown to every user once, in their language.</summary>
 public class ChangelogEntry
 {
     public const int MaxTextLength = 300;

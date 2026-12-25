@@ -37,7 +37,7 @@ public static class GoalTargets
 
         if (target is not { } t)
         {
-            return new GoalTarget(null, MacroTargets.ProteinAim(profile, trendKg, today), false);
+            return new GoalTarget(null, null, false);
         }
 
         var kcal = (int)Math.Round(t, MidpointRounding.AwayFromZero);

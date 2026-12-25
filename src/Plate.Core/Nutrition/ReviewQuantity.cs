@@ -6,7 +6,6 @@ namespace Plate.Core.Nutrition;
 /// </summary>
 public static class ReviewQuantity
 {
-    public const decimal MaxGrams = 3000;
     public const decimal GramStep = 10;
     public const decimal UnitStep = 0.5m;
 
@@ -31,7 +30,7 @@ public static class ReviewQuantity
             }
 
             var next = Math.Round(units * w, 1, MidpointRounding.AwayFromZero);
-            return next > MaxGrams ? grams : next;
+            return next > FoodMath.MaxGrams ? grams : next;
         }
 
         var g = Next(grams, GramStep, dir);
@@ -40,7 +39,7 @@ public static class ReviewQuantity
             return grams < GramStep ? grams : GramStep;
         }
 
-        return Math.Min(MaxGrams, g);
+        return Math.Min(FoodMath.MaxGrams, g);
     }
 
     private static decimal Next(decimal value, decimal step, int dir) =>

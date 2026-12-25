@@ -12,7 +12,7 @@ public class WeeklySummaryTests
     private static WeekFacts Facts(int loggedDays = 0, int sessions = 0, int weighIns = 0) => new(
         Monday, Goal.Cut, 0.5m, false,
         loggedDays == 0 ? null : new WeekSummary(loggedDays, 2000, 140, 60, 200, 2, loggedDays, null, 0, null, 0),
-        null, null, weighIns, sessions, 0, [], []);
+        null, null, weighIns, sessions, 0, [], [], loggedDays);
 
     [Theory]
     [InlineData(3, 0, 0, true)]

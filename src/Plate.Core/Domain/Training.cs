@@ -16,6 +16,8 @@ public class Exercise
 
 public class WorkoutTemplate
 {
+    public const int MaxNameLength = 100;
+
     public int Id { get; set; }
     public string UserId { get; set; } = "";
     public string Name { get; set; } = "";
@@ -28,6 +30,8 @@ public class TemplateExercise
 {
     public const int DefaultWorkingSets = 3;
     public const int DefaultRestSeconds = 120;
+    public const int DefaultRepMin = 8;
+    public const int DefaultRepMax = 12;
 
     public int Id { get; set; }
     public int TemplateId { get; set; }
@@ -39,8 +43,8 @@ public class TemplateExercise
     /// <summary>Null falls back to the profile's default working sets.</summary>
     public int? WorkingSets { get; set; }
 
-    public int RepMin { get; set; } = 8;
-    public int RepMax { get; set; } = 12;
+    public int RepMin { get; set; } = DefaultRepMin;
+    public int RepMax { get; set; } = DefaultRepMax;
 
     /// <summary>Null falls back to the profile's default rest.</summary>
     public int? RestSeconds { get; set; }

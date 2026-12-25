@@ -45,12 +45,4 @@ public static class ProfileLimits
     public static int MinBirthYear(int currentYear) => currentYear - MaxAgeYears;
 
     public static int MaxBirthYear(int currentYear) => currentYear - MinAgeYears;
-
-    /// <summary>The highest weekly rate allowed for a goal; Maintain ignores the rate.</summary>
-    public static decimal? MaxRatePercent(Goal goal) => goal switch
-    {
-        Goal.Cut => MaxCutRatePercent,
-        Goal.Bulk => MaxBulkRatePercent,
-        _ => null,
-    };
 }

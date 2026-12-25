@@ -261,9 +261,7 @@ public static partial class FoodStates
         (nameEn ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(w => w is "dry" or "uncooked");
 
     /// <summary>What the user typed says whether the weight is raw (or dry) or cooked: "150 г сварен ориз", "80 g dry pasta".</summary>
-    public static bool Stated(string? typed) =>
-        FromName(typed) != FoodState.NotApplicable
-        || (typed ?? "").ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).Any(DryWords.Contains);
+    public static bool Stated(string? typed) => StatedState(typed) != FoodState.NotApplicable;
 
     /// <summary>
     /// The state explicitly stated by what the user typed (or a dry word in the parser's English name): Raw/dry, Cooked,

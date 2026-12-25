@@ -34,9 +34,9 @@ public static partial class MixedScript
         return result.ToString();
     }
 
-    private static bool IsCyrillic(char c) => c is >= 'Ѐ' and <= 'ӿ';
+    internal static bool IsCyrillic(char c) => c is >= 'Ѐ' and <= 'ӿ';
 
-    private static bool IsLatin(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
+    internal static bool IsLatin(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
 
     [GeneratedRegex(@"\p{L}+")]
     private static partial Regex Words();

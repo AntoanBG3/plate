@@ -59,7 +59,7 @@ public static class ProfileRules
             ? new LocalText("Starting maintenance must be between {0} and {1} kcal.", ProfileLimits.MinMaintenanceKcal, ProfileLimits.MaxMaintenanceKcal)
             : null;
 
-    /// <summary>A cut or bulk needs a weekly rate (SPEC 10); empty would otherwise be saved as 0%, no change at all.</summary>
+    /// <summary>A cut or bulk needs a weekly rate (SPEC 5.7); empty would otherwise be saved as 0%, no change at all.</summary>
     public static LocalText? MissingRateError(Goal? goal, decimal? ratePercent) =>
         (goal is Goal.Cut or Goal.Bulk) && ratePercent is null ? new LocalText("Enter a weekly rate for a cut or bulk.") : null;
 
@@ -70,10 +70,10 @@ public static class ProfileRules
             return "Rate can't be negative.";
         }
 
-        return (goal, ProfileLimits.MaxRatePercent(goal)) switch
+        return goal switch
         {
-            (Goal.Cut, { } max) when ratePercent > max => new LocalText("A cut can't be faster than {0}% of bodyweight per week.", Number(max)),
-            (Goal.Bulk, { } max) when ratePercent > max => new LocalText("A bulk can't be faster than {0}% of bodyweight per week.", Number(max)),
+            Goal.Cut when ratePercent > ProfileLimits.MaxCutRatePercent => new LocalText("A cut can't be faster than {0}% of bodyweight per week.", Number(ProfileLimits.MaxCutRatePercent)),
+            Goal.Bulk when ratePercent > ProfileLimits.MaxBulkRatePercent => new LocalText("A bulk can't be faster than {0}% of bodyweight per week.", Number(ProfileLimits.MaxBulkRatePercent)),
             _ => null,
         };
     }
@@ -107,18 +107,21 @@ public static class ProfileRules
             ? new LocalText("Rest must be between {0} and {1} seconds.", ProfileLimits.MinRestSeconds, ProfileLimits.MaxRestSeconds)
             : null;
 
-    private static LocalText? TimeZoneError(string timeZoneId)
+    public static bool IsValidTimeZone(string timeZoneId)
     {
         try
         {
             TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            return null;
+            return true;
         }
-        catch (TimeZoneNotFoundException)
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
         {
-            return "Unknown time zone.";
+            return false;
         }
     }
+
+    private static LocalText? TimeZoneError(string timeZoneId) =>
+        IsValidTimeZone(timeZoneId) ? null : "Unknown time zone.";
 
     private static LocalText? BarError(decimal kg) =>
         kg < ProfileLimits.MinBarWeightKg || kg > ProfileLimits.MaxBarWeightKg

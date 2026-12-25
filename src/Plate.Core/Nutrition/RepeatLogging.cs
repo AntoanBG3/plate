@@ -72,11 +72,7 @@ public static partial class UsualFoods
             return null;
         }
 
-        var tokens = typed.ToLowerInvariant()
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(TrimEdges)
-            .Where(t => t.Length > 0)
-            .ToList();
+        var tokens = Tokens(typed);
 
         // "200 g извара", "2 бр. банани": an amount, then maybe its unit.
         while (tokens.Count > 0 && IsAmount(tokens[0]))
@@ -109,6 +105,13 @@ public static partial class UsualFoods
         var key = string.Join(' ', tokens);
         return key.Length == 0 ? null : key.Length > MaxLength ? key[..MaxLength] : key;
     }
+
+    internal static List<string> Tokens(string text) =>
+        text.ToLowerInvariant()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(TrimEdges)
+            .Where(t => t.Length > 0)
+            .ToList();
 
     /// <summary>Punctuation at a word's edges goes; inside a word ("7-up", "1/2") and a percent sign ("2%") stay.</summary>
     internal static string TrimEdges(string token)
@@ -165,20 +168,13 @@ public static partial class TypedSuggestions
 
         // A key shorter than the text had an amount left out; one that isn't a weight or volume can't be kept.
         var key = UsualFoods.Key(text);
-        if (key != string.Join(' ', Tokens(text)) && Amount(text) is null)
+        if (key != string.Join(' ', UsualFoods.Tokens(text)) && Amount(text) is null)
         {
             return null;
         }
 
         return key is { Length: >= MinLength } ? key : null;
     }
-
-    private static List<string> Tokens(string text) =>
-        text.ToLowerInvariant()
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(UsualFoods.TrimEdges)
-            .Where(t => t.Length > 0)
-            .ToList();
 
     /// <summary>Every typed word starts a word of the candidate, in any order: "свинско ф" matches "свинско филе".</summary>
     public static bool Matches(string typedKey, string candidateKey)
@@ -199,7 +195,7 @@ public static partial class TypedSuggestions
             return null;
         }
 
-        var tokens = Tokens(text);
+        var tokens = UsualFoods.Tokens(text);
         if (tokens.Count < 2)
         {
             return null;
@@ -207,7 +203,7 @@ public static partial class TypedSuggestions
 
         var amount = Read(tokens[0], tokens[1]) ?? Read(tokens[0], null)
             ?? (tokens.Count > 2 ? Read(tokens[^2], tokens[^1]) : null) ?? Read(tokens[^1], null);
-        return amount is > 0 and <= ReviewQuantity.MaxGrams ? amount : null;
+        return amount is > 0 and <= FoodMath.MaxGrams ? amount : null;
     }
 
     /// <summary>A number joined to its unit ("200g"), or a number followed by one ("200", "g").</summary>

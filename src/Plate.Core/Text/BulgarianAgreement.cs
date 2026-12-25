@@ -41,7 +41,7 @@ public static partial class BulgarianAgreement
     [GeneratedRegex(@"\p{L}+")]
     private static partial Regex Word();
 
-    private static bool IsCyrillic(string word) => word.All(c => c is >= 'Ѐ' and <= 'ӿ');
+    private static bool IsCyrillic(string word) => word.All(MixedScript.IsCyrillic);
 
     /// <summary>
     /// The form of a food name from its head noun: the first word, or the word after a leading adjective that is the same

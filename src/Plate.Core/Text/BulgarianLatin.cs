@@ -36,7 +36,7 @@ public static partial class BulgarianLatin
     /// </summary>
     public static string? ToCyrillic(string text)
     {
-        if (text.Any(IsCyrillic) || !text.Any(IsLatin))
+        if (text.Any(MixedScript.IsCyrillic) || !text.Any(MixedScript.IsLatin))
         {
             return null;
         }
@@ -47,7 +47,7 @@ public static partial class BulgarianLatin
     private static string Word(string word)
     {
         // An amount ("200g", "1.5l", "3") keeps its digits: only a 4 or 6 among letters is a letter.
-        if (Amount().IsMatch(word) || !word.Any(IsLatin))
+        if (Amount().IsMatch(word) || !word.Any(MixedScript.IsLatin))
         {
             return word;
         }
@@ -80,10 +80,6 @@ public static partial class BulgarianLatin
 
         return result.ToString();
     }
-
-    private static bool IsCyrillic(char c) => c is >= 'Ѐ' and <= 'ӿ';
-
-    private static bool IsLatin(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
 
     [GeneratedRegex(@"[\p{L}\p{N}]+")]
     private static partial Regex Token();

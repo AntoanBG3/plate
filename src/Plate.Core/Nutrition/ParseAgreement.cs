@@ -161,8 +161,5 @@ public static class ParseAgreement
     private static bool SameFood(int? id, string? name, string description, Per100g? per100, SuggestedItem fresh) =>
         id is { } food
             ? fresh.FoodItemId == food || (fresh.FoodItemId is not null && FoodEquivalence.Same(name, per100, fresh.FoodName, fresh.Per100))
-            : fresh.FoodItemId is null && Normalize(description) == Normalize(fresh.Description);
-
-    private static string Normalize(string text) =>
-        string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToLowerInvariant();
+            : fresh.FoodItemId is null && ParseCorrections.Normalize(description) == ParseCorrections.Normalize(fresh.Description);
 }
