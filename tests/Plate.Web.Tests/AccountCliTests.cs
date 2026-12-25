@@ -115,8 +115,8 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     [Fact]
     public async Task Delete_user_removes_every_row_the_account_owns_keeps_shared_ones_and_spares_the_last_dev()
     {
-        var connection = await fixture.NewDatabaseAsync("delete_user");
-        using var own = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = connection });
+        var connection = await fixture.CopyDatabaseAsync();
+        using var own = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = connection, ["Startup:PrepareData"] = "false" });
         var (doomed, _) = await own.CreateUserAsync();
         var (dev, _) = await own.CreateUserAsync();
         var (other, _) = await own.CreateUserAsync();

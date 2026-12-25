@@ -26,8 +26,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
     /// <summary>A database of its own with every seed, and the given foods' fiber and saturated fat forgotten, as an older CSV left them.</summary>
     private async Task<string> OlderDatabaseAsync(params string[] forgotten)
     {
-        var connection = await fixture.NewDatabaseAsync($"fiber_{Guid.NewGuid():N}");
-        await StartAsync(connection);
+        var connection = await fixture.CopyDatabaseAsync();
         await using var db = fixture.CreateContext(null, connection);
         await db.FoodItems.IgnoreQueryFilters().Where(f => f.Source == FoodSource.Usda && forgotten.Contains(f.Name))
             .ExecuteUpdateAsync(u => u.SetProperty(f => f.FiberPer100g, (decimal?)null).SetProperty(f => f.SaturatedFatPer100g, (decimal?)null));
@@ -211,13 +210,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     /// <summary>A migrated database of its own without the seeds, for what one start does to a few rows.</summary>
-    private async Task<string> EmptyDatabaseAsync()
-    {
-        var connection = await fixture.NewDatabaseAsync($"fiber_{Guid.NewGuid():N}");
-        await using var db = fixture.CreateContext(null, connection);
-        await db.Database.MigrateAsync();
-        return connection;
-    }
+    private Task<string> EmptyDatabaseAsync() => fixture.CopyDatabaseAsync(seeded: false);
 
     private static (FoodItem Food, RecipeIngredient Row) Part(FoodItem food, decimal grams, decimal? fiber = null, decimal? saturated = null) => (food, new()
     {

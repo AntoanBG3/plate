@@ -12,10 +12,9 @@ public class ExerciseSeedTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task Seeding_an_existing_library_adds_only_the_missing_exercises()
     {
-        var connection = await fixture.NewDatabaseAsync("exercise_seed");
+        var connection = await fixture.CopyDatabaseAsync(seeded: false);
         await using (var db = fixture.CreateContext(null, connection))
         {
-            await db.Database.MigrateAsync();
             // An older library: the first ten exercises, one of them archived, plus a user's custom exercise that
             // shares a name with a library exercise.
             db.Exercises.AddRange(ExerciseSeed.All().Take(10));

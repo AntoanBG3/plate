@@ -26,17 +26,17 @@ public class HealthTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
     public async Task A_database_that_does_not_answer_is_503_and_logged_and_the_answer_says_no_more()
     {
         // A database of its own, dropped while the app runs.
-        var name = $"health_{Guid.NewGuid():N}";
+        var connection = await fixture.CopyDatabaseAsync();
         var logs = new LogCapture();
         await using var app = new AppFactory(fixture,
-            settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = await fixture.NewDatabaseAsync(name) },
+            settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = connection, ["Startup:PrepareData"] = "false" },
             services: s => s.AddSingleton<ILoggerProvider>(logs));
         var client = app.NewClient();
         (await client.GetAsync("/health")).StatusCode.Should().Be(HttpStatusCode.OK);
         await using (var admin = new NpgsqlConnection(fixture.ConnectionString))
         {
             await admin.OpenAsync();
-            await using var drop = new NpgsqlCommand($"DROP DATABASE {name} WITH (FORCE)", admin);
+            await using var drop = new NpgsqlCommand($"DROP DATABASE {new NpgsqlConnectionStringBuilder(connection).Database} WITH (FORCE)", admin);
             await drop.ExecuteNonQueryAsync();
         }
 
