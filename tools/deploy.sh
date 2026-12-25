@@ -28,7 +28,7 @@ SHA=$(git rev-parse HEAD)
 EXCLUDE="$(git rev-parse --git-common-dir)/info/exclude"
 copy() {
     rsync -a --delete "$@" --filter='P /db/' --filter='P /keys/' --filter='P /data/' --filter='P /docker/.env' \
-        --filter=':- .gitignore' ${EXCLUDE:+--exclude-from="$EXCLUDE"} --exclude .git ./ wizard:docker/plate/
+        --filter=':- .gitignore' --exclude-from="$EXCLUDE" --exclude .git ./ wizard:docker/plate/
 }
 
 if [ "$dry_run" = true ]; then
@@ -41,7 +41,7 @@ fi
 # deploy; a run still going is waited for once the local checks are done. A commit not pushed yet has no run, so the
 # latest finished run on main has to have passed instead.
 ci_run() {  # prints "<id> <status> <url> <conclusion>" for the newest CI run of the given commit on main, or nothing
-    gh run list --workflow ci.yml --branch main --commit "$1" --limit 1 \
+    gh run list --workflow ci.yml --branch main --event push --commit "$1" --limit 1 \
         --json databaseId,status,conclusion,url --jq '.[0] // empty | "\(.databaseId) \(.status) \(.url) \(.conclusion)"'
 }
 ci_wait=""
@@ -62,7 +62,7 @@ else
             exit 1
         fi
     else
-        last=$(gh run list --workflow ci.yml --branch main --status completed --limit 1 \
+        last=$(gh run list --workflow ci.yml --branch main --event push --status completed --limit 1 \
             --json conclusion,headSha,url --jq '.[0] // empty | "\(.conclusion) \(.headSha) \(.url)"') \
             || { echo "Couldn't read CI runs from GitHub (gh auth status?); deploy with --skip-ci to go without." >&2; exit 1; }
         read -r last_conclusion last_sha last_url <<< "${last:-none - -}"

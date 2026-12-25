@@ -11,7 +11,7 @@ const live = "ghcr.io/antoanbg3/plate:main";
 // Runs the deploy with stand-ins for docker, curl and the notifier, in a home folder of its own. `ups` are the exit codes
 // of `docker compose up`, first for the deploy and then for the rollback; `sites` the version the site serves after each
 // ("" when it doesn't answer); `fail` a docker command that fails; `previous` the running image, "" for none.
-function deploy({ ups = [0, 0], sites = ["new", "old"], fail = "", previous = "old-image", expected = "new" } = {}) {
+function deploy({ ups = [0, 0], sites = ["new", "old"], fail = "", previous = "old-image", expected = "new", newer = false, imageTag = "sha-new" } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "gym-ci-deploy-"));
     const write = (name, text) => {
         fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
@@ -28,13 +28,21 @@ echo "docker $*" >> "$TRACE"
 [ -z "$FAIL" ] || [[ "$*" != "$FAIL"* ]] || exit 1
 case "$1" in
   login) cat > /dev/null ;;
-  inspect) [ -z "$PREVIOUS" ] || echo "$PREVIOUS" ;;
+  inspect) [ -z "$PREVIOUS" ] || if [[ "$*" == *revision* ]]; then echo live-commit; else echo "$PREVIOUS"; fi ;;
+  images) for n in 7 6 5 4 3 2 1; do echo "$([ "$2" = rollback/plate-app ] && echo pre-sha || echo sha)-$n"; done; echo main ;;
   ps) echo plate-db ;;
   tag) [ "$3" != "${live}" ] || echo "$2" > "$STATE/live" ;;
   compose)
     n=$(cat "$STATE/ups" 2> /dev/null || echo 0); echo $((n + 1)) > "$STATE/ups"
     echo "up: $(cat docker/docker-compose.yml), $(cat "$STATE/live")" >> "$TRACE"
     codes=($UPS); exit "\${codes[$n]}" ;;
+esac
+`);
+    // The checkout: `newer` says that the live commit already contains the one being deployed.
+    write("bin/git", `#!/bin/bash
+case "$1" in
+  rev-parse) echo this-commit ;;
+  merge-base) [ "$*" = "merge-base --is-ancestor HEAD live-commit" ] && [ "$NEWER" = 1 ] ;;
 esac
 `);
     write("bin/curl", `#!/bin/bash
@@ -51,8 +59,8 @@ echo "<html data-version=\\"$version\\">"
             env: {
                 ...process.env, PATH: path.join(root, "bin") + path.delimiter + process.env.PATH, HOME: path.join(root, "home"),
                 TMPDIR: path.join(root, "tmp"), HOMESERVER_NOTIFY: path.join(root, "bin/notify"), DEPLOY_WAIT_SECONDS: "0",
-                IMAGE_TAG: "sha-new", EXPECTED_VERSION: expected, GHCR_USER: "user", GHCR_TOKEN: "secret-token",
-                TRACE: trace, STATE: root, FAIL: fail, PREVIOUS: previous, UPS: ups.join(" "), SITES: sites.join(","),
+                IMAGE_TAG: imageTag, EXPECTED_VERSION: expected, GHCR_USER: "user", GHCR_TOKEN: "secret-token",
+                TRACE: trace, STATE: root, NEWER: newer ? "1" : "0", FAIL: fail, PREVIOUS: previous, UPS: ups.join(" "), SITES: sites.join(","),
             },
             encoding: "utf8", timeout: 30000,
         });
@@ -130,4 +138,23 @@ test("a first deploy that fails has nothing to go back to and says so", () => {
 
 test("redeploying a tag accepts any version the site serves", () => {
     assert.equal(deploy({ expected: "", sites: ["whatever"] }).status, 0);
+});
+
+test("a commit older than the live one isn't deployed over it, unless its tag was asked for", () => {
+    const late = deploy({ newer: true });
+    assert.equal(late.status, 0, late.stderr);
+    assert.deepEqual([late.starts, late.notes, late.file], [[], [], "old file"]);
+    assert.deepEqual(deploy({ newer: true, expected: "" }).starts, [newStart]);
+});
+
+test("a deploy leaves the newest five image tags of each kind, plus the tags from this deploy", () => {
+    assert.deepEqual(deploy().calls.filter((c) => c.startsWith("docker rmi")), [
+        "docker rmi ghcr.io/antoanbg3/plate:sha-2 ghcr.io/antoanbg3/plate:sha-1",
+        "docker rmi rollback/plate-app:pre-sha-2 rollback/plate-app:pre-sha-1",
+    ]);
+    assert.deepEqual(deploy({ imageTag: "sha-1", expected: "", sites: ["whatever"] }).calls.filter((c) => c.startsWith("docker rmi")), [
+        "docker rmi ghcr.io/antoanbg3/plate:sha-2",
+        "docker rmi rollback/plate-app:pre-sha-2",
+    ]);
+    assert.deepEqual(deploy({ sites: ["old", "old"] }).calls.filter((c) => c.startsWith("docker rmi")), []);
 });

@@ -35,7 +35,7 @@ function drill(options = {}) {
         '  if (url.endsWith("/account/login")) { console.log("HTTP/1.1 200 OK\\r\\nSet-Cookie: __Host-gym.af=drill; path=/\\r\\n\\r\\n<html data-version=\\"abc1234\\"><input name=\\"__RequestVerificationToken\\" type=\\"hidden\\" value=\\"drill-token\\" />"); process.exit(0); }',
         '  console.log("HTTP/1.1 200 OK\\r\\n"); process.exit(0);',
         '}',
-        'if (a[0] === "run" && a.includes("plate-app:latest")) { fs.writeFileSync(state, arg("-v").split(":")[0]); }',
+        'if (a[0] === "run" && a.includes("ghcr.io/antoanbg3/plate:main")) { fs.writeFileSync(state, arg("-v").split(":")[0]); }',
         'if (a[0] === "run" && a.some(x => x.includes("chown -R 1000:1000 /out"))) { fs.writeFileSync(a.find(x => x.endsWith(":/out")).split(":")[0] + "/key-1.xml", ""); }',
         'if (a[0] === "logs") { console.log("fail: something"); process.exit(0); }',
         'if (a.includes("create-user")) { process.stdin.resume(); process.stdin.on("end", () => process.exit(0)); }',
@@ -90,6 +90,8 @@ test("nightly restore accepts older row counts only with matching tables and col
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Restore OK/);
     assert.match(result.stdout, /Counts differ/);
+    const ready = result.calls.find(a => a.includes("pg_isready"));
+    assert.ok(ready && ready.includes("-h") && ready.includes("127.0.0.1"), "pg_isready checks TCP so initdb's socket server doesn't pass early");
 });
 
 test("an immediate dump requires exact row counts", () => {
@@ -115,7 +117,7 @@ test("the app stage signs in on the restored copy with the backed-up keys", () =
     assert.match(result.stdout, /Restore OK/);
     assert.match(result.stdout, /accepts antiforgery data made by the live app/);
     assert.match(result.stdout, /App OK/);
-    const app = result.calls.find(a => a[0] === "run" && a.includes("plate-app:latest"));
+    const app = result.calls.find(a => a[0] === "run" && a.includes("ghcr.io/antoanbg3/plate:main"));
     assert.ok(app.includes("plate-drill-net") && !app.some(x => x.includes("tunnel")), "the app runs on the drill network only");
     assert.ok(!app.some(x => /OpenRouter|Telegram/.test(x)), "no OpenRouter or Telegram settings reach the drill app");
     assert.ok(result.calls.some(a => a[0] === "network" && a[1] === "create" && a.includes("--internal")), "the drill network is internal");

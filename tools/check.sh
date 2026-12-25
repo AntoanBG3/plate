@@ -8,7 +8,6 @@ cd "$(dirname "$0")/.."
 # deployment gate: every test project, one after another. Through the solution, the Web and browser suites ran at once, and
 # their per-class databases together filled Docker Desktop's disk ("No space left on device", 2026-11-14 and 2026-11-15).
 ci=true
-browser_deps=false
 part=1
 parts=1
 engine=""
@@ -26,12 +25,11 @@ elif [[ "$mode" == --ci-* && "$mode" != --ci-fast ]]; then
 fi
 case "$mode" in
     "") ci=false; projects=(Core Web E2E) ;;
-    --browser-deps) ci=false; projects=(Core Web E2E); browser_deps=true ;;
     --ci-fast) projects=(Core) ;;
     --ci-web) projects=(Web) ;;
     --ci-chromium) projects=(E2E); engine=chromium ;;
     --ci-webkit) projects=(E2E); engine=webkit ;;
-    *) echo "Usage: $0 [--browser-deps | --ci-fast | --ci-web=PART/PARTS | --ci-chromium=PART/PARTS | --ci-webkit=PART/PARTS]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--ci-fast | --ci-web=PART/PARTS | --ci-chromium=PART/PARTS | --ci-webkit=PART/PARTS]" >&2; exit 2 ;;
 esac
 
 # On a shared machine, wait for any other build or test run first. CI's runners have nothing else to do.
@@ -224,9 +222,6 @@ for name in "${projects[@]}"; do
             ;;
         E2E)
             finish_preparing
-            if [ "$browser_deps" = true ]; then
-                pwsh "$(dirname "$(dll E2E)")/playwright.ps1" install --with-deps chromium webkit
-            fi
             run_browser_tests
             ;;
     esac
