@@ -218,6 +218,82 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
     [Theory]
     [InlineData(E2EFixture.Chromium)]
     [InlineData(E2EFixture.WebKit)]
+    public async Task Rest_timer_updates_bar_once_a_second_and_animates_only_while_rest_sheet_is_open(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.StartSessionAsync(template);
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "10");
+        await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
+
+        // While the rest sheet is closed, the docked bar updates once per second rather than rewriting DOM every frame.
+        var barWindow = await phone.Page.EvaluateAsync<int[]>("""
+            () => new Promise((resolve) => {
+                let textWrites = 0;
+                let ringWrites = 0;
+                const time = document.getElementById("rest-time");
+                const ring = document.querySelector("#rest-timer [data-rest-ring]");
+                const mo1 = new MutationObserver(() => { textWrites++; });
+                const mo2 = new MutationObserver(() => { ringWrites++; });
+                mo1.observe(time, { childList: true, characterData: true, subtree: true });
+                mo2.observe(ring, { attributes: true, attributeFilter: ["style"] });
+                setTimeout(() => { mo1.disconnect(); mo2.disconnect(); resolve([textWrites, ringWrites]); }, 1300);
+            })
+            """);
+        barWindow[0].Should().BeInRange(1, 4, "bar text should update once per second while counting down");
+        barWindow[1].Should().BeInRange(1, 4, "bar ring should update once per second while the rest sheet is closed");
+
+        // Opening the full-screen rest sheet animates its large ring across frames without hammering the bar behind it.
+        await phone.Page.Locator("[data-sheet-open='rest-sheet']").TapAsync();
+        await phone.Page.Locator("#rest-sheet:not([hidden])").WaitForAsync();
+        var sheetWindow = await phone.Page.EvaluateAsync<int[]>("""
+            () => new Promise((resolve) => {
+                let bigRingWrites = 0;
+                let barRingWrites = 0;
+                let bigTextWrites = 0;
+                const bigRing = document.querySelector("#rest-sheet [data-rest-ring]");
+                const barRing = document.querySelector("#rest-timer [data-rest-ring]");
+                const bigTime = document.querySelector("#rest-sheet [data-rest-time]");
+                const done = () => {
+                    moBig.disconnect();
+                    moBar.disconnect();
+                    moText.disconnect();
+                    resolve([bigRingWrites, barRingWrites, bigTextWrites]);
+                };
+                const timer = setTimeout(done, 1500);
+                const moBig = new MutationObserver(() => {
+                    bigRingWrites++;
+                    if (bigRingWrites >= 6) {
+                        clearTimeout(timer);
+                        done();
+                    }
+                });
+                const moBar = new MutationObserver(() => { barRingWrites++; });
+                const moText = new MutationObserver(() => { bigTextWrites++; });
+                moBig.observe(bigRing, { attributes: true, attributeFilter: ["style"] });
+                moBar.observe(barRing, { attributes: true, attributeFilter: ["style"] });
+                moText.observe(bigTime, { childList: true, characterData: true, subtree: true });
+            })
+            """);
+        sheetWindow[0].Should().BeGreaterThanOrEqualTo(6, "the full-screen rest ring should animate smoothly across frames");
+        sheetWindow[1].Should().BeLessThanOrEqualTo(2, "the bar ring behind the open sheet should only update when the second changes");
+        sheetWindow[2].Should().BeLessThanOrEqualTo(2, "the countdown text should not be rewritten on every frame");
+
+        // Closing the sheet leaves +30 s and Skip working immediately.
+        await phone.Page.Locator("#rest-sheet [data-sheet-close]").TapAsync();
+        await phone.Page.Locator("#rest-sheet").WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        var beforeAdd = await phone.Page.Locator("#rest-time").TextContentAsync();
+        await phone.Page.Locator("#rest-add").TapAsync();
+        var afterAdd = await phone.Page.Locator("#rest-time").TextContentAsync();
+        afterAdd.Should().NotBe(beforeAdd);
+        await phone.Page.Locator("#rest-skip").TapAsync();
+        await phone.Page.Locator("#rest-timer").WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
     public async Task A_set_logged_offline_is_kept_and_sent_once_when_back_online(string browser)
     {
         await using var phone = await app.SignedInPhoneAsync(browser);
