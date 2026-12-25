@@ -2,10 +2,8 @@
 // API, one page a second. Keeps products with a Bulgarian name, a valid barcode and complete per-100 g values.
 // Writes raw/off-bg.csv. The app still looks up any other barcode live.
 import path from "node:path";
-import { raw, writeCsv, plausible } from "./lib.mjs";
+import { raw, searchOff, writeCsv, plausible } from "./lib.mjs";
 
-const UA = "Plate/1.0 (personal food-database import)";
-const base = "https://search.openfoodfacts.org/search";
 const q = 'countries_tags:"en:bulgaria" AND states_tags:"en:nutrition-facts-completed"';
 const fields = "code,product_name,product_name_bg,generic_name_bg,brands,nutriments,serving_quantity,lang";
 const cyrillic = /[а-яА-Я]/;
@@ -21,14 +19,7 @@ function validEan(code) {
 const rows = new Map();
 let page = 1, pages = 1;
 while (page <= pages && page <= 100) {
-    const url = `${base}?q=${encodeURIComponent(q)}&page=${page}&page_size=100&fields=${fields}`;
-    const res = await fetch(url, { headers: { "User-Agent": UA } });
-    if (!res.ok) {
-        console.log(`page ${page}: ${res.status}, retrying`);
-        await new Promise((r) => setTimeout(r, 5000));
-        continue;
-    }
-    const json = await res.json();
+    const json = await searchOff(`q=${encodeURIComponent(q)}&page=${page}&page_size=100&fields=${fields}`);
     pages = json.page_count;
     for (const p of json.hits) {
         const n = p.nutriments || {};

@@ -93,6 +93,18 @@ export async function llm({ model = defaultModel, effort = defaultEffort, system
     throw new Error(`OpenRouter kept failing (${model}): ${lastError}`);
 }
 
+/** A page of Open Food Facts' search API as JSON. Gives up after five tries, so a refused query doesn't loop forever. */
+export async function searchOff(query) {
+    const url = "https://search.openfoodfacts.org/search?" + query;
+    for (let attempt = 1; ; attempt++) {
+        const res = await fetch(url, { headers: { "User-Agent": "Plate/1.0 (personal food-database import)" } });
+        if (res.ok) return res.json();
+        if (attempt === 5) throw new Error(`Open Food Facts answered ${res.status} five times`);
+        console.log(`${res.status}, retrying`);
+        await sleep(5000);
+    }
+}
+
 /** Makes a JSON schema strict-mode compatible: no extra properties, every property required. */
 function strict(schema) {
     if (schema?.type === "object" || schema?.properties) {

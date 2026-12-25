@@ -1,10 +1,8 @@
 // Merges the collected Bulgarian foods with the USDA subset and removes duplicates across them.
 //   node tools/foods/merge.mjs
 // Inputs: raw/tables.csv, raw/dishes.csv, raw/off-bg.csv and the committed USDA seed.
-// Output: src/Plate.Web/Data/Seed/bg-foods.csv (the Open Food Facts products and the hand-curated rows, committed),
-// data/bg-dishes.csv (the generic foods and dishes from the tables and dish pages, private and never committed) and
-// raw/usda-bg-names.csv (Bulgarian names found for USDA foods that a Bulgarian source duplicated; the USDA
-// translation pass uses them).
+// Output: src/Plate.Web/Data/Seed/bg-foods.csv (the Open Food Facts products and the hand-curated rows, committed)
+// and data/bg-dishes.csv (the generic foods and dishes from the tables and dish pages, private and never committed).
 //
 // Duplicates are decided by an LLM through OpenRouter on candidates found locally: a Bulgarian generic food is compared with
 // the USDA foods and other Bulgarian rows sharing words with its English name. USDA wins over a duplicate (lab data),
@@ -110,22 +108,21 @@ const rank = (g) => (g.origin === "dish" ? 10 : 0) + +g.sources;
 const parent = new Map(generic.map((g) => [g.id, g.id]));
 parent.set("U", "U"); // the root for every food that duplicates a USDA food
 const find = (x) => (parent.get(x) === x ? x : find(parent.get(x)));
-const usdaNames = new Map();
 for (const g of generic) {
     const d = decisions[g.id];
     if (!d) continue;
     if (d.startsWith("u")) {
         // Bulgarian dishes stay even when USDA has something close: their Bulgarian names are what people search for.
         if (g.origin === "dish") continue;
-        const u = usda.find((x) => x.id === d);
-        if (u && !usdaNames.has(u.fdc_id)) usdaNames.set(u.fdc_id, g.name_bg);
-        parent.set(find(g.id), "U");
+        const root = find(g.id);
+        parent.set(root !== "U" && byId.get(root).origin === "dish" ? g.id : root, "U");
     } else if (byId.has(d)) {
         const a = find(g.id), b = find(d);
         if (a !== b && a !== "U" && b !== "U") {
             if (rank(byId.get(a)) >= rank(byId.get(b))) parent.set(b, a); else parent.set(a, b);
         } else if (b === "U" || a === "U") {
-            parent.set(a, "U"); parent.set(b, "U");
+            // A dish stays, as above, also when what it duplicates turned out to be a USDA food.
+            for (const root of [a, b]) if (root !== "U" && byId.get(root).origin !== "dish") parent.set(root, "U");
         }
     }
 }
@@ -179,6 +176,5 @@ const columns = ["kind", "barcode", "name_bg", "name_en", "brand", "kcal", "prot
 writeCsv(path.join(seedDir, "bg-foods.csv"), columns, [...out.filter((r) => r.kind === "product"), ...curatedRows]);
 fs.mkdirSync(path.dirname(dishesFile), { recursive: true });
 writeCsv(dishesFile, columns, out.filter((r) => r.kind !== "product"));
-writeCsv(path.join(raw, "usda-bg-names.csv"), ["fdc_id", "name_bg"], [...usdaNames].map(([fdc_id, name_bg]) => ({ fdc_id, name_bg })));
-console.log(`kept ${keptGeneric.length} generic (${generic.length - keptGeneric.length} duplicates removed, ${usdaNames.size} of them matched USDA), ${off.length} products`);
+console.log(`kept ${keptGeneric.length} generic (${generic.length - keptGeneric.length} duplicates removed), ${off.length} products`);
 console.log(`${out.filter((r) => r.kind === "product" && !r.category).length} products have no category; fill the last column by hand`);

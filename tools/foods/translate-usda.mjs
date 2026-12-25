@@ -39,5 +39,5 @@ await pool(batches, 4, async (batch) => {
 });
 
 const missing = rows.filter((r) => !cache[r.name]).length;
-writeCsv(file, ["fdc_id", "name", "kcal", "protein", "carbs", "fat", "name_bg"], rows.map((r) => ({ ...r, name_bg: cache[r.name] || "" })));
+writeCsv(file, [...new Set([...Object.keys(rows[0]), "name_bg"])], rows.map((r) => ({ ...r, name_bg: cache[r.name] || r.name_bg || "" })));
 console.log(`\nwritten; ${missing} rows still without a Bulgarian name (run again to retry)`);
