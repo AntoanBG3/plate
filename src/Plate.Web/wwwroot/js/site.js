@@ -216,7 +216,7 @@
 
     function sendNow(form) {
         if (!form.checkValidity()) return Promise.resolve();
-        form.classList.remove("is-dirty");
+        form.classList.remove("is-dirty", "is-unsaved");
         form.classList.add("is-saving");
         const body = new URLSearchParams(new FormData(form));
         return fetch(form.getAttribute("hx-post"), {
