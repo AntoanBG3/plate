@@ -88,6 +88,9 @@
         const saved = doc.querySelector("[data-saved-review]");
         return !!(saved && saved.dataset?.savedReview);
     };
+    // A field of the page in use or holding text that isn't saved yet, such as today's weight, which has no draft.
+    const isTyping = () => Array.from(document.querySelectorAll("#main input, #main textarea"))
+        .some((field) => field === document.activeElement || field.value !== field.defaultValue);
     const plain = (text) => text
         .replace(/"RequestVerificationToken"\s*:\s*"[^"]*"/g, '"RequestVerificationToken":""')
         .replace(/<input\b[^>]*\bname="__RequestVerificationToken"[^>]*>/gi, '<input name="__RequestVerificationToken">')
@@ -463,7 +466,7 @@
                     throw new FullLoad(finalUrl.href);
                 }
                 if (!redirected) {
-                    if (plain(early) === plain(text) || document.querySelector(".is-dirty, .sheet:not([hidden])")) {
+                    if (plain(early) === plain(text) || document.querySelector(".is-dirty, .sheet:not([hidden])") || isTyping()) {
                         return;
                     }
                     keepScroll = true;

@@ -198,6 +198,8 @@ function createApp({
 
     let dirty = false;
     let sheetOpen = false;
+    let fields = [];
+    let activeElement = null;
     let currentMain = makeAttrElement(new Map([["id", "main"]]), "<p>initial</p>");
     let currentTopbar = makeAttrElement(new Map([["class", "topbar"]]), "Today");
     let currentOverlays = makeAttrElement(new Map([["id", "overlays"]]), "");
@@ -306,8 +308,10 @@ function createApp({
         },
         querySelectorAll(sel) {
             if (sel === ".tabbar .tab") return tabs;
+            if (sel === "#main input, #main textarea") return fields;
             return [];
         },
+        get activeElement() { return activeElement; },
         startViewTransition(fn) {
             transitions.push(root.dataset.nav || "");
             fn();
@@ -395,6 +399,9 @@ function createApp({
         get mainHtml() { return currentMain.html; },
         set dirty(v) { dirty = v; },
         set sheetOpen(v) { sheetOpen = v; },
+        set typed(v) { fields = v ? [{ value: "81.4", defaultValue: "" }] : []; },
+        set focused(v) { fields = v ? [{ value: "", defaultValue: "" }] : []; activeElement = fields[0] || null; },
+        set untouched(v) { fields = v ? [{ value: "80", defaultValue: "80" }] : []; },
         advanceTime(ms) { now += ms; },
         fireDoc(name, event = {}) {
             for (const fn of docListeners.get(name) || []) fn(event);
@@ -493,8 +500,8 @@ test("when fresh tab HTML has real content changes, swaps in place keeping scrol
     assert.equal(app.window.scrollY, 240, "scroll position is preserved on fresh in-place update");
 });
 
-test("dirty edit or open sheet prevents fresh re-swap from clobbering user interaction", async () => {
-    for (const mode of ["dirty", "sheetOpen"]) {
+test("dirty edit, open sheet or field in use prevents fresh re-swap from clobbering user interaction", async () => {
+    for (const mode of ["dirty", "sheetOpen", "typed", "focused", "untouched"]) {
         const pending = deferred();
         let foodCalls = 0;
         const app = createApp({
@@ -521,7 +528,9 @@ test("dirty edit or open sheet prevents fresh re-swap from clobbering user inter
         pending.resolve(responseOf("/food", pageHtml({ tab: "food", title: "Food", main: "<p>new</p>" })));
         await nav;
 
-        assert.equal(app.mainHtml, "<p>old</p>", `fresh update skipped while ${mode} is active`);
+        // A field nobody touched is no reason to keep the old page.
+        const expected = mode === "untouched" ? "<p>new</p>" : "<p>old</p>";
+        assert.equal(app.mainHtml, expected, `after the fresh page arrives with the page ${mode}`);
     }
 });
 
