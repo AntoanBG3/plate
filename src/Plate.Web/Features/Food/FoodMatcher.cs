@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
@@ -87,8 +88,11 @@ public record TraceCandidate(int Id, string Name, double Score, bool Own);
 /// match otherwise. Anything it doesn't decide falls back to Rank's top pick. Without <paramref name="repeat"/> (the evaluation with --no-history), no usual
 /// foods or last amounts are used, so the parser and matcher are measured alone.
 /// </summary>
-public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, RepeatLoggingService? repeat = null)
+public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, RepeatLoggingService? repeat = null, IMemoryCache? cache = null)
 {
+    private static readonly TimeSpan CounterpartCacheTtl = TimeSpan.FromMinutes(5);
+
+    private sealed record CounterpartCacheKey(bool IsMeat, string Kind, FoodState State, int? LeanPercent);
     private const double MatchThreshold = 0.5;
     private const double HighConfidence = 0.8;
     private const int ShortlistSize = 50;
@@ -357,12 +361,30 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
     }
 
+    private async Task<FoodMatch?> CachedCounterpartAsync(CounterpartCacheKey key, Func<Task<FoodMatch?>> find)
+    {
+        if (cache is null || foods.InTransaction)
+        {
+            return await find();
+        }
+
+        if (cache.TryGetValue(key, out FoodMatch? hit))
+        {
+            return hit;
+        }
+
+        var found = await find();
+        cache.Set(key, found, CounterpartCacheTtl);
+        return found;
+    }
+
     /// <summary>The plain shared food for a staple in a state: "rice" cooked is a cooked white rice, not a niche variant.</summary>
-    private async Task<FoodMatch?> CounterpartAsync(string staple, FoodState state, CancellationToken ct) =>
-        (await foods.SearchAsync(staple, 120, MatchThreshold, ct))
-            .Where(f => !f.Own && FoodStates.Staple(f.Name) == staple && NamesStaple(f, staple) && FoodStates.OfStaple(f.Name, f.NameBg, f.KcalPer100g) == state)
-            .OrderByDescending(f => Rank(f, staple + (state == FoodState.Cooked ? " cooked" : " raw"), state))
-            .FirstOrDefault();
+    private Task<FoodMatch?> CounterpartAsync(string staple, FoodState state, CancellationToken ct) =>
+        CachedCounterpartAsync(new CounterpartCacheKey(IsMeat: false, staple, state, null), async () =>
+            (await foods.SearchAsync(staple, 120, MatchThreshold, ct))
+                .Where(f => !f.Own && FoodStates.Staple(f.Name) == staple && NamesStaple(f, staple) && FoodStates.OfStaple(f.Name, f.NameBg, f.KcalPer100g) == state)
+                .OrderByDescending(f => Rank(f, staple + (state == FoodState.Cooked ? " cooked" : " raw"), state))
+                .FirstOrDefault());
 
     /// <summary>
     /// The food's main word is the staple: "Rice, white, ..." for rice. USDA files hot cereals under "Cereals, oats, ...",
@@ -381,25 +403,26 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// lean percentage as pan-browned crumbles when cooked (or unspecified/80% when none was named), never patties,
     /// loaves or branded products.
     /// </summary>
-    private async Task<FoodMatch?> MeatCounterpartAsync(string cut, FoodState state, int? leanPercent, CancellationToken ct)
-    {
-        var ground = FoodStates.IsGroundMeat(cut);
-        var secondQuery = ground
-            ? cut["ground ".Length..] + ", ground"
-              + (leanPercent switch { 100 => ", fat free", { } p => $", {p}% lean", _ => "" })
-              + (state == FoodState.Cooked ? ", cooked, crumbles" : ", raw")
-            : cut + ", meat only, " + (state == FoodState.Cooked ? "cooked, roasted" : "raw");
+    private Task<FoodMatch?> MeatCounterpartAsync(string cut, FoodState state, int? leanPercent, CancellationToken ct) =>
+        CachedCounterpartAsync(new CounterpartCacheKey(IsMeat: true, cut, state, leanPercent), async () =>
+        {
+            var ground = FoodStates.IsGroundMeat(cut);
+            var secondQuery = ground
+                ? cut["ground ".Length..] + ", ground"
+                  + (leanPercent switch { 100 => ", fat free", { } p => $", {p}% lean", _ => "" })
+                  + (state == FoodState.Cooked ? ", cooked, crumbles" : ", raw")
+                : cut + ", meat only, " + (state == FoodState.Cooked ? "cooked, roasted" : "raw");
 
-        // "chicken thigh" alone fills the 120 results with other chicken before the plain roasted thigh, and ground beef
-        // has dozens of fat/preparation rows, so the plain cut's own words are searched too.
-        return (await foods.SearchAsync(cut, 120, MatchThreshold, ct))
-            .Concat(await foods.SearchAsync(secondQuery, 120, MatchThreshold, ct))
-            .DistinctBy(f => f.Id)
-            .Where(f => !f.Own && FoodStates.Meat(f.Name) == cut && FoodStates.OfMeat(f.Name, f.NameBg) == state)
-            .OrderByDescending(f => PlainCut(f, state, ground, leanPercent))
-            .ThenByDescending(f => Rank(f, cut + (state == FoodState.Cooked ? " cooked" : " raw"), state))
-            .FirstOrDefault();
-    }
+            // "chicken thigh" alone fills the 120 results with other chicken before the plain roasted thigh, and ground beef
+            // has dozens of fat/preparation rows, so the plain cut's own words are searched too.
+            return (await foods.SearchAsync(cut, 120, MatchThreshold, ct))
+                .Concat(await foods.SearchAsync(secondQuery, 120, MatchThreshold, ct))
+                .DistinctBy(f => f.Id)
+                .Where(f => !f.Own && FoodStates.Meat(f.Name) == cut && FoodStates.OfMeat(f.Name, f.NameBg) == state)
+                .OrderByDescending(f => PlainCut(f, state, ground, leanPercent))
+                .ThenByDescending(f => Rank(f, cut + (state == FoodState.Cooked ? " cooked" : " raw"), state))
+                .FirstOrDefault();
+        });
 
     internal static int PlainCut(FoodMatch f, FoodState state, bool ground = false, int? leanPercent = null)
     {

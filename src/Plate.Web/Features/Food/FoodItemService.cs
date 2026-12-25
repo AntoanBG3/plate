@@ -52,6 +52,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             ? null
             : scopeCatalogue ?? await index.CurrentAsync(db, ct);
 
+    /// <summary>Whether the underlying DbContext currently has an open database transaction.</summary>
+    internal bool InTransaction => db.Database.CurrentTransaction is not null;
+
     /// <summary>
     /// Runs a batch of read-only <see cref="SearchAsync"/> calls inside one search scope, reusing the loaded catalogue
     /// (or, when falling back to SQL, a Postgres transaction/savepoint with <c>pg_trgm.word_similarity_threshold</c>)

@@ -93,7 +93,11 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     /// <summary>The query of each model-list request, in order.</summary>
     public List<string> CatalogQueries { get; } = [];
     public TimeSpan CatalogDelay { get; set; }
-    public int CatalogCalls { get; private set; }
+    /// <summary>When set, model-list requests signal <see cref="CatalogStarted"/> and wait on this gate before answering.</summary>
+    public TaskCompletionSource? CatalogGate { get; set; }
+    public TaskCompletionSource? CatalogStarted { get; set; }
+    private int catalogCalls;
+    public int CatalogCalls => catalogCalls;
     public bool CatalogCancelled { get; private set; }
     public string? SentKey { get; private set; }
     public string? SentPath { get; private set; }
@@ -117,10 +121,19 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
     {
         if (request.RequestUri!.AbsolutePath.EndsWith("/models"))
         {
-            CatalogCalls++;
-            CatalogQueries.Add(request.RequestUri.Query);
+            Interlocked.Increment(ref catalogCalls);
+            lock (CatalogQueries)
+            {
+                CatalogQueries.Add(request.RequestUri.Query);
+            }
             try
             {
+                CatalogStarted?.TrySetResult();
+                if (CatalogGate is { } gate)
+                {
+                    await gate.Task.WaitAsync(ct);
+                }
+
                 await Task.Delay(CatalogDelay, ct);
             }
             catch (OperationCanceledException)
@@ -266,18 +279,121 @@ public class OpenRouterCatalogTests
         stub.ModelsDown = !emptyResponse;
         stub.CatalogJson = """{"data":[]}""";
         (await catalog.ListAsync(default)).Should().BeSameAs(lastGood);
+        await catalog.WaitForRefreshesAsync();
         stub.CatalogCalls.Should().Be(2);
 
         stub.ModelsDown = false;
         stub.CatalogJson = StubOpenRouter.Models.Replace("GPT X", "GPT X refreshed");
         clock.UtcNow += TimeSpan.FromMinutes(2);
         (await catalog.ListAsync(default)).Should().BeSameAs(lastGood);
+        await catalog.WaitForRefreshesAsync();
         stub.CatalogCalls.Should().Be(2);
 
         clock.UtcNow += TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1);
+        (await catalog.ListAsync(default)).Should().BeSameAs(lastGood, "an expired list serves the cached copy while refreshing in the background");
+        await catalog.WaitForRefreshesAsync();
         var refreshed = await catalog.ListAsync(default);
         refreshed.Should().Contain(m => m.Name == "GPT X refreshed");
         stub.CatalogCalls.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task An_expired_catalog_returns_cached_models_immediately_and_refreshes_in_the_background()
+    {
+        var stub = new StubOpenRouter();
+        var clock = new CatalogClock();
+        var catalog = stub.Catalog(new MemoryCacheOptions { Clock = clock });
+        var initial = await catalog.ListAsync(default);
+        initial.Should().HaveCount(2);
+
+        clock.UtcNow += TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1);
+        stub.CatalogJson = StubOpenRouter.Models.Replace("GPT X", "GPT X background");
+        stub.CatalogStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        stub.CatalogGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Even if the caller cancels right after ListAsync returns, the background refresh runs to completion.
+        using var callerCts = new CancellationTokenSource();
+        var served = await catalog.ListAsync(callerCts.Token).WaitAsync(TimeSpan.FromSeconds(2));
+        callerCts.Cancel();
+
+        served.Should().BeSameAs(initial, "the caller gets the cached list without waiting for the refresh");
+        await stub.CatalogStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        stub.CatalogGate.TrySetResult();
+        await catalog.WaitForRefreshesAsync();
+
+        var refreshed = await catalog.ListAsync(default);
+        refreshed.Should().Contain(m => m.Name == "GPT X background");
+        stub.CatalogCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Concurrent_callers_after_expiry_trigger_only_one_background_refresh()
+    {
+        var stub = new StubOpenRouter();
+        var clock = new CatalogClock();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IMemoryCache>(new MemoryCache(new MemoryCacheOptions { Clock = clock }));
+        services.AddHttpClient<OpenRouterModels>(c => c.BaseAddress = new Uri("https://openrouter.test/api/v1/"))
+            .ConfigurePrimaryHttpMessageHandler(() => stub);
+        await using var provider = services.BuildServiceProvider();
+
+        IReadOnlyList<OpenRouterModel>? initial;
+        using (var firstScope = provider.CreateScope())
+        {
+            initial = await firstScope.ServiceProvider.GetRequiredService<OpenRouterModels>().ListAsync(default);
+        }
+
+        initial.Should().HaveCount(2);
+        clock.UtcNow += TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1);
+        stub.CatalogJson = StubOpenRouter.Models.Replace("GPT X", "GPT X deduped");
+        stub.CatalogStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        stub.CatalogGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Simulate concurrent requests across transient OpenRouterModels instances whose request scopes end immediately.
+        var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            using var scope = provider.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<OpenRouterModels>().ListAsync(default);
+        })).WaitAsync(TimeSpan.FromSeconds(2));
+
+        results.Should().OnlyContain(r => ReferenceEquals(r, initial));
+        await stub.CatalogStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        stub.CatalogCalls.Should().Be(2, "ten concurrent callers start only one background refresh");
+        stub.CatalogGate.TrySetResult();
+
+        using var afterScope = provider.CreateScope();
+        var after = afterScope.ServiceProvider.GetRequiredService<OpenRouterModels>();
+        await after.WaitForRefreshesAsync();
+        (await after.ListAsync(default)).Should().Contain(m => m.Name == "GPT X deduped");
+        stub.CatalogCalls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_background_refresh_timeout_backs_off_without_blocking_the_caller()
+    {
+        using var logs = new LogCapture();
+        var stub = new StubOpenRouter { Logs = logs.Factory() };
+        var clock = new CatalogClock();
+        var catalog = stub.Catalog(new MemoryCacheOptions { Clock = clock });
+        catalog.BackgroundRefreshTimeout = TimeSpan.FromMilliseconds(50);
+
+        var initial = await catalog.ListAsync(default);
+        clock.UtcNow += TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1);
+        stub.CatalogDelay = TimeSpan.FromSeconds(5);
+
+        (await catalog.ListAsync(default)).Should().BeSameAs(initial);
+        await catalog.WaitForRefreshesAsync().WaitAsync(TimeSpan.FromSeconds(2));
+
+        stub.CatalogCancelled.Should().BeTrue();
+        logs.Starting("AI call failed:").Should().ContainSingle().Which.Text.Should().EndWith("timed out");
+
+        // During the 3-minute backoff window, another call reuses the cached list without starting another refresh.
+        clock.UtcNow += TimeSpan.FromMinutes(2);
+        stub.CatalogDelay = TimeSpan.Zero;
+        (await catalog.ListAsync(default)).Should().BeSameAs(initial);
+        await catalog.WaitForRefreshesAsync();
+        stub.CatalogCalls.Should().Be(2);
     }
 }
 
