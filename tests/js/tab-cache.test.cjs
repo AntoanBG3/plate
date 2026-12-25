@@ -343,6 +343,8 @@ function createApp({
         return fetchHandler(u, init, requests.length);
     };
 
+    const timers = [];
+    const windowEvents = [];
     const windowObj = {
         fetch: fetchFn,
         DOMParser: FakeDOMParser,
@@ -355,6 +357,8 @@ function createApp({
         innerHeight: 800,
         matchMedia: () => ({ matches: false }),
         addEventListener: (name, fn) => addListener(winListeners, name, fn),
+        removeEventListener: (name, fn) => winListeners.set(name, (winListeners.get(name) || []).filter((f) => f !== fn)),
+        dispatchEvent(event) { windowEvents.push(event.type); },
         gymToast: (msg) => toasts.push(msg),
     };
 
@@ -373,8 +377,15 @@ function createApp({
         CustomEvent: class { constructor(type, opts = {}) { this.type = type; this.detail = opts.detail; } },
         HTMLFormElement: class {},
         FormData: class { constructor() {} },
-        setTimeout,
-        clearTimeout,
+        Event,
+        setTimeout(fn, ms) {
+            const timer = { fn, at: now + ms };
+            timers.push(timer);
+            return timer;
+        },
+        clearTimeout(timer) {
+            if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1);
+        },
         t: (str, ...args) => args.reduce((s, a, i) => s.replace(`{${i}}`, String(a)), str),
         console,
     };
@@ -402,7 +413,16 @@ function createApp({
         set typed(v) { fields = v ? [{ value: "81.4", defaultValue: "" }] : []; },
         set focused(v) { fields = v ? [{ value: "", defaultValue: "" }] : []; activeElement = fields[0] || null; },
         set untouched(v) { fields = v ? [{ value: "80", defaultValue: "80" }] : []; },
+        windowEvents,
         advanceTime(ms) { now += ms; },
+        // Runs the timer that is due next, as if that much time had passed; false when none is waiting.
+        fireTimer() {
+            const next = timers.sort((a, b) => a.at - b.at).shift();
+            if (!next) return false;
+            now = Math.max(now, next.at);
+            next.fn();
+            return true;
+        },
         fireDoc(name, event = {}) {
             for (const fn of docListeners.get(name) || []) fn(event);
         },
@@ -534,10 +554,42 @@ test("dirty edit, open sheet or field in use prevents fresh re-swap from clobber
     }
 });
 
+test("the request behind a kept tab is asked again after a lost connection, and its answer replaces the page", async () => {
+    let foodCalls = 0;
+    const app = createApp({
+        initialUrl: "/today",
+        fetchHandler(url) {
+            if (url.pathname !== "/food") {
+                return Promise.resolve(responseOf("/train", pageHtml({ tab: "train", main: "<p>train</p>" })));
+            }
+            foodCalls++;
+            if (foodCalls === 2) return Promise.reject(new TypeError("offline"));
+            const main = foodCalls === 1 ? "<p>old</p>" : "<p>new</p>";
+            return Promise.resolve(responseOf("/food", pageHtml({ tab: "food", main })));
+        },
+    });
+    await app.window.gymNav("/food");
+    await app.window.gymNav("/train");
+    const pushesBefore = app.pushStates.length;
+
+    const nav = app.window.gymNav("/food");
+    await settle();
+    assert.equal(app.mainHtml, "<p>old</p>", "the kept page shows while there is no connection");
+    assert.deepEqual(app.toasts, ["No connection. Trying again…"]);
+
+    while (foodCalls < 3) assert.ok(app.fireTimer(), "a retry is scheduled");
+    await nav;
+    assert.equal(app.mainHtml, "<p>new</p>");
+    assert.equal(app.pushStates.length, pushesBefore + 1, "one history entry for the visit");
+    assert.deepEqual(app.windowEvents, ["gym:reached"], "the set queue hears that the server answers again");
+    assert.deepEqual(app.fullLoads, []);
+});
+
 test("writes clear the tab cache so the next tab visit waits for fresh server HTML", async () => {
     const writes = [
         { name: "submit", trigger: (app) => app.fireDoc("submit", { defaultPrevented: true }) },
         { name: "non-GET htmx:beforeRequest", trigger: (app) => app.fireDoc("htmx:beforeRequest", { detail: { requestConfig: { verb: "post" } } }) },
+        { name: "a queued set saved", trigger: (app) => app.window.gymForgetTabs() },
         { name: "change", trigger: (app) => app.fireDoc("change", {}) },
         { name: "POST gymNav", trigger: async (app) => { await app.window.gymNav("/train/start", { init: { method: "POST", body: "" } }); } },
     ];
@@ -803,15 +855,21 @@ test("failed fresh fetch after early swap stays cleanly on page, shows toast, an
             await app.window.gymNav("/train");
             const pushesBefore = app.pushStates.length;
 
-            await app.window.gymNav("/food", { fallback: () => { fallbacks++; } });
+            let done = false;
+            const nav = app.window.gymNav("/food", { fallback: () => { fallbacks++; } }).then(() => { done = true; });
             await settle();
+            for (let i = 0; !done && i < 100; i++) {
+                app.fireTimer();
+                await settle();
+            }
+            await nav;
 
             assert.equal(app.mainHtml, "<p>cached food</p>");
             assert.equal(app.location.pathname, "/food");
             assert.equal(app.pushStates.length, pushesBefore + 1);
             assert.equal(fallbacks, 0, "must not run full-load fallback after showing cached tab");
             assert.deepEqual(app.fullLoads, []);
-            assert.deepEqual(app.toasts, ["Couldn't load the page."]);
+            assert.equal(app.toasts.at(-1), "Couldn't load the page.");
         }
         assert.deepEqual(unhandled, [], "asked rejection must be handled without unhandledRejection");
     } finally {

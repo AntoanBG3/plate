@@ -53,6 +53,97 @@
         return fetch(url, Object.assign({ credentials: "same-origin", headers: { "X-Gym-Nav": "1" } }, init));
     }
 
+    // Asks again when the answer is lost: no network, an edge error while the app restarts (502 to 504), or silence.
+    // Only for reads and for food forms, whose requestId makes the server answer a resend with the first result.
+    // An unanswered request is not dropped, another is raced beside it: a slow answer still counts.
+    const GIVE_UP_MS = 45000;
+    const EDGE_ERRORS = [502, 503, 504, 520, 521, 522, 523, 524, 530];
+    const HEDGE_MS = [3000, 4000, 6000, 10000];
+    // Nothing usable came back in time. Any other failure has an answer behind it, which a full load can show.
+    class NoAnswer extends Error {}
+    const isEdgeError = (response) => EDGE_ERRORS.includes(response.status) && !response.headers?.has("Server-Timing");
+
+    function steady(url, init, isCurrent, first) {
+        return new Promise((resolve, reject) => {
+            const start = performance.now();
+            let done = false;
+            let n = 0;
+            let timer = null;
+            let told = false;
+
+            const end = (settle, value) => {
+                if (done) return;
+                done = true;
+                if (timer) {
+                    clearTimeout(timer);
+                    timer = null;
+                }
+                window.removeEventListener("online", onOnline);
+                settle(value);
+            };
+            const say = () => {
+                if (!told && isCurrent()) {
+                    told = true;
+                    window.gymToast(init ? t("No connection. Saving as soon as it's back…") : t("No connection. Trying again…"));
+                }
+            };
+            const later = (ms) => {
+                if (timer) clearTimeout(timer);
+                const left = GIVE_UP_MS - (performance.now() - start);
+                if (left <= 0) {
+                    end(reject, new NoAnswer());
+                    return;
+                }
+                timer = setTimeout(ask, Math.min(ms, left));
+            };
+            const onOnline = () => ask();
+
+            function ask() {
+                if (done) return;
+                if ((!init && !isCurrent()) || performance.now() - start >= GIVE_UP_MS) {
+                    end(reject, new NoAnswer());
+                    return;
+                }
+                if (n > 0) say();
+                const attempt = n++;
+                // A second GET would otherwise wait 20 s for the first (HTTP cache lock).
+                const asked = (attempt === 0 && first) || request(url, Object.assign(attempt ? { cache: "no-store" } : {}, init));
+                later(HEDGE_MS[Math.min(attempt, HEDGE_MS.length - 1)]);
+                asked.then(
+                    (response) => {
+                        if (done) return;
+                        if (isEdgeError(response)) {
+                            if (!init && !isCurrent()) {
+                                end(reject, new NoAnswer());
+                                return;
+                            }
+                            say();
+                            later(Math.min(500 * 2 ** attempt, 3000));
+                            return;
+                        }
+                        end(resolve, response);
+                        if (told) {
+                            if (isCurrent()) window.gymToast.hide?.();
+                            window.dispatchEvent(new Event("gym:reached"));
+                        }
+                    },
+                    () => {
+                        if (done) return;
+                        if (!init && !isCurrent()) {
+                            end(reject, new NoAnswer());
+                            return;
+                        }
+                        say();
+                        later(Math.min(500 * 2 ** attempt, 3000));
+                    }
+                );
+            }
+
+            window.addEventListener("online", onOnline);
+            ask();
+        });
+    }
+
     function takePrefetch(url) {
         const p = prefetched;
         prefetched = null;
@@ -81,6 +172,7 @@
         cacheEpoch++;
         seen.clear();
     }
+    window.gymForgetTabs = forget; // for a write that is neither a form nor htmx: the queue's sets
     const hasOneShot = (doc) => {
         if (doc.querySelector(ONE_SHOT)) {
             return true;
@@ -355,7 +447,15 @@
         await transition.updateCallbackDone;
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = () => { location.href = url.href; } } = {}) {
+    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+        if (!(error instanceof NoAnswer)) {
+            location.href = url.href;
+            return;
+        }
+        // Stay on the page: a full load would put the browser's or the edge's error page in its place.
+        window.gymToast(t("Couldn't load the page."));
+        markActiveTab(root.dataset.tab);
+    } } = {}) {
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
         // Remember where we were, for Back.
@@ -394,7 +494,7 @@
             let asked = null;
             const kept = !init ? readSeen(url, isBack) : null;
             if (kept) {
-                asked = takePrefetch(url) || request(url);
+                asked = steady(url, null, isCurrent, takePrefetch(url));
                 asked.catch(() => {});
                 early = kept.text;
                 await swapIn(new DOMParser().parseFromString(early, "text/html"), url.href, {
@@ -406,7 +506,10 @@
                 shownEarly = true;
                 push = false;
             }
-            const response = await (asked || (!init && takePrefetch(url)) || request(url, init || undefined));
+            const idempotent = !init || (init.method === "POST" && !!init.body?.get?.("requestId"));
+            const response = await (asked || (idempotent
+                ? steady(url, init, isCurrent, !init && takePrefetch(url))
+                : request(url, init)));
             if (init) {
                 forget();
             }
@@ -500,7 +603,7 @@
             } else if (shownEarly) {
                 window.gymToast?.(t("Couldn't load the page."));
             } else {
-                fallback();
+                fallback(error);
             }
         } finally {
             clearTimeout(slow);

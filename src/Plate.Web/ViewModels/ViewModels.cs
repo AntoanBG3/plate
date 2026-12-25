@@ -73,6 +73,9 @@ public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Lo
         set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup);
 }
 
+/// <summary>One result inside a batched set log response (<c>POST /train/sets/batch</c>).</summary>
+public record SetBatchRowViewModel(Guid ClientId, int Status, SetRowViewModel? Row, string? Error);
+
 /// <param name="LastTime">The previous session's working sets per session exercise, for the "Last time" line.</param>
 public record SessionViewModel(
     WorkoutSession Session,

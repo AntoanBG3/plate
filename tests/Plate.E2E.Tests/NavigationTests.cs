@@ -7,17 +7,17 @@ namespace Plate.E2E.Tests;
 public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     [Fact]
-    public async Task Resending_a_food_form_after_a_lost_response_warns_and_saves_once()
+    public async Task Resending_a_food_form_after_a_lost_response_retries_and_saves_once()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.GoAsync("/food");
         await phone.Page.EvaluateAsync("""
             () => {
                 const original = window.fetch;
-                let attempts = 0;
+                window.__quickAttempts = 0;
                 window.fetch = async (url, options) => {
                     const response = await original(url, options);
-                    if (new URL(url, location.href).pathname === "/food/quick" && options?.method === "POST" && ++attempts === 1) {
+                    if (new URL(url, location.href).pathname === "/food/quick" && options?.method === "POST" && ++window.__quickAttempts === 1) {
                         throw new TypeError("Synthetic lost acknowledgement after save");
                     }
                     return response;
@@ -29,11 +29,9 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#quick-body input[name=description]").FillAsync("Retry intent");
         await phone.Page.Locator("#quick-body input[name=kcal]").FillAsync("650");
         var submit = phone.Page.Locator("#quick-body button[type=submit]");
-        await submit.TapAsync();
-        var toast = phone.Page.Locator("#toast");
-        await toast.WaitForAsync();
-        (await toast.InnerTextAsync()).Should().Contain("That change may have been saved. Check before trying again.");
-        await phone.NavigateByAsync(() => submit.TapAsync());
+        await phone.NavigateByAsync(() => submit.TapAsync(), "/food");
+        (await phone.Page.EvaluateAsync<int>("() => window.__quickAttempts")).Should().Be(2);
+        (await phone.Page.Locator("#toast").IsHiddenAsync()).Should().BeTrue("the reconnecting toast hides once the retry succeeds");
         await using var db = app.Db.CreateContext(null);
         var userId = await db.Users.Where(x => x.Email == phone.Email).Select(x => x.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().CountAsync(x => x.UserId == userId)).Should().Be(1);
@@ -153,13 +151,16 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         try
         {
             await phone.Page.GotoAsync("/progress");
+            (await phone.Page.TitleAsync()).Should().Be("Offline · Plate");
         }
         finally
         {
             await phone.Page.Context.SetOfflineAsync(false);
         }
 
-        (await phone.Page.TitleAsync()).Should().Be("Offline · Plate");
+        // Back online: offline.js polls /health and reloads the page automatically.
+        await phone.Page.WaitForFunctionAsync("() => document.title !== 'Offline · Plate'");
+        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/progress");
     }
 
     // Chromium only: the virtual authenticator is a Chrome DevTools feature. It stands in for Face ID: resident key,
