@@ -145,7 +145,7 @@ public class OnboardingDraftTests
     [Fact]
     public void Applies_to_a_copy_of_the_profile_for_the_preview()
     {
-        var profile = new UserProfile { UserId = "u", DisplayName = "Old", BarWeightKg = 15 };
+        var profile = new UserProfile { UserId = "u", DisplayName = "Old", BarWeightKg = 15, DietBreakUntil = new DateOnly(2026, 10, 9) };
 
         var preview = (Complete() with { Goal = Goal.Bulk, RatePercentPerWeek = 0.25m }).ApplyTo(profile);
 
@@ -154,6 +154,7 @@ public class OnboardingDraftTests
         preview.TargetRatePercentPerWeek.Should().Be(0.25m);
         preview.ProteinGramsPerKg.Should().BeNull("protein defaults to Auto");
         preview.BarWeightKg.Should().Be(15);
+        preview.DietBreakUntil.Should().Be(new DateOnly(2026, 10, 9), "a running break sets the calories shown");
         profile.DisplayName.Should().Be("Old");
         ProfileRules.Validate(preview, Year).Should().BeNull();
     }

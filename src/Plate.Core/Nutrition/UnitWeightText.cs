@@ -13,7 +13,7 @@ public static partial class UnitWeightText
     // Words that measure or portion rather than count pieces.
     private static readonly HashSet<string> NotPieces = new(StringComparer.OrdinalIgnoreCase)
     {
-        "g", "gr", "gram", "grams", "г", "гр", "грам", "грама", "kg", "кг", "ml", "мл", "l", "л", "cl", "oz",
+        "g", "gr", "gram", "grams", "gramm", "gramme", "grammes", "gramo", "gramos", "г", "гр", "грам", "грама", "kg", "кг", "ml", "мл", "l", "л", "cl", "oz", "fl",
         "serving", "servings", "portion", "portions", "порция", "порции", "porción", "porcion", "portie", "portion(s)",
         "cup", "cups", "tbsp", "tsp", "tablespoon", "teaspoon", "чаша", "чаши", "лъжица", "лъжици", "шепа", "handful", "scoop", "мерителна",
     };

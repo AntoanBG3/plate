@@ -57,6 +57,18 @@ public class WeeklyNutritionTests
     }
 
     [Fact]
+    public void A_day_counts_by_the_totals_the_Food_day_shows()
+    {
+        var t = Targets;
+        // An even bound: Math.Round takes the half down to it, as the Food day does; away from zero would pass it.
+        var max = t.CarbsMaxG % 2 == 0 ? t.CarbsMaxG : t.CarbsMaxG - 1;
+        t = t with { CarbsMaxG = max };
+        var days = Enumerable.Range(1, 3).Select(ago => new DaySummary(Today.AddDays(-ago), new Totals(2060, 130, max + 0.5m, 60), new DayQuality(null, 0, null, 0)));
+
+        WeeklyNutrition.Calculate(days, t, Today)!.CarbsDays.Should().Be(3);
+    }
+
+    [Fact]
     public void Fiber_averages_only_days_known_well_enough()
     {
         var week = WeeklyNutrition.Calculate([
