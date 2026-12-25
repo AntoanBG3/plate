@@ -45,6 +45,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     private string? activeThreshold;
     private Dictionary<(string Query, int Take, double MinScore, bool IncludeBrand), List<FoodMatch>>? searchScopeCache;
 
+    /// <summary>Whether the underlying DbContext currently has an open database transaction.</summary>
+    internal bool InTransaction => db.Database.CurrentTransaction is not null;
+
     /// <summary>
     /// Runs a batch of read-only <see cref="SearchAsync"/> calls inside one Postgres read scope (a transaction, or a
     /// savepoint when already inside one), reusing <c>pg_trgm.word_similarity_threshold</c> across calls at the same

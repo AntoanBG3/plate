@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Plate.Core.Text;
 using Microsoft.Extensions.Caching.Memory;
@@ -52,10 +54,27 @@ public record OpenRouterModel(
 /// OpenRouter's public model lists, each cached for an hour: chat models (GET models, most used last week first),
 /// narrowed to text models with structured outputs, decision models (GET models?output_modalities=decisions) and
 /// speech-to-text models (GET models?output_modalities=transcription).
-/// A failed refresh reuses the last good list for three minutes. With no saved list, the result is null.
+/// Once a list is loaded, an expired entry serves the last good list immediately while at most one background refresh
+/// runs. A failed refresh reuses the last good list for three minutes. With no saved list, the result is null.
 /// </summary>
-public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenRouterModels> log)
+public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenRouterModels> log, IHttpClientFactory? httpClientFactory = null)
 {
+    private static readonly TimeSpan FreshDuration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan BackoffDuration = TimeSpan.FromMinutes(3);
+
+    /// <summary>Upper bound on a background catalog refresh, independent of the caller's request lifetime.</summary>
+    internal TimeSpan BackgroundRefreshTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    // Keyed by IMemoryCache so transient OpenRouterModels instances share one in-flight refresh slot per list
+    // within a host while separate test hosts and caches remain isolated.
+    private static readonly ConditionalWeakTable<IMemoryCache, ConcurrentDictionary<string, RefreshSlot>> Refreshes = new();
+
+    private sealed class RefreshSlot
+    {
+        public bool InFlight;
+        public Task Active = Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<OpenRouterModel>?> ListAsync(CancellationToken ct) =>
         LoadAsync("models?sort=top-weekly", "openrouter-models", Parse, ct);
 
@@ -73,20 +92,107 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
             return fresh;
         }
 
+        if (cache.Get<IReadOnlyList<OpenRouterModel>>(lastGoodKey) is { } stale)
+        {
+            StartBackgroundRefresh(url, key, parse, lastGoodKey, backoffKey);
+            return stale;
+        }
+
+        return await FetchAsync(http, url, key, parse, lastGoodKey, backoffKey, callerCt: ct, requestCt: ct);
+    }
+
+    private void StartBackgroundRefresh(string url, string key, Func<JsonNode?, List<OpenRouterModel>> parse, string lastGoodKey, string backoffKey)
+    {
+        var slot = Refreshes.GetOrCreateValue(cache).GetOrAdd(key, _ => new RefreshSlot());
+        lock (slot)
+        {
+            if (slot.InFlight
+                || cache.TryGetValue(key, out IReadOnlyList<OpenRouterModel>? _)
+                || cache.TryGetValue(backoffKey, out IReadOnlyList<OpenRouterModel>? _))
+            {
+                return;
+            }
+
+            slot.InFlight = true;
+            try
+            {
+                slot.Active = Task.Run(() => RefreshInBackgroundAsync(slot, url, key, parse, lastGoodKey, backoffKey));
+            }
+            catch
+            {
+                slot.InFlight = false;
+                throw;
+            }
+        }
+    }
+
+    private async Task RefreshInBackgroundAsync(RefreshSlot slot, string url, string key, Func<JsonNode?, List<OpenRouterModel>> parse, string lastGoodKey, string backoffKey)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(BackgroundRefreshTimeout);
+            if (httpClientFactory is not null)
+            {
+                using var client = httpClientFactory.CreateClient(nameof(OpenRouterModels));
+                await FetchAsync(client, url, key, parse, lastGoodKey, backoffKey, callerCt: CancellationToken.None, requestCt: timeout.Token);
+            }
+            else
+            {
+                await FetchAsync(http, url, key, parse, lastGoodKey, backoffKey, callerCt: CancellationToken.None, requestCt: timeout.Token);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The host or cache is shutting down.
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "Background refresh of the OpenRouter model list {Url} failed", url);
+            try
+            {
+                if (cache.Get<IReadOnlyList<OpenRouterModel>>(lastGoodKey) is { } lastGood)
+                {
+                    cache.Set(backoffKey, lastGood, BackoffDuration);
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+        finally
+        {
+            lock (slot)
+            {
+                slot.InFlight = false;
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<OpenRouterModel>?> FetchAsync(
+        HttpClient client,
+        string url,
+        string key,
+        Func<JsonNode?, List<OpenRouterModel>> parse,
+        string lastGoodKey,
+        string backoffKey,
+        CancellationToken callerCt,
+        CancellationToken requestCt)
+    {
         var call = new AiAttempt(log, "models", null);
         try
         {
-            var models = parse(await http.GetFromJsonAsync<JsonNode>(url, ct));
+            var models = parse(await client.GetFromJsonAsync<JsonNode>(url, requestCt));
             if (models.Count > 0)
             {
-                cache.Set(key, models, TimeSpan.FromHours(1));
+                cache.Set(key, models, FreshDuration);
+                cache.Remove(backoffKey);
                 cache.Set(lastGoodKey, models);
                 return models;
             }
 
             call.Failed(AiAttempt.EmptyList);
         }
-        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException || ex is TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException || ex is OperationCanceledException && !callerCt.IsCancellationRequested)
         {
             log.LogWarning(ex, "Could not load the OpenRouter model list {Url}", url);
             if (ex is HttpRequestException { StatusCode: { } code })
@@ -97,8 +203,8 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
             call.Failed(ex switch
             {
                 HttpRequestException { StatusCode: not null } => AiAttempt.ErrorStatus,
-                HttpRequestException http => AiAttempt.Reason(http),
-                TaskCanceledException => AiAttempt.TimedOut,
+                HttpRequestException httpEx => AiAttempt.Reason(httpEx),
+                OperationCanceledException => AiAttempt.TimedOut,
                 _ => AiAttempt.Unreadable,
             });
         }
@@ -107,9 +213,29 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         if (lastGood is not null)
         {
             // Use a separate entry so a failed refresh cannot replace a concurrent successful refresh.
-            cache.Set(backoffKey, lastGood, TimeSpan.FromMinutes(3));
+            cache.Set(backoffKey, lastGood, BackoffDuration);
         }
         return lastGood;
+    }
+
+    /// <summary>Waits for any in-flight background refreshes tied to this cache to complete.</summary>
+    internal Task WaitForRefreshesAsync()
+    {
+        if (!Refreshes.TryGetValue(cache, out var slots))
+        {
+            return Task.CompletedTask;
+        }
+
+        var tasks = new List<Task>();
+        foreach (var slot in slots.Values)
+        {
+            lock (slot)
+            {
+                tasks.Add(slot.Active);
+            }
+        }
+
+        return Task.WhenAll(tasks);
     }
 
     /// <summary>Speech-to-text models for voice input (SPEC 6.7); batch variants are left out.</summary>
