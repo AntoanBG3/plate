@@ -538,6 +538,7 @@ function makeNavHarness({ withViewTransition = false } = {}) {
         scrollTo() {},
         matchMedia: () => ({ matches: false }),
         addEventListener() {},
+        removeEventListener() {},
         requestAnimationFrame: timers.requestAnimationFrame,
         cancelAnimationFrame: timers.cancelAnimationFrame,
         setTimeout: timers.setTimeout,
