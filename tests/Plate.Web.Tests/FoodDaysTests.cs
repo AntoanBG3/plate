@@ -52,9 +52,7 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_past_day_uses_the_estimate_in_force_that_day()
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         await s.Db.Profiles.Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
             .SetProperty(x => x.Sex, Sex.Male).SetProperty(x => x.BirthYear, 1990).SetProperty(x => x.HeightCm, 180).SetProperty(x => x.Goal, Goal.Maintain));
@@ -76,11 +74,9 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Copy_yesterday_is_offered_only_for_meals_yesterday_has()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food")).Should().NotContain("Copy yesterday's");
 
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         await using var s = new UserScope(fixture, userId);
         await s.FoodLog.AddQuickAsync(Today.AddDays(-1), Meal.Lunch, "Wrap", 500, 30, 50, 15, null, null, default);
 
@@ -114,9 +110,7 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Weekly_sets_name_the_dates_not_the_week_number()
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var template = await s.Templates.CreateAsync("Upper", default);
         await s.Templates.AddExerciseAsync(template.Id, (await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id, default);
@@ -124,15 +118,14 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
         await s.Sessions.LogSetAsync(new Plate.Web.Features.Training.LogSetInput(Guid.NewGuid(), session.Exercises[0].Id, 60, 10, null, false, null), default);
 
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/progress"));
-        html.Should().MatchRegex(@"\d{1,2} \w+–\d{1,2} \w+").And.NotMatchRegex(@"week \d+ against");
+        html.Should().MatchRegex(@"\d{1,2} \w+–\d{1,2} \w+");
     }
 
     [Fact]
     public async Task Progress_chart_uses_the_saved_minimum_for_yesterday()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
             .SetProperty(x => x.Sex, Sex.Male).SetProperty(x => x.BirthYear, 1990).SetProperty(x => x.HeightCm, 180));
         await using (var seed = new UserScope(fixture, userId))
@@ -161,9 +154,8 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Bulgarian_progress_keeps_the_custom_exercise_name()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
             .SetProperty(x => x.Language, Language.Bulgarian));
         await using var s = new UserScope(fixture, userId);

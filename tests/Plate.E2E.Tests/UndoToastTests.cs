@@ -10,13 +10,6 @@ namespace Plate.E2E.Tests;
 /// </summary>
 public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    private static async Task<string> TodayAsync(Phone phone)
-    {
-        await phone.GoAsync("/food");
-        var quick = await phone.Page.Locator("[data-sheet-open='quick-sheet']").First.GetAttributeAsync("hx-get");
-        return System.Text.RegularExpressions.Regex.Match(quick!, @"date=([0-9-]+)").Groups[1].Value;
-    }
-
     private async Task<int> QuickEntryAsync(Phone phone, string date, string name)
     {
         await phone.PostAsync("/food/quick", new() { ["date"] = date, ["meal"] = "Lunch", ["description"] = name, ["kcal"] = "500" });
@@ -42,7 +35,8 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task Undo_restores_a_deleted_entry_whenever_it_is_tapped_while_shown()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
-        var date = await TodayAsync(phone);
+        var date = Workouts.Today;
+        await phone.GoAsync("/food");
         await PauseClockAsync(phone);
 
         foreach (var delayMs in new[] { 500, 5500 })
@@ -107,7 +101,8 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.Page.Clock.InstallAsync();
-        var date = await TodayAsync(phone);
+        var date = Workouts.Today;
+        await phone.GoAsync("/food");
         var id = await QuickEntryAsync(phone, date, $"Hold test {Guid.NewGuid():N}");
         await phone.GoAsync($"/food/entries/{id}");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action$='/delete'] button").TapAsync());
@@ -141,15 +136,7 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
 
         // Delete the set: swipe it open and tap Delete.
-        var box = await Phone.BoxAsync(row.Locator(".set-n"));
-        await phone.Page.Mouse.MoveAsync(box.X + 200, box.Y + box.Height / 2);
-        await phone.Page.Mouse.DownAsync();
-        for (var dx = 20; dx <= 160; dx += 20)
-        {
-            await phone.Page.Mouse.MoveAsync(box.X + 200 - dx, box.Y + box.Height / 2);
-        }
-
-        await phone.Page.Mouse.UpAsync();
+        await phone.SwipeLeftAsync(row.Locator(".set-n"), 200);
         await row.Locator(".set-delete").TapAsync();
         await phone.Page.Locator("#toast:not([hidden]) .toast-action").WaitForAsync();
         await phone.AnimationsDoneAsync("#toast");
@@ -172,21 +159,14 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task A_food_entry_can_be_swiped_away_and_the_totals_follow()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
-        var date = await TodayAsync(phone);
+        var date = Workouts.Today;
+        await phone.GoAsync("/food");
         var id = await QuickEntryAsync(phone, date, $"Swipe test {Guid.NewGuid():N}");
         await phone.GoAsync("/food");
         (await phone.Page.Locator(".fd-kcal").TextContentAsync()).Should().Be("500");
 
         var row = phone.Page.Locator("[data-swipe-row]").First;
-        var box = await Phone.BoxAsync(row.Locator(".swipe-content"));
-        await phone.Page.Mouse.MoveAsync(box.X + box.Width - 40, box.Y + box.Height / 2);
-        await phone.Page.Mouse.DownAsync();
-        for (var dx = 20; dx <= 160; dx += 20)
-        {
-            await phone.Page.Mouse.MoveAsync(box.X + box.Width - 40 - dx, box.Y + box.Height / 2);
-        }
-
-        await phone.Page.Mouse.UpAsync();
+        await phone.SwipeLeftAsync(row.Locator(".swipe-content"));
         phone.Page.Url.Should().EndWith("/food", "a swipe is not a tap on the row");
         await phone.NavigateByAsync(() => row.Locator(".set-delete").TapAsync());
 

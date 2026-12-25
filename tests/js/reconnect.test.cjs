@@ -60,7 +60,7 @@ function makeRow(clientId) {
     };
 }
 
-function sessionBrowser(owner = "A", initialQueue = [], { durable = true } = {}) {
+function sessionBrowser(owner = "A", initialQueue = []) {
     let nowMs = 0;
     const store = new Map();
     if (initialQueue.length) store.set(`gym.pendingSets.v2.${owner}`, JSON.stringify(initialQueue));
@@ -101,14 +101,8 @@ function sessionBrowser(owner = "A", initialQueue = [], { durable = true } = {})
         navigator: { onLine: true },
         localStorage: {
             getItem: (k) => store.get(k) ?? null,
-            setItem: (k, v) => {
-                if (!durable) throw new Error("QuotaExceededError");
-                store.set(k, v);
-            },
-            removeItem: (k) => {
-                if (!durable) throw new Error("SecurityError");
-                store.delete(k);
-            },
+            setItem: (k, v) => { store.set(k, v); },
+            removeItem: (k) => { store.delete(k); },
         },
         setTimeout(fn, ms) {
             const timer = { fn, ms, at: nowMs + ms, cleared: false };
@@ -371,9 +365,14 @@ test("failed sends back off 1s, 1s, 2s, 4s, 8s, 15s and online resets backoff im
     }
     assert.deepEqual(waits, [1000, 1000, 2000, 4000, 8000, 15000]);
 
-    // online cancels the pending 15 s retry timer and sends immediately.
-    fail = false;
+    // online cancels the pending 15 s retry timer and resets backoff to 1 s even if that attempt still fails.
     b.windowEvents.online[0]();
+    await settle();
+    const afterOnline = b.timeouts.find((t) => !t.cleared && t.ms !== 1500);
+    assert.equal(afterOnline?.ms, 1000, "backoff resets to 1 s on reconnect");
+
+    fail = false;
+    b.fireActive(1000);
     await settle();
     assert.deepEqual(b.queue(), []);
     assert.equal(b.timeouts.filter((t) => t.ms !== 1500).every((t) => t.cleared), true);

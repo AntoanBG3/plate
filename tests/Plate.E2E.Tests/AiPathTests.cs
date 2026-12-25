@@ -9,12 +9,6 @@ namespace Plate.E2E.Tests;
 /// <summary>The pages that need an OpenRouter key, against stubbed models (AiStubs.cs); QA couldn't test them (Phase 11).</summary>
 public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
-    private async Task<string> UserIdAsync(string email)
-    {
-        await using var db = app.Db.CreateContext(null);
-        return await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-    }
-
     [Fact]
     public async Task The_setup_chat_fills_the_card_and_saves_the_profile()
     {
@@ -41,7 +35,7 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
             $"Save should finish the setup (sent: {posts}; errors shown: {string.Join(" ", await phone.Page.Locator("[role=alert]").AllTextContentsAsync())})");
 
         await using var db = app.Db.CreateContext(null);
-        var id = await UserIdAsync(email);
+        var id = await app.UserIdAsync(phone);
         var profile = await db.Profiles.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.UserId == id);
         profile.OnboardedAt.Should().NotBeNull();
         profile.HeightCm.Should().Be(180);
@@ -73,7 +67,7 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         var lastMonday = IsoWeek.Of(UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId)).Previous().Monday;
         await using (var db = app.Db.CreateContext(null))
         {
-            var id = await UserIdAsync(phone.Email);
+            var id = await app.UserIdAsync(phone);
             for (var i = 0; i < 3; i++)
             {
                 db.Bodyweights.Add(new BodyweightEntry { UserId = id, Date = lastMonday.AddDays(i * 2), WeightKg = 80m - i * 0.2m });
@@ -108,7 +102,7 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await rows.Nth(1).InnerTextAsync()).Should().Contain("AI estimate").And.NotContain("Database:");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").Last.TapAsync());
-        await using var db = app.Db.CreateContext(await UserIdAsync(phone.Email));
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
         (await db.FoodLog.Select(e => e.AiModel).ToListAsync()).Should().Equal("test/parser", "test/parser");
         phone.ShouldHaveNoErrors();
     }

@@ -423,7 +423,7 @@ public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [GeneratedRegex("name=\"parseRunId\" value=\"(\\d+)\"")]
-    private static partial Regex RunIdField();
+    internal static partial Regex RunIdField();
 
     [GeneratedRegex("name=\"clientId\" value=\"([0-9a-f-]+)\"")]
     private static partial Regex ClientIdField();

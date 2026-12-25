@@ -14,11 +14,7 @@ public class ChartTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         await phone.WithTargetsAsync(app);
         await phone.GoAsync("/today"); // stores today's estimate, the first day with a target
-        // The user's day, as the app has it (the browser's UTC date can be a day off near midnight in Sofia).
-        await phone.GoAsync("/food");
-        var quick = await phone.Page.Locator("[data-sheet-open='quick-sheet']").First.GetAttributeAsync("hx-get");
-        var date = System.Text.RegularExpressions.Regex.Match(quick!, @"date=([0-9-]+)").Groups[1].Value;
-        await phone.PostAsync("/food/quick", new() { ["date"] = date, ["meal"] = "Lunch", ["kcal"] = "600", ["protein"] = "40" });
+        await phone.PostAsync("/food/quick", new() { ["date"] = Workouts.Today, ["meal"] = "Lunch", ["kcal"] = "600", ["protein"] = "40" });
         await phone.GoAsync("/progress");
         await phone.Page.Locator("#calories-chart").ScrollIntoViewIfNeededAsync();
         await phone.Page.WaitForFunctionAsync("() => window.Chart && Chart.getChart(document.getElementById('calories-chart'))");

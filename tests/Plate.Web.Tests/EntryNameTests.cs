@@ -70,9 +70,7 @@ public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Unnamed_quick_entries_read_Quick_add_in_the_users_language()
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
         await s.FoodLog.AddQuickAsync(today, Meal.Lunch, "", 500, 30, 50, 15, null, null, default);
@@ -87,9 +85,7 @@ public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_Bulgarian_status_agrees_with_the_name_beside_it()
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.Language, Language.Bulgarian));
         var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
@@ -116,9 +112,7 @@ public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task The_entry_page_names_the_database_food_and_gives_units()
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var rice = await s.Db.FoodItems.FirstAsync(f => f.Name.StartsWith("Rice, white"));
         await s.FoodLog.AddAsync([new NewEntry(Day, Meal.Lunch, "rice", 150, rice.Per100(), rice.Id, EntrySource.Search)], default);

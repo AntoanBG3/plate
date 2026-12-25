@@ -68,6 +68,26 @@ public static class Workouts
         return id;
     }
 
+    /// <summary>Today's date in the default user time zone, formatted for query strings and forms.</summary>
+    public static string Today =>
+        Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
+
+    /// <summary>Drags horizontally to the left, as a finger does, to reveal a row's action button.</summary>
+    public static async Task SwipeLeftAsync(this Phone phone, Microsoft.Playwright.ILocator target, float? startOffsetX = null)
+    {
+        var box = await Phone.BoxAsync(target);
+        var startX = startOffsetX is { } offset ? box.X + offset : box.X + box.Width - 40;
+        var y = box.Y + box.Height / 2;
+        await phone.Page.Mouse.MoveAsync(startX, y);
+        await phone.Page.Mouse.DownAsync();
+        for (var dx = 20; dx <= 160; dx += 20)
+        {
+            await phone.Page.Mouse.MoveAsync(startX - dx, y);
+        }
+
+        await phone.Page.Mouse.UpAsync();
+    }
+
     /// <summary>Types weight and reps into a set row and taps its check button, then waits for the server's row.</summary>
     public static async Task LogSetAsync(this Phone phone, Microsoft.Playwright.ILocator row, string kg, string reps)
     {

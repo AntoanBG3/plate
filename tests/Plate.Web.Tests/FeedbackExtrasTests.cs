@@ -18,7 +18,7 @@ public class FeedbackExtrasTests(PostgresFixture fixture) : IClassFixture<Postgr
         using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
-        var feedbackId = int.Parse(System.Text.Json.Nodes.JsonNode.Parse(await (await QueuePost(client, token)).Content.ReadAsStringAsync())!["id"]!.ToString());
+        var feedbackId = int.Parse(System.Text.Json.Nodes.JsonNode.Parse(await (await FeedbackTests.QueuePost(client, "/feedback", token, FeedbackTests.Report("Plates are wrong", area: "PlateCalculator"))).Content.ReadAsStringAsync())!["id"]!.ToString());
         var tag = Guid.NewGuid().ToString("N")[..6];
 
         (await FeedbackCommand.RunAsync(app.Services, ["feedback", "changelog", "add", "--en", $"Plates fixed {tag}", "--bg", $"Дисковете са оправени {tag}", "--feedback", feedbackId.ToString()], new StringWriter())).Should().Be(0);
@@ -115,22 +115,6 @@ public class FeedbackExtrasTests(PostgresFixture fixture) : IClassFixture<Postgr
 
         files["feedback.csv"].Should().StartWith("created_at_utc,source,kind,area,rating,reasons,message,status,reply\r\n")
             .And.Contain("Settings,Idea,Templates,,,Folders for templates,Planned,Next week");
-    }
-
-    private static async Task<HttpResponseMessage> QueuePost(HttpClient client, string token)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/feedback")
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["clientId"] = Guid.NewGuid().ToString(), ["kind"] = "Problem", ["area"] = "PlateCalculator", ["source"] = "Settings", ["message"] = "Plates are wrong",
-            }),
-        };
-        request.Headers.Add("RequestVerificationToken", token);
-        request.Headers.Add("HX-Request", "true");
-        request.Headers.Add("X-Gym-Queue", "1");
-        request.Headers.Add("X-Gym-User", await AppFactory.QueueOwnerAsync(client));
-        return await client.SendAsync(request);
     }
 
     [Fact]

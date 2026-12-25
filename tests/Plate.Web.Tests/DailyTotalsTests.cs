@@ -151,7 +151,7 @@ public class DailyTotalsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     {
         var transcriber = new FakeTranscriber();
         await using var app = new AppFactory(fixture, services: s => s.AddScoped<ISpeechTranscriber>(_ => transcriber));
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         await using var db = fixture.CreateContext(null);
         var foodId = await db.FoodItems.Where(f => f.OwnerUserId == null).Select(f => f.Id).FirstAsync();
@@ -181,7 +181,6 @@ public class DailyTotalsTests(PostgresFixture fixture) : IClassFixture<PostgresF
         (await PostAsync("/food/quick")).Should().BeEquivalentTo(Once("food.quick"));
         (await PostAsync("/food/items", ("name", "secret stew"))).Should().BeEquivalentTo(Once("food.manual"));
 
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var scan = new LabelScan { UserId = userId, CreatedAt = DateTimeOffset.UtcNow };
         db.LabelScans.Add(scan);
         await db.SaveChangesAsync();

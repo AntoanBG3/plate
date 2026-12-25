@@ -6,8 +6,8 @@ const { pathToFileURL } = require("node:url");
 
 const repo = path.resolve(__dirname, "../..");
 // The reference foods are compiled from third-party tables and kept out of the repository, so these checks run only
-// where data/bg-dishes.csv exists (the Mac and wizard), not in CI.
-const dishes = path.join(repo, "data/bg-dishes.csv");
+// where data/bg-dishes.csv exists in the checkout (or PLATE_BG_DISHES points to it), not in CI.
+const dishes = process.env.PLATE_BG_DISHES || path.join(repo, "data/bg-dishes.csv");
 const skip = !fs.existsSync(dishes) && "data/bg-dishes.csv is private and not here";
 
 // A reference food linked by its English name to a USDA food should have about its energy; the 2026-11-21 audit found

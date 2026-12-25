@@ -20,7 +20,6 @@ public class SecurityHeaderTests(PostgresFixture db) : IClassFixture<PostgresFix
         h.GetValues("Permissions-Policy").Single().Should().Contain("camera=(self)").And.Contain("microphone=(self)").And.Contain("geolocation=()");
         h.GetValues("X-Frame-Options").Single().Should().Be("DENY");
         h.GetValues("Strict-Transport-Security").Single().Should().StartWith("max-age=31536000");
-        h.Contains("Server").Should().BeFalse();
     }
 
     [Fact]

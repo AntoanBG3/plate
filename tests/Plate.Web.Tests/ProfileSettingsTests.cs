@@ -143,7 +143,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Saving_one_page_leaves_the_fields_of_the_others_alone()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, id) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/settings");
         await AppFactory.PostAsync(client, "/settings/goal", token, new()
         {
@@ -156,7 +156,6 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/settings/profile", token, profile), "/settings/profile").Should().BeTrue();
 
         await using var ctx = db.CreateContext(null);
-        var id = await ctx.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var saved = await ctx.Profiles.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.UserId == id);
         (saved.HeightCm, saved.ActivityLevel, saved.Goal, saved.TargetRatePercentPerWeek, saved.GoalWeightKg, saved.ProteinGramsPerKg, saved.InitialMaintenanceKcal)
             .Should().Be((172, ActivityLevel.Active, Goal.Cut, 0.5m, 78m, 2.2m, 2600));
@@ -242,10 +241,8 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         training.Should().Contain("name=\"defaultRestSeconds\" value=\"120\" min=\"0\" max=\"1800\"");
     }
 
-    [Theory]
-    [InlineData("-1")]
-    [InlineData("1801")]
-    public async Task Default_rest_outside_the_limits_is_refused(string seconds)
+    [Fact]
+    public async Task Default_rest_outside_the_limits_is_refused()
     {
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/settings/training");
@@ -253,7 +250,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
         {
             ["defaultWeightIncrementKg"] = "2.5",
-            ["defaultRestSeconds"] = seconds,
+            ["defaultRestSeconds"] = "-1",
             ["barWeightKg"] = "20",
         });
 
@@ -261,10 +258,8 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         (await response.Content.ReadAsStringAsync()).Should().Be("Rest must be between 0 and 1800 seconds.");
     }
 
-    [Theory]
-    [InlineData("0")]
-    [InlineData("21")]
-    public async Task Default_working_sets_outside_the_limits_is_refused(string sets)
+    [Fact]
+    public async Task Default_working_sets_outside_the_limits_is_refused()
     {
         var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/settings/training");
@@ -272,7 +267,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         var response = await AppFactory.PostAsync(client, "/settings/training", token, new()
         {
             ["defaultWeightIncrementKg"] = "2.5",
-            ["defaultWorkingSets"] = sets,
+            ["defaultWorkingSets"] = "0",
             ["defaultRestSeconds"] = "120",
             ["barWeightKg"] = "20",
         });

@@ -54,7 +54,7 @@ These came up in reviews; check them before calling a change done.
 - **Stored JSON.** A jsonb column or any persisted payload has fixed property names of its own, independent of the C# records it maps to, plus a test that pins a literal JSON sample (see `TargetDayValues` and `TargetDayValuesTests`). Otherwise a rename silently reads old rows back as zeros.
 - **History.** Past days, charts and summaries must show the values in force then, not values recomputed from today's profile. When a change alters what existing rows display, compare the same past day before and after the change.
 - **GET requests.** Don't write on every page load. Read first and write only when something changed.
-- **Migrations.** Look at the generated migration and the model snapshot; `TargetHistoryModelTests` shows how to assert there are no pending model changes (`HasPendingModelChanges()` covers the whole model; its SQL script check targets one fixed historical migration range, not new migrations).
+- **Migrations.** Look at the generated migration and the model snapshot; `TargetHistoryModelTests` asserts there are no pending model changes (`HasPendingModelChanges()` covers the whole model).
 - **Regression tests.** A new test must fail without the fix. Check that once, by reverting the fix locally, before relying on the test.
 
 ## Workflow

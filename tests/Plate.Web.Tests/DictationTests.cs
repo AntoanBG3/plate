@@ -167,7 +167,7 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
                 s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
                 s.AddHttpClient<OpenRouterTranscriber>().ConfigurePrimaryHttpMessageHandler(() => stub);
             });
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var db = fixture.CreateContext(null);
         // Voice input is off until a model is picked.
         db.AppSettings.Add(new AppSetting { Name = AiTasks.SettingName(AiTask.Transcriber), Value = model, UpdatedAt = DateTimeOffset.UtcNow });
@@ -180,7 +180,6 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
             JsonNode.Parse(await response.Content.ReadAsStringAsync())!["text"]!.GetValue<string>().Should().Be("200 g chicken breast");
             stub.SentBody!["model"]!.GetValue<string>().Should().Be(model);
-            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
             var call = await db.AiCalls.IgnoreQueryFilters().SingleAsync(c => c.UserId == userId);
             (call.Task, call.Model, call.Cost, call.Failed).Should().Be(("transcriber", model, 0.0001m, false));
         }

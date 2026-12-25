@@ -200,7 +200,7 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         ParseEvaluation.CaseText(ranked).Should().Contain("    lost  ");
     }
 
-    // A case as exported before the saved row was kept (the start of Fixtures/parse-corrections.sample.jsonl).
+    // A case as exported before the saved row was kept.
     private const string OldCase = """
         {"runId":0,"text":"200g chicken breast raw, a banana","aiModel":"fake","items":[{"index":0,"parsed":{"nameEn":"chicken breast raw","nameOriginal":"200g chicken breast raw","grams":200,"state":"Raw","estimated":{"kcal":100,"protein":5,"carbs":15,"fat":3}},"verdict":"accepted","foodItemId":2698,"foodName":"Chicken, breast, meat and skin, raw","foodSource":"Usda","savedGrams":200,"reasons":"None"},{"index":1,"parsed":{"nameEn":"a banana","nameOriginal":"a banana","grams":100,"state":"NotApplicable","estimated":{"kcal":100,"protein":5,"carbs":15,"fat":3}},"verdict":"wrong-food","foodItemId":10051,"foodName":"Mousse","foodSource":"OpenFoodFacts","reasons":"WrongFood"},{"index":2,"parsed":{"nameEn":"rice","nameOriginal":"ориз","grams":150,"state":"Cooked","estimated":{"kcal":130,"protein":2.7,"carbs":28,"fat":0.3}},"verdict":"corrected","foodItemId":5,"foodName":"Rice","foodSource":"Usda","savedGrams":180,"reasons":"None"}]}
         """;

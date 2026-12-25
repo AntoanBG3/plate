@@ -61,14 +61,17 @@ public class PasskeyTests(PostgresFixture db) : IDisposable, IClassFixture<Postg
     [Fact]
     public async Task Request_options_name_no_account()
     {
-        // Usernameless sign-in: the options must not reveal which accounts exist.
+        // Usernameless sign-in: the options must not reveal which accounts exist, even to someone who names one.
+        var (email, _) = await app.CreateUserAsync();
+        var credentialId = await AddPasskeyAsync(email);
         var client = app.NewClient();
         var token = await AppFactory.TokenAsync(client, "/account/login");
 
-        var response = await AppFactory.PostAsync(client, "/account/passkey/request-options", token);
+        var response = await AppFactory.PostAsync(client, "/account/passkey/request-options", token, new() { ["email"] = email, ["username"] = email });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("\"challenge\"").And.NotContain("allowCredentials\":[{");
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"challenge\"")
+            .And.NotContain(WebEncoders.Base64UrlEncode(credentialId)).And.NotContain("allowCredentials\":[{");
     }
 
     [Fact]

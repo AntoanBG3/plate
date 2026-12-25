@@ -29,7 +29,7 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
                 s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
                 s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => stub);
             });
-        var (user, email) = await app.SignedInClientAsync();
+        var (user, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(user, "/food/add");
 
         var parsed = await AppFactory.PostAsync(user, "/food/parse", token, new() { ["date"] = "2026-11-21", ["meal"] = "Lunch", ["text"] = "1 banana" });
@@ -37,7 +37,6 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         WebUtility.HtmlDecode(await parsed.Content.ReadAsStringAsync()).Should().Contain("Check foods").And.Contain("1 banana");
 
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var calls = await db.AiCalls.IgnoreQueryFilters().Where(c => c.UserId == userId).ToListAsync();
         var call = calls.Single(c => c.Task == "parser");
         // The namer's client isn't stubbed, so its call fails: recorded as failed, with no cost.

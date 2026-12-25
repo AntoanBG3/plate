@@ -19,13 +19,6 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
 {
     private const string AddPage = "/food/add?date=2026-10-05&meal=Lunch&tab=manual";
 
-    private static string TempCsv(params string[] lines)
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"gym-seed-{Guid.NewGuid():N}.csv");
-        File.WriteAllLines(path, lines);
-        return path;
-    }
-
     private static string NewBarcode() => "38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999);
 
     [Fact]
@@ -111,7 +104,7 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
             await db.SaveChangesAsync();
         }
 
-        var csv = TempCsv(
+        var csv = FoodSeedTests.TempCsv(
             "kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category",
             $"product,{chosen},Айрян {tag},,,38,1.8,2.6,2.2,,https://example.test,,,,,DairyAndEggs",
             $"product,{shared},Сирене {tag},,,260,17,1,21,,https://example.test,,,,,DairyAndEggs",
@@ -169,7 +162,7 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task The_food_form_saves_the_chosen_category_and_it_is_exported()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, AddPage);
         Task<HttpResponseMessage> SaveAsync(string name, string? category, string grams = "150") =>
             client.PostAsync("/food/items", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -184,8 +177,6 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
         var refused = WebUtility.HtmlDecode(await (await SaveAsync("Too much", "Fruit", grams: "3001")).Content.ReadAsStringAsync());
 
         refused.Should().MatchRegex("<option value=\"Fruit\" selected=\"selected\">", "the choice is kept with an error");
-        await using var find = fixture.CreateContext(null);
-        var userId = await find.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         await using var db = fixture.CreateContext(userId);
         (await db.FoodItems.Where(f => f.OwnerUserId == userId).OrderBy(f => f.Id).Select(f => new { f.Name, f.Category }).ToListAsync())
             .Should().BeEquivalentTo([new { Name = "Juice of the day", Category = (FoodCategory?)FoodCategory.Drinks }, new { Name = "Mystery", Category = (FoodCategory?)null }]);

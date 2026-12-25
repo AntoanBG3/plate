@@ -5,7 +5,7 @@ using Plate.Web.Features.Training;
 
 namespace Plate.Web.Tests;
 
-/// <summary>The history has every workout, a page at a time. It used to stop at the last 200.</summary>
+/// <summary>The history has every workout, a page at a time.</summary>
 public class HistoryPagesTests(AppFixture host) : IClassFixture<AppFixture>
 {
     private readonly PostgresFixture fixture = host.Db;

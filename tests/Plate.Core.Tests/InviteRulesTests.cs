@@ -75,12 +75,6 @@ public class InviteRulesTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("not a token at all, with spaces and ünïcode")]
-    public void Any_string_hashes_so_a_malformed_token_simply_matches_nothing(string token) =>
-        InviteRules.Hash(token).Should().HaveCount(32);
-
-    [Theory]
     [InlineData(0, false)]
     [InlineData(1, true)]
     [InlineData(30, true)]

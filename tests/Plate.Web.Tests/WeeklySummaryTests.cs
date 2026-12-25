@@ -48,9 +48,8 @@ public class WeeklySummaryFlowTests(PostgresFixture db) : IDisposable, IClassFix
 
     private async Task<(HttpClient Client, string UserId)> UserWithWeighInsAsync(int weighIns)
     {
-        var (client, email) = await App.SignedInClientAsync();
+        var (client, id) = await App.SignedInUserAsync();
         await using var ctx = db.CreateContext(null);
-        var id = await ctx.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         for (var i = 0; i < weighIns; i++)
         {
             ctx.Bodyweights.Add(new BodyweightEntry { UserId = id, Date = LastMonday.AddDays(i * 2), WeightKg = 80m - i * 0.2m });
@@ -190,7 +189,7 @@ public class WeeklySummaryWriterTests
     }
 
     [Fact]
-    public void The_facts_hold_numbers_only()
+    public void The_facts_carry_the_week_goal_workouts_weight_and_strength()
     {
         var facts = new WeekFacts(new DateOnly(2026, 9, 28), Goal.Cut, 0.5m, false, null, null, (82.4m, 82m), 5, 3, 51, ["Squat: 140 kg (was 137.5)"], ["Quads"]);
 

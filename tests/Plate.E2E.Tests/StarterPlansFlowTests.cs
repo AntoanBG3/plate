@@ -105,7 +105,7 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("[data-volume-band-note]").TextContentAsync())!.Trim()
             .Should().Be("Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.");
 
-        // Read the RGBA pixel inside the 10..20 sets band (x=15, near the top of chartArea where no bar sits).
+        // Read the RGBA pixel inside the 10..20 sets band (x=12.5, off the x=15 grid line and near the top where no bar sits).
         const string sampleScript = """
             () => {
                 const canvas = document.getElementById("volume-chart");
@@ -113,7 +113,7 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
                 const x10 = chart.scales.x.getPixelForValue(10);
                 const x20 = chart.scales.x.getPixelForValue(20);
                 const dpr = chart.currentDevicePixelRatio || window.devicePixelRatio || 1;
-                const px = Math.round(((x10 + x20) / 2) * dpr);
+                const px = Math.round(chart.scales.x.getPixelForValue(12.5) * dpr);
                 const py = Math.round((chart.chartArea.top + 4) * dpr);
                 const data = canvas.getContext("2d").getImageData(px, py, 1, 1).data;
                 return [x20 - x10, data[0], data[1], data[2], data[3]];
@@ -123,20 +123,28 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var darkBand = await phone.Page.EvaluateAsync<double[]>(sampleScript);
         darkBand[0].Should().BeGreaterThan(20, "the 10 to 20 sets range must span visible width");
         darkBand[4].Should().BeGreaterThan(0, "the 10-20 sets band should be shaded in dark theme");
+        darkBand[2].Should().BeGreaterThan(150, "the dark-theme band uses the brighter dark-mode green tint");
         darkBand[2].Should().BeGreaterThan(darkBand[1], "the dark-theme band uses a green tint");
 
-        // Switch to light theme and confirm the observer redraws the band with the light tint.
+        // Switch to light theme and confirm the observer actually redraws the canvas with the darker light-theme tint.
         await phone.Page.EvaluateAsync("() => { document.documentElement.dataset.theme = 'light'; }");
         await phone.Page.WaitForFunctionAsync("""
             () => {
-                const c = Chart.getChart(document.getElementById("volume-chart"));
-                return c && getComputedStyle(document.documentElement).getPropertyValue("--volume-band").includes("30");
+                const canvas = document.getElementById("volume-chart");
+                const chart = window.Chart && Chart.getChart(canvas);
+                if (!chart) return false;
+                const dpr = chart.currentDevicePixelRatio || window.devicePixelRatio || 1;
+                const px = Math.round(chart.scales.x.getPixelForValue(12.5) * dpr);
+                const py = Math.round((chart.chartArea.top + 4) * dpr);
+                const data = canvas.getContext("2d").getImageData(px, py, 1, 1).data;
+                return data[3] > 0 && data[1] < 150;
             }
             """);
 
         var lightBand = await phone.Page.EvaluateAsync<double[]>(sampleScript);
         lightBand[0].Should().BeGreaterThan(20);
         lightBand[4].Should().BeGreaterThan(0, "the 10-20 sets band should be shaded in light theme");
+        lightBand[2].Should().BeLessThan(150, "the light-theme band uses the light-mode green tint");
         lightBand[2].Should().BeGreaterThan(lightBand[1], "the light-theme band uses a green tint");
         phone.ShouldHaveNoErrors();
     }

@@ -14,14 +14,6 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     private static string Fixture(string name) => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", name));
 
-    /// <summary>A random valid EAN-13, so runs never collide on shared foods.</summary>
-    private static string NewEan()
-    {
-        var digits = Enumerable.Range(0, 12).Select(i => i == 0 ? Random.Shared.Next(1, 10) : Random.Shared.Next(10)).ToArray();
-        var sum = digits.Select((d, i) => i % 2 == 0 ? d : d * 3).Sum();
-        return string.Concat(digits) + (10 - sum % 10) % 10;
-    }
-
     private static async Task PickAsync(Phone phone, string file, string selector = "[data-label-form] [data-label-photo]") =>
         await phone.Page.Locator(selector).First.SetInputFilesAsync(Fixture(file));
 
@@ -67,7 +59,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
     [Fact]
     public async Task After_a_barcode_miss_the_photo_fills_the_form_and_the_food_is_shared_by_default()
     {
-        var code = NewEan();
+        var code = BarcodeFieldTests.NewEan();
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.GoAsync($"/food/barcode?date={Today}&meal=Lunch&code={code}");
 

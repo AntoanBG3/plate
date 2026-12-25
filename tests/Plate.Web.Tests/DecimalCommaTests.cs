@@ -10,7 +10,7 @@ public class DecimalCommaTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task A_weight_typed_with_a_comma_is_saved()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/today");
 
         var response = await client.PostAsync("/today/weight", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -21,7 +21,6 @@ public class DecimalCommaTests(PostgresFixture fixture) : IClassFixture<Postgres
 
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.Redirect);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.Bodyweights.IgnoreQueryFilters().Where(b => b.UserId == userId).Select(b => b.WeightKg).SingleAsync()).Should().Be(82.5m);
     }
 
@@ -32,9 +31,7 @@ public class DecimalCommaTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task A_set_weight_reads_either_separator(string typed, decimal expected)
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var template = await s.Templates.CreateAsync("Upper", default);
         await s.Templates.AddExerciseAsync(template.Id, (await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id, default);

@@ -10,8 +10,8 @@ const repo = path.resolve(__dirname, "../..");
 test("the food seed has every hand-curated row unchanged", async () => {
     const { readCsv } = await import(pathToFileURL(path.join(repo, "tools/foods/lib.mjs")).href);
     const seed = new Set(readCsv(path.join(repo, "src/Plate.Web/Data/Seed/bg-foods.csv")).map((r) => JSON.stringify(r)));
-    const curated = readCsv(path.join(repo, "tools/foods/lidl-bakery.csv"));
+    const curated = ["lidl-bakery.csv", "mixed-drinks.csv"].flatMap((file) => readCsv(path.join(repo, "tools/foods", file)));
 
-    assert.ok(curated.length >= 43);
+    assert.ok(curated.length >= 44);
     assert.deepEqual(curated.filter((r) => !seed.has(JSON.stringify(r))).map((r) => r.name_bg), []);
 });

@@ -227,7 +227,7 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
         var bgClient = app.NewClient();
         bgClient.DefaultRequestHeaders.AcceptLanguage.ParseAdd("bg-BG");
         var bg = WebUtility.HtmlDecode(await bgClient.GetStringAsync("/account/login"));
-        bg.Should().Contain("Забрави имейла или паролата си? Поискай линк за смяна от Антоан.");
+        bg.Should().Contain("Забрави имейла или паролата си? Поискай линк за смяна от Антоан.").And.Contain("Вход с ключ за достъп");
     }
 
     [GeneratedRegex(@"https://localhost/reset/[A-Za-z0-9_-]{43}")]

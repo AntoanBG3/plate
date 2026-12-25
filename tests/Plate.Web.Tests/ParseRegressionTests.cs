@@ -25,13 +25,11 @@ public class ParseRegressionTests(PostgresFixture fixture, ITestOutputHelper out
     [Fact]
     public async Task Accepted_matches_hold_and_rejected_foods_are_not_picked_again()
     {
-        var cases = Directory.Exists(Fixtures)
-            ? Directory.EnumerateFiles(Fixtures, "parse-corrections*.jsonl")
-                .SelectMany(File.ReadLines)
-                .Where(l => l.Trim().Length > 0)
-                .Select(l => JsonSerializer.Deserialize<EvalCase>(l, FeedbackJson.Options)!)
-                .ToList()
-            : [];
+        var cases = Directory.EnumerateFiles(Fixtures, "parse-corrections*.jsonl")
+            .SelectMany(File.ReadLines)
+            .Where(l => l.Trim().Length > 0)
+            .Select(l => JsonSerializer.Deserialize<EvalCase>(l, FeedbackJson.Options)!)
+            .ToList();
         var known = File.Exists(KnownFile)
             ? File.ReadLines(KnownFile).Select(l => l.Split('#')[0].Trim()).Where(l => l.Length > 0).ToHashSet()
             : [];
@@ -80,7 +78,6 @@ public class ParseRegressionTests(PostgresFixture fixture, ITestOutputHelper out
 
         if (Environment.GetEnvironmentVariable("GYM_WRITE_KNOWN") == "1")
         {
-            Directory.CreateDirectory(Fixtures);
             File.WriteAllLines(KnownFile, ["# run:item of parse regression cases that fail today; remove a line once it passes.", .. failures]);
         }
 
@@ -90,6 +87,7 @@ public class ParseRegressionTests(PostgresFixture fixture, ITestOutputHelper out
             output.WriteLine($"{fixedNow} passes now; remove it from {Path.GetFileName(KnownFile)}.");
         }
 
+        checkedItems.Should().BePositive("the saved cases hold seed foods");
         failures.Where(f => !known.Contains(f)).Should().BeEmpty("these parse cases regressed; see the test output");
     }
 

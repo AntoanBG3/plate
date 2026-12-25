@@ -9,13 +9,11 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static string Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
 
-    [Theory]
-    [InlineData(E2EFixture.Chromium, true)]
-    public async Task A_recipe_is_built_from_typed_and_found_ingredients_and_logged_by_weight(string browser, bool bulgarian)
+    [Fact]
+    public async Task A_recipe_is_built_from_typed_and_found_ingredients_and_logged_by_weight()
     {
-        await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.WithTargetsAsync(app, bulgarian);
-        string T(string en, string bg) => bulgarian ? bg : en;
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.WithTargetsAsync(app, bulgarian: true);
         var name = "Lentil stew " + Guid.NewGuid().ToString("N")[..4];
 
         await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=recent");
@@ -44,15 +42,15 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#r-yield").FillAsync("1200");
         var kcalPer100 = int.Parse((await phone.Page.Locator("[data-dish=kcal]").TextContentAsync())!);
         kcalPer100.Should().BePositive();
-        (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be(T("3 ingredients", "3 съставки"));
+        (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be("3 съставки");
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth")).Should().BeTrue("nothing scrolls sideways at 390 px");
 
-        await phone.NavigateByAsync(() => phone.Page.Locator("button[type=submit]", new() { HasText = T("Save recipe", "Запази рецептата") }).TapAsync());
+        await phone.NavigateByAsync(() => phone.Page.Locator("button[type=submit]", new() { HasText = "Запази рецептата" }).TapAsync());
         new Uri(phone.Page.Url).Query.Should().Contain("tab=recent");
         var recipe = phone.Page.Locator("[data-recipes] form.portion", new() { HasText = name });
-        (await recipe.TextContentAsync()).Should().Contain(T("3 ingredients", "3 съставки"));
+        (await recipe.TextContentAsync()).Should().Contain("3 съставки");
         // The Bulgarian text keeps the number and unit together with a non-breaking space; the row defaults to 300 g.
-        (await recipe.TextContentAsync()).Should().MatchRegex($@"\b{kcalPer100 * 3}\s{T("kcal", "ккал")}", "the saved values are those previewed");
+        (await recipe.TextContentAsync()).Should().MatchRegex($@"\b{kcalPer100 * 3}\sккал", "the saved values are those previewed");
 
         // Logged from Recent by weight.
         await recipe.Locator("input[name=grams]").FillAsync("350");

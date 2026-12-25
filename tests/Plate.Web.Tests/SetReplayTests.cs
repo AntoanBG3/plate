@@ -11,9 +11,7 @@ public class SetReplayTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     public async Task Replaying_a_deleted_set_returns_an_empty_row()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
         var template = await s.Templates.CreateAsync("Push", default);

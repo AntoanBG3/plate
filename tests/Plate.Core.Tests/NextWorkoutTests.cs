@@ -68,14 +68,15 @@ public class NextWorkoutTests
         TemplateOrder[] twoDay = [new(10, 0), new(20, 1)];
         CompletedTemplateSession[] history =
         [
-            new(20, new DateOnly(2026, 10, 16)), // Fri
+            new(10, new DateOnly(2026, 10, 16)), // Fri
             new(10, new DateOnly(2026, 10, 12)), // Mon
             new(20, new DateOnly(2026, 10, 5)),  // Mon
             new(10, new DateOnly(2026, 9, 28)),  // Mon
             new(20, new DateOnly(2026, 9, 21)),  // Mon
         ];
 
-        NextWorkout.Pick(twoDay, lastCompletedTemplateId: 20, today, history).Should().Be(10);
+        // Rotation gives 20 after 10. The most recent Monday was 10, so a tie that won would give 10.
+        NextWorkout.Pick(twoDay, lastCompletedTemplateId: 10, today, history).Should().Be(20);
     }
 
     [Fact]

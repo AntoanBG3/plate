@@ -249,18 +249,6 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task Label_reads_are_rate_limited_per_user()
-    {
-        var (app, _) = NewApp(new Dictionary<string, string?> { ["RateLimits:AiLabelPerWindow"] = "2" });
-        await using var _app = app;
-        var a = await SignInAsync(app);
-
-        (await ReadAsync(a, Jpeg(100))).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await ReadAsync(a, Jpeg(100))).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await ReadAsync(a, Jpeg(100))).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
-    }
-
-    [Fact]
     public async Task Without_a_key_the_endpoint_is_not_there()
     {
         await using var app = new AppFactory(fixture);

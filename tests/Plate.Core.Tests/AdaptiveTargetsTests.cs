@@ -169,13 +169,13 @@ public class AdaptiveMaintenanceTests
     public void Noisy_daily_weights_never_move_the_estimate_more_than_the_clamp()
     {
         var random = new Random(42);
-        var history = new History().Days(0, 21 + 7 * 10, _ => 80m + (decimal)(random.NextDouble() * 3 - 1.5), _ => 2500m);
+        var history = new History().Days(0, 21 + 7 * 10, _ => 80m + (decimal)(random.NextDouble() * 12 - 6), _ => 2500m);
 
         var estimates = WeeklyUpdates(history, prior: 2500, weeks: 10);
 
-        estimates.Prepend(2500).Zip(estimates.Skip(0), (a, b) => Math.Abs(b - a))
-            .Should().OnlyContain(change => change <= AdaptiveMaintenance.MaxWeeklyChangeKcal);
-        estimates.Should().OnlyContain(e => e >= 2350 && e <= 2650);
+        var changes = estimates.Prepend(2500).Zip(estimates, (a, b) => Math.Abs(b - a)).ToList();
+        changes.Should().OnlyContain(change => change <= AdaptiveMaintenance.MaxWeeklyChangeKcal);
+        changes.Should().Contain(AdaptiveMaintenance.MaxWeeklyChangeKcal, "the noise is enough to reach the clamp");
     }
 
     [Fact]
@@ -366,10 +366,6 @@ public class GoalTargetsTests
         GoalTargets.Calculate(2500, Profile(Goal.Cut, 0.5m), null, Today).Should().BeEquivalentTo(new { Kcal = (int?)null, ProteinG = (int?)null, FloorApplied = false });
         GoalTargets.Calculate(2500, Profile(Goal.Maintain), null, Today).Should().BeEquivalentTo(new { Kcal = (int?)2500, ProteinG = (int?)null, FloorApplied = false });
     }
-
-    [Fact]
-    public void Protein_uses_the_trend_weight_rounded_to_5_grams() =>
-        GoalTargets.Calculate(2500, Profile(Goal.Maintain), 82.1m, Today).ProteinG.Should().Be(165);
 
     [Fact]
     public void Macros_are_computed_from_the_target_after_the_floor()

@@ -224,17 +224,11 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
         Guid.Parse(requestId).Should().NotBeEmpty();
         original.Should().Contain(requestId);
 
-        var runId = RunIdField().Match(html).Groups[1].Value;
+        var runId = FeedbackTests.RunIdField().Match(html).Groups[1].Value;
         runId.Should().NotBeEmpty();
 
         // Submit the suggestion exactly as shown: nothing was corrected.
-        var fields = new Dictionary<string, string> { ["requestId"] = requestId, ["date"] = "2026-10-04", ["meal"] = "Lunch", ["aiModel"] = "fake", ["parseRunId"] = runId, ["items[0].Include"] = "true" };
-        foreach (var name in new[] { "Grams", "Kcal", "Protein", "Carbs", "Fat", "FoodItemId", "Status" })
-        {
-            fields[$"items[0].{name}"] = System.Net.WebUtility.HtmlDecode(Regex.Match(html, $"name=\"items\\[0\\]\\.{name}\" value=\"([^\"]*)\"").Groups[1].Value);
-        }
-        // The name is a growing text area, so its value is its content.
-        fields["items[0].Description"] = System.Net.WebUtility.HtmlDecode(Regex.Match(html, "name=\"items\\[0\\]\\.Description\"[^>]*>([^<]*)</textarea>").Groups[1].Value);
+        var fields = ConfirmFields(html, requestId, "2026-10-04", "Lunch", "fake", runId);
         fields["items[0].Description"].Should().NotBeEmpty();
 
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/food/confirm", token, fields), "/food").Should().BeTrue();
@@ -265,6 +259,22 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
 
         var (other, _) = await app.SignedInClientAsync();
         (await other.GetStringAsync(backHref)).Should().NotContain("150g banana", "another account must never see this text");
+    }
+
+    private static Dictionary<string, string> ConfirmFields(string html, string requestId, string date, string meal, string aiModel, string runId)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["requestId"] = requestId, ["date"] = date, ["meal"] = meal, ["aiModel"] = aiModel,
+            ["parseRunId"] = runId, ["items[0].Include"] = "true",
+        };
+        foreach (var name in new[] { "Grams", "Kcal", "Protein", "Carbs", "Fat", "FoodItemId", "Status" })
+        {
+            fields[$"items[0].{name}"] = WebUtility.HtmlDecode(Regex.Match(html, $"name=\"items\\[0\\]\\.{name}\" value=\"([^\"]*)\"").Groups[1].Value);
+        }
+        // The name is a growing text area, so its value is its content.
+        fields["items[0].Description"] = WebUtility.HtmlDecode(Regex.Match(html, "name=\"items\\[0\\]\\.Description\"[^>]*>([^<]*)</textarea>").Groups[1].Value);
+        return fields;
     }
 
     private sealed class CountingParser(Func<string, FoodParseResult> parse) : IFoodParser
@@ -458,19 +468,10 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             var token = await AppFactory.TokenAsync(client, "/food/add");
             var first = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Lunch", ["text"] = "1 banana" });
             var firstHtml = await first.Content.ReadAsStringAsync();
-            var firstRunId = int.Parse(RunIdField().Match(firstHtml).Groups[1].Value);
+            var firstRunId = int.Parse(FeedbackTests.RunIdField().Match(firstHtml).Groups[1].Value);
             var requestId = Regex.Match(firstHtml, """name="requestId" value="([0-9a-f-]+)""").Groups[1].Value;
 
-            var fields = new Dictionary<string, string>
-            {
-                ["requestId"] = requestId, ["date"] = "2026-10-04", ["meal"] = "Lunch", ["aiModel"] = "openai/gpt-x",
-                ["parseRunId"] = firstRunId.ToString(), ["items[0].Include"] = "true",
-            };
-            foreach (var name in new[] { "Grams", "Kcal", "Protein", "Carbs", "Fat", "FoodItemId", "Status" })
-            {
-                fields[$"items[0].{name}"] = WebUtility.HtmlDecode(Regex.Match(firstHtml, $"name=\"items\\[0\\]\\.{name}\" value=\"([^\"]*)\"").Groups[1].Value);
-            }
-            fields["items[0].Description"] = WebUtility.HtmlDecode(Regex.Match(firstHtml, "name=\"items\\[0\\]\\.Description\"[^>]*>([^<]*)</textarea>").Groups[1].Value);
+            var fields = ConfirmFields(firstHtml, requestId, "2026-10-04", "Lunch", "openai/gpt-x", firstRunId.ToString());
             AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/food/confirm", token, fields), "/food").Should().BeTrue();
 
             await using (var db = fixture.CreateContext(null))
@@ -494,7 +495,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             }
             var third = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
             third.StatusCode.Should().Be(HttpStatusCode.OK);
-            var thirdRunId = int.Parse(RunIdField().Match(await third.Content.ReadAsStringAsync()).Groups[1].Value);
+            var thirdRunId = int.Parse(FeedbackTests.RunIdField().Match(await third.Content.ReadAsStringAsync()).Groups[1].Value);
             await using (var db = fixture.CreateContext(null))
             {
                 (await db.AiCalls.IgnoreQueryFilters().CountAsync(c => c.UserId == userId && c.Task == "parser")).Should().Be(2);
@@ -508,7 +509,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             }
             var fourth = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
             fourth.StatusCode.Should().Be(HttpStatusCode.OK);
-            var fourthRunId = int.Parse(RunIdField().Match(await fourth.Content.ReadAsStringAsync()).Groups[1].Value);
+            var fourthRunId = int.Parse(FeedbackTests.RunIdField().Match(await fourth.Content.ReadAsStringAsync()).Groups[1].Value);
             await using (var db = fixture.CreateContext(null))
             {
                 (await db.ParseRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == fourthRunId)).AiModel.Should().Be(FakeFoodParser.ModelName);
@@ -520,7 +521,4 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             await cleanup.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
         }
     }
-
-    [GeneratedRegex("name=\"parseRunId\" value=\"(\\d+)\"")]
-    private static partial Regex RunIdField();
 }

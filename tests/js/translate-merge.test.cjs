@@ -13,22 +13,14 @@ const load = () => import(pathToFileURL(scriptPath).href);
 test("existing keys keep their order and new keys are appended in catalogue order", async () => {
     const { mergeTranslations } = await load();
     const existing = { "Zebra": "Зебра", "Apple": "Ябълка", "Mango": "Манго" };
-    const keyOrder = ["Apple", "Banana", "Cherry", "Mango", "Zebra"];
+    // Non-alphabetical catalogue order, with the translated object in the opposite order.
+    const keyOrder = ["Apple", "Cherry", "Banana", "Mango", "Zebra"];
 
-    const merged = mergeTranslations(existing, { "Cherry": "Череша", "Banana": "Банан" }, keyOrder);
+    const merged = mergeTranslations(existing, { "Banana": "Банан", "Cherry": "Череша" }, keyOrder);
 
-    assert.deepEqual(Object.keys(merged), ["Zebra", "Apple", "Mango", "Banana", "Cherry"]);
+    assert.deepEqual(Object.keys(merged), ["Zebra", "Apple", "Mango", "Cherry", "Banana"]);
     assert.equal(merged["Zebra"], "Зебра");
     assert.equal(merged["Banana"], "Банан");
-});
-
-test("the order of new keys does not depend on the order they were translated in", async () => {
-    const { mergeTranslations } = await load();
-    const keyOrder = ["a", "b", "c"];
-    const first = mergeTranslations({}, { c: "3", a: "1", b: "2" }, keyOrder);
-    const second = mergeTranslations({}, { b: "2", c: "3", a: "1" }, keyOrder);
-    assert.deepEqual(Object.keys(first), ["a", "b", "c"]);
-    assert.deepEqual(Object.keys(second), ["a", "b", "c"]);
 });
 
 test("a retranslated key is updated where it already is", async () => {

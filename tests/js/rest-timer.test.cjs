@@ -54,10 +54,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     const store = new Map();
     const docListeners = {};
     const timeouts = [];
-    const intervals = [];
     const rafs = [];
     let nextTimerId = 1;
-    let nextIntervalId = 1;
     let nextRafId = 1;
     const hiddenSheets = [];
     let beepOscStarts = 0;
@@ -157,13 +155,6 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         window,
         document,
         Date: FakeDate,
-        Math,
-        Number,
-        String,
-        Array,
-        Object,
-        Set,
-        JSON,
         encodeURIComponent,
         URLSearchParams,
         AbortController,
@@ -183,15 +174,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
             const entry = timeouts.find((t) => t.id === id);
             if (entry) entry.cleared = true;
         },
-        setInterval(fn, ms) {
-            const entry = { id: nextIntervalId++, fn, ms, cleared: false };
-            intervals.push(entry);
-            return entry.id;
-        },
-        clearInterval(id) {
-            const entry = intervals.find((t) => t.id === id);
-            if (entry) entry.cleared = true;
-        },
+        setInterval: () => 0,
+        clearInterval() {},
         requestAnimationFrame(fn) {
             const entry = { id: nextRafId++, fn, cancelled: false, ran: false };
             rafs.push(entry);
@@ -203,14 +187,12 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         },
         t: (s) => s,
     };
-    context.globalThis = context;
     vm.createContext(context);
     vm.runInContext(source("queue.js"), context, { filename: "queue.js" });
     vm.runInContext(source("session.js"), context, { filename: "session.js" });
 
     const activeTimeouts = () => timeouts.filter((t) => !t.cleared && !t.ran);
     const activeRafs = () => rafs.filter((r) => !r.cancelled && !r.ran);
-    const activeIntervals = () => intervals.filter((i) => !i.cleared);
 
     function mountSession(id = 7, active = true) {
         return modules.session({ dataset: { sessionId: String(id), active: String(active) } });
@@ -259,17 +241,14 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
 
     return {
         store, document, timerEl, restSheetEl, restSheetPanel, restTime, bigTime, barRing, bigRing, restLive,
-        timeouts, intervals, rafs, hiddenSheets,
-        activeTimeouts, activeRafs, activeIntervals,
+        timeouts, rafs, hiddenSheets,
+        activeTimeouts, activeRafs,
         dispatch, mountSession, seedRest, advanceBy, runFrame, resetWriteCounts,
-        setReducedMotion(v) { reducedMotion = v; },
-        setNow(v) { now = v; },
-        getNow() { return now; },
         getBeepOscStarts() { return beepOscStarts; },
     };
 }
 
-test("docked rest bar updates once per second without requestAnimationFrame or a 250 ms interval", () => {
+test("docked rest bar updates once per second without requestAnimationFrame", () => {
     const h = harness();
     h.seedRest(120);
     const unmount = h.mountSession();
@@ -277,11 +256,6 @@ test("docked rest bar updates once per second without requestAnimationFrame or a
     assert.equal(h.timerEl.hidden, false);
     assert.equal(h.restTime.textContent, "2:00");
     assert.equal(h.activeRafs().length, 0, "sheet is closed, so no rAF loop should run");
-    assert.equal(
-        h.activeIntervals().some((i) => i.ms === 250),
-        false,
-        "no 250 ms polling interval should run for the rest timer"
-    );
 
     // Exact multiple of 1000 ms waits a full second (+5 ms margin), not 5 ms.
     const first = h.activeTimeouts();

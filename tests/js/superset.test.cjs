@@ -37,15 +37,7 @@ function loadSupersetHelpers() {
         encodeURIComponent,
         URLSearchParams,
         AbortController,
-        Date,
-        Math,
-        Number,
-        Array,
-        Object,
-        Set,
-        JSON,
     };
-    context.globalThis = context;
     vm.runInNewContext(src, context, { filename: "session.js" });
     return window.gymSuperset;
 }

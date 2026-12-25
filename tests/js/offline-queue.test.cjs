@@ -200,8 +200,7 @@ test("pending changes are private to their originating account, including after 
 test("storage failures retain changes and removals in memory, then recover when storage returns", () => {
     const b = browser();
     const storage = { ...b.context.localStorage };
-    b.context.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
-    b.context.localStorage.removeItem = () => { throw new Error("SecurityError"); };
+    denyStorage(b);
     const q = b.context.window.gymQueue("gym.pendingSets");
     assert.equal(q.save([{ clientId: "set" }]), false);
     assert.equal(q.load()[0].clientId, "set");
@@ -216,8 +215,7 @@ test("storage failures retain changes and removals in memory, then recover when 
 
 test("set logging still sends when storage is denied, and warns while the request is pending", async () => {
     const b = browser();
-    b.context.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
-    b.context.localStorage.removeItem = () => { throw new Error("SecurityError"); };
+    denyStorage(b);
     let finish;
     b.context.fetch = (url, options) => {
         b.requests.push({ url, ...options });
@@ -285,8 +283,7 @@ test("a report answered with the error page stays queued, and none is sent befor
 for (const status of [401, 409]) {
     test(`an in-memory set survives HTTP ${status} without navigating away and can retry after sign-in`, async () => {
         const b = browser();
-        b.context.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
-        b.context.localStorage.removeItem = () => { throw new Error("SecurityError"); };
+        denyStorage(b);
         b.context.fetch = async () => ({ ok: false, status });
         b.run("session.js");
         await settle();
@@ -360,8 +357,7 @@ test("a rejected report keeps its draft and does not show success", async () => 
 
 test("denied storage keeps a report visibly locked and retries the original id and fields", async () => {
     const b = browser();
-    b.context.localStorage.setItem = () => { throw Error("QuotaExceededError"); };
-    b.context.localStorage.removeItem = () => { throw Error("SecurityError"); };
+    denyStorage(b);
     b.context.fetch = async () => { throw Error("offline"); };
     const form = feedbackForm(b);
     const id = form.client.value;

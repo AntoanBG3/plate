@@ -204,7 +204,7 @@ public class WarmNamesTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     {
         await using var app = new AppFactory(fixture);
         (await AdminCommand.RunAsync(app.Services, ["admin", "warm-names", "--lang", "fr"], new StringWriter())).Should().Be(2);
-        (await AdminCommand.RunAsync(app.Services, ["admin", "warm-names", "--batch", "0"], new StringWriter())).Should().Be(2);
-        (await AdminCommand.RunAsync(app.Services, ["admin", "warm-names", "--concurrency", "99"], new StringWriter())).Should().Be(2);
+        (await AdminCommand.RunAsync(app.Services, ["admin", "warm-names", "--batch", "0", "--dry-run"], new StringWriter())).Should().Be(2);
+        (await AdminCommand.RunAsync(app.Services, ["admin", "warm-names", "--concurrency", "99", "--dry-run"], new StringWriter())).Should().Be(2);
     }
 }

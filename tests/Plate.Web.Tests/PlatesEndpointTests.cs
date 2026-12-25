@@ -10,11 +10,9 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     private readonly AppFactory app = host.App;
 
     /// <summary>A signed-in client whose user has an active session with one exercise.</summary>
-    private async Task<(HttpClient Client, int SessionExerciseId)> SessionWithAsync(AppFactory app, string exerciseName, decimal? loggedKg = null)
+    private async Task<(HttpClient Client, int SessionExerciseId)> SessionWithAsync(string exerciseName, decimal? loggedKg = null)
     {
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         var exercise = await s.Db.Exercises.FirstAsync(e => e.Name == exerciseName);
         var template = await s.Templates.CreateAsync("Push", default);
@@ -31,7 +29,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Plates_list_what_goes_on_each_side()
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press");
+        var (client, id) = await SessionWithAsync("Bench press");
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100");
 
@@ -41,7 +39,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task The_sheet_names_the_bar_and_gives_one_total()
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press");
+        var (client, id) = await SessionWithAsync("Bench press");
 
         var exact = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100");
         exact.Should().Contain("Bar 20 kg").And.Contain("100 kg in total").And.NotContain("Closest you can load");
@@ -54,7 +52,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Plates_without_a_weight_asks_for_one()
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press");
+        var (client, id) = await SessionWithAsync("Bench press");
 
         var response = await client.GetAsync($"/train/session-exercises/{id}/plates");
 
@@ -65,7 +63,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Opening_the_sheet_starts_from_the_last_working_set()
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press", loggedKg: 80);
+        var (client, id) = await SessionWithAsync("Bench press", loggedKg: 80);
 
         (await client.GetStringAsync($"/train/session-exercises/{id}/plates")).Should().Contain("data-total=\"80\"");
     }
@@ -75,7 +73,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [InlineData(",")]
     public async Task An_incomplete_field_asks_for_a_weight_instead_of_falling_back(string weight)
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press", loggedKg: 80);
+        var (client, id) = await SessionWithAsync("Bench press", loggedKg: 80);
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?typed=true&weight={weight}");
 
@@ -85,7 +83,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task An_impossible_weight_asks_for_a_real_one()
     {
-        var (client, id) = await SessionWithAsync(app, "Bench press");
+        var (client, id) = await SessionWithAsync("Bench press");
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100000000");
 
@@ -95,7 +93,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task An_exercise_without_a_bar_has_no_plates()
     {
-        var (client, id) = await SessionWithAsync(app, "Leg press");
+        var (client, id) = await SessionWithAsync("Leg press");
 
         (await client.GetAsync($"/train/session-exercises/{id}/plates?weight=100")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -103,7 +101,7 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Another_users_session_exercise_is_not_found()
     {
-        var (_, id) = await SessionWithAsync(app, "Bench press");
+        var (_, id) = await SessionWithAsync("Bench press");
         var (stranger, _) = await app.SignedInClientAsync();
 
         (await stranger.GetAsync($"/train/session-exercises/{id}/plates?weight=100")).StatusCode.Should().Be(HttpStatusCode.NotFound);

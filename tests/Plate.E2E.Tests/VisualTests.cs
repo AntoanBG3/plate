@@ -82,10 +82,8 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
               if (r.right > ar.right + 1 || r.left < ar.left - 1) { clippedBy = path(a); break; }
             }
             buttons.push({ path: path(el), clippedBy, text: (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 60),
-              w: Math.round(r.width), h: Math.round(r.height), lines: lineTops.size, centered,
-              dx: +(((u.l + u.r) / 2) - ((box.l + box.r) / 2)).toFixed(1), dy: +(((u.t + u.b) / 2) - ((box.t + box.b) / 2)).toFixed(1),
-              overflow: u.r > r.right + 1 || u.l < r.left - 1 || u.b > r.bottom + 1 || u.t < r.top - 1, disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true',
-              fontSize: parseFloat(cs.fontSize) });
+              lines: lineTops.size, centered,
+              dx: +(((u.l + u.r) / 2) - ((box.l + box.r) / 2)).toFixed(1), dy: +(((u.t + u.b) / 2) - ((box.t + box.b) / 2)).toFixed(1) });
           }
           const texts = [];
           const seen = new Set();
@@ -100,32 +98,41 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
             const disabled = !!el.closest('button:disabled, [aria-disabled=true], .is-disabled, input:disabled');
             const ratio = fg && bg ? contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg) : null;
             const clipped = (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') && el.scrollWidth > el.clientWidth + 1;
-            const r = el.getBoundingClientRect();
-            texts.push({ path: path(el), text: n.textContent.trim().replace(/\s+/g, ' ').slice(0, 50), size, ratio: ratio && +ratio.toFixed(2),
-              min: large ? 3 : 4.5, disabled, clipped, offscreen: r.right > innerWidth + 1 || r.left < -1 });
+            texts.push({ path: path(el), text: n.textContent.trim().replace(/\s+/g, ' ').slice(0, 50), ratio: ratio && +ratio.toFixed(2),
+              min: large ? 3 : 4.5, disabled, clipped });
           }
           for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
             if (!visible(el) || el.value) continue;
             const ph = getComputedStyle(el, '::placeholder'), fg = rgba(ph.color), bg = background(el);
-            if (fg && bg) texts.push({ path: path(el) + '::placeholder', text: el.placeholder.slice(0, 50), size: parseFloat(ph.fontSize), ratio: +contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg).toFixed(2), min: 3, placeholder: true });
+            if (fg && bg) texts.push({ path: path(el) + '::placeholder', text: el.placeholder.slice(0, 50), ratio: +contrast(fg[3] < 1 ? blend(fg, bg) : fg, bg).toFixed(2), min: 3, disabled: false, clipped: false });
           }
           // The line above a row separates it from the one before, so the first row of a list has none.
           const lines = [...document.querySelectorAll('.list :is(.row, .field-row)')].filter(el => {
             const line = getComputedStyle(el, '::before');
             return visible(el) && line.content !== 'none' && parseFloat(line.borderTopWidth) > 0 && el.getBoundingClientRect().top - el.closest('.list').getBoundingClientRect().top < 1;
           }).map(path);
-          return { url: location.pathname + location.search, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, buttons, texts, lines };
+          return { scrollWidth: document.documentElement.scrollWidth, buttons, texts, lines };
         }
         """;
 
-    private sealed record Button(string Path, string Text, int W, int H, int Lines, bool Centered, double Dx, double Dy, bool Overflow, bool Disabled, string? ClippedBy);
-    private sealed record TextInfo(string Path, string Text, double Size, double? Ratio, double Min, bool Disabled, bool Clipped, bool Placeholder);
-    private sealed record Page(string Url, int Width, int ScrollWidth, List<Button> Buttons, List<TextInfo> Texts, List<string> Lines);
+    private sealed record Button(string Path, string Text, int Lines, bool Centered, double Dx, double Dy, string? ClippedBy);
+    private sealed record TextInfo(string Path, string Text, double? Ratio, double Min, bool Disabled, bool Clipped);
+    private sealed record Page(int ScrollWidth, List<Button> Buttons, List<TextInfo> Texts, List<string> Lines);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Labels that wrap on purpose: two-line segment captions, the rest timer's label over its time.</summary>
-    private static bool MayWrap(Button b) => b.Path.Split(" > ")[^1].Split('.').Contains("segment") || b.Path.Contains("rest-open") || b.Path.Contains("ex-fold") || b.Path.Contains("row");
+    /// <summary>Labels that wrap on purpose: two-line segment captions, the rest timer's label over its time, exercise card headers, and list-row buttons.</summary>
+    private static bool MayWrap(Button b)
+    {
+        var parts = b.Path.Split(" > ");
+        var self = parts[^1].Split('.').Skip(1).ToHashSet();
+        if (self.Contains("segment") || self.Contains("rest-open") || self.Contains("ex-fold") || self.Contains("row-link"))
+        {
+            return true;
+        }
+
+        return self.Contains("btn-plain") && parts.Length >= 2 && parts[^2].Split('.').Skip(1).Contains("row");
+    }
 
     private static List<string> Problems(string name, Page p, int width)
     {
@@ -229,7 +236,18 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         problems.Should().BeEmpty("none should be found, and these were: {0}", string.Join(" | ", problems));
     }
 
-    [Theory]
+    private sealed class MacOnlyTheoryAttribute : TheoryAttribute
+    {
+        public MacOnlyTheoryAttribute()
+        {
+            if (!OperatingSystem.IsMacOS())
+            {
+                Skip = "Linux WebKit does not support -apple-system-body.";
+            }
+        }
+    }
+
+    [MacOnlyTheory]
     [InlineData(E2EFixture.WebKit)]
     public async Task Safari_on_a_Mac_shows_text_at_full_size(string browser)
     {

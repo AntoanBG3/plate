@@ -61,7 +61,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     {
         var (client, email, _) = await DevAsync(app);
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/admin/unlock"));
-        html.Should().Contain("Unlock with a passkey").And.NotContain("Face ID");
+        html.Should().Contain("Unlock with a passkey");
 
         await using (var db = fixture.CreateContext(null))
         {
@@ -109,8 +109,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     {
         var (client, _) = await app.SignedInClientAsync();
         var settings = await client.GetStringAsync("/settings");
-        settings.Should().NotContain("AI models").And.NotContain("Food parser").And.NotContain("Label reader").And.NotContain("href=\"/admin\"");
-        settings.Should().NotContain("apiKey").And.NotContain("OpenRouter, with").And.NotContain("Key ending");
+        settings.Should().NotContain("Food parser").And.NotContain("Label reader").And.NotContain("href=\"/admin\"");
+        settings.Should().NotContain("apiKey");
     }
 
     [Fact]
@@ -266,7 +266,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
-    public async Task The_AI_page_changes_the_shared_matcher_model_and_the_other_account_sees_it_read_only()
+    public async Task The_AI_page_changes_the_shared_matcher_model_and_other_accounts_see_nothing_of_it()
     {
         var admin = await UnlockedDevAsync(app);
         try

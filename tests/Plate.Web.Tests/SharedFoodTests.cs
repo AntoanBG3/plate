@@ -102,9 +102,10 @@ public class SharedFoodTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         await using var app = NewApp();
         var a = await SignInAsync(app);
         var code = NewEan();
-        await SaveManualAsync(a, Unique("Kefir qsf"), code, share: true);
+        var name = Unique("Kefir qsf");
+        await SaveManualAsync(a, name, code, share: true);
 
-        (await PageAsync(a, Scan(code))).Should().NotContain(Mark);
+        (await PageAsync(a, Scan(code))).Should().Contain(name).And.NotContain(Mark);
     }
 
     [Fact]
@@ -336,7 +337,7 @@ public class SharedFoodTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         html.Should().Contain($"name=\"declinedBarcode\" value=\"{code}\"")
             .And.Contain("Another food already shares this barcode, so this one is kept for you only.")
             .And.Contain("name=\"share\" value=\"true\" />")
-            .And.Contain("data-share style=\"margin-top: var(--s-5)\" hidden=\"hidden\"");
+            .And.MatchRegex("data-share[^>]* hidden=");
     }
 
     [Fact]

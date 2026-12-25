@@ -99,7 +99,7 @@ test("WebKit's jobs take exactly the browser tests that Chromium's leave out", (
     for (const mode of jobs.filter((m) => m.startsWith("--ci-chromium"))) {
         assert.match(filterOf(check(mode)), /^\(.*\)&DisplayName!~webkit$/);
     }
-    for (const mode of jobs.filter((m) => m.startsWith("--ci-webkit=1/2"))) {
+    for (const mode of jobs.filter((m) => m.startsWith("--ci-webkit"))) {
         assert.match(filterOf(check(mode)), /^\(.*\)&DisplayName~webkit$/);
     }
 });

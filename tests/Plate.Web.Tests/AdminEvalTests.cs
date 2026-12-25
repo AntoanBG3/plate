@@ -103,6 +103,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         (await admin.GetStringAsync("/admin/ai/eval")).Should().Contain("value=\"typesafe/jev-1.14\"", "the matcher choices are OpenRouter's decision models");
         var token = await AppFactory.TokenAsync(admin, "/admin/ai/eval");
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["matcher"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var start = await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "99", ["since"] = "30d", ["matcher"] = "typesafe/jev-1.14" });
         AppFactory.IsRedirectTo(start, "/admin/ai/eval").Should().BeTrue();
@@ -137,7 +138,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
-    public async Task An_unknown_parser_model_or_no_key_is_refused_before_anything_runs()
+    public async Task Without_a_key_nothing_runs()
     {
         var evaluator = new HeldEvaluator();
         using var app = new AppFactory(fixture, services: s => s.AddScoped<IParseEvaluator>(_ => evaluator));
