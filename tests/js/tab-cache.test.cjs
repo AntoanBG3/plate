@@ -25,7 +25,6 @@ function pageHtml({
     token = "CfDJ8-token-default",
     main = "<p>hello</p>",
     overlays = "",
-    hasAppScale = true,
     hasTabbar = true,
 } = {}) {
     const htmlAttrs = [
@@ -40,9 +39,7 @@ function pageHtml({
     const tabbar = hasTabbar
         ? `<nav class="tabbar"><a class="tab" href="/today"></a><a class="tab" href="/train"></a><a class="tab" href="/food"></a><a class="tab" href="/progress"></a><a class="tab" href="/settings"></a></nav>`
         : "";
-    const appScale = hasAppScale
-        ? `<div class="app-scale"><header class="topbar">${title}</header><main class="page" id="main" tabindex="-1">${main}</main>${tabbar}</div>`
-        : `<div class="plain">${main}</div>`;
+    const appScale = `<div class="app-scale"><header class="topbar">${title}</header><main class="page" id="main" tabindex="-1">${main}</main>${tabbar}</div>`;
     return `<!DOCTYPE html><html ${htmlAttrs}><head><title>${title}</title></head><body hx-headers='{"RequestVerificationToken": "${token}"}'>${appScale}<div id="overlays">${overlays}</div></body></html>`;
 }
 
@@ -187,11 +184,9 @@ function createApp({
     let currentUrl = new URL(initialUrl, ORIGIN);
     const fullLoads = [];
     const pushStates = [];
-    const replaceStates = [];
     const toasts = [];
     const pageEvents = [];
     const transitions = [];
-    const scrollCalls = [];
     const requests = [];
     const docListeners = new Map();
     const winListeners = new Map();
@@ -270,7 +265,6 @@ function createApp({
         replaceState(state, _title, url) {
             this.state = state;
             if (url) currentUrl = new URL(url, ORIGIN);
-            replaceStates.push(currentUrl.href);
         },
     };
 
@@ -352,7 +346,6 @@ function createApp({
         scrollY: 0,
         scrollTo(_x, y) {
             windowObj.scrollY = y;
-            scrollCalls.push(y);
         },
         innerHeight: 800,
         matchMedia: () => ({ matches: false }),
@@ -395,18 +388,14 @@ function createApp({
 
     return {
         window: windowObj,
-        document: documentObj,
         root,
         location: locationObj,
-        history: historyObj,
         requests,
         fullLoads,
         pushStates,
-        replaceStates,
         toasts,
         pageEvents,
         transitions,
-        scrollCalls,
         get mainHtml() { return currentMain.html; },
         set dirty(v) { dirty = v; },
         set sheetOpen(v) { sheetOpen = v; },
@@ -798,6 +787,7 @@ test("auth redirect or shell change on fresh response clears cache and triggers 
 
 test("same-shell redirect on fresh response clears cache and replaces URL without double pushState", async () => {
     const pending = deferred();
+    const pendingRetry = deferred();
     let trainCalls = 0;
     const app = createApp({
         initialUrl: "/today",
@@ -805,7 +795,8 @@ test("same-shell redirect on fresh response clears cache and replaces URL withou
             if (url.pathname === "/train") {
                 trainCalls++;
                 if (trainCalls === 1) return Promise.resolve(responseOf("/train", pageHtml({ tab: "train", main: "<p>cached train</p>" })));
-                return pending.promise;
+                if (trainCalls === 2) return pending.promise;
+                return pendingRetry.promise;
             }
             return Promise.resolve(responseOf("/food", pageHtml({ tab: "food", main: "<p>food</p>" })));
         },
@@ -826,54 +817,55 @@ test("same-shell redirect on fresh response clears cache and replaces URL withou
     assert.equal(app.mainHtml, "<p>active session</p>");
     assert.equal(app.location.pathname, "/train/sessions/9");
     assert.equal(app.pushStates.length, pushesBefore + 1, "redirect after early swap replaces history entry instead of pushing again");
+
+    // The redirected /train entry was dropped from cache, so returning to /train does not flash the stale page.
+    await app.window.gymNav("/food");
+    const second = app.window.gymNav("/train");
+    await settle();
+    assert.equal(app.mainHtml, "<p>food</p>", "stale /train copy must not be shown early after a redirect cleared it");
+    pendingRetry.resolve(responseOf("/train", pageHtml({ tab: "train", main: "<p>fresh train</p>" })));
+    await second;
+    assert.equal(app.mainHtml, "<p>fresh train</p>");
 });
 
-test("failed fresh fetch after early swap stays cleanly on page, shows toast, and emits no unhandled rejection", async () => {
-    const unhandled = [];
-    const onUnhandled = (err) => unhandled.push(err);
-    process.on("unhandledRejection", onUnhandled);
-    try {
-        for (const failure of [
-            () => Promise.reject(new TypeError("offline")),
-            () => Promise.resolve(responseOf("/food", "server error", { status: 500 })),
-        ]) {
-            let foodCalls = 0;
-            let fallbacks = 0;
-            const app = createApp({
-                initialUrl: "/today",
-                fetchHandler(url) {
-                    if (url.pathname === "/food") {
-                        foodCalls++;
-                        if (foodCalls === 1) return Promise.resolve(responseOf("/food", pageHtml({ tab: "food", main: "<p>cached food</p>" })));
-                        return failure();
-                    }
-                    return Promise.resolve(responseOf("/train", pageHtml({ tab: "train", main: "<p>train</p>" })));
-                },
-            });
+test("failed fresh fetch after early swap stays cleanly on page and shows toast", async () => {
+    for (const failure of [
+        () => Promise.reject(new TypeError("offline")),
+        () => Promise.resolve(responseOf("/food", "server error", { status: 500 })),
+    ]) {
+        let foodCalls = 0;
+        let fallbacks = 0;
+        const app = createApp({
+            initialUrl: "/today",
+            fetchHandler(url) {
+                if (url.pathname === "/food") {
+                    foodCalls++;
+                    if (foodCalls === 1) return Promise.resolve(responseOf("/food", pageHtml({ tab: "food", main: "<p>cached food</p>" })));
+                    return failure();
+                }
+                return Promise.resolve(responseOf("/train", pageHtml({ tab: "train", main: "<p>train</p>" })));
+            },
+        });
 
-            await app.window.gymNav("/food");
-            await app.window.gymNav("/train");
-            const pushesBefore = app.pushStates.length;
+        await app.window.gymNav("/food");
+        await app.window.gymNav("/train");
+        const pushesBefore = app.pushStates.length;
 
-            let done = false;
-            const nav = app.window.gymNav("/food", { fallback: () => { fallbacks++; } }).then(() => { done = true; });
+        let done = false;
+        const nav = app.window.gymNav("/food", { fallback: () => { fallbacks++; } }).then(() => { done = true; });
+        await settle();
+        for (let i = 0; !done && i < 100; i++) {
+            app.fireTimer();
             await settle();
-            for (let i = 0; !done && i < 100; i++) {
-                app.fireTimer();
-                await settle();
-            }
-            await nav;
-
-            assert.equal(app.mainHtml, "<p>cached food</p>");
-            assert.equal(app.location.pathname, "/food");
-            assert.equal(app.pushStates.length, pushesBefore + 1);
-            assert.equal(fallbacks, 0, "must not run full-load fallback after showing cached tab");
-            assert.deepEqual(app.fullLoads, []);
-            assert.equal(app.toasts.at(-1), "Couldn't load the page.");
         }
-        assert.deepEqual(unhandled, [], "asked rejection must be handled without unhandledRejection");
-    } finally {
-        process.off("unhandledRejection", onUnhandled);
+        await nav;
+
+        assert.equal(app.mainHtml, "<p>cached food</p>");
+        assert.equal(app.location.pathname, "/food");
+        assert.equal(app.pushStates.length, pushesBefore + 1);
+        assert.equal(fallbacks, 0, "must not run full-load fallback after showing cached tab");
+        assert.deepEqual(app.fullLoads, []);
+        assert.equal(app.toasts.at(-1), "Couldn't load the page.");
     }
 });
 

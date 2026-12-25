@@ -268,6 +268,7 @@ test("records, sends a WAV and puts the words in the text box", async () => {
     assert.equal(phone.button.disabled, false);
     assert.equal(phone.status.hidden, true);
     assert.equal(phone.focus.at(-1), phone.field, "back to the text box to check the words");
+    assert.deepEqual(phone.toasts, []);
     assert.deepEqual(phone.submits, [], "stop only puts the words in the box");
 });
 
@@ -438,20 +439,6 @@ test("words that don't fit in the text box are left out, and it says so", async 
 
     assert.equal(phone.field.value, "150 g rice\n200 g chi");
     assert.deepEqual(phone.toasts, ["Not all of what you said fit in the text box."]);
-});
-
-test("words that fit in the text box are added without a message", async () => {
-    const phone = load();
-    phone.field.value = "150 g rice";
-
-    phone.click();
-    await settle();
-    phone.advance(1000);
-    phone.stop();
-    await settle();
-    await settle();
-
-    assert.deepEqual(phone.toasts, []);
 });
 
 test("a 413 says to keep to a minute", async () => {
@@ -693,6 +680,7 @@ test("cancel drops the recording, releases the microphone and brings the typed t
     assert.equal(phone.field.hidden, false);
     assert.equal(phone.field.value, "150 g rice");
     assert.equal(phone.focus.at(-1), phone.field);
+    assert.equal(phone.submitButton.disabled, false);
     assert.deepEqual(phone.toasts, []);
     assert.equal(phone.intervals(), 0);
     assert.equal(phone.liveTimeouts().length, 0);
@@ -897,16 +885,6 @@ test("Read it waits while the bar is open and is back before send uses it", asyn
     await settle();
 
     assert.equal(submits.length, 1);
-    assert.equal(phone.submitButton.disabled, false);
-});
-
-test("Read it comes back after cancel", async () => {
-    const phone = load();
-
-    phone.click();
-    await settle();
-    phone.cancel();
-
     assert.equal(phone.submitButton.disabled, false);
 });
 

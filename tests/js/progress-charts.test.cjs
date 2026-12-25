@@ -53,7 +53,7 @@ function makeTimers() {
     };
 }
 
-function makeProgressHarness({ reducedMotion = false, withChart = true, seenMode = "manual" } = {}) {
+function makeProgressHarness({ withChart = true } = {}) {
     const timers = makeTimers();
     const created = [];
     const destroyed = [];
@@ -174,7 +174,7 @@ function makeProgressHarness({ reducedMotion = false, withChart = true, seenMode
         },
         matchMedia(query) {
             if (query.includes("prefers-reduced-motion")) {
-                return { matches: reducedMotion };
+                return { matches: false };
             }
             return {
                 matches: false,
@@ -196,7 +196,7 @@ function makeProgressHarness({ reducedMotion = false, withChart = true, seenMode
             }
         },
         gymWhenSeen(target, fn) {
-            if (seenMode === "immediate" || visibleTargets.has(target)) {
+            if (visibleTargets.has(target)) {
                 fn(target);
                 return;
             }
@@ -309,6 +309,12 @@ test("redrawing for a theme change cancels stale pending callbacks and rebuilds 
     assert.equal(env.created.length, 3);
     assert.equal(env.created[2].canvas.id, "protein-chart");
     assert.equal(env.created[2].config.data.datasets[1].borderColor, "#ffffff", "rebuilt chart uses dark-theme label token");
+
+    // OS colour-scheme changes also destroy and redraw visible charts.
+    env.triggerSchemeChange();
+    assert.equal(env.destroyed.length, 3, "scheme change destroys all live charts");
+    env.timers.flushPaint();
+    assert.equal(env.created.length, 5, "visible charts rebuild after scheme change");
 });
 
 test("unmounting cancels pending timers and stale visibility callbacks so no orphaned charts are created", () => {
@@ -345,10 +351,12 @@ test("progress.js guards disconnected canvases and missing Chart global safely",
     env.mount();
     env.timers.flushPaint();
     env.weightCanvas.isConnected = false;
-    delete env.context.Chart;
     env.reveal(env.weightCanvas.block);
+    assert.equal(env.created.length, 0, "disconnected canvas never constructs a chart even while Chart is defined");
+
+    delete env.context.Chart;
     env.reveal(env.proteinCanvas.block);
-    assert.equal(env.created.length, 0, "disconnected canvases or missing Chart never throw or create charts");
+    assert.equal(env.created.length, 0, "missing Chart global after mount never throws or creates a chart");
 });
 
 function makeNavHarness({ withViewTransition = false } = {}) {

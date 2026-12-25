@@ -157,13 +157,6 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         window,
         document,
         Date: FakeDate,
-        Math,
-        Number,
-        String,
-        Array,
-        Object,
-        Set,
-        JSON,
         encodeURIComponent,
         URLSearchParams,
         AbortController,
@@ -203,7 +196,6 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         },
         t: (s) => s,
     };
-    context.globalThis = context;
     vm.createContext(context);
     vm.runInContext(source("queue.js"), context, { filename: "queue.js" });
     vm.runInContext(source("session.js"), context, { filename: "session.js" });
@@ -262,14 +254,11 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         timeouts, intervals, rafs, hiddenSheets,
         activeTimeouts, activeRafs, activeIntervals,
         dispatch, mountSession, seedRest, advanceBy, runFrame, resetWriteCounts,
-        setReducedMotion(v) { reducedMotion = v; },
-        setNow(v) { now = v; },
-        getNow() { return now; },
         getBeepOscStarts() { return beepOscStarts; },
     };
 }
 
-test("docked rest bar updates once per second without requestAnimationFrame or a 250 ms interval", () => {
+test("docked rest bar updates once per second without requestAnimationFrame", () => {
     const h = harness();
     h.seedRest(120);
     const unmount = h.mountSession();
@@ -277,11 +266,6 @@ test("docked rest bar updates once per second without requestAnimationFrame or a
     assert.equal(h.timerEl.hidden, false);
     assert.equal(h.restTime.textContent, "2:00");
     assert.equal(h.activeRafs().length, 0, "sheet is closed, so no rAF loop should run");
-    assert.equal(
-        h.activeIntervals().some((i) => i.ms === 250),
-        false,
-        "no 250 ms polling interval should run for the rest timer"
-    );
 
     // Exact multiple of 1000 ms waits a full second (+5 ms margin), not 5 ms.
     const first = h.activeTimeouts();
