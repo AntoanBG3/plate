@@ -31,6 +31,8 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
         builder.UseSetting("RateLimits:LoginPerWindow", loginLimit.ToString());
         // Never reach the real OpenRouter from tests: nothing listens on the discard port.
         builder.UseSetting("OpenRouter:BaseUrl", "http://127.0.0.1:9/");
+        // Skip post-start warm-up by default so every test host doesn't pay its cost; StartupWarmUpTests turns it on.
+        builder.UseSetting("Startup:WarmUp", "false");
         // The fixture's databases are copies of one that is already migrated and seeded, and checking that again in every
         // app took over a third of the Web tests' time. An app that a test gives another database prepares it as usual.
         if (settings?.ContainsKey("ConnectionStrings:Default") != true)

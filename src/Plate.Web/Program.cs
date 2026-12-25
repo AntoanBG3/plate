@@ -54,6 +54,8 @@ builder.WebHost.ConfigureKestrel(k =>
 builder.Services.AddSingleton<DbTimingInterceptor>();
 // Checked at start: a value that can't be read stops the app there, not every request after.
 builder.Services.AddOptions<SlowRequestOptions>().BindConfiguration("SlowRequests").ValidateOnStart();
+builder.Services.AddSingleton<StartupWarmUp>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<StartupWarmUp>());
 // The chiseled runtime image has no libgssapi_krb5. Npgsql's default (prefer GSS encryption) probes for it on every
 // start and logs "cannot open shared object file"; the database only takes passwords, so the probe is turned off.
 var connectionString = new Npgsql.NpgsqlConnectionStringBuilder(
@@ -474,13 +476,22 @@ if (!app.Services.GetRequiredService<CloudflareAccess>().Available)
     app.Logger.LogWarning("The admin area is off: Admin:CloudflareAccess:TeamDomain and Audience are not set (SPEC 12).");
 }
 
+app.Use(next =>
+{
+    app.Services.GetRequiredService<StartupWarmUp>().Attach(next);
+    return next;
+});
 app.UseForwardedHeaders();
 app.UseMiddleware<ServerTimingMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/error");
+    app.UseExceptionHandler(new ExceptionHandlerOptions
+    {
+        ExceptionHandlingPath = "/error",
+        SuppressDiagnosticsCallback = ctx => StartupWarmUp.IsWarmUpRequest(ctx.HttpContext),
+    });
 }
 
 app.UseStatusCodePagesWithReExecute("/error/{0}");
