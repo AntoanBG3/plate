@@ -1118,6 +1118,8 @@ body.sheet-open #main {
 .chart-value { font-size: var(--text-title-1); font-weight: var(--weight-semibold); line-height: 1.1; }
 .chart-value small { font-size: var(--text-body); color: var(--label-2); margin-left: 2px; }
 .chart { position: relative; height: 210px; }
+/* Uninitialized off-screen canvases keep HTML's 300 px intrinsic width until Chart.js mounts them, which overflows a 320 px screen. */
+.chart canvas { display: block; max-width: 100%; }
 .chart.tall { height: auto; }
 .chart-sparse { padding: var(--s-1) 0 0; text-align: left; }
 .chart-card > .chart-sparse:only-child { padding: var(--s-4) 0; text-align: center; }
