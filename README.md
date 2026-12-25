@@ -58,8 +58,8 @@ tests/
   js/                    Node.js tests for client scripts, service worker, scanner, deploy and translation tooling, and seed data
 docker/                  Dockerfile, production compose, build override, dev Postgres compose, local override, and .env.example
 tools/                   Checks, deployment, image smoke test, restore drill, dump pruning, food data pipeline, benchmarks, perf probes
-docs/                    Feedback triage guide, audits, performance notes, plans, and QA logs
-design-samples/          Static design prototypes and screenshot scripts (dev only, excluded from Docker image)
+docs/                    Feedback triage guide, iPhone checklist, performance notes, and open plan items
+design-samples/          Scripts that drive the running app for screenshots, motion and timing (dev only, excluded from Docker image)
 ```
 
 ---
@@ -309,7 +309,7 @@ ssh wizard 'rm ~/predeploy-dumps-archive/*.dump'
 
 Migrations run automatically on startup. Soft-deleted food entries, sets, and exercises are retained for 24 hours (for Undo) before hourly purging; rolling back the `AddSoftDelete` migration would restore recently deleted rows, so restore from the pre-deploy dump instead of reverting it.
 
-To measure deploy downtime from a second terminal while `tools/deploy.sh` runs (see [docs/plans/2026-11-05-performance-plan.md](docs/plans/2026-11-05-performance-plan.md)):
+To measure deploy downtime from a second terminal while `tools/deploy.sh` runs:
 
 ```sh
 node tools/perf/deploy-probe.mjs --out /private/tmp/deploy-probe.json --ssh wizard
@@ -466,6 +466,8 @@ All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --pr
 | `admin audit [--since 30d] [--json]` | View the admin audit log |
 | `admin totals [--days 30] [--json]` | Show the anonymous daily totals |
 | `admin fill-categories` | Get the category of products scanned before foods had one |
+| `admin refresh-barcode <code>` | Fetch a scanned product from Open Food Facts again |
+| `admin warm-names` | Translate the food names that have no Bulgarian or English one yet |
 | `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
 | `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
 | `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |
@@ -547,10 +549,12 @@ cd tools/icons && swift render.swift ../../src/Plate.Web/wwwroot/icons
 - [SPEC.md](SPEC.md) — Full product specification, data model, calculation rules, security model, and build phases
 - [AGENTS.md](AGENTS.md) — Repository conventions, commands, and engineering rules
 - [docs/feedback-triage.md](docs/feedback-triage.md) — Production feedback, error, and evaluation triage workflow
+- [docs/iphone-checklist.md](docs/iphone-checklist.md) — What to check by hand on an iPhone
+- [docs/plans/2026-11-05-performance-plan.md](docs/plans/2026-11-05-performance-plan.md) — Open reliability items and recovery procedures
 - [tools/matchbench/README.md](tools/matchbench/README.md) — Food matcher benchmark corpora and offline evaluation
-- [tools/perf/README.md](tools/perf/README.md) — Local performance audit harness and reproduction steps
+- [tools/perf/README.md](tools/perf/README.md) — Local performance stack and probes
 - [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md) — Sources and estimation method for curated Lidl Bulgaria bakery items
-- [design-samples/README.md](design-samples/README.md) — Design prototypes and screenshot tooling
+- [design-samples/README.md](design-samples/README.md) — Screenshot, motion and timing scripts
 
 ---
 
