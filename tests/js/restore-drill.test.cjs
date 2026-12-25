@@ -90,6 +90,8 @@ test("nightly restore accepts older row counts only with matching tables and col
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Restore OK/);
     assert.match(result.stdout, /Counts differ/);
+    const ready = result.calls.find(a => a.includes("pg_isready"));
+    assert.ok(ready && ready.includes("-h") && ready.includes("127.0.0.1"), "pg_isready checks TCP so initdb's socket server doesn't pass early");
 });
 
 test("an immediate dump requires exact row counts", () => {

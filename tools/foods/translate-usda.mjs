@@ -9,6 +9,7 @@ const file = path.join(repo, "src/Plate.Web/Data/Seed/usda-foods.csv");
 const rows = readCsv(file);
 const cacheFile = path.join(raw, "usda-bg.json");
 const cache = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf8")) : {};
+for (const r of rows) if (r.name_bg && !cache[r.name]) cache[r.name] = r.name_bg;
 const todo = [...new Set(rows.map((r) => r.name))].filter((n) => !cache[n]);
 console.log(`${rows.length} rows, ${todo.length} names to translate`);
 
@@ -38,6 +39,6 @@ await pool(batches, 4, async (batch) => {
     process.stdout.write(`${done}/${todo.length}\r`);
 });
 
-const missing = rows.filter((r) => !cache[r.name]).length;
+const missing = rows.filter((r) => !(cache[r.name] || r.name_bg)).length;
 writeCsv(file, [...new Set([...Object.keys(rows[0]), "name_bg"])], rows.map((r) => ({ ...r, name_bg: cache[r.name] || r.name_bg || "" })));
 console.log(`\nwritten; ${missing} rows still without a Bulgarian name (run again to retry)`);

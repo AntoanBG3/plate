@@ -11,7 +11,7 @@ const live = "ghcr.io/antoanbg3/plate:main";
 // Runs the deploy with stand-ins for docker, curl and the notifier, in a home folder of its own. `ups` are the exit codes
 // of `docker compose up`, first for the deploy and then for the rollback; `sites` the version the site serves after each
 // ("" when it doesn't answer); `fail` a docker command that fails; `previous` the running image, "" for none.
-function deploy({ ups = [0, 0], sites = ["new", "old"], fail = "", previous = "old-image", expected = "new", newer = false } = {}) {
+function deploy({ ups = [0, 0], sites = ["new", "old"], fail = "", previous = "old-image", expected = "new", newer = false, imageTag = "sha-new" } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "gym-ci-deploy-"));
     const write = (name, text) => {
         fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
@@ -59,7 +59,7 @@ echo "<html data-version=\\"$version\\">"
             env: {
                 ...process.env, PATH: path.join(root, "bin") + path.delimiter + process.env.PATH, HOME: path.join(root, "home"),
                 TMPDIR: path.join(root, "tmp"), HOMESERVER_NOTIFY: path.join(root, "bin/notify"), DEPLOY_WAIT_SECONDS: "0",
-                IMAGE_TAG: "sha-new", EXPECTED_VERSION: expected, GHCR_USER: "user", GHCR_TOKEN: "secret-token",
+                IMAGE_TAG: imageTag, EXPECTED_VERSION: expected, GHCR_USER: "user", GHCR_TOKEN: "secret-token",
                 TRACE: trace, STATE: root, NEWER: newer ? "1" : "0", FAIL: fail, PREVIOUS: previous, UPS: ups.join(" "), SITES: sites.join(","),
             },
             encoding: "utf8", timeout: 30000,
@@ -147,10 +147,14 @@ test("a commit older than the live one isn't deployed over it, unless its tag wa
     assert.deepEqual(deploy({ newer: true, expected: "" }).starts, [newStart]);
 });
 
-test("a deploy leaves the newest five image tags of each kind", () => {
+test("a deploy leaves the newest five image tags of each kind, plus the tags from this deploy", () => {
     assert.deepEqual(deploy().calls.filter((c) => c.startsWith("docker rmi")), [
         "docker rmi ghcr.io/antoanbg3/plate:sha-2 ghcr.io/antoanbg3/plate:sha-1",
         "docker rmi rollback/plate-app:pre-sha-2 rollback/plate-app:pre-sha-1",
+    ]);
+    assert.deepEqual(deploy({ imageTag: "sha-1", expected: "", sites: ["whatever"] }).calls.filter((c) => c.startsWith("docker rmi")), [
+        "docker rmi ghcr.io/antoanbg3/plate:sha-2",
+        "docker rmi rollback/plate-app:pre-sha-2",
     ]);
     assert.deepEqual(deploy({ sites: ["old", "old"] }).calls.filter((c) => c.startsWith("docker rmi")), []);
 });

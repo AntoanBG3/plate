@@ -99,7 +99,8 @@ export async function searchOff(query) {
     for (let attempt = 1; ; attempt++) {
         const res = await fetch(url, { headers: { "User-Agent": "Plate/1.0 (personal food-database import)" } });
         if (res.ok) return res.json();
-        if (attempt === 5) throw new Error(`Open Food Facts answered ${res.status} five times`);
+        await res.body?.cancel();
+        if (attempt === 5) throw new Error(`Open Food Facts answered ${res.status} after five tries`);
         console.log(`${res.status}, retrying`);
         await sleep(5000);
     }

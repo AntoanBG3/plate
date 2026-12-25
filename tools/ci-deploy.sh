@@ -52,13 +52,15 @@ roll_back() {
     start_stack && wait_for_site ""
 }
 
-# Every deploy leaves two tags on wizard, and a tagged image is never pruned. Keeps the newest five of a kind; an older
-# version is still on GHCR.
+# Every deploy leaves two tags on wizard, and a tagged image is never pruned. Keeps the newest five of a kind
+# (plus the tag from this deploy, in case a rollback or post-rollback deploy uses an older image); older versions
+# are still on GHCR.
 prune_tags() {
-    local tag old=()
-    while read -r tag; do old+=("$1:$tag"); done \
-        < <(docker images "$1" --format '{{.Tag}}' | grep "^$2" | tail -n +6)
-    # Without --force, Docker refuses to remove an image that a container uses.
+    local repo=$1 prefix=$2 keep=$3 tag old=()
+    while read -r tag; do
+        [ "$tag" = "$keep" ] || old+=("$repo:$tag")
+    done < <(docker images "$repo" --format '{{.Tag}}' | grep "^$prefix" | tail -n +6)
+    # Without --force, Docker refuses to remove an image that has no other tag while a container uses it.
     [ "${#old[@]}" -eq 0 ] || docker rmi "${old[@]}" > /dev/null
 }
 
@@ -138,6 +140,6 @@ changed=false
 echo "plate.peychev.uk is live on $IMAGE_TAG"
 notify "Plate deployed ($IMAGE_TAG)" "plate.peychev.uk is live on $IMAGE_TAG."
 bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
-prune_tags ghcr.io/antoanbg3/plate sha- || true
-prune_tags rollback/plate-app pre- || true
+prune_tags ghcr.io/antoanbg3/plate sha- "$IMAGE_TAG" || true
+prune_tags rollback/plate-app pre- "pre-$IMAGE_TAG" || true
 docker image prune -f --filter "until=168h" > /dev/null 2>&1 || true
