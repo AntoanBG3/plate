@@ -53,16 +53,7 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await using var phone = await app.PhoneAsync(E2EFixture.Chromium, 390);
         await phone.SignInAsync(devEmail, devPassword);
-        var cdp = await phone.Page.Context.NewCDPSessionAsync(phone.Page);
-        await cdp.SendAsync("WebAuthn.enable");
-        await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
-        {
-            ["options"] = new Dictionary<string, object>
-            {
-                ["protocol"] = "ctap2", ["transport"] = "internal", ["hasResidentKey"] = true,
-                ["hasUserVerification"] = true, ["isUserVerified"] = true, ["automaticPresenceSimulation"] = true,
-            },
-        });
+        await phone.AddVirtualAuthenticatorAsync();
         await phone.GoAsync("/settings/security");
         await phone.NavigateByAsync(() => phone.Page.Locator("[data-module=passkey-add]").TapAsync());
         await phone.GoAsync("/admin/unlock");

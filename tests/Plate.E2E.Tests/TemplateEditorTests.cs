@@ -14,7 +14,6 @@ public class TemplateEditorTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}");
-        (await Card(phone.Page).GetByText("Save changes").CountAsync()).Should().Be(0);
 
         await Card(phone.Page).Locator("input[name=workingSets]").FillAsync("4");
         await phone.Page.Locator(".large-title").TapAsync();

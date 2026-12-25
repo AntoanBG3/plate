@@ -164,16 +164,7 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task A_passkey_is_added_signs_in_and_unlocks_the_admin_area()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
-        var cdp = await phone.Page.Context.NewCDPSessionAsync(phone.Page);
-        await cdp.SendAsync("WebAuthn.enable");
-        await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
-        {
-            ["options"] = new Dictionary<string, object>
-            {
-                ["protocol"] = "ctap2", ["transport"] = "internal", ["hasResidentKey"] = true,
-                ["hasUserVerification"] = true, ["isUserVerified"] = true, ["automaticPresenceSimulation"] = true,
-            },
-        });
+        await phone.AddVirtualAuthenticatorAsync();
         (await Plate.Web.Cli.RoleCommand.RunAsync(app.App.Services, ["role", "grant", "dev", "--email", phone.Email], new StringWriter())).Should().Be(0);
 
         // Add one in Settings.

@@ -107,7 +107,6 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await SetAsync("1");
         await warning.WaitForAsync();
-        (await warning.IsVisibleAsync()).Should().BeTrue();
         var (field, text) = (await Phone.BoxAsync(phone.Page.Locator("#protein")), await Phone.BoxAsync(warning));
         (text.Y - (field.Y + field.Height)).Should().BeInRange(0, 24, "it is under the field");
         await SetAsync("1.6");

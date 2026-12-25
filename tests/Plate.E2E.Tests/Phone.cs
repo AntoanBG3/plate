@@ -80,6 +80,7 @@ public sealed class Phone : IAsyncDisposable
         await Page.FillAsync("#password", password);
         await Page.ClickAsync("button[type=submit]");
         await Page.WaitForURLAsync(url => !url.Contains("/account/login"));
+        Email = email;
     }
 
     /// <summary>
@@ -182,7 +183,20 @@ public sealed class Phone : IAsyncDisposable
     public Task AnimationsDoneAsync(string selector) =>
         Page.Locator(selector).First.EvaluateAsync("e => Promise.all(e.getAnimations({ subtree: true }).map(a => a.finished))");
 
-    public int Count(string requestPrefix) => Requests.Count(r => r.StartsWith(requestPrefix, StringComparison.Ordinal));
+    /// <summary>Attaches a Chrome DevTools virtual authenticator standing in for Face ID (resident key, user verification done).</summary>
+    public async Task AddVirtualAuthenticatorAsync()
+    {
+        var cdp = await Page.Context.NewCDPSessionAsync(Page);
+        await cdp.SendAsync("WebAuthn.enable");
+        await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+        {
+            ["options"] = new Dictionary<string, object>
+            {
+                ["protocol"] = "ctap2", ["transport"] = "internal", ["hasResidentKey"] = true,
+                ["hasUserVerification"] = true, ["isUserVerified"] = true, ["automaticPresenceSimulation"] = true,
+            },
+        });
+    }
 
     public static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator locator) =>
         await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("Element is not visible.");

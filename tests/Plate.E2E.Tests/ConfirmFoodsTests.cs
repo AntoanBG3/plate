@@ -27,16 +27,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         // field and starts that search, and text typed before the click has run would be replaced by it.
         await phone.Page.RunAndWaitForResponseAsync(() => row.Locator("[data-change-food]").TapAsync(), r => r.Url.Contains("/food/candidates"));
         var search = phone.Page.Locator("#change-food-sheet [data-change-search]");
-        try
-        {
-            await phone.Page.RunAndWaitForResponseAsync(() => search.FillAsync("brown rice"), r => r.Url.Contains("/food/candidates") && r.Url.Contains("brown"));
-        }
-        catch (TimeoutException e)
-        {
-            // Seen on GitHub's runners in WebKit only (2026-11-15), never here: say what the page did instead.
-            var searches = string.Join(", ", phone.Requests.Where(r => r.Contains("/food/candidates")));
-            throw new TimeoutException($"No answer to the typed search. Field: \"{await search.InputValueAsync()}\". Searches sent: {searches}", e);
-        }
+        await phone.Page.RunAndWaitForResponseAsync(() => search.FillAsync("brown rice"), r => r.Url.Contains("/food/candidates") && r.Url.Contains("brown"));
         await phone.Page.WaitForFunctionAsync("() => !document.querySelector('#change-food-results.htmx-settling, #change-food-results.htmx-swapping')");
         var first = phone.Page.Locator("#change-food-results [data-candidate]").First;
         await first.WaitForAsync(new() { Timeout = 5000 });
@@ -47,7 +38,15 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         await first.TapAsync();
 
         (await row.GetAttributeAsync("data-source")).Should().Be(pickedSource, "the card says where the new food's values come from");
-        (await row.Locator("[data-source-label]").TextContentAsync()).Should().NotBe("AI estimate");
+        var expectedLabel = pickedSource switch
+        {
+            "ai" => "AI estimate",
+            "usda" => "USDA",
+            "mine" => "Your food",
+            "off" => "Open Food Facts",
+            _ => "Database",
+        };
+        (await row.Locator("[data-source-label]").TextContentAsync()).Should().Be(expectedLabel);
 
         (await row.Locator("[data-using]").TextContentAsync()).Should().Be($"Database: {pickedName}");
         (await name.InputValueAsync()).Should().Be(pickedName, "the row is renamed after the food picked");

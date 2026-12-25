@@ -49,21 +49,6 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     private static ILocator Warmups(IPage page, int card = 0) => page.Locator(".exercise").Nth(card).Locator(".rows.warmups .set-row");
 
-    /// <summary>Drags a row's content to the left, as a finger does, to reveal its action button.</summary>
-    private static async Task SwipeLeftAsync(IPage page, ILocator row)
-    {
-        var box = await Phone.BoxAsync(row.Locator(".set-n"));
-        var y = box.Y + box.Height / 2;
-        await page.Mouse.MoveAsync(box.X + 200, y);
-        await page.Mouse.DownAsync();
-        for (var dx = 20; dx <= 160; dx += 20)
-        {
-            await page.Mouse.MoveAsync(box.X + 200 - dx, y);
-        }
-
-        await page.Mouse.UpAsync();
-    }
-
     [Fact]
     public async Task Added_rows_and_values_typed_into_them_survive_a_reload()
     {
@@ -94,7 +79,7 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.StartSessionAsync(template);
 
-        await SwipeLeftAsync(phone.Page, Rows(phone.Page).Nth(2));
+        await phone.SwipeLeftAsync(Rows(phone.Page).Nth(2).Locator(".set-n"), 200);
         await Rows(phone.Page).Nth(2).Locator(".set-delete").TapAsync();
         await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.exercise .rows.working .set-row').length === 2");
 
@@ -114,7 +99,7 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.LogSetAsync(Rows(phone.Page).Nth(1), "60", "9");
         await phone.Page.Locator(".rows.working .set-row.done").Nth(1).WaitForAsync();
 
-        await SwipeLeftAsync(phone.Page, Rows(phone.Page).Nth(1));
+        await phone.SwipeLeftAsync(Rows(phone.Page).Nth(1).Locator(".set-n"), 200);
         await Rows(phone.Page).Nth(1).Locator(".set-delete").TapAsync();
         await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.rows.working .set-row.done').length === 1");
 
@@ -493,7 +478,4 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).OrderBy(x => x.SetNumber).ToListAsync();
         sets.Select(s => (s.WeightKg, s.Reps)).Should().Equal((60m, 10), (62.5m, 8), (65m, 6));
     }
-
-    // Chromium only: Playwright's WebKit fails an offline load before the service worker can answer it. Safari on the
-    // iPhone does answer it; that is on the iOS checklist.
 }

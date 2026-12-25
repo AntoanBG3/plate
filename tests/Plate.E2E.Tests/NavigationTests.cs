@@ -139,6 +139,8 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    // Chromium only: Playwright's WebKit fails an offline load before the service worker can answer it. Safari on the
+    // iPhone does answer it; that is on the iOS checklist.
     [Theory]
     [InlineData(E2EFixture.Chromium)]
     public async Task Offline_a_page_that_cannot_load_shows_the_offline_page(string browser)
@@ -162,7 +164,4 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.WaitForFunctionAsync("() => document.title !== 'Offline · Plate'");
         new Uri(phone.Page.Url).AbsolutePath.Should().Be("/progress");
     }
-
-    // Chromium only: the virtual authenticator is a Chrome DevTools feature. It stands in for Face ID: resident key,
-    // user verification done (the app requires it, SPEC 12).
 }

@@ -23,7 +23,6 @@ public sealed class E2EFixture : IAsyncLifetime
     private static readonly Dictionary<string, Task<IBrowser>> Browsers = [];
 
     private readonly PostgresFixture db = new();
-    private readonly Lock aiLock = new();
     private AppFactory? factory;
     private AppFactory? aiFactory;
     private string? aiBaseUrl;
@@ -57,18 +56,8 @@ public sealed class E2EFixture : IAsyncLifetime
 
     private string EnsureAiBaseUrl()
     {
-        if (aiBaseUrl is not null)
+        if (aiBaseUrl is null)
         {
-            return aiBaseUrl;
-        }
-
-        lock (aiLock)
-        {
-            if (aiBaseUrl is not null)
-            {
-                return aiBaseUrl;
-            }
-
             aiFactory = new AppFactory(db, settings: settings, services: s =>
             {
                 s.AddScoped<Plate.Core.Nutrition.IFoodParser, StubFoodParser>();
@@ -83,8 +72,9 @@ public sealed class E2EFixture : IAsyncLifetime
                 s.AddSingleton<Plate.Core.Nutrition.IFoodDatabase, Plate.Web.Tests.FakeFoodDatabase>();
             });
             aiBaseUrl = StartOnLoopback(aiFactory);
-            return aiBaseUrl;
         }
+
+        return aiBaseUrl;
     }
 
     private static async Task<IPlaywright> StartPlaywrightAsync()
