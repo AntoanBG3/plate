@@ -154,6 +154,8 @@ test("queued sets send together in one POST /train/sets/batch and settle mixed 2
     const items = [setItem("set-ok"), setItem("set-bad", { weightKg: -5 }), setItem("set-gone", { sessionExerciseId: 999 })];
     const b = sessionBrowser("A", items);
     items.forEach((item) => b.rows.set(item.clientId, makeRow(item.clientId)));
+    let forgotten = 0;
+    b.context.window.gymForgetTabs = () => { forgotten++; };
     b.context.fetch = async (url, options) => {
         b.requests.push({ url, ...options });
         return {
@@ -173,6 +175,7 @@ test("queued sets send together in one POST /train/sets/batch and settle mixed 2
     assert.equal(b.requests.length, 1);
     assert.equal(b.requests[0].url, "/train/sets/batch");
     assert.equal(b.requests[0].headers["X-Gym-Queue"], "1");
+    assert.ok(forgotten > 0, "tabs kept from before the sets were saved are dropped");
     assert.equal(b.requests[0].headers["X-Gym-User"], "A");
     assert.equal(b.requests[0].body.get("sets[0].clientId"), "set-ok");
     assert.equal(b.requests[0].body.get("sets[1].clientId"), "set-bad");
@@ -560,7 +563,7 @@ function navBrowser() {
     vm.runInContext(source("nav.js"), context, { filename: "nav.js" });
 
     return {
-        context, windowObj, docEvents, timeouts, windowListeners, dispatched, requests, toasts, makeHeaders,
+        context, windowObj, docEvents, submit: (event) => docEvents.submit.forEach((fn) => fn(event)), timeouts, windowListeners, dispatched, requests, toasts, makeHeaders,
         Form: FakeHTMLFormElement,
         get toastHides() { return toastHides; },
         get activeTab() { return activeTab; },
@@ -678,7 +681,7 @@ test("nav.js steady retries idempotent POST with requestId and does NOT retry PO
 
     // Form WITH requestId: retried automatically.
     const idempotentForm = new b.Form("https://plate.test/food/quick", [["requestId", "req-1"], ["kcal", "500"]]);
-    b.docEvents.submit[0]({ target: idempotentForm, defaultPrevented: false, preventDefault() {} });
+    b.submit({ target: idempotentForm, defaultPrevented: false, preventDefault() {} });
     await settle();
     assert.deepEqual(b.toasts, ["No connection. Saving as soon as it's back…"]);
     b.fireNextTimeout();
@@ -697,7 +700,7 @@ test("nav.js steady retries idempotent POST with requestId and does NOT retry PO
         throw new TypeError("lost ack");
     };
     const plainForm = new b.Form("https://plate.test/train/sessions/1/finish", [["notes", "done"]]);
-    b.docEvents.submit[0]({ target: plainForm, defaultPrevented: false, preventDefault() {} });
+    b.submit({ target: plainForm, defaultPrevented: false, preventDefault() {} });
     await settle();
     assert.equal(b.requests.length, 1, "POST without requestId must not retry");
     assert.deepEqual(b.toasts, ["Couldn't load the page. That change may have been saved. Check before trying again."]);

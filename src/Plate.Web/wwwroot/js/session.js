@@ -382,6 +382,7 @@
     }, true);
 
     function removeFromQueue(clientId) {
+        window.gymForgetTabs?.();
         saveQueue(loadQueue().filter((q) => q.clientId !== clientId));
     }
 
