@@ -22,7 +22,7 @@ public class Changelog(AppDbContext db, ProfileService profiles, TimeProvider ti
         var since = profile.ChangelogSeenAt ?? time.GetUtcNow() - FirstLook;
         var entries = await db.Changelog.AsNoTracking()
             .Where(e => e.CreatedAt > since)
-            .OrderBy(e => e.CreatedAt)
+            .OrderByDescending(e => e.CreatedAt)
             .Take(10)
             .Select(e => new { e.TextEn, e.TextBg, e.FeedbackId })
             .ToListAsync(ct);
@@ -30,6 +30,8 @@ public class Changelog(AppDbContext db, ProfileService profiles, TimeProvider ti
         {
             return [];
         }
+
+        entries.Reverse();
 
         // Through the user filter: only the viewer's own reports count.
         var linked = entries.Where(e => e.FeedbackId is not null).Select(e => e.FeedbackId!.Value).ToList();

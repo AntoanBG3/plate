@@ -31,7 +31,7 @@ public class LabelScanReport(AppDbContext db, AdminAuditLog audit)
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(limit)
             .Select(s => new LabelScanRow(s.Id, s.CreatedAt, names.Where(p => p.UserId == s.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? "?",
-                s.Model, s.LatencyMs, s.Error, s.FoodItemId != null, s.Edited, photos.Count(p => p.LabelScanId == s.Id)))
+                s.Model, s.LatencyMs, s.Error, s.FoodItemId != null || s.Saved != null, s.Edited, photos.Count(p => p.LabelScanId == s.Id)))
             .ToListAsync(ct);
     }
 
@@ -46,7 +46,7 @@ public class LabelScanReport(AppDbContext db, AdminAuditLog audit)
         var reporter = await db.Profiles.IgnoreQueryFilters().Where(p => p.UserId == scan.UserId).Select(p => p.DisplayName).FirstOrDefaultAsync(ct) ?? "?";
         var photoCount = await db.LabelScanPhotos.IgnoreQueryFilters().CountAsync(p => p.LabelScanId == id, ct);
         return new LabelScanDetail(
-            new LabelScanRow(scan.Id, scan.CreatedAt, reporter, scan.Model, scan.LatencyMs, scan.Error, scan.FoodItemId != null, scan.Edited, photoCount),
+            new LabelScanRow(scan.Id, scan.CreatedAt, reporter, scan.Model, scan.LatencyMs, scan.Error, scan.FoodItemId != null || scan.Saved != null, scan.Edited, photoCount),
             scan.Reading, scan.Values, scan.Saved, scan.FoodItemId);
     }
 

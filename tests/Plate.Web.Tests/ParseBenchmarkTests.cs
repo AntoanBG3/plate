@@ -97,5 +97,11 @@ public class ParseBenchmarkTests(PostgresFixture fixture) : IClassFixture<Postgr
             .And.MatchRegex(@"openai/gpt-x\s+100\.0\s+100\.0")
             .And.Contain("openai/gpt-x@low")
             .And.Contain("0.000210");
+
+        foreach (var wrong in new[] { new[] { "--repeat", "10" }, ["--matchr", "off"], ["--matcher"] })
+        {
+            (await FeedbackCommand.RunAsync(app.Services, ["feedback", "parsebench", "--models", "openai/gpt-x", .. wrong], new StringWriter(), input: new StringReader(lines)))
+                .Should().Be(2, "nothing is spent on a run that wasn't asked for");
+        }
     }
 }

@@ -438,7 +438,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var sinceDay = DateOnly.FromDateTime(since.UtcDateTime);
         var food = await db.FoodLog.IgnoreQueryFilters().Where(e => e.CreatedAt >= since && e.DeletedAt == null)
             .Select(e => new { e.UserId, e.CreatedAt, e.Source }).ToListAsync(ct);
-        var sets = await db.Sets.IgnoreQueryFilters().Where(x => x.CompletedAt >= since && x.DeletedAt == null)
+        var sets = await db.Sets.IgnoreQueryFilters().Where(x => x.CompletedAt >= since && x.DeletedAt == null && x.SessionExercise.DeletedAt == null)
             .Select(x => new { x.SessionExercise.Session.UserId, x.CompletedAt }).ToListAsync(ct);
         var weighIns = await db.Bodyweights.IgnoreQueryFilters().Where(b => b.Date >= sinceDay)
             .Select(b => new { b.UserId, b.Date }).ToListAsync(ct);

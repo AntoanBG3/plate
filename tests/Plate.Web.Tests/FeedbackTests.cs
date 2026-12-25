@@ -96,7 +96,7 @@ public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
         var up = await IdOf(await QueuePost(client, $"/feedback/parse/{runId}", token, new Dictionary<string, string> { ["clientId"] = Guid.NewGuid().ToString(), ["rating"] = "Up" }));
         var down = await IdOf(await QueuePost(client, $"/feedback/parse/{runId}", token, new Dictionary<string, string> { ["clientId"] = Guid.NewGuid().ToString(), ["rating"] = "Down" }));
         down.Should().Be(up);
-        (await LoadAsync(up)).Rating.Should().Be(FeedbackRating.Down);
+        (await LoadAsync(up)).Should().Match<Core.Domain.Feedback>(f => f.Rating == FeedbackRating.Down && f.Kind == FeedbackKind.Problem);
 
         (await QueuePost(client, $"/feedback/parse/{runId}", token, new Dictionary<string, string> { ["clientId"] = Guid.NewGuid().ToString(), ["rating"] = "Down", ["item"] = "9" }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);

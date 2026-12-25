@@ -69,14 +69,20 @@ public sealed class EstimateCoordinator
             entry.Waiters++;
         }
 
-        await entry.Gate.WaitAsync(ct);
+        var entered = false;
         try
         {
+            await entry.Gate.WaitAsync(ct);
+            entered = true;
             return await work();
         }
         finally
         {
-            entry.Gate.Release();
+            if (entered)
+            {
+                entry.Gate.Release();
+            }
+
             lock (entries)
             {
                 entry.Waiters--;

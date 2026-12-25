@@ -1,6 +1,8 @@
+using Plate.Core.Domain;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Cli;
 
@@ -43,6 +45,11 @@ public static class ResetPasswordCommand
             Console.Error.WriteLine(string.Join(" ", result.Errors.Select(e => e.Description)));
             return 1;
         }
+
+        // A web reset link made earlier could otherwise still replace this password.
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().PasswordResets.WhereOpen(now).Where(r => r.UserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, now));
 
         await users.SetLockoutEndDateAsync(user, null);
         await users.ResetAccessFailedCountAsync(user);
