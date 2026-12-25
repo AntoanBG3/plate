@@ -211,6 +211,10 @@ public class OpenRouterSettings(
 /// <summary>Uses OpenRouter when a key is available, otherwise the simple built-in parser.</summary>
 public class SwitchingFoodParser(OpenRouterSettings settings, IServiceProvider services) : Plate.Core.Nutrition.IFoodParser
 {
+    /// <summary>The parser model active when an OpenRouter key is configured; null when using the built-in fallback.</summary>
+    public async Task<string?> ActiveModelAsync(CancellationToken ct) =>
+        await settings.GetKeyAsync(ct) is not null ? await settings.GetModelAsync(AiTask.Parser, ct) : null;
+
     public async Task<Plate.Core.Nutrition.FoodParseResult> ParseAsync(string text, CancellationToken ct) =>
         await settings.GetKeyAsync(ct) is { } key
             ? await services.GetRequiredService<OpenRouterFoodParser>().ParseAsync(text, key, await settings.GetModelAsync(AiTask.Parser, ct), ct, await settings.GetEffortAsync(AiTask.Parser, ct))

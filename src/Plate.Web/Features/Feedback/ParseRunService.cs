@@ -7,6 +7,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features.Food;
+using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
@@ -113,7 +114,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     {
         var total = Stopwatch.StartNew();
         var clock = Stopwatch.StartNew();
-        var result = await parser.ParseAsync(text, ct);
+        var result = await RepeatedAsync(text, ct) ?? await parser.ParseAsync(text, ct);
         var parserMs = (int)clock.ElapsedMilliseconds;
 
         var trace = new List<MatchTrace>();
@@ -239,6 +240,83 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         }
 
         return new ParseOutcome(result, items, run.Id);
+    }
+
+    /// <summary>
+    /// Reuses the parser's items from the account's latest confirmed run of the same normalized text when that run
+    /// succeeded with the active parser model, had no corrections beyond a cooked/raw choice, and was not rated down.
+    /// Food matching still runs fresh against the current database.
+    /// </summary>
+    private async Task<FoodParseResult?> RepeatedAsync(string text, CancellationToken ct)
+    {
+        if (parser is FakeFoodParser || text.Length > 1000)
+        {
+            return null;
+        }
+
+        var normalized = text.Replace("\r\n", "\n").Trim().ToLowerInvariant();
+        if (normalized.Length == 0)
+        {
+            return null;
+        }
+
+        string? activeModel = null;
+        if (parser is SwitchingFoodParser switching)
+        {
+            activeModel = Trim(await switching.ActiveModelAsync(ct));
+            if (activeModel is null)
+            {
+                return null;
+            }
+        }
+
+        // Inspect the newest confirmed or downvoted run for this text so a recent correction or thumbs-down
+        // stops reuse instead of reaching back to an older clean run.
+        var latest = await db.ParseRuns.AsNoTracking()
+            .Where(r => r.Text.Replace("\r\n", "\n").Trim().ToLower() == normalized
+                && (r.ConfirmedAt != null
+                    || db.Feedback.Any(f => f.ParseRunId == r.Id && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None))))
+            .OrderByDescending(r => r.CreatedAt)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new
+            {
+                r.Parsed,
+                r.AiModel,
+                r.ParserError,
+                r.ConfirmedAt,
+                r.Corrections,
+                RatedDown = db.Feedback.Any(f => f.ParseRunId == r.Id && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None)),
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (latest is null
+            || latest.ConfirmedAt is null
+            || latest.ParserError is not null
+            || latest.AiModel is null
+            || latest.AiModel == FakeFoodParser.ModelName
+            || (activeModel is not null && latest.AiModel != activeModel)
+            || ParseCorrections.HasError(latest.Corrections)
+            || latest.RatedDown)
+        {
+            return null;
+        }
+
+        try
+        {
+            var items = FeedbackJson.Read<List<ParsedFoodItem>>(latest.Parsed);
+            if (items is not { Count: > 0 }
+                || items.Any(i => string.IsNullOrEmpty(i.NameEn) || i.Estimated is null || FoodMath.Validate(i.Grams, i.Estimated) is not null))
+            {
+                return null;
+            }
+
+            return new FoodParseResult(items, null, latest.AiModel, null);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            log.LogWarning(ex, "Could not read a prior parse run for reuse.");
+            return null;
+        }
     }
 
     public Task<string?> SavedLocationAsync(Guid id, CancellationToken ct) =>

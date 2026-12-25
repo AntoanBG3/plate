@@ -99,10 +99,11 @@ public static class MatchBenchmark
 
         var options = services.GetRequiredService<DbContextOptions<AppDbContext>>();
         var foodDatabase = services.GetRequiredService<IFoodDatabase>();
+        var searchIndex = services.GetService<FoodSearchIndex>();
 
         // The ranking alone, with the shortlists every model will be asked about.
         Console.Error.WriteLine($"{cases.Count} cases, {cases.Sum(c => c.Items.Count)} items; ranking baseline first.");
-        var baseline = await RunAsync(cases, "off", null, 1, options, foodDatabase, null, ct);
+        var baseline = await RunAsync(cases, "off", null, 1, options, foodDatabase, searchIndex, null, ct);
         var foods = baseline.Foods;
         var reachable = baseline.Reachable;
         var baselineRight = baseline.Outcomes.ToDictionary(x => (x.CaseId, x.Item), x => x.FinalRight);
@@ -112,7 +113,7 @@ public static class MatchBenchmark
         {
             var jev = services.GetRequiredService<JevFoodMatchDecider>();
             jev.Timeout = timeout;
-            var run = await RunAsync(cases, model, new Asker(jev, key!, model), repeats, options, foodDatabase, baselineRight, ct);
+            var run = await RunAsync(cases, model, new Asker(jev, key!, model), repeats, options, foodDatabase, searchIndex, baselineRight, ct);
             foreach (var x in run.Outcomes) outcomes.Add(x);
             foreach (var (id, f) in run.Foods) foods.TryAdd(id, f);
             Console.Error.WriteLine($"{model}: done.");
@@ -136,11 +137,11 @@ public static class MatchBenchmark
     private sealed record RunResult(List<BenchOutcome> Outcomes, ConcurrentDictionary<int, (string Name, string? NameBg, decimal Kcal)> Foods, Dictionary<(string, int), bool> Reachable);
 
     private static async Task<RunResult> RunAsync(List<BenchCase> cases, string model, Asker? asker, int repeats, DbContextOptions<AppDbContext> options,
-        IFoodDatabase foodDatabase, Dictionary<(string, int), bool>? baselineRight, CancellationToken ct)
+        IFoodDatabase foodDatabase, FoodSearchIndex? searchIndex, Dictionary<(string, int), bool>? baselineRight, CancellationToken ct)
     {
         var user = new FixedCurrentUser(BenchUser);
         await using var db = new AppDbContext(options, user);
-        var service = new FoodItemService(db, user, foodDatabase);
+        var service = new FoodItemService(db, user, foodDatabase, searchIndex);
         var foods = new ConcurrentDictionary<int, (string Name, string? NameBg, decimal Kcal)>();
         var reachable = new Dictionary<(string, int), bool>();
         var outcomes = new List<BenchOutcome>();

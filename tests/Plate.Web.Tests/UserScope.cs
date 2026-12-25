@@ -32,7 +32,7 @@ public sealed class UserScope : IAsyncDisposable
         Foods = new Plate.Web.Features.Food.FoodItemService(Db, currentUser, FoodDatabase);
         OwnFoods = new Plate.Web.Features.Food.OwnFoodService(Db, currentUser, Foods);
         Repeat = new Plate.Web.Features.Food.RepeatLoggingService(Db, currentUser, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Food.RepeatLoggingService>.Instance);
-        Matcher = new Plate.Web.Features.Food.FoodMatcher(Foods, MatchDecider, Repeat);
+        Matcher = new Plate.Web.Features.Food.FoodMatcher(Foods, MatchDecider, Repeat, cache);
         FoodLog = new Plate.Web.Features.Food.FoodLogService(Db, currentUser, TimeProvider.System, NoTotals);
         SavedMeals = new Plate.Web.Features.Food.SavedMealService(Db, currentUser, TimeProvider.System, NoTotals);
         Undo = new Plate.Web.Features.Undo.UndoService(Db, TimeProvider.System);
