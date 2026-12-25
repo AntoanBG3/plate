@@ -1,4 +1,4 @@
-// Shared helpers for the tools that drive the running app (screens, nav-check, nav-timing, sw-check, passkey-check).
+// Shared helpers for the tools that drive the running app (screens and motion-record).
 
 // The app's base URL: the first argument if it looks like one, else GYM_URL, else the local dev server.
 export function appUrl(arg) {
