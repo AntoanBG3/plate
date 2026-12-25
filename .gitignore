@@ -7,7 +7,6 @@ obj/
 
 # Runtime state and secrets on the server (see README)
 .env
-docker/.env
 db/
 keys/
 # Bulgarian dishes compiled from third-party tables, kept private (README "Food data")

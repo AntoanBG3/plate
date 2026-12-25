@@ -6,7 +6,7 @@ COPY src/Plate.Core/Plate.Core.csproj src/Plate.Core/
 COPY src/Plate.Web/Plate.Web.csproj src/Plate.Web/
 RUN dotnet restore src/Plate.Web/Plate.Web.csproj -r linux-x64
 COPY src/ src/
-# The Git commit, passed from the Mac at deploy time (rsync sends no .git); reports and errors carry it.
+# The Git commit, passed by CI or tools/deploy.sh (.git is not in the build context); reports and errors carry it.
 ARG APP_VERSION=unknown
 RUN dotnet publish src/Plate.Web/Plate.Web.csproj -c Release -o /app --no-restore -r linux-x64 --self-contained false -p:UseAppHost=false \
     -p:InformationalVersion=$APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
