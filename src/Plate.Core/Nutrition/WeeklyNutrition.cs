@@ -60,18 +60,21 @@ public static class WeeklyNutrition
             R(logged.Average(d => d.Totals.ProteinG)),
             R(logged.Average(d => d.Totals.FatG)),
             R(logged.Average(d => d.Totals.CarbsG)),
-            logged.Count(d => Math.Round(d.Totals.ProteinG) >= targets.ProteinMinG),
-            logged.Count(d => Math.Round(d.Totals.FatG) >= targets.FatMinG),
+            logged.Count(d => Shown(d.Totals.ProteinG) >= targets.ProteinMinG),
+            logged.Count(d => Shown(d.Totals.FatG) >= targets.FatMinG),
             fiber.Count > 0 ? R(fiber.Average(d => d.Quality.FiberG!.Value)) : null,
             fiber.Count,
             saturated.Count > 0 ? R(saturated.Average(d => d.Quality.SaturatedFatG!.Value)) : null,
             saturated.Count,
-            targetKcal is int kcal and > 0 ? logged.Count(d => Math.Abs(R(d.Totals.Kcal) - kcal) <= kcal * KcalTolerance) : 0,
-            logged.Count(d => R(d.Totals.CarbsG) >= targets.CarbsMinG && R(d.Totals.CarbsG) <= targets.CarbsMaxG),
-            logged.Count(d => R(d.Totals.FatG) >= targets.FatMinG && R(d.Totals.FatG) <= targets.FatMaxG),
-            fiber.Count(d => R(d.Quality.FiberG!.Value) >= targets.FiberMinG),
-            saturated.Count(d => R(d.Quality.SaturatedFatG!.Value) <= targets.SaturatedFatMaxG));
+            targetKcal is int kcal and > 0 ? logged.Count(d => Math.Abs(Shown(d.Totals.Kcal) - kcal) <= kcal * KcalTolerance) : 0,
+            logged.Count(d => Shown(d.Totals.CarbsG) >= targets.CarbsMinG && Shown(d.Totals.CarbsG) <= targets.CarbsMaxG),
+            logged.Count(d => Shown(d.Totals.FatG) >= targets.FatMinG && Shown(d.Totals.FatG) <= targets.FatMaxG),
+            fiber.Count(d => Shown(d.Quality.FiberG!.Value) >= targets.FiberMinG),
+            saturated.Count(d => Shown(d.Quality.SaturatedFatG!.Value) <= targets.SaturatedFatMaxG));
     }
+
+    /// <summary>A day's total as the Food day shows it, so a day that reads "240 g" there counts as 240 here.</summary>
+    private static decimal Shown(decimal value) => Math.Round(value);
 
     private static decimal R(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
 }

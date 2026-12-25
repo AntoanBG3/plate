@@ -35,6 +35,8 @@ public class TypedSuggestionsTests
     [InlineData("toast + jam")]
     [InlineData("3 яйца")]
     [InlineData("2 бр. банани")]
+    [InlineData("банани 2 бр")]
+    [InlineData("яйца 3 бр.")]
     [InlineData("½ avocado")]
     [InlineData("свинско филе 193")]
     [InlineData("с")]

@@ -163,13 +163,13 @@ public static partial class TypedSuggestions
             return null;
         }
 
-        var tokens = Tokens(text);
-        if (tokens.Count > 0 && (UsualFoods.IsAmount(tokens[0]) || UsualFoods.IsAmount(tokens[^1])) && Amount(text) is null)
+        // A key shorter than the text had an amount left out; one that isn't a weight or volume can't be kept.
+        var key = UsualFoods.Key(text);
+        if (key != string.Join(' ', Tokens(text)) && Amount(text) is null)
         {
             return null;
         }
 
-        var key = UsualFoods.Key(text);
         return key is { Length: >= MinLength } ? key : null;
     }
 

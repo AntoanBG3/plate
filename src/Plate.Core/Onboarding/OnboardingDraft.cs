@@ -176,6 +176,7 @@ public sealed record OnboardingDraft
         ActivityLevel = ActivityLevel,
         Goal = Goal ?? Domain.Goal.Maintain,
         TargetRatePercentPerWeek = Goal is Domain.Goal.Maintain or null ? 0 : RatePercentPerWeek ?? 0,
+        DietBreakUntil = profile.DietBreakUntil,
         ProteinGramsPerKg = ProteinGramsPerKg,
         InitialMaintenanceKcal = StartingMaintenanceKcal,
         DefaultWeightIncrementKg = profile.DefaultWeightIncrementKg,

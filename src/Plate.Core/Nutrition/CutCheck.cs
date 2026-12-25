@@ -118,9 +118,10 @@ public static class CutCheck
 
     public static void EndBreak(UserProfile p, DateOnly today)
     {
-        if (p.DietBreakUntil is null) return;
+        if (p.DietBreakUntil is not { } until) return;
         RecordBreak(p, today);
-        p.CutStartedOn = today;
+        // A page left open past the break's end: the cut restarted the day after it (SPEC 5.9), not today.
+        p.CutStartedOn = today > until ? until.AddDays(1) : today;
     }
 
     public static bool BreakOverlaps(UserProfile p, DateOnly first, DateOnly last) =>

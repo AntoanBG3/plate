@@ -150,6 +150,17 @@ public class CutCheckTests
     }
 
     [Fact]
+    public void Ending_a_break_that_has_run_out_restarts_the_cut_the_day_after_it()
+    {
+        var p = Cut(startedDaysAgo: 100);
+        p.DietBreakUntil = Today.AddDays(-3);
+
+        CutCheck.EndBreak(p, Today); // from a page left open past the break
+
+        (p.CutStartedOn, p.DietBreakUntil).Should().Be((Today.AddDays(-2), (DateOnly?)null));
+    }
+
+    [Fact]
     public void A_cut_without_a_start_date_starts_counting_today()
     {
         var p = Cut();
