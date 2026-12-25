@@ -1,9 +1,14 @@
+using System.Data.Common;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Plate.Core.Nutrition;
+using Plate.Web.Data;
 using Plate.Web.Features.Food;
 using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Internal;
 
 namespace Plate.Web.Tests;
 
@@ -393,5 +398,108 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         weighedRow.State.Should().Be(FoodState.Cooked);
         weighedRow.Choice.Should().NotBeNull("a stated weight on cooked meat still asks when it was weighed");
         weighedRow.Choice!.Other.State.Should().Be(FoodState.Raw);
+    }
+
+    private sealed class CounterpartQueryCounter : DbCommandInterceptor
+    {
+        public List<string> Queries { get; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+        {
+            if (command.CommandText.Contains("\"FoodItems\"", StringComparison.Ordinal))
+            {
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (DbParameter parameter in command.Parameters)
+                {
+                    if (parameter.Value is string value && seen.Add(value))
+                    {
+                        Queries.Add(value);
+                    }
+                }
+            }
+
+            return base.ReaderExecutingAsync(command, eventData, result, ct);
+        }
+
+        public int Count(string query) => Queries.Count(q => string.Equals(q, query, StringComparison.Ordinal));
+    }
+
+    private sealed class CacheClock : ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UnixEpoch;
+    }
+
+    [Fact]
+    public async Task Repeated_counterpart_lookups_hit_the_cache_instead_of_repeating_searches()
+    {
+        var userId = await fixture.CreateUserAsync();
+        var counter = new CounterpartQueryCounter();
+        await using var db = fixture.CreateContext(userId, interceptors: counter);
+        var foods = new FoodItemService(db, new FixedCurrentUser(userId), new FakeFoodDatabase());
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+
+        // Use a fresh FoodMatcher per resolve to mirror separate scoped HTTP requests sharing one IMemoryCache.
+        var riceFirst = (await new FoodMatcher(foods, new StubMatchDecider(), cache: cache)
+            .ResolveAsync("200 г басмати ориз", [Rice("басмати ориз", "cooked")], default)).Single();
+        counter.Count("rice").Should().Be(1, "the first staple counterpart lookup searches the database");
+
+        var riceSecond = (await new FoodMatcher(foods, new StubMatchDecider(), cache: cache)
+            .ResolveAsync("200 г басмати ориз", [Rice("басмати ориз", "cooked")], default)).Single();
+        riceSecond.FoodItemId.Should().Be(riceFirst.FoodItemId);
+        riceSecond.Choice.Should().Be(riceFirst.Choice);
+        counter.Count("rice").Should().Be(1, "the repeated staple counterpart lookup comes from IMemoryCache");
+
+        var chickenFirst = (await new FoodMatcher(foods, new StubMatchDecider(), cache: cache)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default)).Single();
+        const string cookedBreastQuery = "chicken breast, meat only, cooked, roasted";
+        counter.Count(cookedBreastQuery).Should().Be(1, "the first meat counterpart lookup searches the database");
+
+        var chickenSecond = (await new FoodMatcher(foods, new StubMatchDecider(), cache: cache)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default)).Single();
+        chickenSecond.Choice.Should().Be(chickenFirst.Choice);
+        counter.Count(cookedBreastQuery).Should().Be(1, "the repeated meat counterpart lookup comes from IMemoryCache");
+    }
+
+    [Fact]
+    public async Task Counterpart_caches_are_isolated_per_memory_cache_and_expire()
+    {
+        var userId = await fixture.CreateUserAsync();
+        var counter = new CounterpartQueryCounter();
+        await using var db = fixture.CreateContext(userId, interceptors: counter);
+        var foods = new FoodItemService(db, new FixedCurrentUser(userId), new FakeFoodDatabase());
+        var clock = new CacheClock();
+        using var cacheA = new MemoryCache(new MemoryCacheOptions { Clock = clock });
+        using var cacheB = new MemoryCache(new MemoryCacheOptions { Clock = clock });
+        const string cookedBreastQuery = "chicken breast, meat only, cooked, roasted";
+
+        await new FoodMatcher(foods, new StubMatchDecider(), cache: cacheA)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default);
+        counter.Count(cookedBreastQuery).Should().Be(1);
+
+        // A separate IMemoryCache instance does not share state with cacheA.
+        await new FoodMatcher(foods, new StubMatchDecider(), cache: cacheB)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default);
+        counter.Count(cookedBreastQuery).Should().Be(2);
+
+        // Inside an open transaction, cacheA is bypassed so uncommitted food changes are never hidden or leaked.
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            await new FoodMatcher(foods, new StubMatchDecider(), cache: cacheA)
+                .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default);
+            await tx.RollbackAsync();
+        }
+        counter.Count(cookedBreastQuery).Should().Be(3);
+
+        // Still cached in cacheA before the 5-minute TTL expires.
+        await new FoodMatcher(foods, new StubMatchDecider(), cache: cacheA)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default);
+        counter.Count(cookedBreastQuery).Should().Be(3);
+
+        // Once the 5-minute TTL expires, cacheA refreshes from the database.
+        clock.UtcNow += TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1);
+        await new FoodMatcher(foods, new StubMatchDecider(), cache: cacheA)
+            .ResolveAsync("пилешко филе 150г", [Chicken("chicken breast", "пилешко филе", 150, FoodState.Raw)], default);
+        counter.Count(cookedBreastQuery).Should().Be(4);
     }
 }
