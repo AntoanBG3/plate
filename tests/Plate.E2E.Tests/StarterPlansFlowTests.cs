@@ -97,7 +97,10 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.PostAsync($"/train/sessions/{session}/finish");
 
         await phone.GoAsync("/progress");
+        await phone.Page.Locator("#volume-chart").ScrollIntoViewIfNeededAsync();
         await phone.Page.WaitForFunctionAsync("() => window.Chart && Chart.getChart(document.getElementById('volume-chart'))");
+        // Chart.js draws an animated first frame on requestAnimationFrame; let it paint before sampling pixels.
+        await phone.Page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(r))");
 
         (await phone.Page.Locator("[data-volume-band-note]").TextContentAsync())!.Trim()
             .Should().Be("Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.");

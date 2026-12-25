@@ -19,7 +19,7 @@
     let prefetched = null;
     let current = null;
     let navigation = 0;
-    const loaded = new Set(Array.from(document.scripts, (s) => s.src && new URL(s.src).pathname).filter(Boolean));
+    const loaded = new Map(Array.from(document.scripts, (s) => s.src && [new URL(s.src).pathname, Promise.resolve()]).filter(Boolean));
 
     history.scrollRestoration = "manual";
 
@@ -293,10 +293,9 @@
     function loadScript(src) {
         const path = new URL(src, location.href).pathname;
         if (loaded.has(path)) {
-            return Promise.resolve();
+            return loaded.get(path);
         }
-        loaded.add(path);
-        return new Promise((resolve, reject) => {
+        const pending = new Promise((resolve, reject) => {
             const s = document.createElement("script");
             s.src = src;
             s.onload = resolve;
@@ -307,6 +306,8 @@
             };
             document.head.appendChild(s);
         });
+        loaded.set(path, pending);
+        return pending;
     }
 
     function markActiveTab(tab) {
@@ -358,6 +359,31 @@
         }
     }
 
+    // Scripts marked data-nav-defer load after the swapped page has painted so heavy libraries don't block the swap.
+    // Stops if another navigation takes over or an earlier deferred script fails (loadScript cleans up for retry).
+    function loadDeferredScripts(sources, isCurrent) {
+        if (!sources.length || !isCurrent()) {
+            return;
+        }
+        const run = async () => {
+            for (const src of sources) {
+                if (!isCurrent()) {
+                    return;
+                }
+                try {
+                    await loadScript(src);
+                } catch {
+                    return;
+                }
+            }
+        };
+        if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => setTimeout(run, 0));
+        } else {
+            setTimeout(run, 0);
+        }
+    }
+
     async function swapIn(doc, finalUrl, { push, isBack, scrollY, instant, same, swap, posted, isCurrent }) {
         if (!isCurrent()) {
             return;
@@ -372,14 +398,21 @@
             throw new FullLoad(finalUrl);
         }
 
-        // Scripts in the incoming content load once, before the content is shown; modules then mount it.
+        // Scripts in the incoming content load once. Ordinary ones load before the swap so modules mount with the
+        // content; scripts marked data-nav-defer load after the page is shown so heavy libraries don't block the swap.
         const scripts = Array.from(doc.querySelectorAll(".app-scale script[src], #overlays script[src]"));
         scripts.forEach((s) => s.remove());
+        const deferred = [];
         for (const s of scripts) {
             if (!isCurrent()) {
                 return;
             }
-            await loadScript(s.getAttribute("src"));
+            const src = s.getAttribute("src");
+            if (s.hasAttribute("data-nav-defer")) {
+                deferred.push(src);
+                continue;
+            }
+            await loadScript(src);
         }
         if (!isCurrent()) {
             return;
@@ -431,6 +464,7 @@
         }
         if (!document.startViewTransition || instant) {
             apply();
+            loadDeferredScripts(deferred, isCurrent);
             return;
         }
         root.dataset.nav = nav;
@@ -445,6 +479,7 @@
             }
         });
         await transition.updateCallbackDone;
+        loadDeferredScripts(deferred, isCurrent);
     }
 
     async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {

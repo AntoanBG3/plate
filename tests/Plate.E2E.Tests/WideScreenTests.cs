@@ -168,11 +168,15 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
         await screen.PostAsync("/food/quick", new() { ["date"] = $"{today:yyyy-MM-dd}", ["meal"] = "Lunch", ["kcal"] = "600", ["protein"] = "40" });
 
-        // progress.js gives a chart its animation when it plays the entrance.
-        const string played = "() => !!Chart.getChart(document.getElementById('protein-chart')).config.options.animation";
+        // progress.js creates and animates each chart only once its section comes into view.
+        const string played = "() => !!Chart.getChart(document.getElementById('protein-chart'))?.config.options.animation";
         await screen.GoAsync("/progress");
-        await screen.Page.WaitForFunctionAsync("() => window.Chart && Chart.getChart(document.getElementById('protein-chart'))");
+        await screen.Page.WaitForFunctionAsync("() => !!window.Chart && !!document.querySelector('[data-module=progress]')?.gymMounted");
+        // Wait past progress.js's post-paint schedule (rAF -> setTimeout) so an eager build would have happened by now.
+        await screen.Page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)))");
         (await screen.Page.EvaluateAsync<bool>(played)).Should().BeFalse("the chart is still below the screen");
+        (await screen.Page.EvaluateAsync<bool>("() => !!Chart.getChart(document.getElementById('protein-chart'))"))
+            .Should().BeFalse("a chart below the screen is not constructed until scrolled to");
         await screen.Page.Locator("#protein-chart").ScrollIntoViewIfNeededAsync();
         await screen.Page.WaitForFunctionAsync(played);
 
