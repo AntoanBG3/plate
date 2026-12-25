@@ -3,23 +3,35 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# CI spreads the tests over five runners: the Web tests and the browser tests in Chromium in two parts each, and those in
-# WebKit. Without arguments, run the entire deployment gate: every test project, one after another. Through the solution,
-# the Web and browser suites ran at once, and their per-class databases together filled Docker Desktop's disk ("No space
-# left on device", 2026-11-14 and 2026-11-15).
+# CI spreads the tests over several runners (.github/workflows/ci.yml has the list): one for what takes seconds, and the Web
+# tests and each browser's tests in parts, as in --ci-web=1/3 for the first of three. Without arguments, run the entire
+# deployment gate: every test project, one after another. Through the solution, the Web and browser suites ran at once, and
+# their per-class databases together filled Docker Desktop's disk ("No space left on device", 2026-11-14 and 2026-11-15).
 ci=true
 browser_deps=false
-part=""
+part=1
+parts=1
 engine=""
-case "${1:-}" in
+analyzers=true
+mode=${1:-}
+if [[ "$mode" =~ ^(--ci-(web|chromium|webkit))=([1-9])/([2-9])$ ]] && [ "${BASH_REMATCH[3]}" -le "${BASH_REMATCH[4]}" ]; then
+    mode=${BASH_REMATCH[1]}
+    part=${BASH_REMATCH[3]}
+    parts=${BASH_REMATCH[4]}
+    # The --ci-fast job compiles the same projects with the analyzers and fails on their warnings. Without them the build
+    # takes about a sixth less time.
+    analyzers=false
+elif [[ "$mode" == --ci-* && "$mode" != --ci-fast ]]; then
+    mode=unknown
+fi
+case "$mode" in
     "") ci=false; projects=(Core Web E2E) ;;
     --browser-deps) ci=false; projects=(Core Web E2E); browser_deps=true ;;
-    --ci-core-web) projects=(Core Web); part=first ;;
-    --ci-web-rest) projects=(Web); part=rest ;;
-    --ci-chromium-first) projects=(E2E); engine=chromium; part=first ;;
-    --ci-chromium-rest) projects=(E2E); engine=chromium; part=rest ;;
+    --ci-fast) projects=(Core) ;;
+    --ci-web) projects=(Web) ;;
+    --ci-chromium) projects=(E2E); engine=chromium ;;
     --ci-webkit) projects=(E2E); engine=webkit ;;
-    *) echo "Usage: $0 [--browser-deps | --ci-core-web | --ci-web-rest | --ci-chromium-first | --ci-chromium-rest | --ci-webkit]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--browser-deps | --ci-fast | --ci-web=PART/PARTS | --ci-chromium=PART/PARTS | --ci-webkit=PART/PARTS]" >&2; exit 2 ;;
 esac
 
 # On a shared machine, wait for any other build or test run first. CI's runners have nothing else to do.
@@ -37,16 +49,16 @@ results=${CHECK_RESULTS_DIR:-$work/results}
 project() { echo "tests/Plate.$1.Tests"; }
 dll() { echo "tests/Plate.$1.Tests/bin/Release/net10.0/Plate.$1.Tests.dll"; }
 
-# Prints the filter for one part of a project's tests: every other test class by name ("first"), or all the rest. The rest
-# is "not in the first" rather than a list of its own, so no test can fall between the two. Taking every other class splits
-# the time well enough (on 2026-12-24 Chromium's 139 s and 150 s of test time, and Web's 163 s and 225 s, where the first
-# part's runner also has the JavaScript and Core tests). Arguments after the project limit the classes that are counted.
+# Prints the filter for this job's part of a project's tests: with three parts, every third test class by name. The last
+# part is "not in any other part" rather than a list of its own, so no test can fall between them. Arguments after the
+# project limit the classes that are counted.
 part_filter() {
     local project=$1 listed classes op='~' join='|'
     shift
-    [ "$part" = first ] || { op='!~'; join='&'; }
+    [ "$part" -lt "$parts" ] || { op='!~'; join='&'; }
     listed=$(dotnet test "$(dll "$project")" --list-tests "$@") || return 1
-    classes=$(sed -nE "s/^ +(Plate\.$project\.Tests\.[A-Za-z0-9_]+)\..*/\1/p" <<< "$listed" | LC_ALL=C sort -u | awk 'NR % 2 == 1')
+    classes=$(sed -nE "s/^ +(Plate\.$project\.Tests\.[A-Za-z0-9_]+)\..*/\1/p" <<< "$listed" | LC_ALL=C sort -u \
+        | awk -v part="$part" -v parts="$parts" 'part < parts ? NR % parts == part : NR % parts != 0')
     [ -n "$classes" ] || { echo "Couldn't list the $project test classes to split them." >&2; return 1; }
     awk -v op="$op" -v join="$join" '{ printf "%sFullyQualifiedName%s%s.", (NR > 1 ? join : ""), op, $0 }' <<< "$classes"
 }
@@ -62,7 +74,7 @@ prepare() {
 
 # Installs the browser of one of CI's browser jobs (unless the cache had it) and the Ubuntu packages it needs.
 install_browser() {
-    local package version apt_config mirrors=/etc/apt/apt-mirrors.txt try
+    local package version apt_config mirrors=/etc/apt/apt-mirrors.txt packages=~/.cache/playwright-packages try limit
     local -a playwright
     # Playwright runs from its NuGet package. Restore writes the .metadata file last, once the rest is unpacked.
     version=$(sed -nE 's/.*"Microsoft\.Playwright" Version="([^"]+)".*/\1/p' "$(project E2E)/Plate.E2E.Tests.csproj")
@@ -79,17 +91,31 @@ install_browser() {
         return 0
     fi
 
-    # Without this, apt also upgrades the listed packages that GitHub's image already has, and with them three compilers.
+    # Without the first line, apt also upgrades the listed packages that GitHub's image already has, and with them three
+    # compilers. The second keeps the downloads where CI caches them.
     apt_config=$work/apt.conf
-    echo 'APT::Get::Upgrade "false";' > "$apt_config"
+    printf '%s\n' 'APT::Get::Upgrade "false";' "Dir::Cache::Archives \"$packages/\";" > "$apt_config"
+    mkdir -p "$packages"
+    # Usually CI's cache has the packages from an earlier run. apt refuses them as a whole when they no longer fit the
+    # image, and the dry run fails when one is still missing; then they are downloaded as if there were no cache.
+    if compgen -G "$packages/*.deb" > /dev/null \
+        && sudo APT_CONFIG="$apt_config" apt-get install -y --no-install-recommends --no-download "$packages"/*.deb \
+        && APT_CONFIG="$apt_config" "${playwright[@]}" install-deps --dry-run "$engine"; then
+        echo "The browser's system packages came from the cache."
+        return 0
+    fi
+
     # The packages normally take half a minute, but on 2026-12-22 the mirror was so slow that they used up the job's 30
-    # minutes. Each try gets 4 minutes, and after the first one Azure's mirror is dropped for Ubuntu's own; apt keeps what
-    # it has already downloaded. The whole installer runs as root because `timeout` can't stop a root apt-get otherwise.
+    # minutes, and on 2026-12-25 a run waited 4 minutes for it. The first try gets 90 seconds and the others 4 minutes, and
+    # after the first one Azure's mirror is dropped for Ubuntu's own; apt keeps what it has already downloaded. The whole
+    # installer runs as root because `timeout` can't stop a root apt-get otherwise.
     for try in 1 2 3; do
-        if sudo APT_CONFIG="$apt_config" timeout --kill-after=15 240 "${playwright[@]}" install-deps "$engine"; then
+        limit=$((try == 1 ? 90 : 240))
+        if sudo APT_CONFIG="$apt_config" timeout --kill-after=15 "$limit" "${playwright[@]}" install-deps "$engine"; then
+            sudo chown -R "$(id -u)" "$packages"
             return 0
         fi
-        echo "Installing the browser's system packages failed or took over 4 minutes (try $try of 3)." >&2
+        echo "Installing the browser's system packages failed or took over $limit seconds (try $try of 3)." >&2
         # apt-get can outlive the shell that `timeout` stopped, and would hold the lock the next try needs.
         sudo pkill -x apt-get || true
         for _ in {1..20}; do
@@ -110,7 +136,14 @@ finish_preparing() {
     local since=$SECONDS
     [ "$ci" = true ] || return 0
     wait "$preparing" || { cat "$work/prepare.log" >&2; return 1; }
-    echo "The tests waited $((SECONDS - since)) s for the downloads. $(grep -m 1 '^Need to get' "$work/prepare.log" || true)"
+    echo "The tests waited $((SECONDS - since)) s for the downloads. $(grep -m 1 -e '^Need to get' -e 'came from the cache' "$work/prepare.log" || true)"
+}
+
+# Compiler and analyzer warnings fail the checks; NuGet's audit warnings (NU1901-NU1904) don't, so an advisory published
+# for a package doesn't block an unrelated deploy. GitHub's dependency check reports those.
+build() {
+    dotnet build "$(project "$1")" --configuration Release --no-restore "-p:RunAnalyzers=$analyzers" \
+        -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
 }
 
 # Runs built tests without going through MSBuild again, which saves a few seconds each time. Anything after a `--` has to
@@ -123,7 +156,7 @@ run_tests() {
 
 run_web_tests() {
     local filter
-    if [ -z "$part" ]; then
+    if [ "$parts" = 1 ]; then
         run_tests web Web
         return
     fi
@@ -137,18 +170,16 @@ run_web_tests() {
 # is retried. The retry records a Playwright trace of each test (PLATE_E2E_TRACE_DIR): only there, since tracing every
 # test would slow the whole suite.
 run_browser_tests() {
-    local classes filter mine
+    local classes filter mine only
     if [ "$ci" = false ]; then
         run_tests browser E2E
         return
     fi
     # Everything that isn't WebKit's belongs to Chromium's jobs, so no test can fall between the two.
-    if [ "$engine" = webkit ]; then
-        mine="DisplayName~webkit"
-    else
-        classes=$(part_filter E2E --filter "DisplayName!~webkit") || return 1
-        mine="($classes)&DisplayName!~webkit"
-    fi
+    only="DisplayName!~webkit"
+    [ "$engine" != webkit ] || only="DisplayName~webkit"
+    classes=$(part_filter E2E --filter "$only") || return 1
+    mine="($classes)&$only"
     # One thread for each core of GitHub's runners. Five to eight were no faster (2026-12-24).
     if run_tests browser E2E --filter "$mine" -- xUnit.MaxParallelThreads=4; then
         return 0
@@ -175,7 +206,7 @@ PY
 # The integration and browser tests start Postgres through Testcontainers; without Docker every one of them fails.
 docker info > /dev/null 2>&1 || { echo "Docker isn't running. Start Docker Desktop and run the checks again." >&2; exit 1; }
 
-if [ "$ci" = true ]; then
+if [ "$ci" = true ] && [ "$mode" != --ci-fast ]; then
     prepare > "$work/prepare.log" 2>&1 &
     preparing=$!
 fi
@@ -184,9 +215,7 @@ if [ "${projects[0]}" = Core ]; then
 fi
 for name in "${projects[@]}"; do
     dotnet restore "$(project "$name")"
-    # Compiler and analyzer warnings fail the checks; NuGet's audit warnings (NU1901-NU1904) don't, so an advisory
-    # published for a package doesn't block an unrelated deploy. GitHub's dependency check reports those.
-    dotnet build "$(project "$name")" --configuration Release --no-restore -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
+    build "$name"
     case "$name" in
         Core) run_tests core Core ;;
         Web)
@@ -202,3 +231,8 @@ for name in "${projects[@]}"; do
             ;;
     esac
 done
+# The browser tests reference every other project, so this is the build with analyzers that CI's other jobs rely on.
+if [ "$mode" = --ci-fast ]; then
+    dotnet restore "$(project E2E)"
+    build E2E
+fi

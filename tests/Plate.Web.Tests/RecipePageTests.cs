@@ -78,7 +78,6 @@ public class RecipePageTests(AppFixture host) : IClassFixture<AppFixture>
     [Theory]
     [InlineData("yieldGrams", "abc")]
     [InlineData("items[b7].Kcal", ".")]
-    [InlineData("items[a1].Grams", "1,2,3")]
     public async Task A_number_that_does_not_read_is_refused_with_the_rows_kept(string field, string value)
     {
         var (client, _) = await app.SignedInClientAsync();

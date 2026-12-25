@@ -311,8 +311,8 @@ public class DailyTotalsTests(PostgresFixture fixture) : IClassFixture<PostgresF
     public async Task The_admin_command_shows_the_last_days_newest_first()
     {
         // A database of its own, so the output is only what is added here.
-        var connection = await fixture.NewDatabaseAsync($"totals_{Guid.NewGuid():N}");
-        await using var app = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = connection });
+        var connection = await fixture.CopyDatabaseAsync();
+        await using var app = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["ConnectionStrings:Default"] = connection, ["Startup:PrepareData"] = "false" });
         var today = DateOnly.FromDateTime(app.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime);
         await using (var db = fixture.CreateContext(null, connection))
         {

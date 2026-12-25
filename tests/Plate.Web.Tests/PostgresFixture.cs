@@ -22,6 +22,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     // Started once per test process; Testcontainers' reaper removes the container when the process ends.
     private static readonly Lazy<Task<PostgreSqlContainer>> Shared = new(StartAsync);
 
+    // The schema without the seeds, for tests that look at what a start does to a few rows of their own.
+    private static readonly Lazy<Task> Migrated = new(MigrateTemplateAsync);
+    private const string MigratedTemplate = "gym_migrated";
+
     // One copy at a time: CREATE DATABASE fails while anything else is using the template.
     private static readonly SemaphoreSlim Copying = new(1, 1);
 
@@ -53,30 +57,67 @@ public sealed class PostgresFixture : IAsyncLifetime
         return container;
     }
 
+    private static async Task MigrateTemplateAsync()
+    {
+        var container = await Shared.Value;
+        await ExecuteAsync(container, $"CREATE DATABASE {MigratedTemplate}");
+        var connection = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = MigratedTemplate }.ConnectionString;
+        await using (var db = Context(connection, null))
+        {
+            await db.Database.MigrateAsync();
+        }
+
+        // A pooled connection to the template would make every copy fail.
+        NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
+    }
+
+    private static async Task ExecuteAsync(PostgreSqlContainer container, string sql)
+    {
+        await using var admin = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = "postgres" }.ConnectionString);
+        await admin.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, admin);
+        await command.ExecuteNonQueryAsync();
+    }
+
     private readonly List<(string Name, string ConnectionString)> created = [];
 
     public string ConnectionString { get; private set; } = "";
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync() => ConnectionString = await CopyAsync("gym");
+
+    /// <summary>
+    /// One more database for a test that can't share the class's: migrated and seeded as the app does at startup, or with
+    /// the tables only. A copy takes a tenth of a second; preparing an empty one (<see cref="NewDatabaseAsync"/>) takes
+    /// seconds, so that is for tests of the migrations and of the first start. Give an app on a copy the setting
+    /// <c>Startup:PrepareData</c> = false.
+    /// </summary>
+    public async Task<string> CopyDatabaseAsync(bool seeded = true)
+    {
+        if (!seeded)
+        {
+            await Migrated.Value;
+        }
+
+        return await CopyAsync(seeded ? "gym" : MigratedTemplate);
+    }
+
+    private async Task<string> CopyAsync(string template)
     {
         var container = await Shared.Value;
         var name = $"t_{Guid.NewGuid():N}";
-        var server = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = "postgres" }.ConnectionString;
         await Copying.WaitAsync();
         try
         {
-            await using var admin = new NpgsqlConnection(server);
-            await admin.OpenAsync();
-            await using var create = new NpgsqlCommand($"CREATE DATABASE {name} TEMPLATE gym", admin);
-            await create.ExecuteNonQueryAsync();
+            await ExecuteAsync(container, $"CREATE DATABASE {name} TEMPLATE {template}");
         }
         finally
         {
             Copying.Release();
         }
 
-        ConnectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name }.ConnectionString;
-        created.Add((name, ConnectionString));
+        var connection = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name }.ConnectionString;
+        created.Add((name, connection));
+        return connection;
     }
 
     public async Task DisposeAsync()

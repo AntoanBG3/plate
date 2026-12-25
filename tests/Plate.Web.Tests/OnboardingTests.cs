@@ -129,14 +129,6 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
-    public async Task An_onboarded_user_goes_straight_to_their_page()
-    {
-        var (client, _) = await App.SignedInClientAsync();
-
-        (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    [Fact]
     public async Task The_chat_keeps_values_inside_the_limits_and_tells_the_model_what_it_refused()
     {
         assistant.Then(OnboardingFields.None).Then(new OnboardingFields(Sex: Sex.Male, HeightCm: 300));

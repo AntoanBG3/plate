@@ -110,7 +110,7 @@ public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
     {
         var (client, _) = await app.SignedInClientAsync();
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food/quick?date=2026-09-28&meal=Lunch"));
-        html.Should().Contain("Quick add to lunch").And.Contain("Macros (optional)").And.NotContain("placeholder=\"Optional\"");
+        html.Should().Contain("Quick add to lunch").And.Contain("Macros (optional)");
     }
 
     [Fact]

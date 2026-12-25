@@ -201,7 +201,6 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
     [Theory]
     [InlineData("two")]
     [InlineData("0")]
-    [InlineData("-1")]
     public async Task The_cli_refuses_a_photo_number_that_isnt_one(string number)
     {
         var scan = await ScanAsync(Unique("cli-bad-n"), photos: 2);

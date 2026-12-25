@@ -48,9 +48,10 @@ jobs:
           files=$(gh api "$api/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename')
           # The comparison lists at most 300 files.
           [ "$(wc -l <<< "$files")" -lt 300 ]
-          # Pull requests can only read caches saved on their target branch, so a new set of packages has to run here.
-          if grep -qE '\.csproj$|(^|/)global\.json$' <<< "$files"; then
-            echo "Project files changed: running the tests to save their caches."
+          # Pull requests can only read caches saved on their target branch, so a new set of packages has to run here, and
+          # so does this file, which names the caches.
+          if grep -qE '\.csproj$|(^|/)global\.json$|^\.github/workflows/ci\.yml$' <<< "$files"; then
+            echo "Project files or the workflow changed: running the tests to save their caches."
             exit 0
           fi
           tree=$(gh api "$api/commits/$GITHUB_SHA" --jq .commit.tree.sha)
@@ -77,28 +78,48 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Every job spends its first minute on setup and the build, so more parts than these would save little.
+        # tests/js/ci-checks.test.cjs checks that no part is missing.
         include:
-          - name: JavaScript, Core and Web, first half
-            mode: --ci-core-web
-            artifact: core-web
+          - name: JavaScript, Core and warnings
+            mode: --ci-fast
+            artifact: fast
+            nuget: browser
+          - name: Web, part 1 of 3
+            mode: --ci-web=1/3
+            artifact: web-1
             nuget: web
-          - name: Web, second half
-            mode: --ci-web-rest
-            artifact: web-rest
+          - name: Web, part 2 of 3
+            mode: --ci-web=2/3
+            artifact: web-2
             nuget: web
-          - name: Browser (Chromium), first half
-            mode: --ci-chromium-first
-            artifact: chromium-first
+          - name: Web, part 3 of 3
+            mode: --ci-web=3/3
+            artifact: web-3
+            nuget: web
+          - name: Browser (Chromium), part 1 of 3
+            mode: --ci-chromium=1/3
+            artifact: chromium-1
             nuget: browser
             engine: chromium
-          - name: Browser (Chromium), second half
-            mode: --ci-chromium-rest
-            artifact: chromium-rest
+          - name: Browser (Chromium), part 2 of 3
+            mode: --ci-chromium=2/3
+            artifact: chromium-2
             nuget: browser
             engine: chromium
-          - name: Browser (WebKit)
-            mode: --ci-webkit
-            artifact: webkit
+          - name: Browser (Chromium), part 3 of 3
+            mode: --ci-chromium=3/3
+            artifact: chromium-3
+            nuget: browser
+            engine: chromium
+          - name: Browser (WebKit), part 1 of 2
+            mode: --ci-webkit=1/2
+            artifact: webkit-1
+            nuget: browser
+            engine: webkit
+          - name: Browser (WebKit), part 2 of 2
+            mode: --ci-webkit=2/2
+            artifact: webkit-2
             nuget: browser
             engine: webkit
     timeout-minutes: 30
@@ -129,15 +150,18 @@ jobs:
         with:
           path: ~/.nuget/packages
           key: nuget-${{ matrix.nuget }}-${{ hashFiles('**/*.csproj', 'global.json') }}
-      # Caches Playwright's browsers across runs; check.sh still installs the Ubuntu packages they need. Keyed on
-      # ubuntu-24.04 (WebKit builds are distro-specific) with no restore-keys so bumps don't keep old browsers.
+      # Caches Playwright's browsers and the Ubuntu packages WebKit needs: 115 MB that a slow mirror has held up for
+      # minutes. Keyed on ubuntu-24.04 (WebKit builds are distro-specific) with no restore-keys so bumps don't keep old
+      # browsers.
       - uses: actions/cache@v6
         if: matrix.engine
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-ubuntu-24.04-${{ matrix.engine }}-${{ hashFiles('tests/Plate.E2E.Tests/Plate.E2E.Tests.csproj') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/playwright-packages
+          key: playwright-packages-ubuntu-24.04-${{ matrix.engine }}-${{ hashFiles('tests/Plate.E2E.Tests/Plate.E2E.Tests.csproj') }}
       - uses: actions/setup-node@v7
-        if: matrix.mode == '--ci-core-web'
+        if: matrix.mode == '--ci-fast'
         with:
           node-version: '24'
       - name: Build and test

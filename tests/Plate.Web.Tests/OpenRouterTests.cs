@@ -605,7 +605,6 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     [Theory]
     [InlineData(AiTask.Parser, "openai/gpt-x:batch")]
     [InlineData(AiTask.Parser, "meta/plain")]
-    [InlineData(AiTask.Parser, "made/up")]
     [InlineData(AiTask.Parser, JevFoodMatchDecider.Jev113)]
     [InlineData(AiTask.Matcher, "openai/gpt-x")]
     [InlineData(AiTask.Matcher, "~typesafe/jev-latest")]

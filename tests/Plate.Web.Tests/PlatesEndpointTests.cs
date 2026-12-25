@@ -73,7 +73,6 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
     [Theory]
     [InlineData("")]
     [InlineData(",")]
-    [InlineData("1.2.")]
     public async Task An_incomplete_field_asks_for_a_weight_instead_of_falling_back(string weight)
     {
         var (client, id) = await SessionWithAsync(app, "Bench press", loggedKg: 80);

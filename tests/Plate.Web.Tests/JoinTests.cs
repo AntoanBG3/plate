@@ -208,8 +208,10 @@ public class JoinTests(PostgresFixture fixture) : IAsyncLifetime, IClassFixture<
     [Theory]
     [InlineData("/join/abc123", "/join/{token}")]
     [InlineData("/JOIN/abc123", "/join/{token}")]
+    [InlineData("/reset/abc123", "/reset/{token}")]
+    [InlineData("/RESET/abc123", "/reset/{token}")]
     [InlineData("/today", "/today")]
     [InlineData(null, null)]
-    public void The_error_log_never_keeps_an_invite_token(string? path, string? stored) =>
+    public void The_error_log_never_keeps_an_invite_or_reset_token(string? path, string? stored) =>
         ErrorCaptureHandler.Redact(path).Should().Be(stored);
 }

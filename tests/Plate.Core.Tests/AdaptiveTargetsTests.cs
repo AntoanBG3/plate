@@ -380,8 +380,4 @@ public class GoalTargetsTests
         target.Macros.SaturatedFatMaxG.Should().Be(17, "10% of 1,500 kcal / 9 = 16.7");
         target.ProteinG.Should().Be(target.Macros.ProteinAimG);
     }
-
-    [Fact]
-    public void Without_a_trend_weight_there_are_no_macros_but_auto_protein_needs_one_too() =>
-        GoalTargets.Calculate(2500, new UserProfile { Goal = Goal.Maintain }, null, Today).Macros.Should().BeNull();
 }

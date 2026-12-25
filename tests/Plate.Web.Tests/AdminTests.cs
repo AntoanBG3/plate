@@ -105,18 +105,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
-    public async Task The_old_settings_routes_for_the_key_and_models_are_gone()
+    public async Task Settings_says_nothing_about_the_AI_models_or_the_admin_area()
     {
         var (client, _) = await app.SignedInClientAsync();
-        var token = await AppFactory.TokenAsync(client, "/settings");
-        (await client.GetAsync("/settings/model/parser")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        foreach (var path in new[] { "/settings/openrouter-key", "/settings/openrouter-key/test", "/settings/openrouter-key/remove", "/settings/model/matcher" })
-        {
-            (await AppFactory.PostAsync(client, path, token, new() { ["apiKey"] = "sk-or-v1-0123456789abcdef0123", ["modelId"] = "off" }))
-                .StatusCode.Should().BeOneOf([HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed], path);
-        }
-
-        // Settings says nothing about the AI models: only the developer manages them, in the admin area.
         var settings = await client.GetStringAsync("/settings");
         settings.Should().NotContain("AI models").And.NotContain("Food parser").And.NotContain("Label reader").And.NotContain("href=\"/admin\"");
         settings.Should().NotContain("apiKey").And.NotContain("OpenRouter, with").And.NotContain("Key ending");

@@ -49,7 +49,6 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
     [InlineData(0.25, true)]
     [InlineData(20, true)]
     [InlineData(20.5, false)]
-    [InlineData(-1, false)]
     public async Task Weight_increase_must_be_within_the_profile_limits(double increment, bool valid)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

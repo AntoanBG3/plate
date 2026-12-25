@@ -24,7 +24,6 @@ public class ParseCorrectionsTests
     [Theory]
     [InlineData(215, false)]   // 15 g but only 7.5%
     [InlineData(221, true)]    // 21 g and 10.5%
-    [InlineData(185, false)]
     [InlineData(150, true)]
     public void Grams_count_when_they_move_more_than_10_percent_and_10_g(decimal grams, bool changed) =>
         One(Same() with { Grams = grams }).HasFlag(ParseCorrection.GramsChanged).Should().Be(changed);

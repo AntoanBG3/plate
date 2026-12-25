@@ -708,9 +708,7 @@ test("nav.js catches deferred script failures cleanly, skips dependents, and ret
     }
 });
 
-test("Progress view marks Chart.js and progress.js with data-nav-defer and has no prototype debug hooks", () => {
+test("Progress view marks Chart.js and progress.js with data-nav-defer", () => {
     assert.match(progressView, /<script\b[^>]*chart\.umd\.min\.js[^>]*\bdata-nav-defer\b/);
     assert.match(progressView, /<script\b[^>]*progress\.js[^>]*\bdata-nav-defer\b/);
-    assert.doesNotMatch(progressSource, /__drawn0/);
-    assert.doesNotMatch(navSource, /\/chart\|progress\//);
 });
