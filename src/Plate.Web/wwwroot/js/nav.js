@@ -1,7 +1,8 @@
 // Soft navigation: same-origin links and plain POST forms fetch the next page and swap the top bar, main
 // content and overlays inside a View Transition, so the tab bar, scripts and the set queue stay alive.
-// Anything unexpected falls back to a normal navigation. Pages are never cached; a prefetch started on
-// touch is used once, within a few seconds, and dropped after any write.
+// Anything unexpected falls back to a normal navigation. The four main tabs are kept in memory while the
+// app is open (scoped to the signed-in account and shell, dropped on any write) so returning to a tab shows
+// it at once while the server's copy loads; a prefetch started on touch is used once, within a few seconds.
 (function () {
     "use strict";
 
@@ -65,6 +66,66 @@
         }
     }
 
+    // The four tab roots as last seen, in memory for this open app only. Shown at once on a tap and always
+    // followed by the server's copy. Scoped to the signed-in account and shell, skipped when a response
+    // carries one-shot notices, and dropped on any write or auth/shell change.
+    const TABS = ["/today", "/train", "/food", "/progress"];
+    const KEEP_MS = 10 * 60000;
+    const ONE_SHOT = "[data-undo-url], [data-scroll-to], .banner.is-success, .banner.is-error, .banner.is-info";
+    const seen = new Map();
+    let cacheEpoch = 0;
+
+    const isTab = (url) => TABS.includes(url.pathname) && !url.search && !url.hash;
+    const isSignedIn = (el) => !!el.dataset.userId && !!el.dataset.shell && !el.dataset.shell.endsWith("-out");
+    function forget() {
+        cacheEpoch++;
+        seen.clear();
+    }
+    const hasOneShot = (doc) => {
+        if (doc.querySelector(ONE_SHOT)) {
+            return true;
+        }
+        const saved = doc.querySelector("[data-saved-review]");
+        return !!(saved && saved.dataset?.savedReview);
+    };
+    const plain = (text) => text
+        .replace(/"RequestVerificationToken"\s*:\s*"[^"]*"/g, '"RequestVerificationToken":""')
+        .replace(/<input\b[^>]*\bname="__RequestVerificationToken"[^>]*>/gi, '<input name="__RequestVerificationToken">')
+        .replace(/\bCfDJ8[\w-]+/g, "")
+        .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "")
+        .replace(/\bnonce=(?:"[^"]*"|'[^']*')/gi, "nonce=")
+        .replace(/\bdata-elapsed=(?:"[^"]*"|'[^']*')/gi, "data-elapsed")
+        .replace(/(<[^>]*\bdata-elapsed\b[^>]*>)[^<]*/gi, "$1");
+
+    function readSeen(url, isBack) {
+        if (!isSignedIn(root)) {
+            forget();
+            return null;
+        }
+        if (!isTab(url)) {
+            return null;
+        }
+        const leaving = isBack
+            ? root.dataset.tab !== url.pathname.slice(1) || Number(root.dataset.depth || 0) > 0
+            : url.pathname !== location.pathname;
+        if (!leaving) {
+            return null;
+        }
+        const kept = seen.get(url.pathname);
+        if (!kept) {
+            return null;
+        }
+        if (kept.userId !== root.dataset.userId || kept.shell !== root.dataset.shell || kept.version !== root.dataset.version) {
+            forget();
+            return null;
+        }
+        if (!(performance.now() - kept.at < KEEP_MS)) {
+            seen.delete(url.pathname);
+            return null;
+        }
+        return kept;
+    }
+
     // Start loading on touch: on iOS the click arrives 100 to 150 ms after the finger goes down.
     document.addEventListener("pointerdown", (event) => {
         const url = eligibleLink(event.target.closest("a[href]"), event);
@@ -89,10 +150,18 @@
     // The touch became a scroll (iOS cancels the pointer), so the page won't be opened.
     document.addEventListener("pointercancel", dropPrefetch, { passive: true });
 
-    // Any write makes a prefetched page stale.
+    // Any write makes a prefetched or kept tab page stale.
     document.addEventListener("htmx:beforeRequest", (event) => {
-        if ((event.detail.requestConfig.verb || "get") !== "get") {
+        if ((event.detail?.requestConfig?.verb || "get").toLowerCase() !== "get") {
             dropPrefetch();
+            forget();
+        }
+    });
+    document.addEventListener("submit", forget, true);
+    document.addEventListener("change", forget, true);
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            forget();
         }
     });
 
@@ -204,6 +273,7 @@
         // data-shell is the language and signed-in state: the script strings and the session live outside the swap.
         // data-version changes on deploy: the stylesheets and scripts in <head> are the old ones until a full load.
         if (!nextShell || !shell || next.dataset.shell !== root.dataset.shell || next.dataset.userId !== root.dataset.userId || next.dataset.version !== root.dataset.version) {
+            forget();
             throw new FullLoad(finalUrl);
         }
 
@@ -292,9 +362,17 @@
                 root.classList.add("is-navigating");
             }
         }, SLOW_MS);
+        let shownEarly = false;
         try {
+            if (init) {
+                dropPrefetch();
+                forget();
+            }
             // A set edit still being typed is saved first, so the next page (or this one again) shows it.
             if (window.gymFlushEdits) {
+                if (document.querySelector(".is-dirty, .is-saving")) {
+                    forget();
+                }
                 await window.gymFlushEdits();
             }
             // A submitted write must still run, even if the user chose another page while edits were flushing.
@@ -302,11 +380,41 @@
                 return;
             }
             if (beforePost && !await beforePost()) return;
-            const response = await ((!init && takePrefetch(url)) || request(url, init || undefined));
+            if (!isCurrent() && !init) {
+                return;
+            }
+            if (init) {
+                forget();
+            }
+            const epoch = cacheEpoch;
+            let early = null;
+            let asked = null;
+            const kept = !init ? readSeen(url, isBack) : null;
+            if (kept) {
+                asked = takePrefetch(url) || request(url);
+                asked.catch(() => {});
+                early = kept.text;
+                await swapIn(new DOMParser().parseFromString(early, "text/html"), url.href, {
+                    push, isBack, scrollY, instant, same: false, swap: false, posted: false, isCurrent,
+                });
+                if (!isCurrent()) {
+                    return;
+                }
+                shownEarly = true;
+                push = false;
+            }
+            const response = await (asked || (!init && takePrefetch(url)) || request(url, init || undefined));
+            if (init) {
+                forget();
+            }
             if (!isCurrent()) {
                 return;
             }
-            const finalUrl = new URL(response.url);
+            const finalUrl = new URL(response.url || url.href, location.href);
+            if (!init && response.status === 401) {
+                forget();
+                throw new FullLoad(finalUrl.href);
+            }
             const html = (response.headers.get("Content-Type") || "").includes("text/html");
             if (init?.method === "POST" && !response.redirected && response.status >= 400
                 && (!html || response.status === 404 || response.status === 405 || response.status === 429 || response.status >= 500)) {
@@ -328,9 +436,43 @@
                 return;
             }
             const doc = new DOMParser().parseFromString(text, "text/html");
+            const next = doc.documentElement;
+            const sameShell = !!doc.querySelector(".app-scale")
+                && next.dataset.shell === root.dataset.shell
+                && next.dataset.userId === root.dataset.userId
+                && next.dataset.version === root.dataset.version;
+            const redirected = finalUrl.pathname !== url.pathname || finalUrl.search !== url.search;
+            if (!sameShell || !isSignedIn(next) || (shownEarly && redirected)) {
+                forget();
+            }
+            if (!init && isTab(finalUrl)) {
+                if (response.ok && epoch === cacheEpoch && sameShell && isSignedIn(next) && !hasOneShot(doc)) {
+                    seen.set(finalUrl.pathname, {
+                        text,
+                        at: performance.now(),
+                        userId: next.dataset.userId,
+                        shell: next.dataset.shell,
+                        version: next.dataset.version,
+                    });
+                } else {
+                    seen.delete(finalUrl.pathname);
+                }
+            }
+            if (shownEarly) {
+                if (!sameShell) {
+                    throw new FullLoad(finalUrl.href);
+                }
+                if (!redirected) {
+                    if (plain(early) === plain(text) || document.querySelector(".is-dirty, .sheet:not([hidden])")) {
+                        return;
+                    }
+                    keepScroll = true;
+                    instant = true;
+                }
+            }
             const posted = init?.method === "POST";
             // The same page: at the same path, or a view that names itself (data-page) because it is shown at several.
-            const page = doc.documentElement.dataset.page;
+            const page = next.dataset.page;
             const samePlace = finalUrl.pathname === location.pathname || (!!page && page === root.dataset.page);
             // A form that comes back as the page it was sent from (an error) is that page again: it keeps its
             // address, since the form's own answers a POST only and would break on reload or Back.
@@ -350,7 +492,10 @@
                 return;
             }
             if (error instanceof FullLoad) {
+                forget();
                 location.href = error.url;
+            } else if (shownEarly) {
+                window.gymToast?.(t("Couldn't load the page."));
             } else {
                 fallback();
             }
