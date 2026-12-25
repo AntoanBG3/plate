@@ -117,6 +117,17 @@ public sealed class ErrorCaptureHandler(ErrorRecorder recorder) : IExceptionHand
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
+        if (StartupWarmUp.IsWarmUpRequest(context))
+        {
+            if (!context.RequestAborted.IsCancellationRequested)
+            {
+                StartupWarmUp.RecordException(context, exception);
+            }
+
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            return true;
+        }
+
         if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
         {
             return false; // the phone went away mid-request

@@ -90,6 +90,11 @@ public sealed class ServerTimingMiddleware(RequestDelegate next, IOptions<SlowRe
 
     private void LogIfSlow(HttpContext context, double app, RequestDbStats stats)
     {
+        if (StartupWarmUp.IsWarmUpRequest(context))
+        {
+            return;
+        }
+
         var appLimit = WaitsForAi(stats.Endpoint) ? limits.Value.AiAppMs : limits.Value.AppMs;
         if (!Over(app, appLimit) && !Over(stats.Milliseconds, limits.Value.DbMs))
         {

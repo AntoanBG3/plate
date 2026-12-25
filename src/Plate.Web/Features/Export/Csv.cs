@@ -6,14 +6,43 @@ namespace Plate.Web.Features.Export;
 /// <summary>Writes RFC 4180 CSV with invariant-culture numbers, so files open the same in any locale.</summary>
 public sealed class Csv
 {
+    internal const int FlushThreshold = 16 * 1024;
+
     private readonly StringBuilder text = new();
+    private readonly TextWriter? output;
 
     public Csv(params string[] header) => Row(header);
+
+    public Csv(TextWriter output, params string[] header)
+    {
+        this.output = output;
+        if (header.Length > 0)
+        {
+            Row(header);
+        }
+    }
 
     public Csv Row(params object?[] cells)
     {
         text.AppendJoin(',', cells.Select(Cell)).Append("\r\n");
         return this;
+    }
+
+    public ValueTask RowAsync(object?[] cells, CancellationToken ct = default)
+    {
+        Row(cells);
+        return output is not null && text.Length >= FlushThreshold ? FlushAsync(ct) : ValueTask.CompletedTask;
+    }
+
+    public async ValueTask FlushAsync(CancellationToken ct = default)
+    {
+        if (output is null || text.Length == 0)
+        {
+            return;
+        }
+
+        await output.WriteAsync(text, ct);
+        text.Clear();
     }
 
     public override string ToString() => text.ToString();

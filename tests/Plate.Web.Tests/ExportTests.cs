@@ -44,6 +44,65 @@ public class CsvTests
     [Fact]
     public void Leaves_negative_numbers_alone() =>
         new Csv("x").Row(-1.5m).ToString().Should().Be("x\r\n-1.5\r\n");
+
+    private sealed class CountingStringWriter : StringWriter
+    {
+        public int WriteCalls { get; private set; }
+
+        public override Task WriteAsync(StringBuilder? value, CancellationToken cancellationToken = default)
+        {
+            WriteCalls++;
+            return base.WriteAsync(value, cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task Streams_rows_across_multiple_flush_boundaries_identically_to_in_memory_csv()
+    {
+        var expected = new Csv("id", "text", "amount", "date", "flag");
+        await using var writer = new CountingStringWriter();
+        var streamed = new Csv(writer, "id", "text", "amount", "date", "flag");
+        var day = new DateOnly(2026, 10, 1);
+
+        // Cross multiple 16 KB flush boundaries with Cyrillic, commas, quotes, newlines and formula prefixes.
+        for (var i = 0; i < 600; i++)
+        {
+            object?[] cells =
+            [
+                i,
+                i % 5 == 0 ? $"=Баница \"{i}\", парче\nред 2" : $"Кисело мляко, {i}, с мед и орехи",
+                i % 3 == 0 ? null : 12.345m + i,
+                day.AddDays(i % 30),
+                i % 2 == 0,
+            ];
+            expected.Row(cells);
+            await streamed.RowAsync(cells);
+        }
+
+        // Also verify a single row wider than the flush threshold flushes cleanly.
+        object?[] wide = [999, new string('я', Csv.FlushThreshold + 100), 1.5m, day, true];
+        expected.Row(wide);
+        await streamed.RowAsync(wide);
+
+        writer.WriteCalls.Should().BeGreaterThanOrEqualTo(3, "large output must flush incrementally during streaming");
+
+        await streamed.FlushAsync();
+        await streamed.FlushAsync(); // second flush on empty buffer is a no-op
+
+        writer.ToString().Should().Be(expected.ToString());
+    }
+
+    [Fact]
+    public async Task Empty_streamed_csv_writes_header_on_flush()
+    {
+        await using var writer = new CountingStringWriter();
+        var csv = new Csv(writer, "a", "b");
+
+        await csv.FlushAsync();
+
+        writer.WriteCalls.Should().Be(1);
+        writer.ToString().Should().Be("a,b\r\n");
+    }
 }
 
 public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
@@ -215,6 +274,182 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         files["templates.csv"].Should().StartWith("template,archived,exercise,exercise_order,superset_group,working_sets,rep_min,rep_max,rest_seconds\r\n")
             .And.Contain("Mobility,false,,,,,,,\r\n");
+    }
+
+    [Fact]
+    public async Task Streamed_zip_matches_in_memory_csv_across_multiple_flush_boundaries()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var start = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
+        var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
+
+        // Bodyweight (> 32 KB: 1700 rows)
+        var expectedBodyweight = new Csv("date", "weight_kg", "waist_cm");
+        var startDay = new DateOnly(2021, 1, 1);
+        var weights = new List<BodyweightEntry>(1700);
+        for (var i = 0; i < 1700; i++)
+        {
+            var entry = new BodyweightEntry
+            {
+                UserId = s.UserId,
+                Date = startDay.AddDays(i),
+                WeightKg = 80m + (i % 50) * 0.1m,
+                WaistCm = i % 2 == 0 ? 85.5m : null,
+            };
+            weights.Add(entry);
+            expectedBodyweight.Row(entry.Date, entry.WeightKg, entry.WaistCm);
+        }
+        s.Db.Bodyweights.AddRange(weights);
+
+        // Sets (> 32 KB: 650 rows across 13 sessions)
+        var expectedSets = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
+        var sessions = new List<WorkoutSession>(13);
+        for (var w = 0; w < 13; w++)
+        {
+            var sessionStart = start.AddDays(w);
+            var session = new WorkoutSession
+            {
+                UserId = s.UserId,
+                StartedAt = sessionStart,
+                EndedAt = sessionStart.AddHours(1),
+                Notes = $"Session {w}, \"heavy\"",
+                Exercises =
+                [
+                    new SessionExercise
+                    {
+                        ExerciseId = bench.Id,
+                        SortOrder = 0,
+                        WorkingSets = 50,
+                        RepMin = 6,
+                        RepMax = 10,
+                        RestSeconds = 120,
+                        WeightIncrementKg = 2.5m,
+                        Sets = Enumerable.Range(1, 50).Select(n => new SetEntry
+                        {
+                            ClientId = Guid.NewGuid(),
+                            SetNumber = n,
+                            IsWarmup = n == 1,
+                            WeightKg = 60m + w * 2.5m,
+                            Reps = 8,
+                            Rpe = n % 3 == 0 ? 8.5m : null,
+                            CompletedAt = sessionStart.AddMinutes(n),
+                        }).ToList(),
+                    },
+                ],
+            };
+            sessions.Add(session);
+        }
+        s.Db.Sessions.AddRange(sessions);
+
+        // Food log (> 48 KB: 350 rows with Cyrillic, commas, quotes and formula-like text)
+        var expectedFoodLog = new Csv("date", "meal", "description", "status", "grams", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "ai_model", "match_model", "created_at_utc", "unit", "parse_run_id", "parse_item_index");
+        var foodEntries = new List<FoodLogEntry>(350);
+        for (var i = 0; i < 350; i++)
+        {
+            var entry = new FoodLogEntry
+            {
+                UserId = s.UserId,
+                Date = startDay.AddDays(i),
+                Meal = (Meal)(i % 4),
+                Description = i % 7 == 0 ? $"=Баница \"{i}\", 2 парчета" : $"Пилешко филе, ред {i}",
+                Status = i % 2 == 0 ? "raw" : null,
+                Grams = 150m + i % 100,
+                Kcal = 300.5m,
+                ProteinG = 35.2m,
+                CarbsG = 12.1m,
+                FatG = 8.4m,
+                FiberG = i % 3 == 0 ? 2.5m : null,
+                SaturatedFatG = i % 4 == 0 ? 1.5m : null,
+                Source = EntrySource.Ai,
+                AiModel = "test/parser",
+                MatchModel = "test/matcher",
+                CreatedAt = start.AddMinutes(i),
+                Unit = i % 5 == 0 ? FoodUnit.Millilitres : FoodUnit.Grams,
+            };
+            foodEntries.Add(entry);
+            expectedFoodLog.Row(entry.Date, entry.Meal.ToString(), entry.Description, entry.Status, entry.Grams, entry.Kcal, entry.ProteinG, entry.CarbsG, entry.FatG, entry.FiberG, entry.SaturatedFatG, entry.Source.ToString(), entry.AiModel, entry.MatchModel, entry.CreatedAt, entry.Unit == FoodUnit.Millilitres ? "ml" : "g", entry.ParseRunId, entry.ParseItemIndex);
+        }
+        s.Db.FoodLog.AddRange(foodEntries);
+
+        // AI calls (> 32 KB: 550 rows)
+        var expectedAiCalls = new Csv("at_utc", "task", "model", "input_tokens", "output_tokens", "cost_usd", "duration_ms", "failed");
+        var aiCalls = new List<AiCall>(550);
+        for (var i = 0; i < 550; i++)
+        {
+            var call = new AiCall
+            {
+                UserId = s.UserId,
+                At = start.AddSeconds(i * 10),
+                Task = "parser",
+                Model = "meta/muse-ember",
+                InputTokens = 400 + i,
+                OutputTokens = 150 + i % 50,
+                Cost = 0.00012345m,
+                DurationMs = 1200 + i,
+                Failed = i % 19 == 0,
+            };
+            aiCalls.Add(call);
+            expectedAiCalls.Row(call.At, call.Task, call.Model, call.InputTokens, call.OutputTokens, call.Cost?.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture), call.DurationMs, call.Failed);
+        }
+        s.Db.AiCalls.AddRange(aiCalls);
+
+        // Parse runs (> 48 KB: 150 rows with JSONB columns)
+        var runs = new List<ParseRun>(150);
+        for (var i = 0; i < 150; i++)
+        {
+            runs.Add(new ParseRun
+            {
+                UserId = s.UserId,
+                CreatedAt = start.AddMinutes(i * 2),
+                Text = $"Meal description number {i}, with extra \"details\" and Cyrillic кисело мляко",
+                AiModel = "meta/muse-ember",
+                MatchModel = "test/match",
+                ParserMs = 1500 + i,
+                MatchMs = 200,
+                NamerMs = 100,
+                TotalMs = 1800 + i,
+                Parsed = $$"""[{"name":"item {{i}}","grams":200,"notes":"long text for chunking {{new string('a', 120)}}"}]""",
+                Resolved = $$"""[{"food":"Food {{i}}","confidence":"high"}]""",
+                Saved = $$"""[{"grams":200}]""",
+                Corrections = i % 2 == 0 ? ParseCorrection.None : ParseCorrection.GramsChanged,
+                ConfirmedAt = start.AddMinutes(i * 2 + 1),
+            });
+        }
+        s.Db.ParseRuns.AddRange(runs);
+        await s.Db.SaveChangesAsync();
+
+        foreach (var session in sessions)
+        {
+            foreach (var set in session.Exercises[0].Sets)
+            {
+                expectedSets.Row(session.Id, "Bench press", 0, null, set.SetNumber, set.IsWarmup, set.WeightKg, set.Reps, set.Rpe, set.CompletedAt);
+            }
+        }
+
+        // Reload ParseRuns as Postgres formats jsonb canonically.
+        var expectedParseRuns = new Csv("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
+            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc");
+        foreach (var r in await s.Db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync())
+        {
+            expectedParseRuns.Row(r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
+                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt);
+        }
+
+        var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
+
+        files.Should().HaveCount(23);
+        files["bodyweight.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
+        files["sets.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
+        files["food_log.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
+        files["ai_calls.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
+        files["parse_runs.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
+
+        files["bodyweight.csv"].Should().Be(expectedBodyweight.ToString());
+        files["sets.csv"].Should().Be(expectedSets.ToString());
+        files["food_log.csv"].Should().Be(expectedFoodLog.ToString());
+        files["ai_calls.csv"].Should().Be(expectedAiCalls.ToString());
+        files["parse_runs.csv"].Should().Be(expectedParseRuns.ToString());
+        files["onboarding_chats.csv"].Should().Be("updated_at_utc,model,turns,draft,messages,rejected,quick_replies\r\n");
     }
 
     [Fact]

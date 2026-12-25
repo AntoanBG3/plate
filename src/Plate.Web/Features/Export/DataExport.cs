@@ -15,96 +15,89 @@ public class DataExport(AppDbContext db)
 
     public async Task<byte[]> ZipAsync(CancellationToken ct)
     {
-        var files = new Dictionary<string, Csv>
-        {
-            ["profile.csv"] = await ProfileAsync(ct),
-            ["bodyweight.csv"] = await BodyweightAsync(ct),
-            ["workouts.csv"] = await WorkoutsAsync(ct),
-            ["sets.csv"] = await SetsAsync(ct),
-            ["templates.csv"] = await TemplatesAsync(ct),
-            ["custom_exercises.csv"] = await CustomExercisesAsync(ct),
-            ["food_log.csv"] = await FoodLogAsync(ct),
-            ["food_requests.csv"] = await FoodRequestsAsync(ct),
-            ["maintenance_estimates.csv"] = await EstimatesAsync(ct),
-            ["nutrition_targets.csv"] = await NutritionTargetsAsync(ct),
-            ["weekly_summaries.csv"] = await WeeklySummariesAsync(ct),
-            ["feedback.csv"] = await FeedbackAsync(ct),
-            ["label_scans.csv"] = await LabelScansAsync(ct),
-            ["private_foods.csv"] = await PrivateFoodsAsync(ct),
-            ["saved_meals.csv"] = await SavedMealsAsync(ct),
-            ["saved_meal_items.csv"] = await SavedMealItemsAsync(ct),
-            ["exercise_settings.csv"] = await ExerciseSettingsAsync(ct),
-            ["usual_foods.csv"] = await UsualFoodsAsync(ct),
-            ["ai_calls.csv"] = await AiCallsAsync(ct),
-            ["recipes.csv"] = await RecipesAsync(ct),
-            ["recipe_ingredients.csv"] = await RecipeIngredientsAsync(ct),
-            ["parse_runs.csv"] = await ParseRunsAsync(ct),
-            ["onboarding_chats.csv"] = await OnboardingChatsAsync(ct),
-        };
-
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
-            foreach (var (name, csv) in files)
-            {
-                var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
-                await using var writer = new StreamWriter(entry.Open(), Utf8WithBom);
-                await writer.WriteAsync(csv.ToString());
-            }
+            await FileAsync(zip, "profile.csv", ProfileAsync, ct);
+            await FileAsync(zip, "bodyweight.csv", BodyweightAsync, ct);
+            await FileAsync(zip, "workouts.csv", WorkoutsAsync, ct);
+            await FileAsync(zip, "sets.csv", SetsAsync, ct);
+            await FileAsync(zip, "templates.csv", TemplatesAsync, ct);
+            await FileAsync(zip, "custom_exercises.csv", CustomExercisesAsync, ct);
+            await FileAsync(zip, "food_log.csv", FoodLogAsync, ct);
+            await FileAsync(zip, "food_requests.csv", FoodRequestsAsync, ct);
+            await FileAsync(zip, "maintenance_estimates.csv", EstimatesAsync, ct);
+            await FileAsync(zip, "nutrition_targets.csv", NutritionTargetsAsync, ct);
+            await FileAsync(zip, "weekly_summaries.csv", WeeklySummariesAsync, ct);
+            await FileAsync(zip, "feedback.csv", FeedbackAsync, ct);
+            await FileAsync(zip, "label_scans.csv", LabelScansAsync, ct);
+            await FileAsync(zip, "private_foods.csv", PrivateFoodsAsync, ct);
+            await FileAsync(zip, "saved_meals.csv", SavedMealsAsync, ct);
+            await FileAsync(zip, "saved_meal_items.csv", SavedMealItemsAsync, ct);
+            await FileAsync(zip, "exercise_settings.csv", ExerciseSettingsAsync, ct);
+            await FileAsync(zip, "usual_foods.csv", UsualFoodsAsync, ct);
+            await FileAsync(zip, "ai_calls.csv", AiCallsAsync, ct);
+            await FileAsync(zip, "recipes.csv", RecipesAsync, ct);
+            await FileAsync(zip, "recipe_ingredients.csv", RecipeIngredientsAsync, ct);
+            await FileAsync(zip, "parse_runs.csv", ParseRunsAsync, ct);
+            await FileAsync(zip, "onboarding_chats.csv", OnboardingChatsAsync, ct);
         }
 
         return stream.ToArray();
     }
 
-    private async Task<Csv> ProfileAsync(CancellationToken ct)
+    private static async Task FileAsync(ZipArchive zip, string name, Func<Csv, CancellationToken, Task> write, CancellationToken ct)
     {
-        var csv = new Csv("display_name", "time_zone", "sex", "height_cm", "birth_year", "initial_maintenance_kcal",
+        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+        await using var writer = new StreamWriter(entry.Open(), Utf8WithBom, bufferSize: 32 * 1024);
+        var csv = new Csv(writer);
+        await write(csv, ct);
+        await csv.FlushAsync(ct);
+    }
+
+    private async Task ProfileAsync(Csv csv, CancellationToken ct)
+    {
+        csv.Row("display_name", "time_zone", "sex", "height_cm", "birth_year", "initial_maintenance_kcal",
             "goal", "target_rate_percent_per_week", "protein_g_per_kg", "default_weight_increment_kg", "default_working_sets", "default_rest_seconds",
             "activity_level", "language", "theme", "weekly_summary_enabled", "cut_started_on", "diet_break_until",
             "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc",
             "last_diet_break_started_on", "last_diet_break_ended_on", "goal_weight_kg", "goal_changed_on");
-        foreach (var p in await db.Profiles.AsNoTracking().ToListAsync(ct))
+        await foreach (var p in db.Profiles.AsNoTracking().AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
+            await csv.RowAsync([p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
                 p.Goal.ToString(), p.TargetRatePercentPerWeek, p.ProteinGramsPerKg, p.DefaultWeightIncrementKg, p.DefaultWorkingSets, p.DefaultRestSeconds,
                 p.ActivityLevel, p.Language, p.Theme, p.WeeklySummaryEnabled, p.CutStartedOn, p.DietBreakUntil,
                 p.CutCheckDismissedUntil, p.BarWeightKg, string.Join(";", p.PlatesKg.Select(kg => kg.ToString("G29", System.Globalization.CultureInfo.InvariantCulture))),
-                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg, p.GoalChangedOn);
+                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg, p.GoalChangedOn], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> BodyweightAsync(CancellationToken ct)
+    private async Task BodyweightAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("date", "weight_kg", "waist_cm");
-        foreach (var b in await db.Bodyweights.AsNoTracking().OrderBy(b => b.Date).ToListAsync(ct))
+        csv.Row("date", "weight_kg", "waist_cm");
+        await foreach (var b in db.Bodyweights.AsNoTracking().OrderBy(b => b.Date).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(b.Date, b.WeightKg, b.WaistCm);
+            await csv.RowAsync([b.Date, b.WeightKg, b.WaistCm], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> WorkoutsAsync(CancellationToken ct)
+    private async Task WorkoutsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("workout_id", "template", "started_at_utc", "ended_at_utc", "notes");
-        var sessions = await db.Sessions.AsNoTracking()
+        csv.Row("workout_id", "template", "started_at_utc", "ended_at_utc", "notes");
+        var sessions = db.Sessions.AsNoTracking()
             .OrderBy(s => s.StartedAt)
             .Select(s => new { s.Id, Template = s.Template == null ? null : s.Template.Name, s.StartedAt, s.EndedAt, s.Notes })
-            .ToListAsync(ct);
-        foreach (var s in sessions)
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var s in sessions)
         {
-            csv.Row(s.Id, s.Template, s.StartedAt, s.EndedAt, s.Notes);
+            await csv.RowAsync([s.Id, s.Template, s.StartedAt, s.EndedAt, s.Notes], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> SetsAsync(CancellationToken ct)
+    private async Task SetsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
-        var sets = await db.Sets.AsNoTracking()
+        csv.Row("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc");
+        var sets = db.Sets.AsNoTracking()
             .OrderBy(s => s.SessionExercise.Session.StartedAt)
             .ThenBy(s => s.SessionExercise.SortOrder)
             .ThenBy(s => s.SetNumber)
@@ -121,18 +114,16 @@ public class DataExport(AppDbContext db)
                 s.Rpe,
                 s.CompletedAt,
             })
-            .ToListAsync(ct);
-        foreach (var s in sets)
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var s in sets)
         {
-            csv.Row(s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt);
+            await csv.RowAsync([s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> TemplatesAsync(CancellationToken ct)
+    private async Task TemplatesAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds");
+        csv.Row("template", "archived", "exercise", "exercise_order", "superset_group", "working_sets", "rep_min", "rep_max", "rest_seconds");
         var templates = await db.Templates.AsNoTracking()
             .Include(t => t.Exercises.OrderBy(e => e.SortOrder)).ThenInclude(e => e.Exercise)
             .OrderBy(t => t.SortOrder).ToListAsync(ct);
@@ -140,228 +131,223 @@ public class DataExport(AppDbContext db)
         {
             if (template.Exercises.Count == 0)
             {
-                csv.Row(template.Name, template.IsArchived, null, null, null, null, null, null, null);
+                await csv.RowAsync([template.Name, template.IsArchived, null, null, null, null, null, null, null], ct);
             }
             foreach (var item in template.Exercises)
             {
-                csv.Row(template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.SupersetGroup, item.WorkingSets,
-                    item.RepMin, item.RepMax, item.RestSeconds);
+                await csv.RowAsync([template.Name, template.IsArchived, item.Exercise.Name, item.SortOrder, item.SupersetGroup, item.WorkingSets,
+                    item.RepMin, item.RepMax, item.RestSeconds], ct);
             }
         }
-
-        return csv;
     }
 
-    private async Task<Csv> CustomExercisesAsync(CancellationToken ct)
+    private async Task CustomExercisesAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id");
-        var custom = await db.Exercises.AsNoTracking().Where(e => e.OwnerUserId != null).OrderBy(e => e.Name).ToListAsync(ct);
-        foreach (var e in custom)
+        csv.Row("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id");
+        await foreach (var e in db.Exercises.AsNoTracking().Where(e => e.OwnerUserId != null).OrderBy(e => e.Name).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id);
+            await csv.RowAsync([e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> PrivateFoodsAsync(CancellationToken ct)
+    private async Task PrivateFoodsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("food_item_id", "name", "name_bg", "brand", "barcode", "kcal_per_100g", "protein_per_100g",
+        csv.Row("food_item_id", "name", "name_bg", "brand", "barcode", "kcal_per_100g", "protein_per_100g",
             "carbs_per_100g", "fat_per_100g", "fiber_per_100g", "saturated_fat_per_100g", "default_serving_g", "source", "unit", "category");
-        foreach (var f in await db.FoodItems.AsNoTracking().Where(f => f.OwnerUserId != null).OrderBy(f => f.Id).ToListAsync(ct))
+        await foreach (var f in db.FoodItems.AsNoTracking().Where(f => f.OwnerUserId != null).OrderBy(f => f.Id).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(f.Id, f.Name, f.NameBg, f.Brand, f.Barcode, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g,
-                f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g, f.DefaultServingGrams, f.Source, UnitName(f.Unit), f.Category);
+            await csv.RowAsync([f.Id, f.Name, f.NameBg, f.Brand, f.Barcode, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g,
+                f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g, f.DefaultServingGrams, f.Source, UnitName(f.Unit), f.Category], ct);
         }
-        return csv;
     }
 
     /// <summary>"g" or "ml": what the amount ("grams") and the per-100 values of a row count in (SPEC 4).</summary>
     private static string UnitName(FoodUnit unit) => unit == FoodUnit.Millilitres ? "ml" : "g";
-    private async Task<Csv> AiCallsAsync(CancellationToken ct)
+
+    private async Task AiCallsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("at_utc", "task", "model", "input_tokens", "output_tokens", "cost_usd", "duration_ms", "failed");
-        foreach (var c in await db.AiCalls.AsNoTracking().OrderBy(c => c.At).ThenBy(c => c.Id).ToListAsync(ct))
+        csv.Row("at_utc", "task", "model", "input_tokens", "output_tokens", "cost_usd", "duration_ms", "failed");
+        await foreach (var c in db.AiCalls.AsNoTracking().OrderBy(c => c.At).ThenBy(c => c.Id).AsAsyncEnumerable().WithCancellation(ct))
+        {
             // numeric(12,8) reads back with trailing zeros; the dollars are written as OpenRouter gave them.
-            csv.Row(c.At, c.Task, c.Model, c.InputTokens, c.OutputTokens, c.Cost?.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture), c.DurationMs, c.Failed);
-        return csv;
+            await csv.RowAsync([c.At, c.Task, c.Model, c.InputTokens, c.OutputTokens, c.Cost?.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture), c.DurationMs, c.Failed], ct);
+        }
     }
 
     /// <summary>Recipes by their food's id; the food itself, with the values per 100 g, is in private_foods.csv.</summary>
-    private async Task<Csv> RecipesAsync(CancellationToken ct)
+    private async Task RecipesAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("food_item_id", "name", "weight_when_cooked_g", "updated_at_utc");
-        foreach (var r in await db.Recipes.AsNoTracking().Include(r => r.FoodItem).OrderBy(r => r.FoodItemId).ToListAsync(ct))
-            csv.Row(r.FoodItemId, r.FoodItem.Name, r.YieldGrams, r.UpdatedAt);
-        return csv;
+        csv.Row("food_item_id", "name", "weight_when_cooked_g", "updated_at_utc");
+        var recipes = db.Recipes.AsNoTracking()
+            .OrderBy(r => r.FoodItemId)
+            .Select(r => new { r.FoodItemId, r.FoodItem.Name, r.YieldGrams, r.UpdatedAt })
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var r in recipes)
+        {
+            await csv.RowAsync([r.FoodItemId, r.Name, r.YieldGrams, r.UpdatedAt], ct);
+        }
     }
 
-    private async Task<Csv> RecipeIngredientsAsync(CancellationToken ct)
+    private async Task RecipeIngredientsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("recipe_food_item_id", "position", "food_item_id", "description", "grams", "kcal_per_100g", "protein_per_100g",
+        csv.Row("recipe_food_item_id", "position", "food_item_id", "description", "grams", "kcal_per_100g", "protein_per_100g",
             "carbs_per_100g", "fat_per_100g", "fiber_per_100g", "saturated_fat_per_100g");
-        foreach (var i in await db.RecipeIngredients.AsNoTracking().OrderBy(i => i.RecipeFoodItemId).ThenBy(i => i.SortOrder).ToListAsync(ct))
+        var ingredients = db.RecipeIngredients.AsNoTracking()
+            .OrderBy(i => i.RecipeFoodItemId).ThenBy(i => i.SortOrder)
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var i in ingredients)
         {
-            csv.Row(i.RecipeFoodItemId, i.SortOrder, i.FoodItemId, i.Description, i.Grams, i.KcalPer100g, i.ProteinPer100g, i.CarbsPer100g,
-                i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g);
+            await csv.RowAsync([i.RecipeFoodItemId, i.SortOrder, i.FoodItemId, i.Description, i.Grams, i.KcalPer100g, i.ProteinPer100g,
+                i.CarbsPer100g, i.FatPer100g, i.FiberPer100g, i.SaturatedFatPer100g], ct);
         }
-        return csv;
     }
 
-    private async Task<Csv> SavedMealsAsync(CancellationToken ct)
+    private async Task SavedMealsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("saved_meal_id", "name", "created_at_utc");
-        foreach (var m in await db.SavedMeals.AsNoTracking().OrderBy(m => m.Id).ToListAsync(ct))
-            csv.Row(m.Id, m.Name, m.CreatedAt);
-        return csv;
+        csv.Row("saved_meal_id", "name", "created_at_utc");
+        await foreach (var m in db.SavedMeals.AsNoTracking().OrderBy(m => m.Id).AsAsyncEnumerable().WithCancellation(ct))
+        {
+            await csv.RowAsync([m.Id, m.Name, m.CreatedAt], ct);
+        }
     }
 
-    private async Task<Csv> SavedMealItemsAsync(CancellationToken ct)
+    private async Task SavedMealItemsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("saved_meal_id", "position", "food_item_id", "description", "grams", "kcal", "protein_g",
+        csv.Row("saved_meal_id", "position", "food_item_id", "description", "grams", "kcal", "protein_g",
             "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "unit");
-        var items = await db.SavedMealItems.AsNoTracking().OrderBy(i => i.SavedMealId).ThenBy(i => i.SortOrder).ThenBy(i => i.Id).ToListAsync(ct);
-        foreach (var i in items)
+        var items = db.SavedMealItems.AsNoTracking()
+            .OrderBy(i => i.SavedMealId).ThenBy(i => i.SortOrder).ThenBy(i => i.Id)
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var i in items)
         {
-            csv.Row(i.SavedMealId, i.SortOrder, i.FoodItemId, i.Description, i.Grams, i.Kcal, i.ProteinG, i.CarbsG,
-                i.FatG, i.FiberG, i.SaturatedFatG, i.Source, UnitName(i.Unit));
+            await csv.RowAsync([i.SavedMealId, i.SortOrder, i.FoodItemId, i.Description, i.Grams, i.Kcal, i.ProteinG, i.CarbsG,
+                i.FatG, i.FiberG, i.SaturatedFatG, i.Source, UnitName(i.Unit)], ct);
         }
-        return csv;
     }
 
-    private async Task<Csv> ExerciseSettingsAsync(CancellationToken ct)
+    private async Task ExerciseSettingsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg");
-        var settings = await (from s in db.ExerciseSettings join e in db.Exercises on s.ExerciseId equals e.Id
-                              orderby s.ExerciseId select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg }).ToListAsync(ct);
-        foreach (var s in settings)
-            csv.Row(s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg);
-        return csv;
+        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg");
+        var settings = (from s in db.ExerciseSettings.AsNoTracking()
+                        join e in db.Exercises.AsNoTracking() on s.ExerciseId equals e.Id
+                        orderby s.ExerciseId
+                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg })
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var s in settings)
+        {
+            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg], ct);
+        }
     }
 
-    private async Task<Csv> FoodLogAsync(CancellationToken ct)
+    private async Task FoodLogAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("date", "meal", "description", "status", "grams", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "ai_model", "match_model", "created_at_utc", "unit", "parse_run_id", "parse_item_index");
-        var entries = await db.FoodLog.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.CreatedAt).ToListAsync(ct);
-        foreach (var e in entries)
+        csv.Row("date", "meal", "description", "status", "grams", "kcal", "protein_g", "carbs_g", "fat_g", "fiber_g", "saturated_fat_g", "source", "ai_model", "match_model", "created_at_utc", "unit", "parse_run_id", "parse_item_index");
+        var entries = db.FoodLog.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.CreatedAt).AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var e in entries)
         {
-            csv.Row(e.Date, e.Meal.ToString(), e.Description, e.Status, e.Grams, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FiberG, e.SaturatedFatG, e.Source.ToString(), e.AiModel, e.MatchModel, e.CreatedAt, UnitName(e.Unit), e.ParseRunId, e.ParseItemIndex);
+            await csv.RowAsync([e.Date, e.Meal.ToString(), e.Description, e.Status, e.Grams, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FiberG, e.SaturatedFatG, e.Source.ToString(), e.AiModel, e.MatchModel, e.CreatedAt, UnitName(e.Unit), e.ParseRunId, e.ParseItemIndex], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> FoodRequestsAsync(CancellationToken ct)
+    private async Task FoodRequestsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("request_id", "created_at_utc", "redirect");
-        foreach (var request in await db.FoodLogRequests.AsNoTracking().OrderBy(x => x.CreatedAt).ThenBy(x => x.RequestId).ToListAsync(ct))
+        csv.Row("request_id", "created_at_utc", "redirect");
+        await foreach (var request in db.FoodLogRequests.AsNoTracking().OrderBy(x => x.CreatedAt).ThenBy(x => x.RequestId).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(request.RequestId, request.CreatedAt, request.Location);
+            await csv.RowAsync([request.RequestId, request.CreatedAt, request.Location], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> EstimatesAsync(CancellationToken ct)
+    private async Task EstimatesAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("calculated_on", "method", "maintenance_kcal", "target_kcal", "target_protein_g", "trend_weight_kg", "days_of_data", "logging_completeness", "low_confidence");
-        var estimates = await db.MaintenanceEstimates.AsNoTracking().OrderBy(e => e.CalculatedOn).ToListAsync(ct);
-        foreach (var e in estimates)
+        csv.Row("calculated_on", "method", "maintenance_kcal", "target_kcal", "target_protein_g", "trend_weight_kg", "days_of_data", "logging_completeness", "low_confidence");
+        await foreach (var e in db.MaintenanceEstimates.AsNoTracking().OrderBy(e => e.CalculatedOn).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(e.CalculatedOn, e.Method.ToString(), e.EstimatedTdeeKcal, e.TargetKcal, e.TargetProteinG, e.TrendWeightKg, e.DaysOfData, e.LoggingCompleteness, e.LowConfidence);
+            await csv.RowAsync([e.CalculatedOn, e.Method.ToString(), e.EstimatedTdeeKcal, e.TargetKcal, e.TargetProteinG, e.TrendWeightKg, e.DaysOfData, e.LoggingCompleteness, e.LowConfidence], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> NutritionTargetsAsync(CancellationToken ct)
+    private async Task NutritionTargetsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("date", "values");
-        foreach (var day in await db.NutritionTargetDays.AsNoTracking().OrderBy(x => x.Date).ToListAsync(ct))
+        csv.Row("date", "values");
+        await foreach (var day in db.NutritionTargetDays.AsNoTracking().OrderBy(x => x.Date).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(day.Date, day.Values);
+            await csv.RowAsync([day.Date, day.Values], ct);
         }
-
-        return csv;
     }
 
-    private async Task<Csv> WeeklySummariesAsync(CancellationToken ct)
+    private async Task WeeklySummariesAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("week_start", "summary", "tips", "motivation", "language", "model", "created_at_utc");
-        foreach (var s in await db.WeeklySummaries.AsNoTracking().OrderBy(s => s.WeekStart).ToListAsync(ct))
+        csv.Row("week_start", "summary", "tips", "motivation", "language", "model", "created_at_utc");
+        await foreach (var s in db.WeeklySummaries.AsNoTracking().OrderBy(s => s.WeekStart).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(s.WeekStart, s.Summary, string.Join(" | ", s.Tips), s.Motivation, s.Language.ToString(), s.Model, s.CreatedAt);
+            await csv.RowAsync([s.WeekStart, s.Summary, string.Join(" | ", s.Tips), s.Motivation, s.Language.ToString(), s.Model, s.CreatedAt], ct);
         }
-
-        return csv;
     }
 
     /// <summary>The user's own reports and ratings with their status and reply; screenshots are left out.</summary>
-    private async Task<Csv> FeedbackAsync(CancellationToken ct)
+    private async Task FeedbackAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("created_at_utc", "source", "kind", "area", "rating", "reasons", "message", "status", "reply");
-        var items = await db.Feedback.AsNoTracking().OrderBy(f => f.CreatedAt).ToListAsync(ct);
-        foreach (var f in items)
+        csv.Row("created_at_utc", "source", "kind", "area", "rating", "reasons", "message", "status", "reply");
+        var items = db.Feedback.AsNoTracking()
+            .OrderBy(f => f.CreatedAt)
+            .Select(f => new { f.CreatedAt, f.Source, f.Kind, f.Area, f.Rating, f.Reasons, f.Message, f.Status, f.Reply })
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var f in items)
         {
-            csv.Row(f.CreatedAt, f.Source.ToString(), f.Kind.ToString(), f.Area.ToString(), f.Rating?.ToString(),
-                f.Reasons == Plate.Core.Domain.ParseReason.None ? null : f.Reasons.ToString(), f.Message, f.Status.ToString(), f.Reply);
+            await csv.RowAsync([f.CreatedAt, f.Source.ToString(), f.Kind.ToString(), f.Area.ToString(), f.Rating?.ToString(),
+                f.Reasons == Plate.Core.Domain.ParseReason.None ? null : f.Reasons.ToString(), f.Message, f.Status.ToString(), f.Reply], ct);
         }
-
-        return csv;
     }
 
     /// <summary>Which food the account means by words it types (SPEC 6.1).</summary>
-    private async Task<Csv> UsualFoodsAsync(CancellationToken ct)
+    private async Task UsualFoodsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("phrase", "food_item_id", "food", "last_used_at_utc");
-        var rows = await (from u in db.UsualFoods.AsNoTracking()
-                          join f in db.FoodItems.AsNoTracking() on u.FoodItemId equals f.Id
-                          orderby u.Phrase
-                          select new { u.Phrase, u.FoodItemId, f.Name, u.LastUsedAt }).ToListAsync(ct);
-        foreach (var r in rows)
+        csv.Row("phrase", "food_item_id", "food", "last_used_at_utc");
+        var rows = (from u in db.UsualFoods.AsNoTracking()
+                    join f in db.FoodItems.AsNoTracking() on u.FoodItemId equals f.Id
+                    orderby u.Phrase
+                    select new { u.Phrase, u.FoodItemId, f.Name, u.LastUsedAt })
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var r in rows)
         {
-            csv.Row(r.Phrase, r.FoodItemId, r.Name, r.LastUsedAt);
+            await csv.RowAsync([r.Phrase, r.FoodItemId, r.Name, r.LastUsedAt], ct);
         }
-
-        return csv;
     }
 
     /// <summary>What the label model read and what was saved; the photos stay out (SPEC 11).</summary>
-    private async Task<Csv> LabelScansAsync(CancellationToken ct)
+    private async Task LabelScansAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("created_at_utc", "model", "latency_ms", "error", "edited", "values", "saved");
-        var scans = await db.LabelScans.AsNoTracking().OrderBy(s => s.CreatedAt).ToListAsync(ct);
-        foreach (var s in scans)
+        csv.Row("created_at_utc", "model", "latency_ms", "error", "edited", "values", "saved");
+        var scans = db.LabelScans.AsNoTracking()
+            .OrderBy(s => s.CreatedAt)
+            .Select(s => new { s.CreatedAt, s.Model, s.LatencyMs, s.Error, s.Edited, s.Values, s.Saved })
+            .AsAsyncEnumerable().WithCancellation(ct);
+        await foreach (var s in scans)
         {
-            csv.Row(s.CreatedAt, s.Model, s.LatencyMs, s.Error, s.Edited, s.Values, s.Saved);
+            await csv.RowAsync([s.CreatedAt, s.Model, s.LatencyMs, s.Error, s.Edited, s.Values, s.Saved], ct);
         }
-
-        return csv;
     }
 
     /// <summary>Every text parse with what was suggested and, once confirmed, what was saved; food_log.csv points here by parse_run_id (SPEC 11).</summary>
-    private async Task<Csv> ParseRunsAsync(CancellationToken ct)
+    private async Task ParseRunsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
+        csv.Row("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
             "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc");
-        foreach (var r in await db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync(ct))
+        await foreach (var r in db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
-                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt);
+            await csv.RowAsync([r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
+                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt], ct);
         }
-
-        return csv;
     }
 
     /// <summary>The setup chat if one is in progress (SPEC 6.4); it is deleted when the user finishes or skips, so most accounts have none.</summary>
-    private async Task<Csv> OnboardingChatsAsync(CancellationToken ct)
+    private async Task OnboardingChatsAsync(Csv csv, CancellationToken ct)
     {
-        var csv = new Csv("updated_at_utc", "model", "turns", "draft", "messages", "rejected", "quick_replies");
-        foreach (var c in await db.OnboardingChats.AsNoTracking().OrderBy(c => c.UpdatedAt).ToListAsync(ct))
+        csv.Row("updated_at_utc", "model", "turns", "draft", "messages", "rejected", "quick_replies");
+        await foreach (var c in db.OnboardingChats.AsNoTracking().OrderBy(c => c.UpdatedAt).AsAsyncEnumerable().WithCancellation(ct))
         {
-            csv.Row(c.UpdatedAt, c.Model, c.Turns, c.Draft, c.Messages, c.Rejected, c.QuickReplies);
+            await csv.RowAsync([c.UpdatedAt, c.Model, c.Turns, c.Draft, c.Messages, c.Rejected, c.QuickReplies], ct);
         }
-
-        return csv;
     }
 }

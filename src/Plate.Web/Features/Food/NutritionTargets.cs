@@ -55,7 +55,7 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
 
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         var savedValues = new TargetDayValues(estimate.EstimatedTdeeKcal, target, trend, GoalTargets.MinKcal(profile.Sex));
-        var stored = await db.NutritionTargetDays.AsNoTracking().Where(x => x.Date == today).Select(x => x.Values).FirstOrDefaultAsync(ct);
+        var stored = await StoredTargetDayAsync(today, ct);
         if (stored is null)
         {
             await CaptureEarlierDaysAsync(profile, weighIns, today, ct);
@@ -125,6 +125,9 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
 
     private Task<NutritionTargetDay?> SnapshotOnAsync(DateOnly date, CancellationToken ct) =>
         db.NutritionTargetDays.AsNoTracking().Where(x => x.Date <= date).OrderByDescending(x => x.Date).FirstOrDefaultAsync(ct);
+
+    internal Task<string?> StoredTargetDayAsync(DateOnly date, CancellationToken ct) =>
+        db.NutritionTargetDays.AsNoTracking().Where(x => x.Date == date).Select(x => x.Values).FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// Once per user, when nothing has been captured yet: freezes every day from the first estimate to yesterday as it
