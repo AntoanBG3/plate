@@ -12,14 +12,7 @@
 <section class="section">
     <h2 class="section-title">Add a line</h2>
     <form method="post" asp-antiforgery="true" action="/admin/changelog" class="list">
-        <div class="field-row stacked">
-            <label for="textEn" class="footnote">English</label>
-            <textarea id="textEn" name="textEn" class="textarea" rows="2" maxlength="@ChangelogEntry.MaxTextLength" required></textarea>
-        </div>
-        <div class="field-row stacked">
-            <label for="textBg" class="footnote">Bulgarian</label>
-            <textarea id="textBg" name="textBg" class="textarea" rows="2" maxlength="@ChangelogEntry.MaxTextLength" required></textarea>
-        </div>
+        <partial name="_ChangelogFields" />
         <div class="field-row">
             <label for="feedbackId">Report # (optional)</label>
             <input id="feedbackId" name="feedbackId" type="number" inputmode="numeric" min="1" />

@@ -18,7 +18,7 @@
         <input type="hidden" name="addTo" value="@kind:@id" />
     }
     <div class="list">
-        <div class="field-row"><label for="name">@L["Name"]</label><input id="name" type="text" name="name" value="@Model.Name" maxlength="60" required autocomplete="off" /></div>
+        <div class="field-row"><label for="name">@L["Name"]</label><input id="name" type="text" name="name" value="@Model.Name" maxlength="@ExerciseService.MaxNameLength" required autocomplete="off" /></div>
         <div class="field-row">
             <label for="primary">@L["Main muscle"]</label>
             <select id="primary" name="primaryMuscle">

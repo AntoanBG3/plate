@@ -91,7 +91,7 @@
                 </div>
                 @if (macros is not null && macros.ProteinMinG < protein)
                 {
-                    <div class="gauge-sub num@(minReached ? " reached" : "")" data-protein-min>@if (minReached)
+                    <div class="gauge-sub num@(minReached ? " reached" : "")">@if (minReached)
                         {
                             @Ui.Icon("done", "icon-sm")
                         }@L["min {0} g", macros.ProteinMinG]</div>
@@ -283,7 +283,7 @@ else if (Model.Weekly.CanWrite)
         }
         <form method="post" asp-antiforgery="true" action="/today/weight" class="field-row">
             <label for="weightKg">@L["Today's weight"]</label>
-            <input id="weightKg" class="num" type="text" name="weightKg" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" step="any" min="@ProfileLimits.MinWeightKg.Kg()" max="@ProfileLimits.MaxWeightKg.Kg()"
+            <input id="weightKg" class="num" type="text" name="weightKg" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" step="any" min="@ProfileLimits.MinWeightKg.Kg()" max="@ProfileLimits.MaxWeightKg.Kg()"
                    placeholder="—" required value="@(Model.TodayWeight?.WeightKg.Kg())" />
             <span class="unit">@L["kg"]</span>
             <button type="submit" class="btn btn-plain">@(Model.TodayWeight is null ? L["Save"] : L["Update"])</button>
@@ -306,7 +306,7 @@ else if (Model.Weekly.CanWrite)
     }
 </section>
 
-<section class="section wide" data-log-food>
+<section class="section wide">
     <div class="list">
         <a class="row row-link" href="/food/add?date=@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)&amp;meal=@Ui.MealAt(localNow)">
             <span class="row-icon">@Ui.Icon("food")</span>

@@ -1,0 +1,25 @@
+@model (ActivityLevel? Selected, bool Required)
+@using Plate.Core.Nutrition
+<section class="section">
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Activity"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About activity levels"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L[ActivityLevels.Note]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
+    <div class="list" role="radiogroup" aria-label="@L["Activity level"]">
+        @foreach (var level in Enum.GetValues<ActivityLevel>())
+        {
+            <label class="row choice-row">
+                <input type="radio" name="activityLevel" value="@level" checked="@(Model.Selected == level)" required="@Model.Required" />
+                <span class="choice-text"><span class="row-title">@L.Enum(level)</span><span class="row-sub">@L[ActivityLevels.Description(level)]</span></span>
+                @Ui.Icon("check", "choice-check")
+            </label>
+        }
+    </div>
+</section>

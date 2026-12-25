@@ -1,0 +1,7 @@
+@model FoodUnit
+<div class="segmented-wrap">
+    <div class="segmented" role="radiogroup" aria-label="@L["Values per"]">
+        <label class="segment"><input type="radio" name="unit" value="Grams" checked="@(Model == FoodUnit.Grams)" />@L["Per 100 g"]</label>
+        <label class="segment"><input type="radio" name="unit" value="Millilitres" checked="@(Model == FoodUnit.Millilitres)" />@L["Per 100 ml"]</label>
+    </div>
+</div>

@@ -33,7 +33,7 @@
     </section>
 </form>
 
-<form method="post" asp-antiforgery="true" action="/settings/time-zone" id="region-form"
+<form method="post" asp-antiforgery="true" action="/settings/time-zone"
       data-autosave data-status-near hx-post="/settings/time-zone" hx-trigger="change delay:500ms, submit" hx-sync="this:replace" hx-swap="none">
     <input type="hidden" name="autosave" value="true" />
     <section class="section">

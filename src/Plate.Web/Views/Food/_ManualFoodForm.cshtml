@@ -20,7 +20,7 @@
     // Per 100 g or per 100 ml: the label's column, else what was sent back with an error, else grams (SPEC 6.6).
     var unit = label?.Unit ?? Model.Unit ?? Plate.Core.Domain.FoodUnit.Grams;
 }
-<div id="manual-food" data-label-form>
+<div data-label-form>
     @if (Model.LabelAvailable)
     {
         <div class="label-pick" data-label data-label-photos>
@@ -69,16 +69,7 @@
             {
                 <div class="field-row"><label for="m-barcode">@L["Barcode"]</label><input id="m-barcode" class="num" type="text" name="barcode" value="@Model.BarcodeValue" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" data-barcode-input /><button type="button" class="icon-btn" data-scan-into aria-label="@L["Scan the barcode"]">@Ui.Icon("barcode")</button></div>
             }
-            <div class="field-row is-wide">
-                <label for="m-category">@L["Category"]</label>
-                <select id="m-category" name="category">
-                    <option value="">@L["Optional"]</option>
-                    @foreach (var category in Enum.GetValues<Plate.Core.Domain.FoodCategory>())
-                    {
-                        <option value="@category" selected="@(category == Model.Category)">@L.Enum(category)</option>
-                    }
-                </select>
-            </div>
+            <partial name="_FoodCategoryField" model='("m-category", Model.Category)' />
         </div>
         @if (Model.BarcodeField)
         {
@@ -90,24 +81,19 @@
             </div>
         }
         <h2 class="section-header" style="margin-top: var(--s-5)">@L["From the label"]</h2>
-        <div class="segmented-wrap">
-            <div class="segmented" role="radiogroup" aria-label="@L["Values per"]">
-                <label class="segment"><input type="radio" name="unit" value="Grams" checked="@(unit == Plate.Core.Domain.FoodUnit.Grams)" />@L["Per 100 g"]</label>
-                <label class="segment"><input type="radio" name="unit" value="Millilitres" checked="@(unit == Plate.Core.Domain.FoodUnit.Millilitres)" />@L["Per 100 ml"]</label>
-            </div>
-        </div>
+        <partial name="_FoodUnitChoice" model="unit" />
         <div class="list">
-            <div class="field-row"><label for="m-kcal">@L["Energy"]</label><input id="m-kcal" class="@Mark(label?.Kcal, LabelField.Kcal)" type="text" name="kcal" aria-invalid="@(Model.InvalidField == "kcal" ? "true" : null)" autofocus="@(Model.InvalidField == "kcal")" value="@Value("kcal", label?.Kcal)" min="0" max="900" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L["kcal"]</span></div>
-            <div class="field-row"><label for="m-protein">@L["Protein"]</label><input id="m-protein" class="@Mark(label?.Protein, LabelField.Protein)" type="text" name="protein" aria-invalid="@(Model.InvalidField == "protein" ? "true" : null)" autofocus="@(Model.InvalidField == "protein")" value="@Value("protein", label?.Protein)" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
-            <div class="field-row"><label for="m-carbs">@L["Carbs"]</label><input id="m-carbs" class="@Mark(label?.Carbs, LabelField.Carbs)" type="text" name="carbs" aria-invalid="@(Model.InvalidField == "carbs" ? "true" : null)" autofocus="@(Model.InvalidField == "carbs")" value="@Value("carbs", label?.Carbs)" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
-            <div class="field-row"><label for="m-fat">@L["Fat"]</label><input id="m-fat" class="@Mark(label?.Fat, LabelField.Fat)" type="text" name="fat" aria-invalid="@(Model.InvalidField == "fat" ? "true" : null)" autofocus="@(Model.InvalidField == "fat")" value="@Value("fat", label?.Fat)" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
-            <div class="field-row is-optional"><label for="m-satfat">@L["of which saturated"]</label><input id="m-satfat" class="@Mark(label?.SaturatedFat, LabelField.SaturatedFat)" type="text" name="saturatedFat" aria-invalid="@(Model.InvalidField == "saturatedFat" ? "true" : null)" autofocus="@(Model.InvalidField == "saturatedFat")" value="@Value("saturatedFat", label?.SaturatedFat)" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row is-optional"><label for="m-fiber">@L["Fiber"]</label><input id="m-fiber" class="@Mark(label?.Fiber, LabelField.Fiber)" type="text" name="fiber" aria-invalid="@(Model.InvalidField == "fiber" ? "true" : null)" autofocus="@(Model.InvalidField == "fiber")" value="@Value("fiber", label?.Fiber)" min="0" max="100" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row"><label for="m-kcal">@L["Energy"]</label><input id="m-kcal" class="@Mark(label?.Kcal, LabelField.Kcal)" type="text" name="kcal" aria-invalid="@(Model.InvalidField == "kcal" ? "true" : null)" autofocus="@(Model.InvalidField == "kcal")" value="@Value("kcal", label?.Kcal)" min="0" max="900" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L["kcal"]</span></div>
+            <div class="field-row"><label for="m-protein">@L["Protein"]</label><input id="m-protein" class="@Mark(label?.Protein, LabelField.Protein)" type="text" name="protein" aria-invalid="@(Model.InvalidField == "protein" ? "true" : null)" autofocus="@(Model.InvalidField == "protein")" value="@Value("protein", label?.Protein)" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
+            <div class="field-row"><label for="m-carbs">@L["Carbs"]</label><input id="m-carbs" class="@Mark(label?.Carbs, LabelField.Carbs)" type="text" name="carbs" aria-invalid="@(Model.InvalidField == "carbs" ? "true" : null)" autofocus="@(Model.InvalidField == "carbs")" value="@Value("carbs", label?.Carbs)" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
+            <div class="field-row"><label for="m-fat">@L["Fat"]</label><input id="m-fat" class="@Mark(label?.Fat, LabelField.Fat)" type="text" name="fat" aria-invalid="@(Model.InvalidField == "fat" ? "true" : null)" autofocus="@(Model.InvalidField == "fat")" value="@Value("fat", label?.Fat)" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L["g"]</span></div>
+            <div class="field-row is-optional"><label for="m-satfat">@L["of which saturated"]</label><input id="m-satfat" class="@Mark(label?.SaturatedFat, LabelField.SaturatedFat)" type="text" name="saturatedFat" aria-invalid="@(Model.InvalidField == "saturatedFat" ? "true" : null)" autofocus="@(Model.InvalidField == "saturatedFat")" value="@Value("saturatedFat", label?.SaturatedFat)" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row is-optional"><label for="m-fiber">@L["Fiber"]</label><input id="m-fiber" class="@Mark(label?.Fiber, LabelField.Fiber)" type="text" name="fiber" aria-invalid="@(Model.InvalidField == "fiber" ? "true" : null)" autofocus="@(Model.InvalidField == "fiber")" value="@Value("fiber", label?.Fiber)" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
         </div>
         <h2 class="section-header" style="margin-top: var(--s-5)">@L["Portion"]</h2>
         <div class="list">
-            <div class="field-row is-optional"><label for="m-serving">@L["One serving"]</label><input id="m-serving" class="num" type="text" name="servingGrams" aria-invalid="@(Model.InvalidField == "servingGrams" ? "true" : null)" autofocus="@(Model.InvalidField == "servingGrams")" value="@(Model.AttemptedServing ?? Value("servingGrams", label?.ServingGrams ?? Model.TypedServing))" data-from-label="@(Model.TypedServing is null && Model.AttemptedServing is null && label?.ServingGrams is not null ? "true" : "false")" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" />@Ui.UnitWords(L)</div>
-            <div class="field-row"><label for="m-grams">@L["You ate"]</label><input id="m-grams" class="num" type="text" name="grams" aria-invalid="@(Model.InvalidField == "grams" ? "true" : null)" autofocus="@(Model.InvalidField == "grams")" value="@(Model.AttemptedGrams ?? Value("grams", Model.TypedGrams ?? label?.ServingGrams))" data-from-label="@(gramsFromLabel ? "true" : "false")" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required />@Ui.UnitWords(L)</div>
+            <div class="field-row is-optional"><label for="m-serving">@L["One serving"]</label><input id="m-serving" class="num" type="text" name="servingGrams" aria-invalid="@(Model.InvalidField == "servingGrams" ? "true" : null)" autofocus="@(Model.InvalidField == "servingGrams")" value="@(Model.AttemptedServing ?? Value("servingGrams", label?.ServingGrams ?? Model.TypedServing))" data-from-label="@(Model.TypedServing is null && Model.AttemptedServing is null && label?.ServingGrams is not null ? "true" : "false")" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" />@Ui.UnitWords(L)</div>
+            <div class="field-row"><label for="m-grams">@L["You ate"]</label><input id="m-grams" class="num" type="text" name="grams" aria-invalid="@(Model.InvalidField == "grams" ? "true" : null)" autofocus="@(Model.InvalidField == "grams")" value="@(Model.AttemptedGrams ?? Value("grams", Model.TypedGrams ?? label?.ServingGrams))" data-from-label="@(gramsFromLabel ? "true" : "false")" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required />@Ui.UnitWords(L)</div>
         </div>
         @* Shown only with a barcode: others find a shared food by scanning it (SPEC 4). Without one the server keeps it private. *@
         <div class="list" data-share style="margin-top: var(--s-5)" hidden="@(!hasBarcode || declined)">

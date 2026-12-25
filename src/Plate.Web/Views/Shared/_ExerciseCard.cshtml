@@ -6,12 +6,11 @@
     var blanks = Math.Max(0, Ex.WorkingSets - working.Count);
     var warmupBlanks = Math.Max(0, Ex.WarmupSlots - warmups.Count);
     var name = L.Exercise(Ex.Exercise);
-    var inv = System.Globalization.CultureInfo.InvariantCulture;
     var planned = Math.Max(Ex.WorkingSets, working.Count);
     var target = Model.TargetFor(working.Count);
     // The folded card's plan before any set; session.js writes it once sets are logged (SPEC 7).
     var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), L["{0}–{1} reps", Ex.RepMin, Ex.RepMax], target is null ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
-    var last = Model.LastTime?.Select(s => new[] { s.WeightKg.ToString("0.##", inv), s.Reps.ToString(inv) }).ToList();
+    var last = Model.LastTime?.Select(s => new[] { s.WeightKg.Kg(), s.Reps.ToString() }).ToList();
     var cardClasses = Model.InSuperset
         ? "exercise superset-member"
         : $"exercise ex-card session-card{(Model.Folded ? " is-folded" : "")}{(Model.IsActive ? " is-foldable" : "")}";
