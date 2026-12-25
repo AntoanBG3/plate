@@ -309,7 +309,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
     }
 
-    /// <summary>The picker's score adds 1 for a name that starts with the search (see the query below).</summary>
+    /// <summary>Matches a food whose English or Bulgarian name starts with the search.</summary>
     private static bool StartsWith(FoodMatch f, string query) =>
         f.Name.StartsWith(query, StringComparison.OrdinalIgnoreCase) || f.NameBg?.StartsWith(query, StringComparison.OrdinalIgnoreCase) == true;
 

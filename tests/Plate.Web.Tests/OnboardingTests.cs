@@ -202,7 +202,9 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
 
         var response = await PostFormAsync(client, "/welcome/message", token, new() { ["text"] = "I'm 30" });
 
-        ((int)response.StatusCode).Should().BeLessThan(500);
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().Be("/welcome?form=true");
+        (await client.GetStringAsync(response.Headers.Location)).Should().Contain("The assistant is busy.");
     }
 
     [Fact]

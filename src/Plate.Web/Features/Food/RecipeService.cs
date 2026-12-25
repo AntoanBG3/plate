@@ -244,8 +244,14 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         var recipe = await db.Recipes.Include(r => r.FoodItem).SingleOrDefaultAsync(r => r.FoodItemId == id, ct) ?? throw new NotFoundException();
-        await using var transaction = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
-        await OwnFoodService.KeepLabelsAsync(db, recipe.FoodItem, ct);
+        var freezeStatus = FoodStates.FromName(recipe.FoodItem.Name, recipe.FoodItem.NameBg) != FoodState.NotApplicable;
+        await using var transaction = freezeStatus && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        if (freezeStatus)
+        {
+            await OwnFoodService.KeepLabelsAsync(db, recipe.FoodItem, ct);
+        }
         db.FoodItems.Remove(recipe.FoodItem);
         await db.SaveChangesAsync(ct);
         if (transaction is not null)
