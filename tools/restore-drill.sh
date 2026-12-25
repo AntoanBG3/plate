@@ -18,6 +18,8 @@ done
 DB=plate-restore-drill
 APPC=plate-drill-app
 NET=plate-drill-net
+# The deploy tags the image it put live with this, so the drill starts the version that is running.
+APP_IMAGE=ghcr.io/antoanbg3/plate:main
 CURL_IMAGE=curlimages/curl:8.14.1
 # The drill network's addresses; the curl container stands in for Cloudflare's proxy, so the app trusts its
 # X-Forwarded-Proto and serves it as HTTPS (production cookies are Secure-only).
@@ -53,8 +55,8 @@ echo "dump size: $(du -h "$DUMP" | cut -f1)"
 docker network create --internal --subnet "$SUBNET" --ip-range "$DYNAMIC" "$NET" >/dev/null
 docker run -d --log-driver json-file --name "$DB" --network "$NET" \
     -e POSTGRES_USER=gym -e POSTGRES_DB=gym -e POSTGRES_PASSWORD=drill postgres:18 >/dev/null
-for _ in $(seq 30); do docker exec "$DB" pg_isready -U gym -d gym -q && break; sleep 1; done
-sleep 2 # the image restarts the server once after initdb
+# Over TCP: the server that initdb runs first, and that the image restarts, only listens on its socket.
+for _ in $(seq 60); do docker exec "$DB" pg_isready -h 127.0.0.1 -U gym -d gym -q && break; sleep 1; done
 docker exec -i "$DB" pg_restore -U gym -d gym --no-owner --exit-on-error < "$DUMP"
 
 # Pass SQL as an argument rather than interpolating it into the container shell command.
@@ -122,7 +124,7 @@ docker run -d --log-driver json-file --name "$APPC" --network "$NET" --user 1000
     --cap-drop ALL --security-opt no-new-privileges:true --memory 256m \
     -e "ConnectionStrings__Default=Host=$DB;Database=gym;Username=gym;Password=drill;Maximum Pool Size=8" \
     -e DataProtection__KeysPath=/keys -e "AllowedHosts=$APPC" -e "ReverseProxy__KnownProxies=$PROXY_IP" \
-    -v "$KEYS:/keys" plate-app:latest >/dev/null
+    -v "$KEYS:/keys" "$APP_IMAGE" >/dev/null
 
 # A curl container on the drill network, the only way to reach the app.
 drill_curl() {
