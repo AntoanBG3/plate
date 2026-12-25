@@ -828,7 +828,7 @@
             return;
         }
         toastEl.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(12px)" }], { duration: 160, easing: "ease-in" })
-            .finished.then(done, done);
+            .finished.then(done, () => {}); // cancelled by the next toast, which is showing now
     }
 
     function armToast() {

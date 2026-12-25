@@ -13,6 +13,11 @@
         return false;
     };
 
+    // What to say about a refused request. Only a validation message is plain text; a stale antiforgery token gets the
+    // HTML error page, which isn't for a toast.
+    const refusal = (status, type, text) =>
+        status === 400 && text && !(type || "").startsWith("text/html") ? text : t("Something went wrong ({0}). Try again.", status);
+
     document.body.addEventListener("htmx:responseError", (event) => {
         if (quiet(event)) {
             return;
@@ -25,7 +30,7 @@
         if (xhr.status >= 400 && xhr.status < 500 && xhr.status !== 429 && event.detail.elt.matches?.("form[data-autosave]")) {
             return; // shown under the field (the autosave handlers below)
         }
-        window.gymToast(xhr.status === 400 && xhr.responseText ? xhr.responseText : t("Something went wrong ({0}). Try again.", xhr.status));
+        window.gymToast(refusal(xhr.status, xhr.getResponseHeader("content-type"), xhr.responseText));
     });
 
     document.body.addEventListener("htmx:sendError", (event) => {
@@ -201,7 +206,7 @@
             form.classList.remove("is-saving");
             if (name === "htmx:responseError" && xhr.status >= 400 && xhr.status < 500 && xhr.status !== 429) {
                 if (!form.classList.contains("is-dirty")) {
-                    showError(form, form.gymChanged, xhr.status === 400 && xhr.responseText ? xhr.responseText : t("Something went wrong ({0}). Try again.", xhr.status));
+                    showError(form, form.gymChanged, refusal(xhr.status, xhr.getResponseHeader("content-type"), xhr.responseText));
                 }
                 return;
             }
@@ -232,26 +237,28 @@
                 const error = form.querySelector("[data-autosave-error]");
                 if (error) error.hidden = true;
                 markSaved(form);
-            } else if (response.status === 400) {
-                showError(form, form.gymChanged, await response.text());
             } else if (response.status >= 500 || response.status === 429) {
                 form.classList.add("is-unsaved");
+            } else if (response.status === 401) {
+                window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname);
+            } else {
+                showError(form, form.gymChanged, refusal(response.status, response.headers.get("content-type"), await response.text()));
             }
         }).catch(() => form.classList.add("is-unsaved")).finally(() => form.classList.remove("is-saving"));
     }
 
     // nav.js awaits this before it leaves the page; at most 3 seconds, so a dead connection never traps the user.
     window.gymFlushEdits = () => {
-        const forms = Array.from(document.querySelectorAll(AUTOSAVE + ".is-dirty, " + AUTOSAVE + ".is-saving"));
+        const forms = Array.from(document.querySelectorAll(AUTOSAVE + ".is-dirty, " + AUTOSAVE + ".is-saving, " + AUTOSAVE + ".is-unsaved"));
         if (forms.length === 0) return Promise.resolve();
         const sent = Promise.allSettled(forms.map(async form => {
             await form.gymSaveRequest;
-            if (form.isConnected && form.classList.contains("is-dirty")) await sendNow(form);
+            if (form.isConnected && form.matches(".is-dirty, .is-unsaved")) await sendNow(form);
         }));
         return Promise.race([sent, new Promise((resolve) => setTimeout(resolve, 3000))]);
     };
     window.addEventListener("pagehide", () => {
-        document.querySelectorAll(AUTOSAVE + ".is-dirty").forEach((form) => sendNow(form).catch(() => {}));
+        document.querySelectorAll(AUTOSAVE + ".is-dirty, " + AUTOSAVE + ".is-unsaved").forEach((form) => sendNow(form).catch(() => {}));
     });
 
     function retryUnsaved() {
@@ -1169,9 +1176,7 @@
         // Background food estimator (SPEC 6.1 step 6): refines unmatched rows without blocking Check foods or clobbering user edits.
         const estimateUrl = root.dataset.estimateUrl;
         const controller = estimateUrl ? new AbortController() : null;
-        const onSubmit = () => controller?.abort();
         if (controller) {
-            form.addEventListener("submit", onSubmit);
             const replaceNotes = (row, notes) => {
                 const container = row.querySelector(".result-notes");
                 const amountNotes = new Set(Array.from(row.querySelectorAll("[data-amount-note]")).map(n => n.textContent));
@@ -1232,7 +1237,6 @@
             controller?.abort();
             form.removeEventListener("input", onInput);
             form.removeEventListener("change", onChange);
-            form.removeEventListener("submit", onSubmit);
         };
     });
 

@@ -82,6 +82,9 @@
 
     const reportOutcomes = new Map();
 
+    // Only a validation message is plain text; a stale antiforgery token gets the HTML error page.
+    const isPage = (response) => (response.headers?.get("content-type") || "").startsWith("text/html");
+
     // "next" carries on with the queue, "stop" waits for the next retry.
     async function send(item) {
         let response;
@@ -121,6 +124,11 @@
         if (response.status === 401 || response.status === 429 || response.status >= 500) {
             return "stop"; // signed out (sends after logging in), too many, or the server is restarting
         }
+        if (response.status === 400 && isPage(response)) {
+            // The error page, not a refused report: this page's antiforgery token is stale. It sends after a reload.
+            tellOnce(t("Your sign-in changed. Reload this page before sending pending changes."));
+            return "stop";
+        }
         // Will never succeed (invalid, or the parse is gone): drop it and say why.
         if (reportOutcomes.has(item.key)) reportOutcomes.set(item.key, "rejected");
         remove(item.key);
@@ -134,7 +142,7 @@
     let sending = null;
     // Sends the queue in order, one request at a time. Resolves when it is empty or a send has to wait.
     function drain() {
-        if (sending || !signedIn()) {
+        if (sending || !signedIn() || !window.gymToken) { // site.js, deferred, brings the token
             return sending || Promise.resolve();
         }
         sending = (async () => {
@@ -401,7 +409,7 @@
                     done();
                     return;
                 }
-                window.gymToast(response.status === 400 ? await response.text() : t("Something went wrong ({0}). Try again.", response.status));
+                window.gymToast(response.status === 400 && !isPage(response) ? await response.text() : t("Something went wrong ({0}). Try again.", response.status));
             } catch {
                 window.gymToast(t("No connection. Remove the screenshot to keep the message on this phone, or try again with signal."));
             } finally {

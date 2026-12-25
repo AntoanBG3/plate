@@ -249,6 +249,39 @@ test("sets stay queued when a stale tab's request is rejected for an account cha
     assert.equal(JSON.parse(b.store.get("gym.pendingSets.v2.A")).length, 1);
 });
 
+// A stale antiforgery token gets the HTML error page with status 400; a refused value gets plain text.
+const errorPage = async () => ({ ok: false, status: 400, headers: { get: () => "text/html; charset=utf-8" }, text: async () => "<!DOCTYPE html>" });
+
+test("a set answered with the error page stays queued and shows no markup", async () => {
+    const b = browser();
+    const toasts = [];
+    b.context.window.gymToast = (m) => toasts.push(m);
+    b.context.fetch = errorPage;
+    b.run("session.js");
+    await settle();
+    b.events.submit[0]({ target: { closest: () => setForm() }, preventDefault() {} });
+    await settle();
+    assert.equal(JSON.parse(b.store.get("gym.pendingSets.v2.A")).length, 1);
+    assert.equal(toasts.some((m) => m.includes("<")), false);
+});
+
+test("a report answered with the error page stays queued, and none is sent before the page has its token", async () => {
+    const b = browser("A", new Map([["gym.pendingFeedback.v2.A", JSON.stringify([{ key: "A", url: "/feedback", fields: [["message", "x"]] }])]]));
+    const toasts = [];
+    const token = b.context.window.gymToken;
+    b.context.window.gymToast = (m) => toasts.push(m);
+    delete b.context.window.gymToken;
+    b.run("feedback.js");
+    await b.events.DOMContentLoaded[0]();
+    assert.equal(b.requests.length, 0);
+
+    b.context.window.gymToken = token;
+    b.context.fetch = errorPage;
+    await b.windowEvents.online[0]();
+    assert.equal(JSON.parse(b.store.get("gym.pendingFeedback.v2.A")).length, 1);
+    assert.equal(toasts.some((m) => m.includes("<")), false);
+});
+
 for (const status of [401, 409]) {
     test(`an in-memory set survives HTTP ${status} without navigating away and can retry after sign-in`, async () => {
         const b = browser();

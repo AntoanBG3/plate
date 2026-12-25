@@ -49,6 +49,24 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task A_setup_message_that_cannot_be_sent_goes_back_into_the_field()
+    {
+        var (email, password) = await app.App.CreateUserAsync(onboarded: false);
+        await using var phone = await app.PhoneAsync(E2EFixture.Chromium, ai: true);
+        await phone.SignInAsync(email, password);
+        await phone.GoAsync("/welcome");
+        await phone.NavigateByAsync(() => phone.Page.Locator("button", new() { HasText = "Let's set you up" }).TapAsync());
+        await phone.Page.RouteAsync("**/welcome/message", route => route.FulfillAsync(new() { Status = 429 }));
+
+        await phone.Page.FillAsync("#setup-text", "I'm 30");
+        await phone.Page.Locator("[data-composer] button[type=submit]").TapAsync();
+        await phone.Page.Locator("#toast:not([hidden])").WaitForAsync();
+
+        await phone.Page.WaitForFunctionAsync("() => document.querySelector('#setup-text').value === \"I'm 30\" && !document.querySelector('.msg.typing')");
+        (await phone.Page.Locator(".msg.from-me").CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Today_loads_last_weeks_summary_after_the_page()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);

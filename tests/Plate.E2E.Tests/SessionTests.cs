@@ -198,6 +198,44 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task An_edit_the_server_failed_to_save_is_sent_again_when_leaving_the_page()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        var session = await phone.StartSessionAsync(template);
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "10");
+        await phone.Page.Locator(".set-row.done").WaitForAsync();
+
+        await phone.Page.RouteAsync("**/train/sets/**", route => route.FulfillAsync(new() { Status = 503 }), new() { Times = 1 });
+        await Rows(phone.Page).First.Locator("input[name=reps]").FillAsync("11");
+        await phone.Page.Locator(".large-title").TapAsync();
+        await phone.Page.Locator(".set-row.is-unsaved").WaitForAsync();
+
+        await phone.NavigateByAsync(() => phone.TapAsync(".tabbar a[href='/today']"));
+        await phone.GoAsync($"/train/sessions/{session}");
+        (await Rows(phone.Page).First.Locator("input[name=reps]").InputValueAsync()).Should().Be("11");
+    }
+
+    [Fact]
+    public async Task An_edit_refused_with_the_error_page_shows_no_markup()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.StartSessionAsync(template);
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "10");
+        await phone.Page.Locator(".set-row.done").WaitForAsync();
+
+        // What a stale antiforgery token gets.
+        await phone.Page.RouteAsync("**/train/sets/**", route => route.FulfillAsync(new() { Status = 400, ContentType = "text/html; charset=utf-8", Body = "<!DOCTYPE html><p>Error" }), new() { Times = 1 });
+        await Rows(phone.Page).First.Locator("input[name=reps]").FillAsync("11");
+        await phone.Page.Locator(".large-title").TapAsync();
+
+        var message = phone.Page.GetByText("Something went wrong (400)").First;
+        await message.WaitForAsync();
+        (await phone.Page.GetByText("DOCTYPE").CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Timer_cleanup_keeps_plates_open()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
@@ -289,6 +327,23 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#rest-skip").TapAsync();
         await phone.Page.Locator("#rest-timer").WaitForAsync(new() { State = WaitForSelectorState.Hidden });
         phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
+    public async Task A_typed_set_still_waiting_to_send_keeps_its_row_after_a_reload()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        await phone.StartSessionAsync(template);
+        await phone.Page.RouteAsync("**/train/sets**", route => route.AbortAsync());
+
+        await phone.LogSetAsync(Rows(phone.Page).First, "60", "8");
+        await phone.Page.Locator("#queue-status").WaitForAsync();
+        await phone.GoAsync(phone.Page.Url);
+
+        (await Rows(phone.Page).First.GetAttributeAsync("class")).Should().Contain("pending");
+        (await Rows(phone.Page).Nth(1).Locator("input[name=weightKg]").InputValueAsync()).Should().BeEmpty("the set is shown once");
+        (await phone.Page.Locator(".set-row.pending").CountAsync()).Should().Be(1);
     }
 
     [Theory]
