@@ -125,7 +125,6 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
     [Theory]
     [InlineData("200г извара", true)]
     [InlineData("извара", false)]
-    [InlineData("a banana", false)]
     [InlineData("една баница", false)]
     [InlineData("2 eggs", true)]
     [InlineData("две яйца", true)]

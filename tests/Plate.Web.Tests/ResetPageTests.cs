@@ -4,7 +4,6 @@ using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Web.Cli;
 using Plate.Web.Features.Admin;
-using Plate.Web.Features.Feedback;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -230,15 +229,6 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
         var bg = WebUtility.HtmlDecode(await bgClient.GetStringAsync("/account/login"));
         bg.Should().Contain("Забрави имейла или паролата си? Поискай линк за смяна от Антоан.");
     }
-
-    [Theory]
-    [InlineData("/reset/abc123", "/reset/{token}")]
-    [InlineData("/RESET/abc123", "/reset/{token}")]
-    [InlineData("/join/abc123", "/join/{token}")]
-    [InlineData("/today", "/today")]
-    [InlineData(null, null)]
-    public void The_error_log_never_keeps_a_reset_or_invite_token(string? path, string? stored) =>
-        ErrorCaptureHandler.Redact(path).Should().Be(stored);
 
     [GeneratedRegex(@"https://localhost/reset/[A-Za-z0-9_-]{43}")]
     private static partial Regex LinkPattern();

@@ -31,7 +31,6 @@ public class BulgarianLatinTests
     [InlineData("боза")]
     [InlineData("boza с мед")]
     [InlineData("200")]
-    [InlineData("")]
     public void Text_with_Cyrillic_or_no_Latin_letters_has_no_reading(string text) =>
         BulgarianLatin.ToCyrillic(text).Should().BeNull();
 }

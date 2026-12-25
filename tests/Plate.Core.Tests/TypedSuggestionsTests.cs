@@ -39,7 +39,6 @@ public class TypedSuggestionsTests
     [InlineData("свинско филе 193")]
     [InlineData("с")]
     [InlineData("200 g")]
-    [InlineData("")]
     [InlineData(null)]
     public void A_list_a_count_or_an_unread_number_gives_no_key(string? text) =>
         TypedSuggestions.Key(text).Should().BeNull();

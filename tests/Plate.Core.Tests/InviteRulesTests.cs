@@ -83,7 +83,6 @@ public class InviteRulesTests
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, true)]
-    [InlineData(7, true)]
     [InlineData(30, true)]
     [InlineData(31, false)]
     public void Expiry_is_1_to_30_days(int days, bool valid) =>

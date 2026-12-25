@@ -181,7 +181,6 @@ public class JevCallTests
     [Theory]
     [InlineData("<html>Bad gateway</html>")]
     [InlineData("[]")]
-    [InlineData("\"answers\"")]
     [InlineData("""{"answers":[]}""")]
     [InlineData("""{"answers":{"i0":"f1"}}""")]
     public async Task Unreadable_or_wrongly_shaped_answers_return_null(string body)

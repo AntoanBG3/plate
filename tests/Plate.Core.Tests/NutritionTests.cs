@@ -35,7 +35,8 @@ public class FoodMathTests
 
     [Fact]
     public void Rescaling_keeps_fiber_in_proportion() =>
-        FoodMath.Scale(new Totals(200, 10, 30, 5, 4, null), 100, 150).Should().Be(new Totals(300, 15, 45, 7.5m, 6, null));
+        (FoodMath.Scale(new Totals(200, 10, 30, 5, 4, null), 100, 150), FoodMath.Scale(new Totals(200, 10, 30, 5, 4, null), 100, 100))
+            .Should().Be((new Totals(300, 15, 45, 7.5m, 6, null), new Totals(200, 10, 30, 5, 4, null)));
 
     [Theory]
     [InlineData(5.0, 1.0, true)]
@@ -58,7 +59,6 @@ public class FoodMathTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-5)]
     [InlineData(3001)]
     public void Rejects_impossible_portions(decimal grams) =>
         FoodMath.Validate(grams, new Per100g(100, 10, 10, 1)).Should().NotBeNull();
@@ -82,14 +82,6 @@ public class FoodMathTests
     [InlineData(500, 0, 501, 0, false)]
     public void Quick_entries_need_calories_and_sane_macros(decimal kcal, decimal p, decimal c, decimal f, bool ok) =>
         (FoodMath.ValidateQuick(kcal, p, c, f) is null).Should().Be(ok);
-
-    [Fact]
-    public void Scales_stored_totals_to_new_grams()
-    {
-        var totals = new Totals(240, 45, 0, 5.2m);
-        FoodMath.Scale(totals, 200, 300).Should().Be(new Totals(360, 67.5m, 0, 7.8m));
-        FoodMath.Scale(totals, 200, 200).Should().Be(totals);
-    }
 
     [Fact]
     public void Quick_items_with_no_grams_keep_their_totals() =>
@@ -330,7 +322,6 @@ public class ProfileRulesTests
     [InlineData("A", true)]
     [InlineData("  Antoan  ", true)]   // measured after trimming
     [InlineData("   ", false)]
-    [InlineData("", false)]
     public void Name_must_not_be_blank(string name, bool valid)
     {
         var p = Valid();

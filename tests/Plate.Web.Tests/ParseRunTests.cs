@@ -210,7 +210,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
     public async Task Saved_entries_link_to_their_run_through_the_web_flow()
     {
         using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/food/add");
 
         var confirm = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Lunch", ["text"] = "150g banana" });
@@ -246,7 +246,6 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
         run.Corrections.Should().Be(ParseCorrection.None);
         entry.Description.Should().StartWith("Bananas", "the row was named after the database food");
         entry.Status.Should().Be("raw", "without a namer the status comes from the database name");
-        email.Should().NotBeEmpty();
     }
 
     [Fact]

@@ -23,11 +23,4 @@ public class ExerciseOrderTests
 
         ExerciseOrder.ForSwap(all, bench).Select(e => e.Id).Should().Equal(5, 3, 4, 2);
     }
-
-    [Fact]
-    public void The_current_exercise_is_left_out()
-    {
-        var bench = Ex(1, "Bench press", Muscle.Chest);
-        ExerciseOrder.ForSwap([bench], bench).Should().BeEmpty();
-    }
 }

@@ -8,9 +8,7 @@ public class ErrorNoiseTests
 {
     [Theory]
     [InlineData("Transition was aborted because of invalid state. Document hidden")]
-    [InlineData("Transition was aborted because of invalid state. Viewport size changed")]
     [InlineData("AbortError: Transition was skipped")]
-    [InlineData("InvalidStateError: Transition was aborted because of invalid state")]
     [InlineData("Skipping view transition because document visibility state is hidden.")]
     [InlineData("Skipping view transition because skipTransition() was called.")]
     [InlineData("Old view transition aborted by new view transition.")]

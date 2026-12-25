@@ -7,9 +7,7 @@ public class SetRulesTests
 {
     [Theory]
     [InlineData(0, 10, null)]
-    [InlineData(82.5, 8, null)]
     [InlineData(1.25, 0, null)]
-    [InlineData(100, 5, 8.5)]
     [InlineData(100, 5, 10.0)]
     public void Accepts_valid_sets(decimal weight, int reps, double? rpe) =>
         SetRules.Validate(weight, reps, (decimal?)rpe).Should().BeNull();

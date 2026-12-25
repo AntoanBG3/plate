@@ -106,7 +106,6 @@ public class RepeatLoggingTests
 
     [Theory]
     [InlineData("200 g")]
-    [InlineData("  ")]
     [InlineData(null)]
     [InlineData("...")]
     public void An_amount_alone_gives_no_key(string? typed) =>

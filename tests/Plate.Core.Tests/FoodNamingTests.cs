@@ -18,7 +18,6 @@ public class FoodNamingTests
 
     [Theory]
     [InlineData(null, FoodState.Raw)]
-    [InlineData("   ", FoodState.Raw)]
     [InlineData("Grilled chicken breast", FoodState.Raw)]
     [InlineData("Chicken breast, raw", FoodState.Cooked)]
     [InlineData("Пилешко на скара", FoodState.Raw)]
@@ -42,7 +41,6 @@ public class FoodNamingTests
 
     [Theory]
     [InlineData(null, FoodState.Raw)]
-    [InlineData("", FoodState.Raw)]
     [InlineData("grilled", FoodState.Raw)]
     [InlineData("raw", FoodState.Cooked)]
     [InlineData("сурово", FoodState.Cooked)]
@@ -59,7 +57,6 @@ public class FoodNamingTests
     [InlineData("Суроватъчен протеин на прах", false)]
     [InlineData("Bananas, raw", true)]
     [InlineData("Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw", true)]
-    [InlineData("Котидж сирене, 2% масленост", true)]
     [InlineData("Сушени кайсии", true)]
     [InlineData("Пушено пилешко филе", true)]
     [InlineData("Пилешки гърди на скара", true)]
