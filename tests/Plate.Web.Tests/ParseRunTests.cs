@@ -3,8 +3,14 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Core.Text;
+using Plate.Web.Data;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Plate.Web.Tests;
 
@@ -260,6 +266,260 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
 
         var (other, _) = await app.SignedInClientAsync();
         (await other.GetStringAsync(backHref)).Should().NotContain("150g banana", "another account must never see this text");
+    }
+
+    private sealed class CountingParser(Func<string, FoodParseResult> parse) : IFoodParser
+    {
+        public int Calls { get; private set; }
+
+        public Task<FoodParseResult> ParseAsync(string text, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(parse(text));
+        }
+    }
+
+    private static ParseRunService WithParser(UserScope s, IFoodParser parser) =>
+        new(s.Db, new FixedCurrentUser(s.UserId), parser, s.Matcher, s.Namer, TimeProvider.System,
+            NullLogger<ParseRunService>.Instance, new MemoryCache(new MemoryCacheOptions()), s.Repeat, s.Estimator);
+
+    private static SavedItem SavedAsShown(Plate.Web.Features.Food.ConfirmItem row) =>
+        new(true, row.Description, row.Grams, row.Per100, row.FoodItemId);
+
+    [Fact]
+    public async Task Repeating_a_confirmed_parse_reuses_it_and_still_matches_fresh_foods()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var dish = $"zzqxdish{tag}";
+        var parser = new CountingParser(_ => new FoodParseResult([
+            new ParsedFoodItem("chicken breast", "chicken breast raw", 200, FoodState.Raw, null, null, new Per100g(120, 22, 0, 2.6m), GramsStated: true),
+            new ParsedFoodItem(dish, dish, 100, FoodState.NotApplicable, null, null, new Per100g(180, 10, 20, 6), GramsStated: true),
+        ], null, "test/parser"));
+        var service = WithParser(s, parser);
+
+        var first = await service.ParseAsync($"200g chicken breast raw, 100g {dish}", default);
+        parser.Calls.Should().Be(1);
+        first.Items[1].FoodItemId.Should().BeNull("no database food matches yet");
+
+        await service.ConfirmAsync(first.RunId, first.Items.Select(SavedAsShown).ToList(), default);
+        await s.Db.SaveChangesAsync();
+
+        // Add a private food after the first parse: reuse must still run FoodMatcher fresh against current foods.
+        var own = await s.Foods.CreateManualAsync(dish, null, new Per100g(210, 15, 22, 7), null, share: false, default);
+
+        var second = await service.ParseAsync($"  200g Chicken Breast Raw, 100g {dish.ToUpperInvariant()}  ", default);
+
+        parser.Calls.Should().Be(1, "the exact normalized confirmed text reuses the stored parse without calling the parser");
+        second.Result.Model.Should().Be("test/parser");
+        second.RunId.Should().NotBeNull().And.NotBe(first.RunId);
+        second.Items[0].FoodItemId.Should().Be(first.Items[0].FoodItemId);
+        second.Items[1].FoodItemId.Should().Be(own.Id, "FoodMatcher runs fresh and picks up newly added foods");
+        second.Items[1].Per100.Kcal.Should().Be(210);
+    }
+
+    [Fact]
+    public async Task A_confirmed_parse_with_only_a_cooked_or_raw_choice_is_still_reused()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var parser = new CountingParser(_ => new FoodParseResult([
+            new ParsedFoodItem("basmati rice", "басмати ориз", 200, FoodState.Cooked, null, null, new Per100g(130, 2.7m, 28, 0.3m), GramsStated: true),
+        ], null, "test/parser"));
+        var service = WithParser(s, parser);
+
+        var first = await service.ParseAsync("200 г басмати ориз", default);
+        var row = first.Items.Single();
+        row.Choice.Should().NotBeNull();
+        var other = row.Choice!.Other;
+        await service.ConfirmAsync(first.RunId, [new SavedItem(true, other.Name, row.Grams, other.Per100, other.Id)], default);
+        await s.Db.SaveChangesAsync();
+
+        var second = await service.ParseAsync("200 г басмати ориз", default);
+
+        parser.Calls.Should().Be(1, "answering the cooked/raw question is not a parse error");
+        second.Items.Single().Grams.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Unconfirmed_failed_corrected_downvoted_and_other_users_parses_are_not_reused()
+    {
+        var banana = new ParsedFoodItem("banana", "150g banana", 150, FoodState.NotApplicable, null, null, new Per100g(89, 1.1m, 23, 0.3m), GramsStated: true);
+
+        // 1. Unconfirmed parse is not reused.
+        await using (var s = new UserScope(fixture, await fixture.CreateUserAsync()))
+        {
+            var parser = new CountingParser(_ => new FoodParseResult([banana], null, "test/parser"));
+            var service = WithParser(s, parser);
+            await service.ParseAsync("150g banana", default);
+            await service.ParseAsync("150g banana", default);
+            parser.Calls.Should().Be(2, "unconfirmed parses are never reused");
+        }
+
+        // 2. Another user's confirmed parse is never reused.
+        await using (var owner = new UserScope(fixture, await fixture.CreateUserAsync()))
+        await using (var other = new UserScope(fixture, await fixture.CreateUserAsync()))
+        {
+            var ownerParser = new CountingParser(_ => new FoodParseResult([banana], null, "test/parser"));
+            var ownerService = WithParser(owner, ownerParser);
+            var confirmed = await ownerService.ParseAsync("150g banana", default);
+            await ownerService.ConfirmAsync(confirmed.RunId, confirmed.Items.Select(SavedAsShown).ToList(), default);
+            await owner.Db.SaveChangesAsync();
+
+            var otherParser = new CountingParser(_ => new FoodParseResult([banana], null, "test/parser"));
+            await WithParser(other, otherParser).ParseAsync("150g banana", default);
+            otherParser.Calls.Should().Be(1, "each account only reuses its own runs");
+        }
+
+        // 3. A parse with a parser error is not reused even if confirmed.
+        await using (var s = new UserScope(fixture, await fixture.CreateUserAsync()))
+        {
+            var parser = new CountingParser(_ => new FoodParseResult([banana], new LocalText("Skipped 1 item with impossible amounts or values."), "test/parser"));
+            var service = WithParser(s, parser);
+            var first = await service.ParseAsync("150g banana, 99999g stone", default);
+            await service.ConfirmAsync(first.RunId, first.Items.Select(SavedAsShown).ToList(), default);
+            await s.Db.SaveChangesAsync();
+
+            await service.ParseAsync("150g banana, 99999g stone", default);
+            parser.Calls.Should().Be(2, "a run with ParserError is not reused");
+        }
+
+        // 4. A confirmed parse with user corrections (grams changed) is not reused.
+        await using (var s = new UserScope(fixture, await fixture.CreateUserAsync()))
+        {
+            var parser = new CountingParser(_ => new FoodParseResult([banana], null, "test/parser"));
+            var service = WithParser(s, parser);
+            var first = await service.ParseAsync("150g banana", default);
+            var row = first.Items.Single();
+            await service.ConfirmAsync(first.RunId, [new SavedItem(true, row.Description, 250, row.Per100, row.FoodItemId)], default);
+            await s.Db.SaveChangesAsync();
+
+            await service.ParseAsync("150g banana", default);
+            parser.Calls.Should().Be(2, "a corrected parse is not reused");
+        }
+
+        // 5. A downvoted parse (or a downvoted repeat of a clean parse) is not reused.
+        await using (var s = new UserScope(fixture, await fixture.CreateUserAsync()))
+        {
+            var parser = new CountingParser(_ => new FoodParseResult([banana], null, "test/parser"));
+            var service = WithParser(s, parser);
+            var clean = await service.ParseAsync("150g banana", default);
+            await service.ConfirmAsync(clean.RunId, clean.Items.Select(SavedAsShown).ToList(), default);
+            await s.Db.SaveChangesAsync();
+
+            // Reused once...
+            var repeat = await service.ParseAsync("150g banana", default);
+            parser.Calls.Should().Be(1);
+
+            // ...then the user rates that repeat thumbs down without confirming it.
+            s.Db.Feedback.Add(new Core.Domain.Feedback
+            {
+                ClientId = Guid.NewGuid(),
+                UserId = s.UserId,
+                CreatedAt = DateTimeOffset.UtcNow,
+                Source = FeedbackSource.ParseRating,
+                Rating = FeedbackRating.Down,
+                ParseRunId = repeat.RunId,
+            });
+            await s.Db.SaveChangesAsync();
+
+            // Next parse must not skip past the downvote to reuse the older clean run.
+            await service.ParseAsync("150g banana", default);
+            parser.Calls.Should().Be(2, "a thumbs-down stops reuse");
+        }
+    }
+
+    [Fact]
+    public async Task Reuse_checks_active_OpenRouter_key_and_model_and_records_no_extra_ai_call()
+    {
+        var stub = new StubOpenRouter();
+        await using var app = new AppFactory(fixture,
+            settings: new Dictionary<string, string?> { ["OpenRouter:Model"] = "openai/gpt-x" },
+            services: s =>
+            {
+                s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
+                s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => stub);
+                s.AddHttpClient<OpenRouterFoodNamer>().ConfigurePrimaryHttpMessageHandler(() => stub);
+            });
+
+        var (client, email) = await app.SignedInClientAsync();
+        string userId;
+        await using (var setupDb = fixture.CreateContext(null))
+        {
+            userId = await setupDb.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        }
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var settings = scope.ServiceProvider.GetRequiredService<OpenRouterSettings>();
+            await settings.SetKeyAsync("sk-or-v1-test-key-0123456789abcdef", default);
+        }
+
+        try
+        {
+            var token = await AppFactory.TokenAsync(client, "/food/add");
+            var first = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Lunch", ["text"] = "1 banana" });
+            var firstHtml = await first.Content.ReadAsStringAsync();
+            var firstRunId = int.Parse(RunIdField().Match(firstHtml).Groups[1].Value);
+            var requestId = Regex.Match(firstHtml, """name="requestId" value="([0-9a-f-]+)""").Groups[1].Value;
+
+            var fields = new Dictionary<string, string>
+            {
+                ["requestId"] = requestId, ["date"] = "2026-10-04", ["meal"] = "Lunch", ["aiModel"] = "openai/gpt-x",
+                ["parseRunId"] = firstRunId.ToString(), ["items[0].Include"] = "true",
+            };
+            foreach (var name in new[] { "Grams", "Kcal", "Protein", "Carbs", "Fat", "FoodItemId", "Status" })
+            {
+                fields[$"items[0].{name}"] = WebUtility.HtmlDecode(Regex.Match(firstHtml, $"name=\"items\\[0\\]\\.{name}\" value=\"([^\"]*)\"").Groups[1].Value);
+            }
+            fields["items[0].Description"] = WebUtility.HtmlDecode(Regex.Match(firstHtml, "name=\"items\\[0\\]\\.Description\"[^>]*>([^<]*)</textarea>").Groups[1].Value);
+            AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/food/confirm", token, fields), "/food").Should().BeTrue();
+
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.AiCalls.IgnoreQueryFilters().CountAsync(c => c.UserId == userId && c.Task == "parser")).Should().Be(1);
+            }
+
+            // Repeating the same confirmed meal text reuses the parse without calling OpenRouter or logging a new parser AiCall.
+            var second = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
+            second.StatusCode.Should().Be(HttpStatusCode.OK);
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.AiCalls.IgnoreQueryFilters().CountAsync(c => c.UserId == userId && c.Task == "parser"))
+                    .Should().Be(1, "reusing a confirmed parse does not call OpenRouter or log a second parser AiCall");
+            }
+
+            // Switching the parser model bypasses the older model's confirmed run and calls OpenRouter again.
+            using (var scope = app.Services.CreateScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetModelAsync(AiTask.Parser, "google/gemini-3.5-flash-lite", default);
+            }
+            var third = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
+            third.StatusCode.Should().Be(HttpStatusCode.OK);
+            var thirdRunId = int.Parse(RunIdField().Match(await third.Content.ReadAsStringAsync()).Groups[1].Value);
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.AiCalls.IgnoreQueryFilters().CountAsync(c => c.UserId == userId && c.Task == "parser")).Should().Be(2);
+                (await db.ParseRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == thirdRunId)).AiModel.Should().Be("google/gemini-3.5-flash-lite");
+            }
+
+            // Clearing the OpenRouter API key falls back to FakeFoodParser instead of reusing the prior AI run.
+            using (var scope = app.Services.CreateScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().ClearKeyAsync(default);
+            }
+            var fourth = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
+            fourth.StatusCode.Should().Be(HttpStatusCode.OK);
+            var fourthRunId = int.Parse(RunIdField().Match(await fourth.Content.ReadAsStringAsync()).Groups[1].Value);
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.ParseRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == fourthRunId)).AiModel.Should().Be(FakeFoodParser.ModelName);
+            }
+        }
+        finally
+        {
+            await using var cleanup = fixture.CreateContext(null);
+            await cleanup.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
+        }
     }
 
     [GeneratedRegex("name=\"parseRunId\" value=\"(\\d+)\"")]

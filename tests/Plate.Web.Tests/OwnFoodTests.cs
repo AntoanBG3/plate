@@ -1,14 +1,18 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Time;
+using Plate.Web.Data;
 using Plate.Web.Features;
 using Plate.Web.Features.Food;
+using Plate.Web.Features.Undo;
 
 namespace Plate.Web.Tests;
 
@@ -233,5 +237,134 @@ public class OwnFoodTests(AppFixture host) : IClassFixture<AppFixture>
 
         await using var db = fixture.CreateContext(s.UserId);
         (await db.FoodLog.CountAsync()).Should().Be(0);
+    }
+
+    private sealed class SqlCapture : DbCommandInterceptor
+    {
+        public List<string> Readers { get; } = [];
+        public List<string> NonQueries { get; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Readers.Add(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            NonQueries.Add(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    [Fact]
+    public async Task Renaming_or_deleting_freezes_active_and_soft_deleted_entries_in_one_bulk_update_without_touching_other_users()
+    {
+        await using var s = await UserAsync();
+        await using var other = await UserAsync();
+        var renamed = await s.OwnFoods.AddAsync(Lentils with { Name = "Chicken raw" }, default);
+        var deleted = await s.OwnFoods.AddAsync(Lentils with { Name = "Pork cooked" }, default);
+
+        var day = Today.AddDays(-2);
+        var activeEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Lunch, Description = renamed.Name, Grams = 200, Kcal = 200, FoodItemId = renamed.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var softDeletedEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Dinner, Description = renamed.Name, Grams = 150, Kcal = 150, FoodItemId = renamed.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var explicitStatusEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Snack, Description = renamed.Name, Grams = 100, Kcal = 100, FoodItemId = renamed.Id, Status = "grilled", Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var deleteActiveEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Lunch, Description = deleted.Name, Grams = 200, Kcal = 200, FoodItemId = deleted.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var deleteSoftDeletedEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Dinner, Description = deleted.Name, Grams = 150, Kcal = 150, FoodItemId = deleted.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        s.Db.FoodLog.AddRange(activeEntry, softDeletedEntry, explicitStatusEntry, deleteActiveEntry, deleteSoftDeletedEntry);
+        await s.Db.SaveChangesAsync();
+        await s.FoodLog.DeleteAsync(softDeletedEntry.Id, default);
+        await s.FoodLog.DeleteAsync(deleteSoftDeletedEntry.Id, default);
+
+        // Even if another account somehow had rows pointing at these foods, OwnerFilter must keep ExecuteUpdateAsync isolated.
+        var otherRenamedEntry = new FoodLogEntry { UserId = other.UserId, Date = day, Meal = Meal.Lunch, Description = renamed.Name, Grams = 100, Kcal = 100, FoodItemId = renamed.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var otherDeletedEntry = new FoodLogEntry { UserId = other.UserId, Date = day, Meal = Meal.Dinner, Description = deleted.Name, Grams = 100, Kcal = 100, FoodItemId = deleted.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        await using (var unscoped = fixture.CreateContext(null))
+        {
+            unscoped.FoodLog.AddRange(otherRenamedEntry, otherDeletedEntry);
+            await unscoped.SaveChangesAsync();
+        }
+
+        var sql = new SqlCapture();
+        await using (var db = fixture.CreateContext(s.UserId, null, sql))
+        {
+            var user = new FixedCurrentUser(s.UserId);
+            var ownFoods = new OwnFoodService(db, user, new FoodItemService(db, user, new FakeFoodDatabase()));
+            await ownFoods.UpdateAsync(renamed.Id, Lentils with { Name = "Chicken cooked" }, default);
+            await ownFoods.DeleteAsync(deleted.Id, default);
+        }
+
+        // Bulk ExecuteUpdateAsync must never load FoodLog rows into memory.
+        sql.Readers.Should().NotContain(q => q.Contains("\"FoodLog\"", StringComparison.Ordinal));
+        sql.NonQueries.Where(q => q.Contains("UPDATE \"FoodLog\"", StringComparison.Ordinal)).Should().HaveCount(2);
+
+        // Restoring the soft-deleted entries via Undo brings back their frozen labels too.
+        await s.Undo.RestoreAsync(UndoKind.Entry, softDeletedEntry.Id, default);
+        await s.Undo.RestoreAsync(UndoKind.Entry, deleteSoftDeletedEntry.Id, default);
+
+        await using var check = fixture.CreateContext(null);
+        var entries = await check.FoodLog.IgnoreQueryFilters()
+            .Where(e => new[] { activeEntry.Id, softDeletedEntry.Id, explicitStatusEntry.Id, deleteActiveEntry.Id, deleteSoftDeletedEntry.Id, otherRenamedEntry.Id, otherDeletedEntry.Id }.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id);
+        entries[activeEntry.Id].Status.Should().Be("raw");
+        entries[softDeletedEntry.Id].Status.Should().Be("raw");
+        entries[explicitStatusEntry.Id].Status.Should().Be("grilled");
+        entries[deleteActiveEntry.Id].Status.Should().Be("cooked");
+        entries[deleteActiveEntry.Id].FoodItemId.Should().BeNull();
+        entries[deleteSoftDeletedEntry.Id].Status.Should().Be("cooked");
+        entries[deleteSoftDeletedEntry.Id].FoodItemId.Should().BeNull();
+        entries[otherRenamedEntry.Id].Status.Should().BeNull("ExecuteUpdateAsync must keep the owner query filter active");
+        entries[otherDeletedEntry.Id].Status.Should().BeNull("ExecuteUpdateAsync must keep the owner query filter active");
+    }
+
+    [Fact]
+    public async Task Failed_rename_rolls_back_the_status_freeze_on_active_and_soft_deleted_entries()
+    {
+        await using var s = await UserAsync();
+        await s.OwnFoods.AddAsync(Lentils with { Name = "Existing", Barcode = "3800065402040" }, default);
+        var food = await s.OwnFoods.AddAsync(Lentils with { Name = "Chicken raw" }, default);
+
+        var day = Today.AddDays(-1);
+        var active = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Lunch, Description = food.Name, Grams = 200, Kcal = 200, FoodItemId = food.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var softDeleted = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Dinner, Description = food.Name, Grams = 150, Kcal = 150, FoodItemId = food.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        s.Db.FoodLog.AddRange(active, softDeleted);
+        await s.Db.SaveChangesAsync();
+        await s.FoodLog.DeleteAsync(softDeleted.Id, default);
+
+        await s.Invoking(x => x.OwnFoods.UpdateAsync(food.Id, Lentils with { Name = "Chicken cooked", Barcode = "3800065402040" }, default))
+            .Should().ThrowAsync<ValidationException>().WithMessage("You already have a food with that barcode.");
+
+        await using var check = fixture.CreateContext(s.UserId);
+        (await check.FoodItems.SingleAsync(f => f.Id == food.Id)).Name.Should().Be("Chicken raw");
+        var rows = await check.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]).Where(e => e.FoodItemId == food.Id).ToListAsync();
+        rows.Should().HaveCount(2).And.OnlyContain(e => e.Status == null);
+    }
+
+    [Fact]
+    public async Task Update_and_delete_join_an_existing_transaction_and_roll_back_with_it()
+    {
+        await using var s = await UserAsync();
+        var toUpdate = await s.OwnFoods.AddAsync(Lentils with { Name = "Chicken raw" }, default);
+        var toDelete = await s.OwnFoods.AddAsync(Lentils with { Name = "Beef raw" }, default);
+        var day = Today.AddDays(-1);
+        var updateEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Lunch, Description = toUpdate.Name, Grams = 200, Kcal = 200, FoodItemId = toUpdate.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        var deleteEntry = new FoodLogEntry { UserId = s.UserId, Date = day, Meal = Meal.Dinner, Description = toDelete.Name, Grams = 200, Kcal = 200, FoodItemId = toDelete.Id, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow };
+        s.Db.FoodLog.AddRange(updateEntry, deleteEntry);
+        await s.Db.SaveChangesAsync();
+
+        await using (var tx = await s.Db.Database.BeginTransactionAsync())
+        {
+            await s.OwnFoods.UpdateAsync(toUpdate.Id, Lentils with { Name = "Chicken cooked" }, default);
+            await s.OwnFoods.DeleteAsync(toDelete.Id, default);
+            await tx.RollbackAsync();
+        }
+
+        await using var check = fixture.CreateContext(s.UserId);
+        (await check.FoodItems.SingleAsync(f => f.Id == toUpdate.Id)).Name.Should().Be("Chicken raw");
+        (await check.FoodItems.AnyAsync(f => f.Id == toDelete.Id)).Should().BeTrue();
+        (await check.FoodLog.Where(e => e.Id == updateEntry.Id || e.Id == deleteEntry.Id).ToListAsync())
+            .Should().HaveCount(2).And.OnlyContain(e => e.Status == null && e.FoodItemId != null);
     }
 }

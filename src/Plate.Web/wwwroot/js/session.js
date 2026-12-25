@@ -689,6 +689,8 @@
             kick();
             keepAwake();
             ensureTicking();
+        } else if (restActive) {
+            ensureTicking();
         }
     });
     document.body.addEventListener("htmx:afterRequest", (event) => {
@@ -754,82 +756,159 @@
         }
     }
 
-    // Two loops run only while a rest timer is set on the session page: animation frames for a smooth ring while
-    // the page is visible, and a 250 ms interval that keeps the logic (the beep) going while it is not.
-    let tickTimer = null;
-    let frameId = 0;
-
-    function ensureTicking() {
-        if (!tick() || tickTimer) {
-            return;
-        }
-        tickTimer = setInterval(() => {
-            if (document.visibilityState !== "visible" && !tick()) {
-                stopTicking();
-            }
-        }, 250);
-        frameId = requestAnimationFrame(frame);
+    function restSheetOpen() {
+        const sheet = document.getElementById("rest-sheet");
+        return !!sheet && !sheet.hidden && !sheet.inert;
     }
 
-    function frame() {
-        if (document.visibilityState === "visible" && !tick()) {
-            stopTicking();
-            return;
+    function prefersReducedMotion() {
+        return !!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    }
+
+    // Schedules the next timer update: animation frames only while the full-screen rest sheet is visible and
+    // counting down (with reduced motion off); otherwise a single timeout aligned to the next second change
+    // (or the end of the 4-second linger after 0:00). Timeouts keep firing in background tabs so the beep still runs.
+    let restActive = false;
+    let nextTickTimer = 0;
+    let frameId = 0;
+    let lastBarSecond = -1;
+
+    function cancelPendingTick() {
+        if (nextTickTimer) {
+            clearTimeout(nextTickTimer);
+            nextTickTimer = 0;
         }
-        frameId = requestAnimationFrame(frame);
+        if (frameId) {
+            cancelAnimationFrame(frameId);
+            frameId = 0;
+        }
     }
 
     function stopTicking() {
-        clearInterval(tickTimer);
-        tickTimer = null;
-        cancelAnimationFrame(frameId);
+        restActive = false;
+        cancelPendingTick();
+        lastBarSecond = -1;
     }
 
-    // Updates the timer on screen; returns whether a rest is still running.
+    function scheduleNext(status) {
+        cancelPendingTick();
+        if (!status) {
+            stopTicking();
+            return;
+        }
+        restActive = true;
+        if (document.visibilityState === "visible" && status.leftMs > 0 && restSheetOpen() && !prefersReducedMotion()) {
+            frameId = requestAnimationFrame(step);
+            return;
+        }
+        const delay = status.leftMs > 0
+            ? ((status.leftMs - 1) % 1000) + 1 + 5
+            : Math.min(1000, Math.max(10, status.end + 4000 - Date.now() + 10));
+        nextTickTimer = setTimeout(() => {
+            nextTickTimer = 0;
+            step();
+        }, delay);
+    }
+
+    function step() {
+        frameId = 0;
+        if (!restActive) {
+            return;
+        }
+        scheduleNext(tick());
+    }
+
+    function ensureTicking() {
+        lastBarSecond = -1;
+        scheduleNext(tick());
+    }
+
+    // sheet:open and sheet:close don't bubble (motion.js), so capture them at document level to switch between
+    // 1 Hz bar updates and 60 fps full-screen sheet updates as sheets open, close, or stack.
+    document.addEventListener("sheet:open", () => {
+        if (restActive) {
+            ensureTicking();
+        }
+    }, true);
+    document.addEventListener("sheet:close", () => {
+        if (restActive) {
+            ensureTicking();
+        }
+    }, true);
+
+    // Updates the timer on screen; returns timing info while a rest is still running, else null.
     function tick() {
         const timer = document.getElementById("rest-timer");
         if (!timer) {
-            return false;
+            return null;
         }
 
         const state = read(REST_KEY, null);
         if (!state || state.sessionId !== sessionId) {
             timer.hidden = true;
-            return false;
+            return null;
         }
 
-        const leftMs = Math.max(0, state.end - Date.now());
-        const remaining = Math.ceil(leftMs / 1000);
-        const text = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
-        if (timer.hidden) {
-            timer.hidden = false;
-            showNext();
-        }
-        document.getElementById("rest-time").textContent = text;
-        document.querySelectorAll("[data-rest-time]").forEach((el) => { el.textContent = text; });
-        // The ring empties as the rest runs out (circles use pathLength="1").
-        const left = Math.min(1, leftMs / (state.total * 1000));
-        document.querySelectorAll("[data-rest-ring]").forEach((ring) => {
-            ring.style.strokeDasharray = "1 1";
-            ring.style.strokeDashoffset = String(1 - left);
-        });
-        timer.classList.toggle("done", remaining === 0);
-        const sheet = document.querySelector(".rest-sheet");
-        if (sheet) {
-            sheet.classList.toggle("done", remaining === 0);
-        }
-
+        const now = Date.now();
         // Clear a finished timer after a few seconds so it doesn't linger.
-        if (remaining === 0 && Date.now() - state.end > 4000) {
+        if (now - state.end > 4000) {
             write(REST_KEY, null);
+            stopTicking();
             timer.hidden = true;
             if (window.gymSheet) {
                 window.gymSheet.hide(document.getElementById("rest-sheet"));
             }
-            return false;
+            return null;
         }
 
-        if (remaining === 0 && !state.beeped) {
+        const leftMs = Math.max(0, state.end - now);
+        const remaining = Math.ceil(leftMs / 1000);
+        const isDone = remaining === 0;
+        const text = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
+        const sheetOpen = restSheetOpen();
+        const revealed = timer.hidden;
+        if (revealed) {
+            timer.hidden = false;
+            showNext();
+        }
+        const timeEl = document.getElementById("rest-time");
+        if (timeEl && timeEl.textContent !== text) {
+            timeEl.textContent = text;
+        }
+        document.querySelectorAll("[data-rest-time]").forEach((el) => {
+            if (el.textContent !== text) {
+                el.textContent = text;
+            }
+        });
+        // The ring empties as the rest runs out (circles use pathLength="1").
+        // While the full-screen sheet is open, only its ring needs sub-second updates; keeping the docked bar's ring
+        // to once a second avoids repainting its backdrop-filter 60 times a second behind the sheet.
+        const left = state.total > 0 ? Math.min(1, leftMs / (state.total * 1000)) : 0;
+        const offset = String(1 - left);
+        const updateBarRing = !sheetOpen || revealed || remaining !== lastBarSecond;
+        document.querySelectorAll("[data-rest-ring]").forEach((ring) => {
+            if (!updateBarRing && timer.contains?.(ring)) {
+                return;
+            }
+            if (ring.style.strokeDasharray !== "1 1") {
+                ring.style.strokeDasharray = "1 1";
+            }
+            if (ring.style.strokeDashoffset !== offset) {
+                ring.style.strokeDashoffset = offset;
+            }
+        });
+        if (updateBarRing) {
+            lastBarSecond = remaining;
+        }
+        if (timer.classList.contains("done") !== isDone) {
+            timer.classList.toggle("done", isDone);
+        }
+        const sheet = document.querySelector(".rest-sheet");
+        if (sheet && sheet.classList.contains("done") !== isDone) {
+            sheet.classList.toggle("done", isDone);
+        }
+
+        if (isDone && !state.beeped) {
             state.beeped = true;
             write(REST_KEY, state);
             beep();
@@ -839,7 +918,7 @@
             }
         }
 
-        return true;
+        return { leftMs, end: state.end };
     }
 
     const groupCardOf = (el) => el?.closest(".session-card") || el?.closest(".exercise");

@@ -52,7 +52,8 @@ public class ParseEvaluator(
     JevFoodMatchDecider jev,
     DbContextOptions<AppDbContext> options,
     IFoodDatabase foodDatabase,
-    AppDbContext rootDb) : IParseEvaluator
+    AppDbContext rootDb,
+    FoodSearchIndex? searchIndex = null) : IParseEvaluator
 {
     /// <summary>The key and the parser and matcher models a run uses: the ones asked for, else those picked in the admin area.</summary>
     public async Task<(string Key, string Parser, string Matcher)> ModelsAsync(string? parserModel, string? matcherModel, CancellationToken ct)
@@ -78,7 +79,7 @@ public class ParseEvaluator(
     {
         var user = new FixedCurrentUser(userId);
         await using var db = new AppDbContext(options, user);
-        var foods = new FoodItemService(db, user, foodDatabase);
+        var foods = new FoodItemService(db, user, foodDatabase, searchIndex);
         IFoodMatchDecider decider = models.Matcher == AiTasks.Off ? new NoDecider() : new KeyedDecider(jev, models.Key, models.Matcher);
         // As the app would have matched it then: the account's usual foods and last amounts from before the parse.
         var matcher = new FoodMatcher(foods, decider, history ? new HistoryAsOf(db, user, asOf) : null);
