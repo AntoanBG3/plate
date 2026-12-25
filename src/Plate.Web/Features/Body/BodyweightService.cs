@@ -4,6 +4,7 @@ using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Plate.Web.Features.Body;
 
@@ -51,7 +52,19 @@ public class BodyweightService
         }
 
         entry.WeightKg = decimal.Round(weightKg, 2);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // A double tap saved the day's first weight after the check above; this one replaces it.
+            db.Entry(entry).State = EntityState.Detached;
+            entry = await db.Bodyweights.SingleAsync(b => b.Date == date, ct);
+            entry.WeightKg = decimal.Round(weightKg, 2);
+            await db.SaveChangesAsync(ct);
+        }
+
         return entry;
     }
 
