@@ -25,6 +25,22 @@ public class MeasurementTests(AppFixture host) : IClassFixture<AppFixture>
         (await s.Db.Bodyweights.AsNoTracking().OrderBy(m => m.Date).ToListAsync()).Select(m => (m.Date, m.WeightKg, m.WaistCm)).ToList();
 
     [Fact]
+    public async Task A_double_tap_on_the_days_first_weight_keeps_the_second()
+    {
+        await using var s = await UserAsync();
+        await using var again = new UserScope(fixture, s.UserId);
+        // The first tap's row is stored but not committed: the second doesn't see it, and waits on the index for it.
+        await using var first = await s.Db.Database.BeginTransactionAsync();
+        await s.Bodyweights.SetAsync(Today, 80, default);
+        var second = again.Bodyweights.SetAsync(Today, 80.4m, default);
+        await fixture.WaitForLockAsync();
+        await first.CommitAsync();
+        await second;
+
+        (await StoredAsync(again)).Should().ContainSingle().Which.WeightKg.Should().Be(80.4m);
+    }
+
+    [Fact]
     public async Task A_measurement_is_added_changed_moved_to_another_day_and_deleted()
     {
         await using var s = await UserAsync();

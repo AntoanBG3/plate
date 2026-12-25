@@ -124,6 +124,36 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task Two_scans_of_a_new_product_at_once_store_it_once()
+    {
+        await using var a = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var b = new UserScope(fixture, await fixture.CreateUserAsync());
+        var product = new ProductInfo("4000417025005", "Skyr", "Milbona", new Per100g(63, 11, 4, 0.2m), 150);
+        // The first scan's row is stored but not committed: the second doesn't see it, and waits on the index for it.
+        await using var first = await a.Db.Database.BeginTransactionAsync();
+        var stored = await a.Foods.CacheAsync(product, default);
+        var second = b.Foods.CacheAsync(product, default);
+        await fixture.WaitForLockAsync();
+        await first.CommitAsync();
+
+        (await second).Id.Should().Be(stored.Id);
+    }
+
+    [Fact]
+    public async Task Refreshing_keeps_the_name_a_user_gave_a_product_without_one()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        const string code = "4012345678901";
+        s.FoodDatabase.Products[code] = new ProductLookup(LookupStatus.Found, new ProductInfo(code, "Milbona 200 g", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200, Unnamed: true));
+        var cached = (await s.Foods.LookupBarcodeAsync(code, default)).Item!;
+        await s.Foods.NameUnnamedAsync(cached, "Извара с ягоди", default);
+
+        var refreshed = (await s.Foods.RefreshOpenFoodFactsAsync(code, default)).Item!;
+
+        (refreshed.Name, refreshed.Unnamed).Should().Be(("Извара с ягоди", false));
+    }
+
+    [Fact]
     public async Task Refreshing_a_cached_open_food_facts_barcode_updates_localized_names_without_touching_manual_items()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

@@ -304,7 +304,8 @@ internal static partial class ProductVariants
         var typedBrand = BrandWords(brand, query);
         if (typedBrand.Count == 0) return true;
         var brandWords = Words(brand!);
-        var identity = Words(Percentage().Replace(query, " "));
+        // Variants can be two words ("fat free", "без захар"), so they go from the text before it is split.
+        var identity = Words(Variants.Aggregate(Percentage().Replace(query, " "), (text, variant) => variant.Replace(text, " ")));
         identity.ExceptWith(brandWords);
         identity.ExceptWith(typedBrand);
         identity.ExceptWith(NonIdentity);
