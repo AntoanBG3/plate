@@ -98,7 +98,7 @@ Unverified: the rapa whelk values (90 kcal raw and stewed) have no second source
 
 ## Addendum, 2026-11-24
 
-The food logging QA (`docs/qa/2026-11-24-food-logging-qa.md`, H2) found three more generic rows with wrong values that the energy-only audit can't see, because two of them have about the right energy. They were corrected the same way and added to `reference-fixes.csv`.
+A food logging QA pass found three more generic rows with wrong values that the energy-only audit can't see, because two of them have about the right energy. They were corrected the same way and added to `reference-fixes.csv`.
 
 | Bulgarian name | Before | After | Source of the new values |
 |-|-|-|-|

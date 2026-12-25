@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 
 const usage = "usage: node tools/perf/deploy-probe.mjs [--url <sign-in page>] [--seconds <n>] [--interval-ms <n>] [--timeout-ms <n>] [--out <file>] [--ssh <host>]";
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
     const options = { url: "https://plate.peychev.uk/account/login", seconds: 600, intervalMs: 1000, timeoutMs: 10000, out: null, ssh: null };
     const names = { "--url": "url", "--seconds": "seconds", "--interval-ms": "intervalMs", "--timeout-ms": "timeoutMs", "--out": "out", "--ssh": "ssh" };
     for (let i = 0; i < argv.length; i += 2) {
@@ -33,7 +33,7 @@ export function parseArgs(argv) {
     for (const n of ["seconds", "intervalMs", "timeoutMs"]) {
         if (!Number.isFinite(options[n]) || options[n] <= 0) throw new Error(`--${n.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())} must be a positive number`);
     }
-    // Faster than one a second only against this machine (the tests); never load a real server.
+    // Faster than one a second only against this machine; never load a real server.
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     if (!local && options.intervalMs < 1000) throw new Error("--interval-ms below 1000 is only allowed for localhost");
     if (options.ssh !== null && !/^[\w.-]+$/.test(options.ssh)) throw new Error("--ssh takes a host name from ~/.ssh/config");
@@ -41,7 +41,7 @@ export function parseArgs(argv) {
 }
 
 /** One sample: when, status (0 for no answer), time to headers, the served version, or why it failed. */
-export async function sample(url, timeoutMs) {
+async function sample(url, timeoutMs) {
     const at = new Date().toISOString();
     const begin = performance.now();
     try {
@@ -60,7 +60,7 @@ export async function sample(url, timeoutMs) {
  * The longest stretch without a 200 (from the first failed sample to the next good one), every version seen in order,
  * and the time-to-first-byte spread of the good samples.
  */
-export function summarize(samples) {
+function summarize(samples) {
     const good = (s) => s.status === 200;
     let longest = null;
     let start = null;
@@ -102,7 +102,7 @@ function containers(host) {
     }
 }
 
-export async function run(options, log = console.log, stop = { requested: false }) {
+async function run(options, log = console.log, stop = { requested: false }) {
     const samples = [];
     const before = options.ssh ? containers(options.ssh) : null;
     const end = performance.now() + options.seconds * 1000;

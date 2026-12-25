@@ -25,7 +25,7 @@ SELECT array_agg("Id" ORDER BY "Id") INTO ex FROM (SELECT "Id" FROM "Exercises" 
 FOR u IN SELECT * FROM perf_users LOOP
 INSERT INTO "Templates"("UserId","Name","SortOrder","IsArchived") VALUES(u.uid,'Synthetic six exercises',0,false) RETURNING "Id" INTO tid;
 FOR k IN 1..6 LOOP
-INSERT INTO "TemplateExercises"("TemplateId","ExerciseId","SortOrder","WorkingSets","RepMin","RepMax","WeightIncrementKg","RestSeconds") VALUES(tid,ex[k],k-1,3,8,12,2.5,120);
+INSERT INTO "TemplateExercises"("TemplateId","ExerciseId","SortOrder","WorkingSets","RepMin","RepMax","RestSeconds") VALUES(tid,ex[k],k-1,3,8,12,120);
 END LOOP;
 ''')
 print(f'FOR d IN REVERSE {a.days-1}..0 LOOP')

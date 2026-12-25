@@ -37,8 +37,8 @@ begin
   for t in select * from tpl order by sort loop
     insert into "Templates"("UserId","Name","SortOrder","IsArchived") values (uid, t.name, t.sort, false) returning "Id" into tid;
     for i in 1..array_length(t.ex,1) loop
-      insert into "TemplateExercises"("TemplateId","ExerciseId","SortOrder","WorkingSets","RepMin","RepMax","WeightIncrementKg","RestSeconds")
-      values (tid, t.ex[i], i-1, t.sets[i], t.rmin[i], t.rmax[i], null, t.rest[i]);
+      insert into "TemplateExercises"("TemplateId","ExerciseId","SortOrder","WorkingSets","RepMin","RepMax","RestSeconds")
+      values (tid, t.ex[i], i-1, t.sets[i], t.rmin[i], t.rmax[i], t.rest[i]);
     end loop;
   end loop;
 

@@ -1,4 +1,4 @@
-// Shared helpers for the tools that drive the running app (screens, nav-check, nav-timing, sw-check, passkey-check).
+// Shared helpers for the tools that drive the running app (screens and motion-record).
 
 // The app's base URL: the first argument if it looks like one, else GYM_URL, else the local dev server.
 export function appUrl(arg) {
@@ -11,10 +11,4 @@ export async function signIn(page, base, email = "demo@example.test") {
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', "demo-password-123");
     await Promise.all([page.waitForURL(/\/today/), page.click('button[type="submit"]')]);
-}
-
-// Collects script errors and console errors from a page into `errors`, skipping messages `ignore` accepts.
-export function collectErrors(page, errors, ignore = () => false) {
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => m.type() === "error" && !ignore(m.text()) && errors.push(m.text()));
 }

@@ -1,4 +1,4 @@
-// Run: node design-samples/tools/perf-audit.mjs http://localhost:5130 > tools/perf/results/browser.json
+// Run: node design-samples/tools/perf-audit.mjs http://localhost:5130 > /private/tmp/plate-browser.json
 // Requires playwright-core in this directory's node_modules and installed Chrome. LOCAL synthetic data only.
 // Optional PERF_EMAIL/PERF_PASSWORD, PERF_RUNS (>=5), PERF_RTTS=100,400, PERF_CPU=4, PERF_FIXTURE label.
 // Optional untimed cache diagnostic: PERF_DIAGNOSTIC=1 PERF_RTTS=0 PERF_CPU=1 (writes proxy-only worker reply hook).
