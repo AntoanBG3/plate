@@ -1,0 +1,12 @@
+@model IReadOnlyList<SetBatchRowViewModel>
+@foreach (var r in Model)
+{
+    @if (r.Error is not null)
+    {
+        <div data-batch="@r.ClientId" data-status="@r.Status" data-error="@r.Error"></div>
+    }
+    else
+    {
+        <div data-batch="@r.ClientId" data-status="@r.Status">@if (r.Row is not null) { <partial name="_SetRow" model="r.Row" /> }</div>
+    }
+}
