@@ -169,6 +169,12 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
 
                 call.Retrying(AiAttempt.Reason(ex));
             }
+            catch (JsonException ex)
+            {
+                log.LogWarning(ex, "OpenRouter sent an unreadable answer in the setup chat");
+                call.Failed(AiAttempt.Unreadable);
+                return OnboardingTurn.Failed("The assistant isn't available right now. Use the form instead.");
+            }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
                 throw;

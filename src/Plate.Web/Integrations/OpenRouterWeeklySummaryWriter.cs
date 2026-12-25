@@ -112,6 +112,12 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
 
                 call.Retrying(AiAttempt.Reason(ex));
             }
+            catch (System.Text.Json.JsonException ex)
+            {
+                log.LogWarning(ex, "OpenRouter sent an unreadable answer writing a weekly summary");
+                call.Failed(AiAttempt.Unreadable);
+                return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+            }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
                 throw;

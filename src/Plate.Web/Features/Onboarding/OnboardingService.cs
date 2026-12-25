@@ -118,7 +118,11 @@ public class OnboardingService(
         var chat = await db.OnboardingChats.SingleOrDefaultAsync(ct);
         if (chat is null)
         {
-            await StartAsync(ct);
+            if (await StartAsync(ct) is { } failed)
+            {
+                return failed;
+            }
+
             chat = await db.OnboardingChats.SingleAsync(ct);
         }
 

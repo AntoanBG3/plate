@@ -99,7 +99,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         {
             log.LogWarning(ex, "Jev request failed");
             call.Failed(AiAttempt.Reason(ex));
-            return (null, new LocalText("The food matcher can't be reached right now ({0}).", ex.StatusCode is { } s ? (int)s : 0));
+            return (null, new LocalText("The food matcher can't be reached right now."));
         }
         catch (Exception ex) when (call.Unhandled(ex, ct))
         {
