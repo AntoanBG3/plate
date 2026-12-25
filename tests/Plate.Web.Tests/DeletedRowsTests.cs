@@ -10,18 +10,11 @@ namespace Plate.Web.Tests;
 /// <summary>Soft-deleted rows stay out of progression history and the export (spec: undo, section 7).</summary>
 public class DeletedRowsTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     /// <summary>A finished first session with one 100 kg × 8 bench set, deleted by <paramref name="delete"/>, then the next session's suggestion.</summary>
     private async Task<(UserScope S, Plate.Core.Training.ProgressionSuggestion? Next)> NextSuggestionAsync(Func<SessionService, int, int, Task> delete)
     {
         var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var clock = new Clock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
+        var clock = new TestClock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
         var sessions = new SessionService(s.Db, new Plate.Web.Data.FixedCurrentUser(s.UserId), new Plate.Web.Features.Profile.ProfileLookup(s.Db), clock);
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
         var template = await s.Templates.CreateAsync("Push", default);

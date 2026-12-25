@@ -139,25 +139,24 @@ public class StarterPlansTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task Plans_page_suggests_two_day_plan_at_65_and_three_day_otherwise()
     {
         await using var app = new AppFactory(fixture);
+        var year = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId).Year; // the page counts in the user's year
 
-        var (seniorClient, seniorEmail) = await app.SignedInClientAsync();
+        var (seniorClient, seniorId) = await app.SignedInUserAsync();
         await using (var system = fixture.CreateContext(null))
         {
-            var uid = await system.Users.Where(u => u.Email == seniorEmail).Select(u => u.Id).SingleAsync();
-            await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == uid)
-                .ExecuteUpdateAsync(p => p.SetProperty(x => x.BirthYear, DateTimeOffset.UtcNow.Year - 65));
+            await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == seniorId)
+                .ExecuteUpdateAsync(p => p.SetProperty(x => x.BirthYear, year - 65));
         }
 
         var seniorHtml = WebUtility.HtmlDecode(await seniorClient.GetStringAsync("/train/plans"));
         seniorHtml.Should().Contain($"data-starter-plan=\"{StarterPlans.FullBody2Id}\" data-suggested");
         seniorHtml.Should().NotContain($"data-starter-plan=\"{StarterPlans.FullBody3Id}\" data-suggested");
 
-        var (youngerClient, youngerEmail) = await app.SignedInClientAsync();
+        var (youngerClient, youngerId) = await app.SignedInUserAsync();
         await using (var system = fixture.CreateContext(null))
         {
-            var uid = await system.Users.Where(u => u.Email == youngerEmail).Select(u => u.Id).SingleAsync();
-            await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == uid)
-                .ExecuteUpdateAsync(p => p.SetProperty(x => x.BirthYear, DateTimeOffset.UtcNow.Year - 64));
+            await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == youngerId)
+                .ExecuteUpdateAsync(p => p.SetProperty(x => x.BirthYear, year - 64));
         }
 
         var youngerHtml = WebUtility.HtmlDecode(await youngerClient.GetStringAsync("/train/plans"));

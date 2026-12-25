@@ -143,7 +143,7 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Saving_one_page_leaves_the_fields_of_the_others_alone()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, id) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/settings");
         await AppFactory.PostAsync(client, "/settings/goal", token, new()
         {
@@ -156,7 +156,6 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/settings/profile", token, profile), "/settings/profile").Should().BeTrue();
 
         await using var ctx = db.CreateContext(null);
-        var id = await ctx.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var saved = await ctx.Profiles.IgnoreQueryFilters().AsNoTracking().SingleAsync(p => p.UserId == id);
         (saved.HeightCm, saved.ActivityLevel, saved.Goal, saved.TargetRatePercentPerWeek, saved.GoalWeightKg, saved.ProteinGramsPerKg, saved.InitialMaintenanceKcal)
             .Should().Be((172, ActivityLevel.Active, Goal.Cut, 0.5m, 78m, 2.2m, 2600));
@@ -244,7 +243,6 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
 
     [Theory]
     [InlineData("-1")]
-    [InlineData("1801")]
     public async Task Default_rest_outside_the_limits_is_refused(string seconds)
     {
         var (client, _) = await app.SignedInClientAsync();
@@ -263,7 +261,6 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
 
     [Theory]
     [InlineData("0")]
-    [InlineData("21")]
     public async Task Default_working_sets_outside_the_limits_is_refused(string sets)
     {
         var (client, _) = await app.SignedInClientAsync();

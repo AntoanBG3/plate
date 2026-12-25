@@ -109,9 +109,15 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     public async Task The_search_tab_lists_your_foods_and_the_database_apart()
     {
         await using var app = new AppFactory(fixture);
-        var (client, _) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
+        await using (var db = fixture.CreateContext(userId))
+        {
+            db.FoodItems.Add(new Plate.Core.Domain.FoodItem { Name = "Banana of my own", OwnerUserId = userId, Source = Plate.Core.Domain.FoodSource.Manual, KcalPer100g = 90 });
+            await db.SaveChangesAsync();
+        }
+
         var html = await client.GetStringAsync("/food/add?date=2026-09-28&meal=Lunch&tab=search&q=banana");
-        html.Should().Contain("Food database");
+        html.Should().MatchRegex("(?s)Your foods.*Banana of my own.*Food database.*Banana");
         html.Should().Contain("id=\"search-results\"").And.Contain("hx-trigger=\"input changed delay:300ms");
     }
 }

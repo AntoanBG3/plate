@@ -706,12 +706,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task Absent_or_ambiguous_cut_foods_stay_estimates_instead_of_landing_on_wrong_products(string nameEn, string nameOriginal, FoodState state)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem
-        {
-            Name = "Cheese, kashkaval, cow's milk", NameBg = "Кашкавал краве", Source = Plate.Core.Domain.FoodSource.Reference,
-            KcalPer100g = 358, ProteinPer100g = 24, CarbsPer100g = 1.4m, FatPer100g = 28,
-        });
-        await s.Db.SaveChangesAsync();
+        await AddKashkavalAsync(s);
         var item = new ParsedFoodItem(nameEn, nameOriginal, 150, state, null, null, new Per100g(200, 15, 10, 8));
 
         foreach (var withDecider in new[] { false, true })
@@ -757,17 +752,12 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     public async Task Grated_kashkaval_matches_in_English_and_Bulgarian_and_keeps_kashkaval_first_in_shortlist(string nameEn, string nameOriginal)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var cow = new Plate.Core.Domain.FoodItem
-        {
-            Name = "Cheese, kashkaval, cow's milk", NameBg = "Кашкавал краве", Source = Plate.Core.Domain.FoodSource.Reference,
-            KcalPer100g = 358, ProteinPer100g = 24, CarbsPer100g = 1.4m, FatPer100g = 28,
-        };
-        var sheep = new Plate.Core.Domain.FoodItem
+        await AddKashkavalAsync(s);
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem
         {
             Name = "Cheese, kashkaval, sheep's milk", NameBg = "Кашкавал овчи", Source = Plate.Core.Domain.FoodSource.Reference,
             KcalPer100g = 384, ProteinPer100g = 25, CarbsPer100g = 1.2m, FatPer100g = 31,
-        };
-        s.Db.FoodItems.AddRange(cow, sheep);
+        });
         await s.Db.SaveChangesAsync();
 
         var item = new ParsedFoodItem(nameEn, nameOriginal, 400, FoodState.NotApplicable, null, null, new Per100g(354, 24, 1, 28));
@@ -819,7 +809,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task Chopped_onion_keeps_its_as_written_match_and_shortlist()
     {
-        // "Onions, frozen, chopped, unprepared" already satisfies main's as-written identity check for "chopped onion".
+        // "Onions, frozen, chopped, unprepared" already satisfies the as-written identity check for "chopped onion".
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var item = new ParsedFoodItem("chopped onion", "chopped onion", 150, FoodState.Raw, null, null, new Per100g(40, 1, 9, 0.1m));
 

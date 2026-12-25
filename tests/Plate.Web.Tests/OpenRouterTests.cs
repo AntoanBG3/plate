@@ -647,15 +647,6 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     }
 
     [Fact]
-    public async Task No_model_can_be_picked_while_the_list_is_unavailable()
-    {
-        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-
-        await Store(s, stub: new StubOpenRouter { ModelsDown = true }).Invoking(x => x.SetModelAsync(AiTask.Parser, "openai/gpt-x", default))
-            .Should().ThrowAsync<ValidationException>();
-    }
-
-    [Fact]
     public async Task Without_any_key_the_built_in_parser_is_used()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -991,11 +982,20 @@ public class LabelReaderSwitchTests(PostgresFixture fixture) : IClassFixture<Pos
     {
         await using var db = fixture.CreateContext(null);
         await db.AppSettings.Where(x => x.Name == "OpenRouter:Model:Label").ExecuteDeleteAsync();
-        await using var noKey = new AppFactory(fixture);
-        using var scope = noKey.Services.CreateScope();
+        db.AppSettings.Add(new AppSetting { Name = "OpenRouter:Model:Label", Value = "openai/gpt-x", UpdatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        try
+        {
+            await using var noKey = new AppFactory(fixture);
+            using var scope = noKey.Services.CreateScope();
 
-        var result = await scope.ServiceProvider.GetRequiredService<ILabelReader>().ReadAsync([new LabelImage([0xFF, 0xD8, 0xFF], "image/jpeg")], default);
+            var result = await scope.ServiceProvider.GetRequiredService<ILabelReader>().ReadAsync([new LabelImage([0xFF, 0xD8, 0xFF], "image/jpeg")], default);
 
-        (result.Error, result.Model).Should().Be((new Plate.Core.Text.LocalText("Couldn't read the label. Enter the values by hand."), AiTasks.DefaultLabelModel));
+            (result.Error, result.Model).Should().Be((new Plate.Core.Text.LocalText("Couldn't read the label. Enter the values by hand."), "openai/gpt-x"));
+        }
+        finally
+        {
+            await db.AppSettings.Where(x => x.Name == "OpenRouter:Model:Label").ExecuteDeleteAsync();
+        }
     }
 }

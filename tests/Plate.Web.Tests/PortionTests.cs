@@ -182,6 +182,8 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         run.Resolved.Should().Contain("\"count\":{\"units\":2,\"of\":\"Piece\"}", "the review page is drawn again from these rows");
         Plate.Web.Features.Feedback.FeedbackJson.Read<List<Plate.Web.Features.Feedback.ResolvedRow>>(run.Resolved)!.Single().Count
             .Should().Be(new CountedAmount(2, CountUnit.Piece));
+        var lidl = await s.Db.FoodItems.SingleAsync(f => f.NameBg == LidlPastry);
+        (outcome.Items.Single().FoodItemId, outcome.Items.Single().Grams).Should().Be((lidl.Id, 180));
     }
 
     private static ParsedFoodItem Rice(string original, string state) =>
@@ -354,18 +356,6 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         var own = (await s.Matcher.ResolveAsync($"200 g my basmati rice {tag}", [Rice($"my basmati rice {tag}", "cooked") with { NameEn = $"my basmati rice {tag}" }], default)).Single();
         own.Per100.Kcal.Should().Be(355, "the account's own food stands");
         own.Choice!.Other.State.Should().Be(FoodState.Cooked, "but cooked rice is offered");
-    }
-
-    [Fact]
-    public async Task The_fallback_parser_counts_pieces_too()
-    {
-        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var lidl = await s.Db.FoodItems.SingleAsync(f => f.NameBg == LidlPastry);
-
-        var outcome = await s.ParseRuns.ParseAsync("две закуски със сирене с лютеница от лидл", default);
-
-        outcome.Items.Single().FoodItemId.Should().Be(lidl.Id);
-        outcome.Items.Single().Grams.Should().Be(180);
     }
 
     [Fact]

@@ -120,9 +120,7 @@ public class SavedMealTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     public async Task The_posted_form_keeps_grams_lined_up_around_a_quick_item()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         await s.FoodLog.AddAsync([new NewEntry(Day, Meal.Breakfast, "Oats", 80, new Per100g(380, 13, 60, 7), null, EntrySource.Manual)], default);
         await s.FoodLog.AddQuickAsync(Day, Meal.Breakfast, "Coffee out", 120, 4, 12, 6, null, null, default);
@@ -147,9 +145,7 @@ public class SavedMealTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     public async Task An_error_about_one_item_stays_in_Bulgarian_after_the_redirect()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
         await s.FoodLog.AddAsync([new NewEntry(Day, Meal.Breakfast, "Oats", 80, new Per100g(380, 13, 60, 7), null, EntrySource.Manual)], default);
         var saved = await s.SavedMeals.SaveFromMealAsync(Day, Meal.Breakfast, "Usual", default);

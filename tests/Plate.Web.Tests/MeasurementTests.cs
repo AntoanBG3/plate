@@ -147,9 +147,8 @@ public class MeasurementTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task The_history_is_newest_first_with_a_link_to_older_ones()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         // Each weighs 0.1 kg more than the day after it, so the weights on a page show its order.
         db.Bodyweights.AddRange(Enumerable.Range(0, MeasurementService.PageSize + 2)
             .Select(i => new BodyweightEntry { UserId = userId, Date = Today.AddDays(-i), WeightKg = 80 + i * 0.1m }));

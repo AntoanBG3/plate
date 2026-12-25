@@ -23,7 +23,7 @@ public partial class BulgarianCatalogueTests
 
     [Fact]
     public void Every_translation_is_for_a_string_the_app_still_has() =>
-        Bg.Keys.Except(Read("strings.keys.json").Keys).Should().BeEmpty("stale translations are pruned (regenerate keys with GYM_WRITE_KEYS=1)");
+        Bg.Keys.Except(CatalogueTests.Extract().Keys).Should().BeEmpty("stale translations are pruned");
 
     [Fact]
     public void Decimals_use_a_dot() =>

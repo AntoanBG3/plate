@@ -24,13 +24,6 @@ public class CloudflareAccessTests
     private const string Email = "dev@example.com";
     private static readonly DateTimeOffset Now = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
 
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     /// <summary>Serves the team's certs: the current key set, which a test can swap to simulate Cloudflare rotating keys.</summary>
     private sealed class Certs : HttpMessageHandler, IHttpClientFactory
     {
@@ -85,10 +78,10 @@ public class CloudflareAccessTests
             SigningCredentials = new SigningCredentials(key, alg),
         });
 
-    private static (CloudflareAccess Access, Certs Certs, Clock Clock) Create(string environment = "Production", bool configured = true)
+    private static (CloudflareAccess Access, Certs Certs, TestClock Clock) Create(string environment = "Production", bool configured = true)
     {
         var certs = new Certs { Json = Jwks(KeyA) };
-        var clock = new Clock(Now);
+        var clock = new TestClock(Now);
         var options = Options.Create(new CloudflareAccessOptions { TeamDomain = configured ? Team : null, Audience = configured ? Aud : null });
         return (new CloudflareAccess(certs, options, new Env(environment), clock, NullLogger<CloudflareAccess>.Instance), certs, clock);
     }

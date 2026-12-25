@@ -284,9 +284,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     public async Task Deleting_a_finished_workout_from_history_removes_all_its_rows_completely()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
 
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
@@ -333,9 +331,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     public async Task Today_suggests_the_template_usually_done_on_this_weekday()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
 
         var push = await s.Templates.CreateAsync("Push Day", default);
@@ -358,9 +354,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     public async Task Archiving_a_template_from_the_templates_list_hides_it_and_keeps_past_history()
     {
         await using var app = new AppFactory(fixture);
-        var (client, email) = await app.SignedInClientAsync();
-        await using var system = fixture.CreateContext(null);
-        var userId = await system.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
 
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");

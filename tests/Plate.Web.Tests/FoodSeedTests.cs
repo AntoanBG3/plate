@@ -8,7 +8,7 @@ namespace Plate.Web.Tests;
 
 public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private static string TempCsv(params string[] lines)
+    internal static string TempCsv(params string[] lines)
     {
         var path = Path.Combine(Path.GetTempPath(), $"gym-seed-{Guid.NewGuid():N}.csv");
         File.WriteAllLines(path, lines);
@@ -264,11 +264,6 @@ public class ShippedSeedFileTests
     [MemberData(nameof(Files))]
     public void Every_row_has_a_name_and_numeric_macros(string path, int firstMacroColumn)
     {
-        if (!File.Exists(path))
-        {
-            return; // bg-foods.csv is optional
-        }
-
         var bad = File.ReadLines(path).Skip(1)
             .Select(UsdaSeed.ParseCsvLine)
             .Where(f => f.Count <= firstMacroColumn + 3
@@ -286,11 +281,6 @@ public class ShippedSeedFileTests
     [MemberData(nameof(Files))]
     public void No_food_name_mixes_Latin_and_Cyrillic_letters(string path, int firstMacroColumn)
     {
-        if (!File.Exists(path))
-        {
-            return;
-        }
-
         File.ReadLines(path).Skip(1)
             .Select(UsdaSeed.ParseCsvLine)
             .SelectMany(f => f.Take(firstMacroColumn).Concat(f.Skip(firstMacroColumn + 4).Where(v => !decimal.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))))

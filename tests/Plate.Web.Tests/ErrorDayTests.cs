@@ -12,13 +12,6 @@ namespace Plate.Web.Tests;
 /// <summary>Error groups count their occurrences per day, so a period's total is right (P10, SPEC 11).</summary>
 public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; }
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     private static ErrorRecorder Recorder(AppFactory app, TimeProvider time) =>
         new(app.Services.GetRequiredService<IServiceScopeFactory>(), time, app.Services.GetRequiredService<IFeedbackNotifier>(), UserScope.NoTotals, NullLogger<ErrorRecorder>.Instance);
 
@@ -30,7 +23,7 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using var app = new AppFactory(fixture);
         // Stay inside SoftDeletePurge's 90-day error window so startup purge cannot race with this test.
         var day1 = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-5), TimeSpan.Zero);
-        var clock = new Clock { Now = day1.AddHours(10) };
+        var clock = new TestClock(day1.AddHours(10));
         var recorder = Recorder(app, clock);
         var type = "DayError" + Guid.NewGuid().ToString("N")[..8];
 
@@ -70,8 +63,8 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using var app = new AppFactory(fixture, services: s => s.Remove(s.Single(d => d.ImplementationType == typeof(SoftDeletePurge))));
         var type = "OldError" + Guid.NewGuid().ToString("N")[..8];
         var now = DateTimeOffset.UtcNow;
-        await Recorder(app, new Clock { Now = now.AddDays(-100) }).RecordAsync(Report(type), default);
-        await Recorder(app, new Clock { Now = now.AddDays(-10) }).RecordAsync(Report(type), default);
+        await Recorder(app, new TestClock(now.AddDays(-100))).RecordAsync(Report(type), default);
+        await Recorder(app, new TestClock(now.AddDays(-10))).RecordAsync(Report(type), default);
 
         await using var db = fixture.CreateContext(null);
         await SoftDeletePurge.PurgeFeedbackAsync(db, now, default);
@@ -87,9 +80,9 @@ public class ErrorDayTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using var app = new AppFactory(fixture);
         var type = "CliError" + Guid.NewGuid().ToString("N")[..8];
         var now = DateTimeOffset.UtcNow;
-        await Recorder(app, new Clock { Now = now.AddDays(-20) }).RecordAsync(Report(type), default);
-        await Recorder(app, new Clock { Now = now }).RecordAsync(Report(type), default);
-        await Recorder(app, new Clock { Now = now }).RecordAsync(Report(type), default);
+        await Recorder(app, new TestClock(now.AddDays(-20))).RecordAsync(Report(type), default);
+        await Recorder(app, new TestClock(now)).RecordAsync(Report(type), default);
+        await Recorder(app, new TestClock(now)).RecordAsync(Report(type), default);
 
         var o = new StringWriter();
         (await FeedbackCommand.RunAsync(app.Services, ["feedback", "errors", "--since", "7d"], o)).Should().Be(0);

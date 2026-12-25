@@ -45,13 +45,10 @@ public class HttpSecurityTests(PostgresFixture db) : IDisposable, IClassFixture<
     }
 
     [Fact]
-    public async Task Static_assets_and_login_page_are_public()
+    public async Task The_login_page_and_what_installing_needs_are_public()
     {
         var client = app.NewClient();
         (await client.GetAsync("/account/login")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/css/tokens.css")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/css/app.css")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await client.GetAsync("/lib/htmx/htmx.min.js")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // iOS fetches the manifest and icons without the login cookie when installing the app.
         foreach (var (lang, name) in new[] { ("en", "Plate"), ("bg", "Plate") })

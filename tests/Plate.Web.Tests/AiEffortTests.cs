@@ -72,17 +72,19 @@ public class AiEffortTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         }
     }
 
+    private AppFactory App(StubOpenRouter stub) => new(fixture,
+        settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef", ["OpenRouter:Model"] = "openai/gpt-x" },
+        services: s =>
+        {
+            s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
+            s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => stub);
+        });
+
     [Fact]
     public async Task The_admin_page_sets_the_effort_runs_the_check_with_it_and_shows_it()
     {
         var stub = new StubOpenRouter();
-        await using var app = new AppFactory(fixture,
-            settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef", ["OpenRouter:Model"] = "openai/gpt-x" },
-            services: s =>
-            {
-                s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
-                s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => stub);
-            });
+        await using var app = App(stub);
         try
         {
             var admin = await AdminTests.UnlockedDevAsync(app);
@@ -123,13 +125,7 @@ public class AiEffortTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     public async Task The_CLI_sets_and_shows_the_effort()
     {
         var stub = new StubOpenRouter();
-        await using var app = new AppFactory(fixture,
-            settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef", ["OpenRouter:Model"] = "openai/gpt-x" },
-            services: s =>
-            {
-                s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => stub);
-                s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => stub);
-            });
+        await using var app = App(stub);
         try
         {
             var output = new StringWriter();

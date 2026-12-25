@@ -11,13 +11,6 @@ namespace Plate.Web.Tests;
 
 public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     private sealed class CountReads : DbCommandInterceptor
     {
         public int Count => Commands.Count;
@@ -46,10 +39,10 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         return session.Id;
     }
 
-    private async Task<(UserScope Scope, Clock Clock, SessionService Sessions, TrainingAnalytics Analytics, int TemplateId)> SetupAsync()
+    private async Task<(UserScope Scope, TestClock Clock, SessionService Sessions, TrainingAnalytics Analytics, int TemplateId)> SetupAsync()
     {
         var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var clock = new Clock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
+        var clock = new TestClock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
         var sessions = new SessionService(s.Db, new Plate.Web.Data.FixedCurrentUser(s.UserId), new Plate.Web.Features.Profile.ProfileLookup(s.Db), clock);
         var bench = await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press");
         var template = await s.Templates.CreateAsync("Upper A", default);
@@ -160,7 +153,7 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
-        var clock = new Clock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
+        var clock = new TestClock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
         var sessions = new SessionService(s.Db, new Plate.Web.Data.FixedCurrentUser(s.UserId), new Plate.Web.Features.Profile.ProfileLookup(s.Db), clock);
         var otherSessions = new SessionService(other.Db, new Plate.Web.Data.FixedCurrentUser(other.UserId), new Plate.Web.Features.Profile.ProfileLookup(other.Db), clock);
 

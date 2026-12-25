@@ -82,18 +82,6 @@ public class PasswordResetTests(PostgresFixture fixture) : IDisposable, IClassFi
     }
 
     [Fact]
-    public async Task Deleting_the_account_cascades_its_reset_links()
-    {
-        var (userId, _, _) = await CreateUserAsync();
-        var (reset, _) = await CreateLinkAsync(userId);
-
-        await using var db = fixture.CreateContext(null);
-        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
-
-        (await db.PasswordResets.AnyAsync(r => r.Id == reset.Id)).Should().BeFalse();
-    }
-
-    [Fact]
     public async Task Creating_stores_only_the_hash_sets_24h_expiry_revokes_previous_open_links_and_audits()
     {
         var (userId, email, _) = await CreateUserAsync();

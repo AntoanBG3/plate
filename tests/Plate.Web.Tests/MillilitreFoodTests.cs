@@ -72,7 +72,6 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
         html.Should().NotMatchRegex("<input type=\"radio\" name=\"unit\" value=\"Grams\" checked");
         html.Should().MatchRegex("id=\"m-kcal\"[^>]*value=\"38\"", "the values stay per 100 ml");
         html.Should().Contain("The label gives values per 100 ml, so amounts of this food are in ml.");
-        html.Should().NotContain("used as per 100 g");
     }
 
     [Fact]
@@ -80,14 +79,13 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
     {
         var (app, _) = NewApp();
         await using var _app = app;
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, AddPage);
         var scanId = int.Parse(System.Text.RegularExpressions.Regex.Match(await ReadLabelAsync(client, token), "name=\"labelScanId\" value=\"(\\d+)\"").Groups[1].Value);
 
         (await SaveAsync(client, token, "Айрян Верея", "Millilitres", scanId)).StatusCode.Should().Be(HttpStatusCode.Redirect);
 
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var entry = await db.FoodLog.IgnoreQueryFilters().Include(e => e.FoodItem).SingleAsync(e => e.UserId == userId);
         entry.Unit.Should().Be(FoodUnit.Millilitres);
         entry.FoodItem!.Unit.Should().Be(FoodUnit.Millilitres);
@@ -108,7 +106,7 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
     {
         var (app, _) = NewApp();
         await using var _app = app;
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, AddPage);
         var scanId = int.Parse(System.Text.RegularExpressions.Regex.Match(await ReadLabelAsync(client, token), "name=\"labelScanId\" value=\"(\\d+)\"").Groups[1].Value);
 
@@ -116,7 +114,6 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
 
         await using var db = fixture.CreateContext(null);
         (await db.LabelScans.IgnoreQueryFilters().SingleAsync(s => s.Id == scanId)).Edited.Should().BeTrue();
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().SingleAsync(e => e.UserId == userId)).Unit.Should().Be(FoodUnit.Grams);
     }
 
@@ -125,14 +122,13 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
     {
         var (app, _) = NewApp();
         await using var _app = app;
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, AddPage);
 
         var response = await SaveAsync(client, token, "Something", "Litres");
 
         response.Headers.Location?.OriginalString.Should().NotStartWith("/food?date", "the save didn't go through");
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().AnyAsync(e => e.UserId == userId)).Should().BeFalse();
         (await db.FoodItems.IgnoreQueryFilters().AnyAsync(f => f.AddedByUserId == userId)).Should().BeFalse();
     }

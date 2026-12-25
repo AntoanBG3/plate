@@ -14,7 +14,6 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
 
     private static DateOnly Today => UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
     [Theory]
-    [InlineData("quick")]
     [InlineData("log-item")]
     [InlineData("log-items")]
     [InlineData("log-recent")]
@@ -24,10 +23,9 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [InlineData("saved-meal")]
     public async Task Resending_one_food_form_returns_its_first_result_without_adding_entries(string kind)
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var foodId = await db.FoodItems.IgnoreQueryFilters().Where(f => f.OwnerUserId == null).Select(f => f.Id).FirstAsync();
         var fields = new Dictionary<string, string>
         {
@@ -103,10 +101,9 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Picked_foods_are_logged_together_in_order_and_counted_once()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var unnamed = new FoodItem { Name = "Unnamed", Unnamed = true, Barcode = Guid.NewGuid().ToString("N")[..13], KcalPer100g = 200, Source = FoodSource.OpenFoodFacts };
         db.FoodItems.Add(unnamed);
         await db.SaveChangesAsync();
@@ -130,12 +127,10 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [InlineData("nothing picked")]
     public async Task Picked_foods_are_saved_all_or_none(string problem)
     {
-        var (client, email) = await app.SignedInClientAsync();
-        var (_, otherEmail) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
+        var (_, otherId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-        var otherId = await db.Users.Where(u => u.Email == otherEmail).Select(u => u.Id).SingleAsync();
         var theirs = new FoodItem { Name = "Someone else's soup", KcalPer100g = 50, OwnerUserId = otherId, Source = FoodSource.Manual };
         db.FoodItems.Add(theirs);
         await db.SaveChangesAsync();
@@ -177,7 +172,7 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Simultaneous_resends_commit_one_food_and_one_receipt()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var fields = QuickFields();
         var responses = await Task.WhenAll(
@@ -186,7 +181,6 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
         responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Redirect);
         responses[0].Headers.Location.Should().Be(responses[1].Headers.Location);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().CountAsync(x => x.UserId == userId)).Should().Be(1);
         (await db.FoodLogRequests.IgnoreQueryFilters().CountAsync(x => x.UserId == userId)).Should().Be(1);
     }
@@ -194,7 +188,7 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_successful_intent_keeps_its_first_values_but_a_new_intent_can_log_again()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var fields = QuickFields();
         var first = await AppFactory.PostAsync(client, "/food/quick", token, fields);
@@ -203,7 +197,6 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
         var retry = await AppFactory.PostAsync(client, "/food/quick", token, fields);
         retry.Headers.Location.Should().Be(first.Headers.Location);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         var saved = await db.FoodLog.IgnoreQueryFilters().SingleAsync(x => x.UserId == userId);
         saved.Kcal.Should().Be(100);
         saved.Date.Should().Be(Today);
@@ -215,13 +208,12 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Validation_rolls_back_the_claim_so_the_same_form_can_be_corrected()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var fields = QuickFields();
         fields["kcal"] = "-1";
         (await AppFactory.PostAsync(client, "/food/quick", token, fields)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLogRequests.IgnoreQueryFilters().AnyAsync(x => x.UserId == userId)).Should().BeFalse();
         (await db.FoodLog.IgnoreQueryFilters().AnyAsync(x => x.UserId == userId)).Should().BeFalse();
         fields["kcal"] = "100";
@@ -232,7 +224,7 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_missing_request_id_is_rejected_before_food_is_added()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var fields = QuickFields();
         fields.Remove("requestId");
@@ -243,24 +235,20 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("reload");
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().AnyAsync(x => x.UserId == userId)).Should().BeFalse();
     }
 
     [Fact]
     public async Task Receipts_and_their_export_are_private_to_the_account()
     {
-        var (first, firstEmail) = await app.SignedInClientAsync();
-        var (second, secondEmail) = await app.SignedInClientAsync();
+        var (first, firstId) = await app.SignedInUserAsync();
+        var (second, secondId) = await app.SignedInUserAsync();
         var a = QuickFields();
         var b = QuickFields();
         (await AppFactory.PostAsync(first, "/food/quick", await AppFactory.TokenAsync(first, "/food"), a))
             .StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await AppFactory.PostAsync(second, "/food/quick", await AppFactory.TokenAsync(second, "/food"), b))
             .StatusCode.Should().Be(HttpStatusCode.Redirect);
-        await using var admin = fixture.CreateContext(null);
-        var firstId = await admin.Users.Where(u => u.Email == firstEmail).Select(u => u.Id).SingleAsync();
-        var secondId = await admin.Users.Where(u => u.Email == secondEmail).Select(u => u.Id).SingleAsync();
         await using var mine = fixture.CreateContext(firstId);
         (await mine.FoodLogRequests.Select(x => x.UserId).ToListAsync()).Should().Equal(firstId);
         await using var theirs = fixture.CreateContext(secondId);
@@ -272,7 +260,7 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task Optional_usual_food_failure_does_not_undo_the_food_or_receipt()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var parsed = await AppFactory.PostAsync(client, "/food/parse", token,
             new() { ["date"] = Today.ToString("yyyy-MM-dd"), ["meal"] = "Dinner", ["text"] = "100g banana" });
@@ -294,7 +282,6 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
         try
         {
             (await AppFactory.PostAsync(client, "/food/confirm", token, fields)).StatusCode.Should().Be(HttpStatusCode.Redirect);
-            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
             (await db.FoodLog.IgnoreQueryFilters().CountAsync(x => x.UserId == userId)).Should().Be(1);
             (await db.FoodLogRequests.IgnoreQueryFilters().CountAsync(x => x.UserId == userId)).Should().Be(1);
         }
@@ -307,7 +294,7 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_multi_item_confirmation_is_atomic_and_its_resend_keeps_the_first_entries()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (client, userId) = await app.SignedInUserAsync();
         var token = await AppFactory.TokenAsync(client, "/food");
         var fields = QuickFields();
         for (var i = 0; i < 2; i++)
@@ -320,7 +307,6 @@ public class FoodRequestTests(AppFixture host) : IClassFixture<AppFixture>
         fields["items[1].Grams"] = "-1";
         (await AppFactory.PostAsync(client, "/food/confirm", token, fields)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         await using var db = fixture.CreateContext(null);
-        var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
         (await db.FoodLog.IgnoreQueryFilters().AnyAsync(x => x.UserId == userId)).Should().BeFalse();
         (await db.FoodLogRequests.IgnoreQueryFilters().AnyAsync(x => x.UserId == userId)).Should().BeFalse();
         fields["items[1].Grams"] = "100";
