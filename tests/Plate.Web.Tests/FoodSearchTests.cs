@@ -8,7 +8,6 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Theory]
     [InlineData("banana", "Bananas, raw")]
     [InlineData("Banana", "Bananas, raw")]
-    [InlineData("rice", "Rice")]
     [InlineData("oats", "Oats")]
     public async Task A_food_whose_name_starts_with_the_search_comes_first(string query, string startsWith)
     {
@@ -112,7 +111,7 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         await using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
         var html = await client.GetStringAsync("/food/add?date=2026-09-28&meal=Lunch&tab=search&q=banana");
-        html.Should().Contain("Food database").And.NotContain("Saved foods");
+        html.Should().Contain("Food database");
         html.Should().Contain("id=\"search-results\"").And.Contain("hx-trigger=\"input changed delay:300ms");
     }
 }

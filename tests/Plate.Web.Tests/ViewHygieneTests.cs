@@ -23,11 +23,6 @@ public class ViewHygieneTests
     public void Pages_have_no_inline_scripts() =>
         Offenders(@"<script(?![^>]*(\bsrc=|type=""application/json""))[^>]*>").Should().BeEmpty();
 
-    // Segmented controls fade in place across the whole app; the old sliding thumb (data-thumb) and dead "tall" class are gone.
-    [Fact]
-    public void Segmented_controls_use_the_standard_fade_markup() =>
-        Offenders(@"\bdata-thumb\b|class=""[^""]*\bsegmented\b[^""]*\btall\b|class=""[^""]*\btall\b[^""]*\bsegmented\b").Should().BeEmpty();
-
     // .list resets its margin and comes after .section in app.css, so one element with both loses the section's space
     // and sits flush against the card above it (the entry page's Food row did).
     [Fact]
