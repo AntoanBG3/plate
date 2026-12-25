@@ -83,7 +83,7 @@ window.gymModule("label", (root) => {
         try {
             shot = await window.gymImage.shrink(file, SHRINK);
         } catch {
-            toast(t("Couldn't read that picture. Try another photo."));
+            window.gymToast(t("Couldn't read that picture. Try another photo."));
             return;
         }
         // The slots were closed or replaced while it shrank: the photo was dropped with them.
@@ -128,12 +128,6 @@ window.gymModule("label", (root) => {
         return input.value.trim();
     }
 
-    function toast(text) {
-        if (window.gymToast) {
-            window.gymToast(text);
-        }
-    }
-
     function setOnline() {
         const online = navigator.onLine;
         root.querySelectorAll("[data-label-photo]").forEach((input) => { input.disabled = !online; });
@@ -168,7 +162,7 @@ window.gymModule("label", (root) => {
                 shots = await Promise.all(items.map((item) => item instanceof Blob ? window.gymImage.shrink(item, SHRINK) : item));
             } catch {
                 if (pending === controller) {
-                    toast(t("Couldn't read that picture. Try another photo."));
+                    window.gymToast(t("Couldn't read that picture. Try another photo."));
                 }
                 return;
             }
@@ -229,7 +223,7 @@ window.gymModule("label", (root) => {
                 return;
             }
             if (!response.ok) {
-                toast(response.status === 429
+                window.gymToast(response.status === 429
                     ? t("Too many photos for now. Try again in a few minutes.")
                     : response.status === 400 ? text : t("Couldn't read the label. Enter the values by hand."));
                 return;
@@ -237,7 +231,7 @@ window.gymModule("label", (root) => {
 
             const fresh = new DOMParser().parseFromString(text, "text/html").querySelector("[data-label-form]");
             if (!fresh) {
-                toast(t("Couldn't read the label. Enter the values by hand."));
+                window.gymToast(t("Couldn't read the label. Enter the values by hand."));
                 return;
             }
             // "No, it's different" may have been tapped while the photo was read, after the request went out: take the
@@ -278,7 +272,7 @@ window.gymModule("label", (root) => {
             placed.querySelector(".banner")?.scrollIntoView({ block: "start", behavior: "smooth" });
         } catch (error) {
             if (error.name !== "AbortError" && pending === controller) {
-                toast(t("Couldn't read the label. Enter the values by hand."));
+                window.gymToast(t("Couldn't read the label. Enter the values by hand."));
             }
         } finally {
             // A newer photo owns the indicator now; only the latest request clears it.

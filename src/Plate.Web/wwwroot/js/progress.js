@@ -16,7 +16,7 @@ window.gymModule("progress", () => {
 
     function cancelPending() {
         generation++;
-        if (frameId && typeof cancelAnimationFrame === "function") {
+        if (frameId) {
             cancelAnimationFrame(frameId);
         }
         frameId = 0;
@@ -74,16 +74,13 @@ window.gymModule("progress", () => {
     function draw(animate) {
         cancelPending();
         charts.splice(0).forEach((c) => c.destroy());
-        if (typeof Chart === "undefined") {
-            return;
-        }
 
         const gen = generation;
         const motion = animate ? { duration: 900, easing: "easeOutQuart" } : false;
 
         const mountCharts = () => {
             timerId = 0;
-            if (gen !== generation || typeof Chart === "undefined") {
+            if (gen !== generation) {
                 return;
             }
 
@@ -145,18 +142,14 @@ window.gymModule("progress", () => {
                 if (!el || !el.isConnected) {
                     return;
                 }
-                const target = (typeof el.closest === "function" && el.closest(".columns > *, #main > *")) || el;
+                const target = el.closest(".columns > *, #main > *") || el;
                 const make = () => {
-                    if (gen !== generation || !el || !el.isConnected || typeof Chart === "undefined") {
+                    if (gen !== generation || !el.isConnected) {
                         return;
                     }
                     charts.push(new Chart(el, config()));
                 };
-                if (typeof window.gymWhenSeen === "function") {
-                    window.gymWhenSeen(target, make);
-                } else {
-                    make();
-                }
+                window.gymWhenSeen(target, make);
             };
 
             if (weight) {
@@ -287,11 +280,7 @@ window.gymModule("progress", () => {
             }
             timerId = setTimeout(mountCharts, 0);
         };
-        if (typeof requestAnimationFrame === "function") {
-            frameId = requestAnimationFrame(afterFrame);
-        } else {
-            afterFrame();
-        }
+        frameId = requestAnimationFrame(afterFrame);
     }
 
     draw(animateOnce());

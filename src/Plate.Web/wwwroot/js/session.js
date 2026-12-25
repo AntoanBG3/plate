@@ -344,14 +344,17 @@
     }
 
     const hasSessionSets = id => loadQueue().some(item => item.sessionId === id);
-    window.gymFlushSets = async () => {
-        const id = sessionId;
-        if (id === null || !hasSessionSets(id)) return true;
+    function kickWithin5s() {
         let timer = null;
-        await Promise.race([
+        return Promise.race([
             kick(),
             new Promise((r) => { timer = setTimeout(r, 5000); }),
         ]).finally(() => { if (timer) clearTimeout(timer); });
+    }
+    window.gymFlushSets = async () => {
+        const id = sessionId;
+        if (id === null || !hasSessionSets(id)) return true;
+        await kickWithin5s();
         return !hasSessionSets(id);
     };
 
@@ -368,11 +371,7 @@
         if (!waiting()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        let timer = null;
-        await Promise.race([
-            kick(),
-            new Promise((r) => { timer = setTimeout(r, 5000); }),
-        ]).finally(() => { if (timer) clearTimeout(timer); });
+        await kickWithin5s();
         if (waiting()) {
             toast(t("Some sets are still waiting to send. Try swapping again when you have signal."));
             return;

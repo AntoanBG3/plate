@@ -47,7 +47,6 @@ button, .tap, .tab, summary { -webkit-user-select: none; user-select: none; -web
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.tabular { font-variant-numeric: tabular-nums; }
 .muted { color: var(--label-2); }
 .footnote { font-size: var(--text-footnote); line-height: 1.38; letter-spacing: -0.006em; color: var(--label-2); }
 .subhead { font-size: var(--text-subhead); line-height: 1.33; color: var(--label-2); }
@@ -153,7 +152,6 @@ a.section-aside { color: var(--accent-text) !important; }
 .card + .card { margin-top: var(--s-3); }
 
 .list { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
-.list > li { list-style: none; }
 .row {
     position: relative; display: flex; align-items: center; gap: var(--s-3);
     min-height: 44px; padding: 11px var(--s-4);
@@ -264,7 +262,6 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 .btn-row { display: flex; gap: var(--s-3); }
 .btn-row > * { flex: 1; }
 .btn-stack { display: grid; gap: var(--s-3); }
-.form-inline { display: contents; }
 
 /* ---------- inputs ---------- */
 
@@ -286,8 +283,6 @@ input[type="number"] { -moz-appearance: textfield; }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .stack { display: grid; gap: var(--s-3); }
 .stack > form:has(> .btn:first-child) { margin-top: var(--s-1); }
-.label { display: grid; gap: 6px; font-size: var(--text-subhead); color: var(--label-2); }
-.label > input, .label > select, .label > textarea { color: var(--label); }
 
 /* Checkbox as an iOS-style circle. */
 .check-input { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; flex: none;
@@ -351,7 +346,6 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .banner.is-error .icon { color: var(--destructive); }
 .banner.is-success .icon { color: var(--success); }
 .banner.is-pending .icon { color: var(--accent); }
-.banner.is-info .icon { color: var(--label-2); }
 
 .toast {
     position: fixed; z-index: 60; left: calc(var(--nav-w) + var(--s-4)); right: var(--s-4); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3));
@@ -414,7 +408,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 
 .metric-value { font-size: var(--text-metric); line-height: 1; font-weight: var(--weight-semibold); }
 .metric-unit { font-size: var(--text-title-3); font-weight: var(--weight-semibold); color: var(--label-2); margin-left: 0.2em; }
-.metric-label { font-size: var(--text-subhead); color: var(--label-2); margin-top: 4px; }
 
 .gauges { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: var(--s-2); padding: var(--s-5) var(--s-4) var(--s-2); }
 .gauge { position: relative; text-align: center; color: inherit; }
@@ -488,10 +481,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 
 /* ---------- food ---------- */
 
-.targets-how { margin-top: var(--s-3); padding: 0 var(--s-4); font-size: var(--text-footnote); color: var(--label-2); }
-.targets-how[open] { padding-bottom: var(--s-4); }
-.targets-how summary { min-height: 44px; display: flex; align-items: center; color: var(--accent-text); font-size: var(--text-body); cursor: pointer; }
-.targets-how ul { margin: var(--s-2) 0 0; padding-left: 1.1em; display: grid; gap: var(--s-2); }
 .meter { height: 6px; border-radius: 3px; background: var(--meter-track); margin: var(--s-3) 0 var(--s-4); overflow: hidden; }
 .meter.small { position: relative; height: 4px; margin: var(--s-2) 0 0; }
 .meter.small i { background: var(--label); }
@@ -632,7 +621,6 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .send-btn { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
 .send-btn .icon { width: 20px; height: 20px; stroke-width: 2.4; }
 .send-btn:disabled { background: var(--fill-strong); color: var(--label-3); }
-.composer-hint { margin: var(--s-3) var(--s-4) 0; }
 /* Label photos (SPEC 6.6): converted values are tinted, values the label didn't give are underlined for checking. */
 .label-pick { margin-bottom: var(--s-5); }
 .label-pick .section-footer { margin-bottom: 0; }
@@ -661,7 +649,6 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .thinking i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes think { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.bubble { margin-left: auto; max-width: 85%; width: fit-content; padding: 10px var(--s-4); border-radius: 20px 20px 6px 20px; background: var(--fill-strong); font-size: var(--text-body); overflow-wrap: anywhere; }
 /* ---------- setup chat (SPEC 6.4) ---------- */
 
 .splash { display: flex; flex-direction: column; justify-content: center; gap: var(--s-7); min-height: calc(100dvh - 160px); text-align: center; }
@@ -687,7 +674,6 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .setup-dock .reply-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)) var(--s-3); padding: 0 var(--gutter); }
 .setup-dock .reply-chips::-webkit-scrollbar { display: none; }
 .setup-dock .reply-chip { white-space: nowrap; }
-.setup-dock .setup-limit { margin: var(--s-2) var(--s-4); }
 
 /* Messages, iMessage style: runs from one side sit 2px apart, a change of side gets a gap, and the last bubble of a run
    has a tail. The tail is a bubble-coloured curve masked by a page-coloured one, both behind the bubble. */
@@ -740,7 +726,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .portion + .portion::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
 .portion-line { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
 .portion-line .grams { display: flex; align-items: baseline; gap: 4px; padding: 6px var(--s-3); border-radius: var(--r-sm); background: var(--fill); }
-.portion-line .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
+.portion-line .grams input, .fa-pick .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
 .portion-line [data-totals] { flex: 1; min-width: 0; }
 
 .sheet-panel.scanner-panel { display: flex; flex-direction: column; background: #000; color: #fff; }
@@ -874,8 +860,6 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
     .ex-last-line { display: block; }
 }
 .set-field input::placeholder { color: var(--suggested); font-weight: var(--weight-regular); }
-/* The columns are labelled kg and reps above the rows; the words stay for screen readers through the aria-labels. */
-.set-field small { display: none; }
 .set-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
 .done-btn { width: 44px; height: 44px; display: grid; place-items: center; }
 .done-btn .disc {
@@ -980,7 +964,6 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .pick-added .icon { width: 14px; height: 14px; color: var(--success); }
 .pick-bar { position: sticky; z-index: 5; background: var(--bg); border-radius: var(--r-md); bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + var(--s-3)); margin-top: var(--s-5); }
 /* Reorder mode: a handle to drag (no scrolling from it), and up and down buttons. */
-.reorder-list { padding: 0; }
 .reorder-item { gap: var(--s-2); padding-right: var(--s-2); touch-action: auto; }
 .reorder-item.is-dragging { z-index: 2; box-shadow: var(--shadow-float); transition: none; }
 .reorder-item:not(.is-dragging) { transition: transform var(--dur-small) var(--ease-out); }
@@ -1127,7 +1110,6 @@ body.sheet-open #main {
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend i.line { height: 3px; border-radius: 2px; vertical-align: 2px; }
 .legend i.dash { height: 0; border-top: 2px dashed var(--label-2); border-radius: 0; vertical-align: 3px; background: none !important; }
-.chart-foot { margin-top: var(--s-3); color: var(--label-2); }
 
 /* ---------- motion ---------- */
 
@@ -1274,7 +1256,6 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 .feedback-reply { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--fill); font-size: var(--text-subhead); overflow-wrap: anywhere; white-space: pre-line; }
 .feedback-reply.is-unread { background: var(--accent-soft); }
 .feedback-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-sm); background: var(--fill); }
-.chip.muted { background: var(--fill); color: var(--label-2); }
 .count-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--destructive); color: #fff; font-size: var(--text-caption); font-weight: var(--weight-semibold); font-family: var(--font-num); }
 .shot-preview { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-4); }
 .shot-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: var(--r-sm); background: var(--fill); }
@@ -1391,10 +1372,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .qty-sub:empty { display: none; }
 .qty-units { flex: none; height: var(--tap); box-sizing: border-box; padding: 2px; display: flex; gap: 2px; border-radius: var(--r-md); background: var(--rv-control); flex-wrap: nowrap; }
 .qty-seg {
-    height: 40px; min-width: 40px; box-sizing: border-box; padding: 0 var(--s-3); border-radius: 10px; background: transparent; color: var(--rv-text-2);
+    position: relative; height: 40px; min-width: 40px; box-sizing: border-box; padding: 0 var(--s-3); border-radius: 10px; background: transparent; color: var(--rv-text-2);
     font-size: var(--text-footnote); line-height: 1.3846; font-weight: var(--weight-semibold); white-space: nowrap;
 }
-.qty-seg { position: relative; }
 .qty-seg::before { content: ""; position: absolute; inset: -2px -1px; }
 .qty-seg[aria-pressed="true"] { background: var(--rv-active); color: var(--rv-text); box-shadow: none; }
 .card-state { padding-left: 0; margin-top: 0; gap: var(--s-2); }
@@ -1445,7 +1425,6 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .food-card:has(.card-check-input:not(:checked)) .card-meta-off { display: block; color: var(--rv-muted); }
 
 .review-rate { margin-top: var(--s-4); height: var(--tap); padding: 0 5px 0 var(--s-4); display: flex; align-items: center; justify-content: space-between; }
-.review-rate[hidden] { display: none; }
 .review-rate > [data-rating-question] { font-size: var(--text-subhead); line-height: 1.3333; color: var(--rv-text-2); }
 .review-rate-buttons { display: flex; }
 .review-rate-btn { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; color: var(--rv-text-2); }
@@ -1496,7 +1475,6 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
         --accent: #f27d42; --accent-text: #f27d42; --accent-soft: #2b1c13; --on-accent: #1b0e06;
     }
 }
-.page:has(> .food-add) { background: var(--bg); }
 
 .food-add { font-variant-numeric: tabular-nums; }
 .fa-head { margin: var(--s-2) 0 var(--s-5); }
@@ -1582,10 +1560,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-suggestions { order: 2; }
 .fa-type-form .fa-cta { order: 3; }
 .fa-type-form .thinking { order: 4; }
-.fa-type .fa-cta-secondary { order: 5; }
+.fa-type .fa-cta-secondary { order: 5; margin-top: var(--s-3); }
 .fa-suggest { margin-top: var(--s-4); }
 .fa-type-form.is-busy ~ .fa-suggestions { display: none; }
-.fa-type .fa-cta-secondary { margin-top: var(--s-3); }
 
 /* Barcode tab */
 .fa-section { margin-top: var(--s-6); }
@@ -1603,11 +1580,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .food-add:has(> .fa-search > .review-bar:not([hidden])) {
     min-height: calc(100dvh - env(safe-area-inset-top) - 44px - env(safe-area-inset-bottom) - var(--tabs-h));
 }
-.fa-search > .review-bar[hidden] { display: none; }
 .fa-picks { margin-top: var(--s-5); }
 .fa-pick { gap: var(--s-2); padding-block: var(--s-2); padding-right: var(--s-1); }
 .fa-pick .grams { flex: none; display: flex; align-items: center; gap: 4px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: 10px; background: var(--fill); }
-.fa-pick .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
 .fa-pick-btn .icon { display: none; }
 .fa-pick-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .fa-pick-btn[aria-pressed="true"] .icon { display: block; position: absolute; }

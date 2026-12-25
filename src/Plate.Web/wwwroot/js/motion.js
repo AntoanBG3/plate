@@ -146,7 +146,6 @@
         };
         requestAnimationFrame(step);
     }
-    window.gymCountTo = countTo;
 
     // First sight of a page this session, with motion allowed.
     function firstSight() {
@@ -268,7 +267,6 @@
     function motionDuration(height) {
         return Math.round(Math.min(480, Math.max(240, 200 + height / 2)));
     }
-    window.gymMotionDuration = motionDuration;
 
     function appear(el) {
         if (reduce.matches || !(el instanceof HTMLElement)) {
@@ -278,7 +276,6 @@
         el.animate([{ height: "0px", opacity: 0, overflow: "hidden" }, { height: `${h}px`, opacity: 1, overflow: "hidden" }],
             { duration: motionDuration(h), easing: snappy() });
     }
-    window.gymAppear = appear;
 
     // A collapse runs inside htmx's swap delay; longer than that and the row is replaced before it has finished.
     function collapse(el, maxMs = Infinity) {
@@ -293,7 +290,6 @@
         return el.animate([{ height: `${h}px`, opacity: 1, overflow: "hidden" }, { height: "0px", opacity: 0, overflow: "hidden" }],
             { duration, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished;
     }
-    window.gymCollapse = collapse;
 
     // The delay in an hx-swap such as "outerHTML swap:180ms" or "swap:0.2s" (inherited like htmx does), or 0 when the
     // swap is immediate.
@@ -917,11 +913,4 @@
     document.body.addEventListener("gym:undo", (event) => {
         window.gymToast(t(event.detail.text), { label: t("Undo"), url: event.detail.url });
     });
-
-    // Give anything with data-spring a spring entrance the first time the page shows (used by sheets' contents).
-    window.gymSpring = (el, from) => {
-        if (!reduce.matches) {
-            el.animate([from, { transform: "none", opacity: 1 }], { duration: tokenMs("--dur-sheet", 380), easing: gentle() });
-        }
-    };
 })();
