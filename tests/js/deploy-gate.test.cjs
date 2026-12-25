@@ -38,6 +38,10 @@ echo "gh $*" >> "$TRACE"
 case "$1 $2" in
   "run list")
     case " $* " in
+      *" --event push "*) ;;
+      *) exit 1 ;;
+    esac
+    case " $* " in
       *" --commit "*)
         case "$GH_HEAD" in
           "") ;;
