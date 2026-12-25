@@ -863,6 +863,7 @@ The app applies EF migrations automatically on startup (including `CREATE EXTENS
 
 **Logs and health.** The app logs to the console, which Docker keeps.
 - Startup logs how many migrations were applied and which, how long the seeds took and how many rows each data correction changed, with durations. A step that fails is logged with its exception type and SQLSTATE only, since a database message can quote a row, and stops the start as before.
+- After the app starts listening, a read-only warm-up (`Startup:WarmUp`, on by default) renders the main pages in-process without writing to the database and logs one Information line with how many pages warmed and how long it took, or a Warning if any failed. Warm-up requests never log slow-request warnings or record error events.
 - A slow request logs one Warning with its method, route template, status, app and database milliseconds, query count and trace id; never the path or query string, which can hold a token or search words. Limits: 1 second in the app (`SlowRequests:AppMs`), 500 ms in the database (`SlowRequests:DbMs`), and 20 seconds in the app for routes that wait for an AI model (`SlowRequests:AiAppMs`); 0 turns one off.
 - `GET /health` needs no sign-in: 200 "ok" when the database answers `SELECT 1` within 3 seconds, else 503 "unavailable", with the reason only in the log. 30 requests a minute per address.
 

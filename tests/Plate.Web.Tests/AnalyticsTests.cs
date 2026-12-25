@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Training;
 using Plate.Web.Features.Analytics;
 using Plate.Web.Features.Training;
@@ -19,11 +20,12 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
     private sealed class CountReads : DbCommandInterceptor
     {
-        public int Count { get; private set; }
+        public int Count => Commands.Count;
+        public List<string> Commands { get; } = [];
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
-            Count++;
+            Commands.Add(command.CommandText);
             return ValueTask.FromResult(result);
         }
     }
@@ -151,5 +153,93 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             .CompletedAt.Should().Be(clock.Now, "a phone clock in the future is not trusted");
         (await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), exId, 80, 8, null, false, clock.Now.AddDays(-2)), default))
             .CompletedAt.Should().Be(clock.Now, "a time before the session started is not trusted");
+    }
+
+    [Fact]
+    public async Task Exercises_with_history_filters_warmups_deletions_other_users_and_computes_e1rm_flags_with_exists()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        var clock = new Clock(new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
+        var sessions = new SessionService(s.Db, new Plate.Web.Data.FixedCurrentUser(s.UserId), new Plate.Web.Features.Profile.ProfileLookup(s.Db), clock);
+        var otherSessions = new SessionService(other.Db, new Plate.Web.Data.FixedCurrentUser(other.UserId), new Plate.Web.Features.Profile.ProfileLookup(other.Db), clock);
+
+        var shared = await s.Db.Exercises
+            .Where(e => new[] { "Bench press", "Squat", "Deadlift", "Pull-up", "Barbell row", "Overhead press", "Leg press", "Barbell curl" }.Contains(e.Name))
+            .ToDictionaryAsync(e => e.Name);
+
+        var customActive = new Exercise { Name = "A's Cable Fly", PrimaryMuscle = Muscle.Chest, Equipment = Equipment.Cable, OwnerUserId = s.UserId };
+        var customArchived = new Exercise { Name = "A's Old Press", PrimaryMuscle = Muscle.Shoulders, Equipment = Equipment.Dumbbell, OwnerUserId = s.UserId };
+        var customUnused = new Exercise { Name = "A's Never Done", PrimaryMuscle = Muscle.Biceps, Equipment = Equipment.Other, OwnerUserId = s.UserId };
+        s.Db.Exercises.AddRange(customActive, customArchived, customUnused);
+        await s.Db.SaveChangesAsync();
+
+        var otherCustom = new Exercise { Name = "B's Secret Lift", PrimaryMuscle = Muscle.Back, Equipment = Equipment.Other, OwnerUserId = other.UserId };
+        other.Db.Exercises.Add(otherCustom);
+        await other.Db.SaveChangesAsync();
+
+        // User A session covering every boundary: working e1RM (1 & 12 reps), warmup-only, zero weight, >12 reps,
+        // soft-deleted set, soft-deleted exercise, mixed soft-deleted/warmup e1RM + non-e1RM working set, custom & archived custom.
+        var session = await sessions.StartAsync(null, default);
+        await sessions.AddExercisesAsync(session.Id, [
+            shared["Bench press"].Id,
+            shared["Squat"].Id,
+            shared["Deadlift"].Id,
+            shared["Pull-up"].Id,
+            shared["Barbell row"].Id,
+            shared["Overhead press"].Id,
+            shared["Leg press"].Id,
+            shared["Barbell curl"].Id,
+            customActive.Id,
+            customArchived.Id,
+        ], default);
+        session = await sessions.GetAsync(session.Id, default);
+        var byExercise = session.Exercises.ToDictionary(e => e.ExerciseId, e => e.Id);
+
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Bench press"].Id], 80, 1, null, false, null), default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Squat"].Id], 60, 12, null, false, null), default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Deadlift"].Id], 100, 5, null, true, null), default); // warmup only
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Pull-up"].Id], 0, 8, null, false, null), default); // bodyweight, WeightKg == 0
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Barbell row"].Id], 50, 13, null, false, null), default); // >12 reps
+        var deletedSet = await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Overhead press"].Id], 45, 8, null, false, null), default);
+        await sessions.DeleteSetAsync(deletedSet.Id, default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Leg press"].Id], 120, 10, null, false, null), default);
+        await sessions.RemoveExerciseAsync(byExercise[shared["Leg press"].Id], default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Barbell curl"].Id], 12, 8, null, true, null), default); // warmup e1RM
+        var deletedCurl = await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Barbell curl"].Id], 15, 8, null, false, null), default);
+        await sessions.DeleteSetAsync(deletedCurl.Id, default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[shared["Barbell curl"].Id], 10, 15, null, false, null), default); // working, >12 reps
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[customActive.Id], 15, 10, null, false, null), default);
+        await sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), byExercise[customArchived.Id], 20, 15, null, false, null), default);
+        await sessions.FinishAsync(session.Id, default);
+        customArchived.IsArchived = true;
+        await s.Db.SaveChangesAsync();
+
+        // User B logs weighted e1RM sets on Pull-up, Deadlift, and B's custom exercise; none may leak to User A.
+        var otherSession = await otherSessions.StartAsync(null, default);
+        await otherSessions.AddExercisesAsync(otherSession.Id, [shared["Pull-up"].Id, shared["Deadlift"].Id, otherCustom.Id], default);
+        otherSession = await otherSessions.GetAsync(otherSession.Id, default);
+        foreach (var ex in otherSession.Exercises)
+        {
+            await otherSessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), ex.Id, 40, 5, null, false, null), default);
+        }
+        await otherSessions.FinishAsync(otherSession.Id, default);
+
+        var reads = new CountReads();
+        await using var counted = fixture.CreateContext(s.UserId, null, reads);
+        var options = await new TrainingAnalytics(counted, clock).ExercisesWithHistoryAsync(default);
+
+        options.Should().BeEquivalentTo([
+            new ExerciseOption(shared["Bench press"].Id, "Bench press", IsCustom: false, HasE1rm: true),
+            new ExerciseOption(shared["Squat"].Id, "Squat", IsCustom: false, HasE1rm: true),
+            new ExerciseOption(shared["Pull-up"].Id, "Pull-up", IsCustom: false, HasE1rm: false),
+            new ExerciseOption(shared["Barbell row"].Id, "Barbell row", IsCustom: false, HasE1rm: false),
+            new ExerciseOption(shared["Barbell curl"].Id, "Barbell curl", IsCustom: false, HasE1rm: false),
+            new ExerciseOption(customActive.Id, "A's Cable Fly", IsCustom: true, HasE1rm: true),
+            new ExerciseOption(customArchived.Id, "A's Old Press", IsCustom: true, HasE1rm: false),
+        ]);
+
+        reads.Count.Should().Be(1);
+        reads.Commands[0].Should().Contain("FROM \"Exercises\"").And.Contain("EXISTS").And.NotContain("GROUP BY");
     }
 }

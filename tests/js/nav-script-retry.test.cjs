@@ -11,7 +11,7 @@ function loader() {
     assert.ok(start >= 0 && end > start);
     const scripts = [];
     const context = {
-        URL, location: { href: "https://localhost/food" }, loaded: new Set(),
+        URL, location: { href: "https://localhost/food" }, loaded: new Map(),
         document: {
             createElement: () => ({ remove() { this.removed = true; } }),
             head: { appendChild: (script) => scripts.push(script) },
@@ -34,4 +34,17 @@ test("a failed page script is retried and a successful retry is reused", async (
     await retry;
     await load("/js/progress.js?v=one");
     assert.equal(scripts.length, 2, "successful scripts still load once");
+});
+
+test("a second load for an in-flight script waits for the first one to finish", async () => {
+    const { load, scripts } = loader();
+    const first = load("/lib/chartjs/chart.umd.min.js?v=one");
+    let secondDone = false;
+    const second = load("/lib/chartjs/chart.umd.min.js?v=one").then(() => { secondDone = true; });
+    assert.equal(scripts.length, 1, "in-flight script is only appended once");
+    await Promise.resolve();
+    assert.equal(secondDone, false, "second caller must wait until onload fires");
+    scripts[0].onload();
+    await Promise.all([first, second]);
+    assert.equal(secondDone, true);
 });
