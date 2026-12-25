@@ -141,8 +141,7 @@
     "src/Plate.Core/Nutrition/ActivityLevels.cs"
   ],
   "About activity levels": [
-    "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
-    "src/Plate.Web/Views/Settings/Goal.cshtml"
+    "src/Plate.Web/Views/Shared/_ActivityChoice.cshtml"
   ],
   "About bar weight": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -232,12 +231,10 @@
     "enum"
   ],
   "Activity": [
-    "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
-    "src/Plate.Web/Views/Settings/Goal.cshtml"
+    "src/Plate.Web/Views/Shared/_ActivityChoice.cshtml"
   ],
   "Activity level": [
-    "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
-    "src/Plate.Web/Views/Settings/Goal.cshtml"
+    "src/Plate.Web/Views/Shared/_ActivityChoice.cshtml"
   ],
   "Add": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -263,10 +260,7 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Add a snack": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Barcode.cshtml",
-    "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Add an exercise the library doesn't have. Only you see it.": [
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
@@ -307,22 +301,13 @@
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
   "Add to breakfast": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Barcode.cshtml",
-    "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Add to dinner": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Barcode.cshtml",
-    "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Add to lunch": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Barcode.cshtml",
-    "src/Plate.Web/Views/Food/Index.cshtml",
-    "src/Plate.Web/Views/Food/_SavedMeal.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Add to {0}": [
     "src/Plate.Web/Controllers/TemplatesController.cs"
@@ -518,9 +503,6 @@
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
-  "Bar weight must be between 0 and 50 kg.": [
-    "src/Plate.Web/Features/Training/ExerciseSettingsService.cs"
-  ],
   "Bar weight must be between {0} and {1} kg.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
@@ -697,8 +679,7 @@
   ],
   "Category": [
     "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
-    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodCategoryField.cshtml"
   ],
   "Change a quick entry's calories instead of its amount.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
@@ -1618,9 +1599,8 @@
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Language": [
-    "src/Plate.Web/Views/Join/Index.cshtml",
-    "src/Plate.Web/Views/Reset/Index.cshtml",
-    "src/Plate.Web/Views/Settings/General.cshtml"
+    "src/Plate.Web/Views/Settings/General.cshtml",
+    "src/Plate.Web/Views/Shared/_TokenPageHeader.cshtml"
   ],
   "Last time": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -2075,9 +2055,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Not saved yet. It tries again when you have signal.": [
-    "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
+    "src/Plate.Web/Views/Shared/_AutosaveStatus.cshtml"
   ],
   "Not saved. Tap ✓ to try again.": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -2091,10 +2069,8 @@
   "Notes": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
-  "Notes can be at most 200 characters.": [
-    "src/Plate.Web/Features/Training/ExerciseSettingsService.cs"
-  ],
-  "Notes can be at most 2000 characters.": [
+  "Notes can be at most {0} characters.": [
+    "src/Plate.Web/Features/Training/ExerciseSettingsService.cs",
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
   "Nothing logged": [
@@ -2218,7 +2194,8 @@
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
-    "src/Plate.Web/Views/Settings/Goal.cshtml"
+    "src/Plate.Web/Views/Settings/Goal.cshtml",
+    "src/Plate.Web/Views/Shared/_FoodCategoryField.cshtml"
   ],
   "Or type the digits": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2287,16 +2264,14 @@
   ],
   "Per 100 g": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
-    "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+    "src/Plate.Web/Views/Recipes/Recipe.cshtml",
+    "src/Plate.Web/Views/Shared/_FoodUnitChoice.cshtml"
   ],
   "Per 100 ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodUnitChoice.cshtml"
   ],
   "Per meal: about 0.3 g of protein per kg at breakfast, lunch and dinner; 0.4 g and at least 25 g from 65. Morton 2018.": [
     "src/Plate.Web/Views/Settings/Goal.cshtml"
@@ -2662,8 +2637,7 @@
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml"
   ],
   "Save as a snack": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Confirm.cshtml",
+    "src/Plate.Web/Features/Ui.cs",
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Save changes": [
@@ -2679,22 +2653,17 @@
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "Save to breakfast": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Save to dinner": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Save to lunch": [
-    "src/Plate.Web/Views/Food/Add.cshtml",
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
+    "src/Plate.Web/Features/Ui.cs"
   ],
   "Saved": [
-    "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
+    "src/Plate.Web/Views/Shared/_AutosaveStatus.cshtml",
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Saved as a meal.": [
     "src/Plate.Web/Controllers/SavedMealsController.cs"
@@ -2710,10 +2679,8 @@
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
   "Saving…": [
-    "src/Plate.Web/Views/Settings/_AutosaveStatus.cshtml",
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
-    "src/Plate.Web/Views/Templates/_TemplateNameForm.cshtml"
+    "src/Plate.Web/Views/Shared/_AutosaveStatus.cshtml",
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Scan a barcode": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -3152,8 +3119,7 @@
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "That's the end of the chat. Check the summary and save, or use the form.": [
-    "src/Plate.Web/Features/Onboarding/OnboardingService.cs",
-    "src/Plate.Web/Views/Onboarding/Index.cshtml"
+    "src/Plate.Web/Features/Onboarding/OnboardingService.cs"
   ],
   "The Home Screen app keeps its own sign-in, so you may need to sign in once more there.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
@@ -3190,7 +3156,7 @@
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
   ],
   "The calories don't add up from the macros.": [
-    "src/Plate.Web/Features/Food/FoodMatcher.cs"
+    "extra"
   ],
   "The calories don't match the protein, carbs and fat. Check the energy row.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
@@ -3569,8 +3535,7 @@
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "Values per": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
-    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+    "src/Plate.Web/Views/Shared/_FoodUnitChoice.cshtml"
   ],
   "Values per 100 g are impossible (over 900 kcal or over 100 g of macros).": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
@@ -4007,7 +3972,6 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -4050,8 +4014,7 @@
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
   "reps": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "s": [
     "src/Plate.Web/Views/Settings/Training.cshtml",

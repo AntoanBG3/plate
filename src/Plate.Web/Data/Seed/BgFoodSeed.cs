@@ -78,9 +78,9 @@ public static class BgFoodSeed
             items.Add(new FoodItem
             {
                 // Scraped names can hide a Latin letter in a Cyrillic word ("чипc"); searches typed on a keyboard miss them.
-                Name = Cut(MixedScript.Normalize(product || f[3].Length == 0 ? f[2] : f[3])),
-                NameBg = Cut(MixedScript.Normalize(f[2])),
-                Brand = f[4].Length == 0 ? null : Cut(MixedScript.Normalize(f[4])),
+                Name = UsdaSeed.Cut(MixedScript.Normalize(product || f[3].Length == 0 ? f[2] : f[3])),
+                NameBg = UsdaSeed.Cut(MixedScript.Normalize(f[2])),
+                Brand = f[4].Length == 0 ? null : UsdaSeed.Cut(MixedScript.Normalize(f[4])),
                 Barcode = product ? f[1] : null,
                 KcalPer100g = D(f[5]),
                 ProteinPer100g = D(f[6]),
@@ -96,15 +96,7 @@ public static class BgFoodSeed
             });
         }
 
-        db.ChangeTracker.AutoDetectChangesEnabled = false;
-        foreach (var chunk in items.Chunk(1000))
-        {
-            db.FoodItems.AddRange(chunk);
-            await db.SaveChangesAsync(ct);
-            db.ChangeTracker.Clear();
-        }
-
-        db.ChangeTracker.AutoDetectChangesEnabled = true;
+        await UsdaSeed.InsertInChunksAsync(db, items, ct);
         await AddFiberAndSaturatedFatAsync(db, extras, ct);
         await AddPiecesAndBasisAsync(db, pieces, ct);
         await AddCategoriesAsync(db, categories, ct);
@@ -180,8 +172,6 @@ public static class BgFoodSeed
 
     private static decimal? Optional(List<string> fields, int index) =>
         fields.Count > index && fields[index].Length > 0 ? D(fields[index]) : null;
-
-    private static string Cut(string s) => s.Length > 200 ? s[..200] : s;
 
     private static decimal D(string s) => decimal.Round(decimal.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture), 2);
 }

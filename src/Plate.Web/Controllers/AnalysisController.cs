@@ -7,7 +7,6 @@ namespace Plate.Web.Controllers;
 [Route("progress/analysis")]
 public class AnalysisController(AnalysisService analysis) : Controller
 {
-    /// <summary>The page with indicators, the forecast and recommendations.</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await analysis.GetAsync(ct));
 }

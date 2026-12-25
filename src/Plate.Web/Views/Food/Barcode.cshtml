@@ -29,7 +29,7 @@
     </div>
     <p class="section-footer">@L.PerHundred(item.Unit)</p>
     @* Opened from Search, the product joins the foods picked there and Search comes back (site.js). *@
-    <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="section portion-form" data-per100="@item.KcalPer100g.Kg(),@item.ProteinPer100g.Kg()"
+    <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/log-item" class="section" data-per100="@item.KcalPer100g.Kg(),@item.ProteinPer100g.Kg()"
           data-module="@(Model.SearchQuery is null ? null : "food-pick-product")" data-back="@ViewData["BackUrl"]" data-name="@Plate.Web.Features.Food.FoodItemService.EntryDescription(item.DisplayName(), item.Brand)" data-unit="@L.Unit(item.Unit)">
         <input type="hidden" name="date" value="@date" />
         <input type="hidden" name="meal" value="@Model.Meal" />
@@ -43,14 +43,14 @@
             <p class="section-footer">@L["Open Food Facts has no name for this product. The name you give it is saved for everyone."]</p>
         }
         <div class="list">
-            <div class="field-row"><label for="grams">@L["How much?"]</label><input id="grams" class="num" type="text" name="grams" value="@amount.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required autofocus="@(!item.Unnamed)" /><span class="unit">@L.Unit(item.Unit)</span></div>
+            <div class="field-row"><label for="grams">@L["How much?"]</label><input id="grams" class="num" type="text" name="grams" value="@amount.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required autofocus="@(!item.Unnamed)" /><span class="unit">@L.Unit(item.Unit)</span></div>
         </div>
         @if (Model.LastGrams is not null)
         {
             <p class="section-footer" data-last-time>@L["Last time"]</p>
         }
         <p class="section-footer num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(item.KcalPer100g * amount / 100), (item.ProteinPer100g * amount / 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</p>
-        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(Model.SearchQuery is null ? L[AddTo[Model.Meal]] : L["Add"])</button>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(Model.SearchQuery is null ? L[Ui.AddTo[Model.Meal]] : L["Add"])</button>
         @if (Model.SearchQuery is null)
         {
             <button type="submit" name="next" value="scan" class="btn btn-secondary btn-block" style="margin-top: var(--s-2)">@Ui.Icon("barcode")@L["Add and scan another"]</button>
@@ -78,16 +78,6 @@ else
     <div data-module="label">
         <partial name="_ManualFoodForm" model="@(Model.Manual ?? new ManualFoodFormModel(Model.Date, Model.Meal, Model.Code, null, BarcodeField: false, LabelAvailable: Model.LabelAvailable))" />
     </div>
-}
-
-@functions {
-    private static readonly Dictionary<Meal, string> AddTo = new()
-    {
-        [Meal.Breakfast] = "Add to breakfast",
-        [Meal.Lunch] = "Add to lunch",
-        [Meal.Dinner] = "Add to dinner",
-        [Meal.Snack] = "Add a snack",
-    };
 }
 @if (Model.LabelAvailable)
 {

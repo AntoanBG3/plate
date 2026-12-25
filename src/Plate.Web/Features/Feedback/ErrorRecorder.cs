@@ -17,7 +17,7 @@ public record ErrorReport(ErrorOrigin Origin, string Type, string Message, strin
 /// Records unhandled server exceptions and browser errors, one row per fingerprint with a count (SPEC 11).
 /// Uses its own DbContext, since the request's may be what failed, and never throws.
 /// </summary>
-public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider time, IFeedbackNotifier notifier, DailyTotals totals, ILogger<ErrorRecorder> log)
+public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider time, FeedbackNotifier notifier, DailyTotals totals, ILogger<ErrorRecorder> log)
 {
     public async Task RecordAsync(ErrorReport report, CancellationToken ct)
     {

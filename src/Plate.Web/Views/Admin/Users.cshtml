@@ -4,7 +4,6 @@
     ViewData["Page"] = "admin-users";
     ViewData["BackUrl"] = "/admin";
     ViewData["BackLabel"] = "Admin";
-    static string Day(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";
 }
 <header class="page-head">
     <h1 class="large-title">Users</h1>
@@ -22,7 +21,7 @@
                 <button type="button" class="btn btn-primary" data-share hidden>Share</button>
             </div>
         </div>
-        <p class="section-footer">Shown only now; only its hash is stored. Valid until @Day(created.ExpiresAt) for @created.Email. Send it yourself: the app sends no email.</p>
+        <p class="section-footer">Shown only now; only its hash is stored. Valid until @Ui.UtcDay(created.ExpiresAt) for @created.Email. Send it yourself: the app sends no email.</p>
     </section>
 }
 
@@ -40,7 +39,7 @@
                     <div class="feedback-head" style="flex-wrap: wrap">
                         @if (u.OpenReset is { } open)
                         {
-                            <span class="footnote">reset link until @Day(open.ExpiresAt)</span>
+                            <span class="footnote">reset link until @Ui.UtcDay(open.ExpiresAt)</span>
                             <div style="display: flex; gap: var(--s-3)">
                                 <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a new @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email? The open link will stop working.">
                                     <button type="submit" class="btn btn-plain" style="padding: 0">New link</button>

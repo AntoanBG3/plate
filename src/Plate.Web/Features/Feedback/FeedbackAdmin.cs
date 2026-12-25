@@ -397,11 +397,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
                     var amountGiven = parsed.ElementAtOrDefault(n)?.AmountGiven ?? false;
                     var outcome = new SavedItemOutcome(saved[n].Corrections, amountGiven, choseOther);
                     itemOutcomes.Add(outcome);
-                    var legacyState = choseOther && !saved[n].Corrections.HasFlag(ParseCorrection.StateChanged) && saved[n].Corrections.HasFlag(ParseCorrection.MatchChanged);
-                    var effective = legacyState
-                        ? saved[n].Corrections & ~(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited)
-                        : saved[n].Corrections & ~ParseCorrection.StateChanged;
-                    if (effective != ParseCorrection.None)
+                    if (ParseCorrections.Effective(outcome).Corrections != ParseCorrection.None)
                     {
                         runHasError = true;
                     }

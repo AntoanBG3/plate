@@ -54,7 +54,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
             if (!response.IsSuccessStatusCode)
             {
                 call.Failed(AiAttempt.ErrorStatus);
-                log.LogWarning("Jev returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, json.Length > 500 ? json[..500] : json);
+                log.LogWarning("Jev returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(json));
                 return (null, response.StatusCode switch
                 {
                     HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new LocalText("OpenRouter rejected the API key ({0}).", (int)response.StatusCode),
@@ -75,7 +75,6 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
 
             if (Read(node, questions) is not { } decisions)
             {
-                log.LogWarning("Jev returned no answers for {Model}", model);
                 call.Failed(AiAttempt.Unreadable);
                 return (null, new LocalText("The food matcher returned something unreadable."));
             }
@@ -91,7 +90,6 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            log.LogWarning("Jev took longer than {Timeout} for {Model}", Timeout, model);
             call.Failed(AiAttempt.TimedOut);
             return (null, new LocalText("The food matcher took too long."));
         }

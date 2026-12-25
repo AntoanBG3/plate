@@ -152,7 +152,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
                 if (!response.IsSuccessStatusCode)
                 {
                     call.Failed(AiAttempt.ErrorStatus);
-                    log.LogWarning("OpenRouter returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
+                    log.LogWarning("OpenRouter returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return FoodParseResult.Failed(response.StatusCode switch
                     {
                         HttpStatusCode.TooManyRequests => new LocalText("The food parser is busy. Try again in a minute, or enter the food by hand."),
@@ -209,57 +209,17 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         return FoodParseResult.Failed("The food parser is unavailable. Enter the food by hand.");
     }
 
-    /// <summary>
-    /// require_parameters makes OpenRouter use only providers that honour every parameter sent, so temperature and
-    /// reasoning effort are sent only when the catalog says the model takes them.
-    /// </summary>
-    private async Task<JsonObject> BodyAsync(string text, string model, string? effort, CancellationToken ct)
-    {
-        var info = await catalog.FindAsync(model, ct);
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions + AssumptionLanguage() },
-                new JsonObject { ["role"] = "user", ["content"] = text }),
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "food_items", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0.2;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
-    }
+    private async Task<JsonObject> BodyAsync(string text, string model, string? effort, CancellationToken ct) =>
+        OpenRouterChat.Body(model, await catalog.FindAsync(model, ct), Instructions + AssumptionLanguage(), text, "food_items", Schema, 0.2, effort);
 
     /// <summary>Whether the model answered with a list of items at all, if only an empty one: "no food here" is an answer.</summary>
-    private static bool HasItems(JsonNode? response)
-    {
-        try
-        {
-            return response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var json)
-                && JsonNode.Parse(json) is JsonObject answer && answer["items"] is JsonArray;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
+    private static bool HasItems(JsonNode? response) =>
+        OpenRouterChat.ContentJson(response) is JsonObject answer && answer["items"] is JsonArray;
 
     /// <summary>Pulls the JSON text out of the first choice and validates each item.</summary>
     internal static FoodParseResult Read(JsonNode? response, string model)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
+        var json = OpenRouterChat.Content(response);
         if (string.IsNullOrWhiteSpace(json))
         {
             return FoodParseResult.Failed("The food parser returned nothing. Enter the food by hand.");
@@ -351,6 +311,4 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
 
     private static decimal Num(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue<double>(out var d) ? Math.Round((decimal)d, 2) : -1;
-
-    private static string Truncate(string s) => s.Length > 500 ? s[..500] : s;
 }

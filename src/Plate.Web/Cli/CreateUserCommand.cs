@@ -1,5 +1,6 @@
 using System.Text;
 using Plate.Web.Features.Users;
+using static Plate.Web.Cli.CliArgs;
 
 namespace Plate.Web.Cli;
 
@@ -43,12 +44,6 @@ public static class CreateUserCommand
 
         Console.WriteLine($"Created {email}.");
         return 0;
-    }
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
     /// <summary>Reads a password without echoing it; from <paramref name="input"/> (tests) or redirected stdin, one line.</summary>

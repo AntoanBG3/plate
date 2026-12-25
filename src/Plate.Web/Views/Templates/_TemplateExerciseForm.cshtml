@@ -9,6 +9,5 @@
     <div class="field-row"><label for="min-@item.Id">@L["Min reps"]</label><input id="min-@item.Id" class="num" type="number" name="repMin" value="@item.RepMin" min="1" max="100" inputmode="numeric" required /></div>
     <div class="field-row"><label for="max-@item.Id">@L["Max reps"]</label><input id="max-@item.Id" class="num" type="number" name="repMax" value="@item.RepMax" min="1" max="100" inputmode="numeric" required /></div>
     <div class="field-row"><label for="rest-@item.Id">@L["Rest"]</label><input id="rest-@item.Id" class="num" type="number" name="restSeconds" value="@item.RestSeconds" min="@ProfileLimits.MinRestSeconds" max="@ProfileLimits.MaxRestSeconds" step="1" inputmode="numeric" placeholder="@Model.DefaultRestSeconds" /> <span class="unit">@L["s"]</span></div>
-    <p class="field-error" role="alert" data-autosave-error hidden>@Ui.Icon("alert", "icon-sm")<span></span></p>
-    <p class="autosave-status" role="status"><span data-state="saving">@L["Saving…"]</span><span data-state="saved">@Ui.Icon("done", "icon-sm")@L["Saved"]</span><span data-state="unsaved">@L["Not saved yet. It tries again when you have signal."]</span></p>
+    <partial name="_AutosaveStatus" />
 </form>

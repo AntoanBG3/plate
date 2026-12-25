@@ -1,4 +1,3 @@
-using Plate.Core.Time;
 using Plate.Core.Training;
 using Plate.Web.Features;
 using Plate.Core.Text;
@@ -19,7 +18,6 @@ public class TrainController(
     TrainingAnalytics analytics,
     ExerciseSettingsService settings,
     ProfileService profiles,
-    TimeProvider clock,
     Localizer localizer) : Controller
 {
     [HttpGet("")]
@@ -30,7 +28,7 @@ public class TrainController(
     public async Task<IActionResult> Plans(CancellationToken ct)
     {
         var profile = await profiles.GetAsync(ct);
-        var today = UserClock.Today(clock.GetUtcNow(), profile.TimeZoneId);
+        var today = await profiles.TodayAsync(ct);
         var recommended = StarterPlans.Recommend(profile.BirthYear, today.Year);
         return View(new StarterPlansViewModel(StarterPlans.All, recommended.Id));
     }
@@ -107,12 +105,11 @@ public class TrainController(
             Multi: true, AlreadyIn: session.Exercises.Select(e => e.ExerciseId).ToHashSet(), AddTo: $"session:{id}"));
     }
 
+    /// <summary>Adds the picked exercises in the order they were picked.</summary>
     [HttpPost("sessions/{id:int}/exercises")]
-    /// <summary>Adds the picked exercises in the order they were picked (one, from older pages, as exerciseId).</summary>
-    public async Task<IActionResult> AddExercise(int id, int? exerciseId, List<int>? exerciseIds, CancellationToken ct)
+    public async Task<IActionResult> AddExercise(int id, List<int>? exerciseIds, CancellationToken ct)
     {
-        var picked = exerciseIds is { Count: > 0 } ? exerciseIds : exerciseId is { } one ? [one] : [];
-        var (first, duplicate) = await sessions.AddExercisesAsync(id, picked, ct);
+        var (first, duplicate) = await sessions.AddExercisesAsync(id, exerciseIds ?? [], ct);
         if (duplicate is not null)
         {
             TempData.Notice(new LocalText("Added a second {0}.", localizer.Exercise(duplicate)));

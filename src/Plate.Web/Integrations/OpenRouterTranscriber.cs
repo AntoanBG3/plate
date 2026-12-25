@@ -68,7 +68,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
                 {
                     call.Failed(AiAttempt.ErrorStatus);
                     var error = await response.Content.ReadAsStringAsync(timeout.Token);
-                    log.LogWarning("OpenRouter returned {Status} for {Model} transcribing: {Body}", (int)response.StatusCode, model, error.Length > 500 ? error[..500] : error);
+                    log.LogWarning("OpenRouter returned {Status} for {Model} transcribing: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(error));
                     return TranscriptionResult.Failed(Dictation.Unavailable, model);
                 }
 
@@ -127,7 +127,7 @@ public class OpenRouterTranscriber(HttpClient http, ILogger<OpenRouterTranscribe
             // Not JSON: logged below like any other answer without text.
         }
 
-        log.LogWarning("{Model} answered without a transcript: {Body}", model, answer.Length > 500 ? answer[..500] : answer);
+        log.LogWarning("{Model} answered without a transcript: {Body}", model, OpenRouterChat.Truncate(answer));
         return TranscriptionResult.Failed(Dictation.Unavailable, model);
     }
 }

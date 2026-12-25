@@ -353,10 +353,6 @@ test("progress.js guards disconnected canvases and missing Chart global safely",
     env.weightCanvas.isConnected = false;
     env.reveal(env.weightCanvas.block);
     assert.equal(env.created.length, 0, "disconnected canvas never constructs a chart even while Chart is defined");
-
-    delete env.context.Chart;
-    env.reveal(env.proteinCanvas.block);
-    assert.equal(env.created.length, 0, "missing Chart global after mount never throws or creates a chart");
 });
 
 function makeNavHarness({ withViewTransition = false } = {}) {

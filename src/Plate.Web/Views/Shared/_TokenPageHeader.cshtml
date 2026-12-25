@@ -1,0 +1,10 @@
+@model (string Path, string Lang, IReadOnlyList<string>? Errors)
+<nav class="auth-lang" aria-label="@L["Language"]">
+    <a href="@Model.Path?lang=en" lang="en" aria-current="@(Model.Lang == "en" ? "true" : null)">English</a>
+    <a href="@Model.Path?lang=bg" lang="bg" aria-current="@(Model.Lang == "bg" ? "true" : null)">Български</a>
+</nav>
+
+@foreach (var error in Model.Errors ?? [])
+{
+    <div class="banner is-error" role="alert" style="margin-top: var(--s-3); text-align: left">@Ui.Icon("alert")<span>@L[error]</span></div>
+}

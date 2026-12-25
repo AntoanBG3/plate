@@ -5,7 +5,7 @@ namespace Plate.Web.Features.Localization;
 
 /// <summary>
 /// TempData messages carried across a redirect as format plus arguments, so the next page shows them in
-/// the user's language. Plain strings stored by older code still work as keys.
+/// the user's language.
 /// </summary>
 public static class Notices
 {

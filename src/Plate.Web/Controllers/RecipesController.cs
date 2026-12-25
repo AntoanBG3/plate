@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Speech;
 using Plate.Web.Features;
 using Plate.Web.Features.Food;
 using Plate.Web.Features.Localization;
@@ -29,7 +30,7 @@ public class RecipesController(RecipeService recipes, FoodItemService foods) : C
     public async Task<IActionResult> Parse(string? text, CancellationToken ct)
     {
         text = text?.Trim() ?? "";
-        if (text.Length is 0 or > 1000)
+        if (text.Length is 0 or > Dictation.MaxTextLength)
         {
             throw new ValidationException("Write the ingredients, up to 1000 characters.");
         }

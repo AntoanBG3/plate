@@ -95,8 +95,7 @@ public static class FoodNaming
     private static bool Contradicts(string text, FoodState databaseState)
     {
         var state = FoodStates.FromName(text);
-        return (state, databaseState) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw)
-            // A state the database name doesn't say is something the model added.
-            || (state != FoodState.NotApplicable && databaseState == FoodState.NotApplicable);
+        // Any raw/cooked disagreement, or a state added where the database name has none.
+        return state != FoodState.NotApplicable && state != databaseState;
     }
 }

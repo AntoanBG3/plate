@@ -7,7 +7,7 @@
 }
 @* One combined card per superset: all linked exercises stay open together so sets alternate without folding (SPEC 7). *@
 <section class="superset-card ex-card session-card@(Model.Folded ? " is-folded" : "")@(Model.IsActive ? " is-foldable" : "")"
-         data-superset-group="@Model.Group" data-planned-text="@plan">
+         data-planned-text="@plan">
     @if (Model.IsActive)
     {
         <button type="button" class="ex-fold" data-ex-toggle aria-expanded="@(!Model.Folded ? "true" : "false")" aria-controls="ssb-@Model.Group">

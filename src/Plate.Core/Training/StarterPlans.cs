@@ -133,9 +133,7 @@ public static class StarterPlans
     ];
 
     public static StarterPlan? Find(string? id) =>
-        string.IsNullOrWhiteSpace(id)
-            ? null
-            : All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
+        All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
 
     /// <summary>Suggests the 2-day plan at age 65 and over, and the 3-day full-body plan otherwise.</summary>
     public static StarterPlan Recommend(int? birthYear, int currentYear)

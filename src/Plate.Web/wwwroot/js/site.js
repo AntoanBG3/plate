@@ -3,6 +3,8 @@
 (function () {
     "use strict";
 
+    const decimal = (value) => Number(String(value ?? "").trim().replace(",", "."));
+
     // Optional content loaded in the background (the weekly summary) just disappears when it can't load.
     const quiet = (event) => {
         const el = event.target.closest && event.target.closest("[data-quiet-on-error]");
@@ -576,7 +578,7 @@
         if (!row) {
             return;
         }
-        const grams = parseFloat(((row.querySelector('input[name$="Grams"], input[name="grams"]') || {}).value || "").replace(",", ".")) || 0;
+        const grams = decimal(row.querySelector('input[name$="Grams"], input[name="grams"]')?.value) || 0;
         const per = row.dataset.per100.split(",").map(Number);
         const out = row.querySelector("[data-totals]");
         if (out) {
@@ -589,7 +591,7 @@
         if (total) {
             let kcal = 0, protein = 0;
             meal.querySelectorAll("[data-per100]").forEach(item => {
-                const g = parseFloat((item.querySelector('input[name="grams"]').value || "").replace(",", ".")) || 0;
+                const g = decimal(item.querySelector('input[name="grams"]').value) || 0;
                 const [k, p] = item.dataset.per100.split(",").map(Number);
                 kcal += k * g / 100;
                 protein += p * g / 100;
@@ -608,7 +610,7 @@
         if (!stats || !event.target.closest('form[action^="/food/entries/"]')) {
             return;
         }
-        const grams = parseFloat((event.target.value || "").replace(",", "."));
+        const grams = decimal(event.target.value);
         const was = Number(stats.dataset.grams);
         const f = grams > 0 && was > 0 ? grams / was : 1;
         stats.querySelectorAll("[data-stat]").forEach(stat => {
@@ -707,7 +709,6 @@
     // ---- Food cards on Check foods and in the recipe editor (SPEC 7). The grams field is the amount; the count is read from it and the weight of one
     // piece, pack or serving (ReviewQuantity in Plate.Core, which this mirrors), so the two never disagree. ----
 
-    const decimal = (value) => Number(String(value ?? "").trim().replace(",", "."));
     const tenth = (x) => Math.round(x * 10) / 10;
     const EPS = 1e-9;
 

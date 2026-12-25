@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Features.Undo;
 
 /// <summary>
-/// Hourly, permanently deletes rows that were soft-deleted more than a day ago, and old feedback data nobody
-/// reported on: parse runs after 180 days and errors not seen for 90, label photos after 30 days, label scans and
-/// AI call records after 180, daily totals after 400 (SPEC 11).
+/// Hourly, permanently deletes rows that were soft-deleted more than a day ago, and old rows past their retention
+/// window: parse runs (180 d), errors (90 d), admin audit (365 d), label photos (30 d), label scans (180 d), usual
+/// foods (180 d), AI calls (180 d), daily totals (400 d) and password resets (90 d) (SPEC 11).
 /// </summary>
 public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoftDeletePurge> log) : BackgroundService
 {
@@ -36,7 +36,7 @@ public sealed class SoftDeletePurge(IServiceScopeFactory scopes, TimeProvider ti
                 purged += await PurgeFeedbackAsync(db, now, stoppingToken);
                 if (purged > 0)
                 {
-                    log.LogInformation("Purged {Count} soft-deleted rows.", purged);
+                    log.LogInformation("Purged {Count} old rows.", purged);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

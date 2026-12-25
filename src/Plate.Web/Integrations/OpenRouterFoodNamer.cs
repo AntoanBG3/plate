@@ -11,8 +11,10 @@ public record NameBatchResult(
     IReadOnlyList<FoodName?>? Names,
     int InputTokens,
     int OutputTokens,
-    decimal? Cost,
-    bool Failed);
+    decimal? Cost)
+{
+    public bool Failed => Names is null;
+}
 
 /// <summary>
 /// Writes a short everyday name and a status for each matched food from its database name, with the parser's model
@@ -65,9 +67,6 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
         }
         """)!.AsObject();
 
-    // Cyrillic as itself, not \u escapes: fewer tokens and easier for the model to read.
-    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
     public async Task<IReadOnlyList<FoodName?>?> NameAsync(IReadOnlyList<NameRequest> items, string apiKey, string model, CancellationToken ct, string? effort = null) =>
         (await NameBatchAsync(items, apiKey, model, ct, effort)).Names;
 
@@ -82,7 +81,7 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
     {
         if (items.Count == 0)
         {
-            return new NameBatchResult([], 0, 0, null, false);
+            return new NameBatchResult([], 0, 0, null);
         }
 
         var effectiveTimeout = timeout ?? AttemptTimeout;
@@ -100,8 +99,7 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
             if (!response.IsSuccessStatusCode)
             {
                 call.Failed(AiAttempt.ErrorStatus);
-                log.LogWarning("Food namer: OpenRouter returned {Status} for {Model}", (int)response.StatusCode, model);
-                return new NameBatchResult(null, 0, 0, null, true);
+                return new NameBatchResult(null, 0, 0, null);
             }
 
             var node = await response.Content.ReadFromJsonAsync<JsonNode>(cts.Token);
@@ -117,19 +115,18 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
                 call.Failed(AiAttempt.Unreadable);
             }
 
-            return new NameBatchResult(names, inputTokens, outputTokens, cost, names is null);
+            return new NameBatchResult(names, inputTokens, outputTokens, cost);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            log.LogWarning("Food namer: {Model} took longer than {Seconds} s", model, effectiveTimeout.TotalSeconds);
             call.Failed(AiAttempt.TimedOut);
-            return new NameBatchResult(null, 0, 0, null, true);
+            return new NameBatchResult(null, 0, 0, null);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             log.LogWarning(ex, "Food namer request failed");
             call.Failed(ex is HttpRequestException http ? AiAttempt.Reason(http) : AiAttempt.Unreadable);
-            return new NameBatchResult(null, 0, 0, null, true);
+            return new NameBatchResult(null, 0, 0, null);
         }
         catch (Exception ex) when (call.Unhandled(ex, ct))
         {
@@ -153,52 +150,13 @@ public class OpenRouterFoodNamer(HttpClient http, OpenRouterModels catalog, ILog
             ["userTyped"] = item.Typed,
         }).ToArray());
         var info = await catalog.FindAsync(model, ct);
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions + $"Language: {languageName}." },
-                new JsonObject { ["role"] = "user", ["content"] = list.ToJsonString(Readable) }),
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "food_names", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0.2;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
+        return OpenRouterChat.Body(model, info, Instructions + $"Language: {languageName}.", list.ToJsonString(OpenRouterChat.Readable), "food_names", Schema, 0.2, effort);
     }
 
     /// <summary>One answer per item in order; an index out of range or repeated is ignored. Null when nothing is readable.</summary>
     internal static IReadOnlyList<FoodName?>? Read(JsonNode? response, int count)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return null;
-        }
-
-        JsonNode? parsed;
-        try
-        {
-            parsed = JsonNode.Parse(json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-
-        if (parsed?["names"] is not JsonArray names)
+        if (OpenRouterChat.ContentJson(response)?["names"] is not JsonArray names)
         {
             return null;
         }

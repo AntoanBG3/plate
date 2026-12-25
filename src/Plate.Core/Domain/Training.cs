@@ -16,6 +16,8 @@ public class Exercise
 
 public class WorkoutTemplate
 {
+    public const int MaxNameLength = 100;
+
     public int Id { get; set; }
     public string UserId { get; set; } = "";
     public string Name { get; set; } = "";
@@ -24,10 +26,19 @@ public class WorkoutTemplate
     public List<TemplateExercise> Exercises { get; set; } = [];
 }
 
-public class TemplateExercise
+public interface ISupersetItem
+{
+    int Id { get; }
+    int SortOrder { get; set; }
+    int? SupersetGroup { get; set; }
+}
+
+public class TemplateExercise : ISupersetItem
 {
     public const int DefaultWorkingSets = 3;
     public const int DefaultRestSeconds = 120;
+    public const int DefaultRepMin = 8;
+    public const int DefaultRepMax = 12;
 
     public int Id { get; set; }
     public int TemplateId { get; set; }
@@ -39,8 +50,8 @@ public class TemplateExercise
     /// <summary>Null falls back to the profile's default working sets.</summary>
     public int? WorkingSets { get; set; }
 
-    public int RepMin { get; set; } = 8;
-    public int RepMax { get; set; } = 12;
+    public int RepMin { get; set; } = DefaultRepMin;
+    public int RepMax { get; set; } = DefaultRepMax;
 
     /// <summary>Null falls back to the profile's default rest.</summary>
     public int? RestSeconds { get; set; }
@@ -73,7 +84,7 @@ public class WorkoutSession
 /// An exercise within a session. Rep range, set count and rest are copied from the template at session start, and the
 /// weight increase from the exercise's settings (else the profile), so later edits don't rewrite history.
 /// </summary>
-public class SessionExercise
+public class SessionExercise : ISupersetItem
 {
     public int Id { get; set; }
     public int SessionId { get; set; }

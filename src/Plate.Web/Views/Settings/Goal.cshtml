@@ -1,5 +1,4 @@
 @model UserProfile
-@using Plate.Core.Nutrition
 @{
     ViewData["Title"] = L["Goal & nutrition"];
     ViewData["BackUrl"] = "/settings";
@@ -45,37 +44,15 @@
                 </div>
             </div>
             @* Empty on Maintain (the stored 0 means nothing there), so choosing a cut asks for a rate. *@
-            <div class="field-row" data-rate-row><label for="rate">@L["Rate per week"]</label><input id="rate" class="num" type="text" name="targetRatePercentPerWeek" value="@(Model.Goal == Goal.Maintain ? null : Model.TargetRatePercentPerWeek.Kg())" min="0" max="@ProfileLimits.MaxCutRatePercent.Kg()" step="0.05" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" data-hint-cut="0.5" data-hint-bulk="0.25" data-missing="@L["Enter a weekly rate for a cut or bulk."]" /> <span class="unit">@L["% of weight"]</span></div>
-            <div class="field-row is-optional" data-rate-row><label for="goalWeightKg">@L["Goal weight"]</label><input id="goalWeightKg" class="num" type="text" name="goalWeightKg" value="@Model.GoalWeightKg?.Kg()" placeholder="@L["Optional"]" min="@ProfileLimits.MinWeightKg.Kg()" max="@ProfileLimits.MaxWeightKg.Kg()" step="0.1" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" data-goal="@(Model.Goal == Goal.Maintain ? "" : Model.Goal)" data-weight="@targets?.TrendWeightKg?.Kg()" /> <span class="unit">@L["kg"]</span></div>
-            <div class="field-row"><label for="protein">@L["Protein"]</label><input id="protein" aria-describedby="protein-warning" class="num" type="text" name="proteinGramsPerKg" value="@Model.ProteinGramsPerKg?.Kg()" placeholder="@L["Auto"]" min="@ProfileLimits.MinProteinGramsPerKg.Kg()" max="@ProfileLimits.MaxProteinGramsPerKg.Kg()" step="0.1" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /> <span class="unit">@L["g/kg"]</span></div>
+            <div class="field-row" data-rate-row><label for="rate">@L["Rate per week"]</label><input id="rate" class="num" type="text" name="targetRatePercentPerWeek" value="@(Model.Goal == Goal.Maintain ? null : Model.TargetRatePercentPerWeek.Kg())" min="0" max="@ProfileLimits.MaxCutRatePercent.Kg()" step="0.05" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" data-hint-cut="0.5" data-hint-bulk="0.25" data-missing="@L["Enter a weekly rate for a cut or bulk."]" /> <span class="unit">@L["% of weight"]</span></div>
+            <div class="field-row is-optional" data-rate-row><label for="goalWeightKg">@L["Goal weight"]</label><input id="goalWeightKg" class="num" type="text" name="goalWeightKg" value="@Model.GoalWeightKg?.Kg()" placeholder="@L["Optional"]" min="@ProfileLimits.MinWeightKg.Kg()" max="@ProfileLimits.MaxWeightKg.Kg()" step="0.1" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" data-goal="@(Model.Goal == Goal.Maintain ? "" : Model.Goal)" data-weight="@targets?.TrendWeightKg?.Kg()" /> <span class="unit">@L["kg"]</span></div>
+            <div class="field-row"><label for="protein">@L["Protein"]</label><input id="protein" aria-describedby="protein-warning" class="num" type="text" name="proteinGramsPerKg" value="@Model.ProteinGramsPerKg?.Kg()" placeholder="@L["Auto"]" min="@ProfileLimits.MinProteinGramsPerKg.Kg()" max="@ProfileLimits.MaxProteinGramsPerKg.Kg()" step="0.1" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" /> <span class="unit">@L["g/kg"]</span></div>
             <partial name="_ProteinWarning" model="new ProteinNoteViewModel(Model, targets)" />
             <div class="field-row is-optional"><label for="initialMaintenanceKcal">@L["Maintenance"]</label><input id="initialMaintenanceKcal" class="num" type="number" name="initialMaintenanceKcal" value="@Model.InitialMaintenanceKcal" min="@ProfileLimits.MinMaintenanceKcal" max="@ProfileLimits.MaxMaintenanceKcal" inputmode="numeric" placeholder="@L["Estimate"]" /> <span class="unit">@L["kcal"]</span></div>
         </div>
     </section>
 
-    <section class="section">
-        <h2 class="section-title">
-            <span class="section-title-group">
-                <span>@L["Activity"]</span>
-                <span class="info-wrap">
-                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About activity levels"]">@Ui.Icon("help", "icon-sm")</button>
-                    <div class="info-popover" role="region">
-                        <p>@L[ActivityLevels.Note]</p>
-                    </div>
-                </span>
-            </span>
-        </h2>
-        <div class="list" role="radiogroup" aria-label="@L["Activity level"]">
-            @foreach (var level in Enum.GetValues<ActivityLevel>())
-            {
-                <label class="row choice-row">
-                    <input type="radio" name="activityLevel" value="@level" checked="@(Model.ActivityLevel == level)" />
-                    <span class="choice-text"><span class="row-title">@L.Enum(level)</span><span class="row-sub">@L[ActivityLevels.Description(level)]</span></span>
-                    @Ui.Icon("check", "choice-check")
-                </label>
-            }
-        </div>
-    </section>
+    <partial name="_ActivityChoice" model="(Model.ActivityLevel, false)" />
 
     <partial name="_AutosaveStatus" />
     <noscript><button type="submit" class="btn btn-primary btn-block">@L["Save"]</button></noscript>

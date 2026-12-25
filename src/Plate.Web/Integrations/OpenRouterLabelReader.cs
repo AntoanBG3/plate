@@ -15,7 +15,7 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
 {
     /// <summary>Per attempt; settable so tests don't wait 20 seconds.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(20);
-    private static readonly LocalText Unreadable = "Couldn't read the label. Enter the values by hand.";
+    internal static readonly LocalText Unreadable = new LocalText("Couldn't read the label. Enter the values by hand.");
 
     private const string Instructions = """
         You read the nutrition table on a food package from a photo, for a calorie tracker. Transcribe; never calculate,
@@ -105,7 +105,7 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
                 if (!response.IsSuccessStatusCode)
                 {
                     call.Failed(AiAttempt.ErrorStatus);
-                    log.LogWarning("OpenRouter returned {Status} for {Model} reading a label: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
+                    log.LogWarning("OpenRouter returned {Status} for {Model} reading a label: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return LabelReadResult.Failed(Unreadable, model);
                 }
 
@@ -168,35 +168,12 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
             });
         }
 
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions },
-                new JsonObject { ["role"] = "user", ["content"] = content }),
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "nutrition_label", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
+        return OpenRouterChat.Body(model, info, Instructions, content, "nutrition_label", Schema, 0, effort);
     }
 
     internal static LabelReadResult Read(JsonNode? response, string model)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
+        var json = OpenRouterChat.Content(response);
         try
         {
             if (string.IsNullOrWhiteSpace(json) || JsonNode.Parse(json) is not JsonObject o || o["is_label"] is not JsonValue isLabel)
@@ -225,8 +202,6 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
 
     private static string? Str(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s : null;
-
-    private static string Truncate(string s) => s.Length > 500 ? s[..500] : s;
 }
 
 /// <summary>The label model when a key is set and it isn't off; otherwise label photos are hidden (SPEC 6.6).</summary>
@@ -241,7 +216,7 @@ public class SwitchingLabelReader(OpenRouterSettings settings, IServiceProvider 
         if (model == AiTasks.Off || await settings.GetKeyAsync(ct) is not { } key)
         {
             // Named after the configured model, so the scan isn't grouped under a blank one (SPEC 11 accuracy).
-            return LabelReadResult.Failed("Couldn't read the label. Enter the values by hand.", model);
+            return LabelReadResult.Failed(OpenRouterLabelReader.Unreadable, model);
         }
 
         return await services.GetRequiredService<OpenRouterLabelReader>().ReadAsync(images, key, model, ct, await settings.GetEffortAsync(AiTask.Label, ct));

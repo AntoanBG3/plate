@@ -1,4 +1,5 @@
 using System.Globalization;
+using Plate.Core.Domain;
 using Plate.Web.Features.Localization;
 using Microsoft.AspNetCore.Html;
 
@@ -7,6 +8,27 @@ namespace Plate.Web.Features;
 /// <summary>Small view helpers: icons from the inline sprite and dates in the user's language.</summary>
 public static class Ui
 {
+    /// <summary>HTML pattern for decimal inputs that accept either a dot or a comma.</summary>
+    public const string DecimalPattern = @"([0-9]+([.,][0-9]*)?|[.,][0-9]+)";
+
+    /// <summary>Whole phrases per meal: Bulgarian meal names change form inside a sentence.</summary>
+    public static readonly IReadOnlyDictionary<Meal, string> AddTo = new Dictionary<Meal, string>
+    {
+        [Meal.Breakfast] = "Add to breakfast",
+        [Meal.Lunch] = "Add to lunch",
+        [Meal.Dinner] = "Add to dinner",
+        [Meal.Snack] = "Add a snack",
+    };
+
+    public static readonly IReadOnlyDictionary<Meal, string> SaveTo = new Dictionary<Meal, string>
+    {
+        [Meal.Breakfast] = "Save to breakfast",
+        [Meal.Lunch] = "Save to lunch",
+        [Meal.Dinner] = "Save to dinner",
+        [Meal.Snack] = "Save as a snack",
+    };
+
+    public static string UtcDay(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "Z";
     public static IHtmlContent Icon(string name, string? cssClass = null) =>
         new HtmlString($"<svg class=\"icon{(cssClass is null ? "" : " " + cssClass)}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-{name}\"/></svg>");
 
@@ -55,12 +77,12 @@ public static class Ui
     }
 
     /// <summary>The meal most likely being logged at this local time of day.</summary>
-    public static Plate.Core.Domain.Meal MealAt(DateTimeOffset local) => local.Hour switch
+    public static Meal MealAt(DateTimeOffset local) => local.Hour switch
     {
-        < 11 => Plate.Core.Domain.Meal.Breakfast,
-        < 16 => Plate.Core.Domain.Meal.Lunch,
-        >= 18 and < 23 => Plate.Core.Domain.Meal.Dinner,
-        _ => Plate.Core.Domain.Meal.Snack,
+        < 11 => Meal.Breakfast,
+        < 16 => Meal.Lunch,
+        >= 18 and < 23 => Meal.Dinner,
+        _ => Meal.Snack,
     };
 
     private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpper(s[0], Localizer.DateCulture) + s[1..];

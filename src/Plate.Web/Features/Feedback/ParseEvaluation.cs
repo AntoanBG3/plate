@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
 
+using static Plate.Web.Cli.CliArgs;
+
 /// <param name="ParserModel">Null for the model picked in the admin area.</param>
 /// <param name="MatcherModel">"off", a decision model id, or null for the one picked in the admin area.</param>
 /// <param name="History">Replay with each account's usual foods and last amounts as they were at the parse, as the app would have; off measures the parser and matcher alone.</param>
@@ -25,7 +27,7 @@ public record EvalCaseResult(int RunId, string Text, AgreementResult Score, int 
 
 /// <param name="Superseded">Runs skipped because the same meal was typed again soon after.</param>
 public record EvalReport(string ParserModel, string MatcherModel, AgreementResult Total, int RepeatedWrongFoods, IReadOnlyList<EvalCaseResult> Cases, bool History = true,
-    IReadOnlyList<int>? Superseded = null, bool StoredParse = false)
+    IReadOnlyList<int>? Superseded = null)
 {
     public static string Percent(int n, int of) => of == 0 ? "-" : $"{100.0 * n / of:0}%";
 
@@ -112,7 +114,7 @@ public class ParseEvaluator(
             onCase?.Invoke(result, results.Count, cases.Count);
         }
 
-        return new EvalReport(request.StoredParse ? "stored parse" : parserModel, matcherModel, total, repeats, results, request.History, superseded, request.StoredParse);
+        return new EvalReport(request.StoredParse ? "stored parse" : parserModel, matcherModel, total, repeats, results, request.History, superseded);
     }
 
     /// <summary>
@@ -313,10 +315,4 @@ public static class ParseEvaluation
         + (!i.Known ? "food not recorded" : i.FoodItemId is { } id ? $"{i.MatchedName} #{id}" : "AI estimate");
 
     private static string Clip(string text) => text.Length > 60 ? text[..60] + "…" : text;
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
-    }
 }

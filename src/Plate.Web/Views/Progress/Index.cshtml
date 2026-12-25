@@ -90,7 +90,7 @@
         {
             <div class="chart-head">
                 <div>
-                    @* The trend is the big number; under it, how much it moved over the range shown (it used to repeat it). *@
+                    @* The trend is the big number; under it, how much it moved over the range shown. *@
                     <div class="chart-value num">@points[^1].TrendKg.Kg(1)<small>@L["kg"]</small></div>
                     @{ var change = Plate.Core.Nutrition.TrendWeight.Change(points) is { } moved ? Math.Round(moved, 1) : (decimal?)null; }
                     <div class="footnote num" data-trend-change>@(change is { } kg

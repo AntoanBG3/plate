@@ -149,14 +149,6 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         {
             await Task.WhenAll(naming, estimating);
         }
-        else if (naming is not null)
-        {
-            await naming;
-        }
-        else if (estimating is not null)
-        {
-            await estimating;
-        }
 
         var namerMs = 0;
         var newlyCached = new List<FoodShortName>();
@@ -180,7 +172,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
                     {
                         FoodItemId = fid,
                         Language = language,
-                        SourceName = sourceName.Length > 200 ? sourceName[..200] : sourceName,
+                        SourceName = ShortNameKey(sourceName),
                         ShortName = shortName,
                         Status = FoodNaming.AcceptStatus(answer?.Status, sample.State),
                     });
@@ -210,7 +202,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         {
             UserId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user."),
             CreatedAt = time.GetUtcNow(),
-            Text = text.Length > 1000 ? text[..1000] : text,
+            Text = text.Length > Plate.Core.Speech.Dictation.MaxTextLength ? text[..Plate.Core.Speech.Dictation.MaxTextLength] : text,
             AiModel = Trim(result.Model),
             // The decider that answered, even if the ranking kept every item; null when the ranking alone decided.
             MatchModel = Trim(trace.Select(t => t.DeciderModel).FirstOrDefault(m => m is not null) ?? items.Select(i => i.MatchModel).FirstOrDefault(m => m is not null)),
@@ -255,7 +247,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     /// </summary>
     private async Task<FoodParseResult?> RepeatedAsync(string text, CancellationToken ct)
     {
-        if (parser is FakeFoodParser || text.Length > 1000)
+        if (parser is FakeFoodParser || text.Length > Plate.Core.Speech.Dictation.MaxTextLength)
         {
             return null;
         }
@@ -432,10 +424,6 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             .OfType<NearbyFood>().ToList()).ToList();
     }
 
-    /// <summary>
-    /// Short names and statuses for the rows matched to a database food, by row (null where there is none). A database
-    /// name is already on the row, so a failed or missing name changes nothing.
-    /// </summary>
     private static async Task<(T Value, int Ms)> TimedAsync<T>(Func<Task<T>> work)
     {
         var clock = Stopwatch.StartNew();
@@ -445,6 +433,10 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
 
     private sealed record PendingName(NameRequest Request, List<int> Indices);
 
+    /// <summary>
+    /// Short names and statuses for the rows matched to a database food, by row (null where there is none). A database
+    /// name is already on the row, so a failed or missing name changes nothing.
+    /// </summary>
     private async Task<(FoodName?[] Proposed, List<PendingName> ToName)> PrepareNamingAsync(IReadOnlyList<ConfirmItem> items, string language, CancellationToken ct)
     {
         var proposed = new FoodName?[items.Count];
@@ -466,7 +458,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             }
 
             if (item.FoodItemId is { } fid && cached.TryGetValue(fid, out var hit)
-                && string.Equals(hit.SourceName, dbName.Length > 200 ? dbName[..200] : dbName, StringComparison.Ordinal))
+                && string.Equals(hit.SourceName, ShortNameKey(dbName), StringComparison.Ordinal))
             {
                 proposed[n] = new FoodName(hit.ShortName, hit.Status);
                 continue;
@@ -494,20 +486,25 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         return (proposed, toName);
     }
 
+    internal static string ShortNameKey(string sourceName) => sourceName.Length > 200 ? sourceName[..200] : sourceName;
+
+    internal static Task UpsertShortNameAsync(AppDbContext db, FoodShortName entry, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "FoodShortNames" ("FoodItemId", "Language", "SourceName", "ShortName", "Status")
+            VALUES ({entry.FoodItemId}, {entry.Language}, {entry.SourceName}, {entry.ShortName}, {entry.Status})
+            ON CONFLICT ("FoodItemId", "Language") DO UPDATE
+            SET "SourceName" = EXCLUDED."SourceName",
+                "ShortName" = EXCLUDED."ShortName",
+                "Status" = EXCLUDED."Status"
+            """, ct);
+
     private async Task CacheShortNamesAsync(IReadOnlyList<FoodShortName> entries, CancellationToken ct)
     {
         try
         {
             foreach (var entry in entries)
             {
-                await db.Database.ExecuteSqlAsync($"""
-                    INSERT INTO "FoodShortNames" ("FoodItemId", "Language", "SourceName", "ShortName", "Status")
-                    VALUES ({entry.FoodItemId}, {entry.Language}, {entry.SourceName}, {entry.ShortName}, {entry.Status})
-                    ON CONFLICT ("FoodItemId", "Language") DO UPDATE
-                    SET "SourceName" = EXCLUDED."SourceName",
-                        "ShortName" = EXCLUDED."ShortName",
-                        "Status" = EXCLUDED."Status"
-                    """, ct);
+                await UpsertShortNameAsync(db, entry, ct);
             }
         }
         catch (Exception ex) when (ex is DbUpdateException or Npgsql.NpgsqlException)

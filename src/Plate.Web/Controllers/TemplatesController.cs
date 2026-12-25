@@ -93,12 +93,11 @@ public class TemplatesController(TemplateService templates, ExerciseService exer
             Multi: true, AlreadyIn: template.Exercises.Select(e => e.ExerciseId).ToHashSet(), AddTo: $"template:{id}"));
     }
 
+    /// <summary>Adds the picked exercises in the order they were picked.</summary>
     [HttpPost("{id:int}/exercises")]
-    /// <summary>Adds the picked exercises in the order they were picked (one, from older pages, as exerciseId).</summary>
-    public async Task<IActionResult> AddExercise(int id, int? exerciseId, List<int>? exerciseIds, CancellationToken ct)
+    public async Task<IActionResult> AddExercise(int id, List<int>? exerciseIds, CancellationToken ct)
     {
-        var picked = exerciseIds is { Count: > 0 } ? exerciseIds : exerciseId is { } one ? [one] : [];
-        var (first, duplicate) = await templates.AddExercisesAsync(id, picked, ct);
+        var (first, duplicate) = await templates.AddExercisesAsync(id, exerciseIds ?? [], ct);
         if (duplicate is not null)
         {
             TempData.Notice(new LocalText("Added a second {0}.", localizer.Exercise(duplicate)));

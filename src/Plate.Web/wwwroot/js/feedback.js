@@ -211,39 +211,31 @@
     window.gymModule("parse-rating", (form) => {
         const run = form.dataset.run;
         const sheet = document.getElementById("parse-sheet");
-        form.querySelectorAll("[data-rating], [data-rate][hidden]").forEach((el) => { el.hidden = false; });
+        const ratingBar = form.querySelector("[data-rating]");
+        if (ratingBar) {
+            ratingBar.hidden = false;
+        }
 
         function rate(button) {
             const rating = button.dataset.rate;
-            const item = button.dataset.item;
             const clientId = uuid();
             const fields = [["clientId", clientId], ["rating", rating], ...device()];
-            if (item !== undefined) {
-                fields.push(["item", item]);
-            }
             enqueue({ key: clientId, kind: "rating", url: `/feedback/parse/${run}`, fields });
             drain();
 
-            // One rating per item (or for the whole list): the other button lets go.
-            const scope = item === undefined ? form.querySelector("[data-rating]") : button.closest(".result-head");
-            scope.querySelectorAll("[data-rate]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-            if (item === undefined) {
-                const question = form.querySelector("[data-rating-question]");
-                question.textContent = rating === "Up" ? t("Thanks!") : t("Thanks. What was wrong?");
-            }
+            // One rating for the whole list: the other button lets go.
+            ratingBar.querySelectorAll("[data-rate]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+            const question = form.querySelector("[data-rating-question]");
+            question.textContent = rating === "Up" ? t("Thanks!") : t("Thanks. What was wrong?");
             if (rating === "Down" && sheet) {
-                openSheet(clientId, item);
+                openSheet(clientId);
             }
         }
 
-        function openSheet(clientId, item) {
+        function openSheet(clientId) {
             sheet.dataset.clientId = clientId;
             sheet.querySelectorAll('input[name="reasons"]').forEach((c) => { c.checked = false; });
             sheet.querySelector("textarea").value = "";
-            const label = sheet.querySelector("[data-sheet-item]");
-            const description = item === undefined ? null : form.querySelector(`input[name="items[${item}].Description"]`);
-            label.hidden = !description;
-            label.textContent = description ? description.value : "";
             window.gymSheet.show(sheet);
         }
 

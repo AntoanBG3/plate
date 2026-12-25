@@ -4,7 +4,6 @@
     ViewData["BackUrl"] = "/admin";
     ViewData["BackLabel"] = "Admin";
     var openCount = Model.Invites.Count(i => i.Status == InviteStatus.Open);
-    static string Day(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";
 }
 <header class="page-head">
     <h1 class="large-title">Invites</h1>
@@ -50,7 +49,7 @@
             var i = row.Invite;
             <div class="feedback-item">
                 <div class="feedback-head">
-                    <span class="footnote">#@i.Id · @row.Status.ToString().ToLowerInvariant() · made @Day(i.CreatedAt) · @(row.Status == InviteStatus.Redeemed ? $"used {Day(i.RedeemedAt!.Value)}" : $"until {Day(i.ExpiresAt)}")</span>
+                    <span class="footnote">#@i.Id · @row.Status.ToString().ToLowerInvariant() · made @Ui.UtcDay(i.CreatedAt) · @(row.Status == InviteStatus.Redeemed ? $"used {Ui.UtcDay(i.RedeemedAt!.Value)}" : $"until {Ui.UtcDay(i.ExpiresAt)}")</span>
                     @if (row.Status == InviteStatus.Open)
                     {
                         <form method="post" asp-antiforgery="true" action="/admin/invites/@i.Id/revoke" data-confirm="Revoke this invite? Its link stops working at once.">

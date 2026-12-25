@@ -9,7 +9,7 @@ namespace Plate.Web.Features.Users;
 /// <summary>
 /// Redeeming a single-use invite on the join page (SPEC 9). The developer makes them with <see cref="Admin.InviteAdmin"/>.
 /// </summary>
-public class InviteService(AppDbContext db, UserCreator creator, AdminAuditLog audit, IFeedbackNotifier notifier, TimeProvider time)
+public class InviteService(AppDbContext db, UserCreator creator, AdminAuditLog audit, FeedbackNotifier notifier, TimeProvider time)
 {
     public Task<bool> IsOpenAsync(string token, CancellationToken ct)
     {

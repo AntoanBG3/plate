@@ -120,7 +120,7 @@
         @foreach (var r in rows)
         {
             var scale = r.Top * 1.15m;
-            <div class="fd-nutrient">
+            <div>
                 <div class="fd-line">
                     <span class="fd-label">@r.Label@if (r.Info)
                         {
@@ -187,7 +187,7 @@
             {
                 <span class="fd-meal-kcal">@Math.Round(mealTotals.Kcal)</span>
             }
-            <button type="button" class="fd-add tap" data-sheet-open="add-sheet-@slug" aria-label="@L[AddTo[meal]]"><span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span></button>
+            <button type="button" class="fd-add tap" data-sheet-open="add-sheet-@slug" aria-label="@L[Ui.AddTo[meal]]"><span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span></button>
         </div>
         @if (entries.Count > 0)
         {
@@ -235,7 +235,7 @@
             <div class="sheet-panel fd-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="add-sheet-@slug-title">
                 <div class="sheet-grabber" aria-hidden="true"></div>
                 <div class="fd-sheet-head sheet-drag">
-                    <h2 id="add-sheet-@slug-title">@L[AddTo[meal]]</h2>
+                    <h2 id="add-sheet-@slug-title">@L[Ui.AddTo[meal]]</h2>
                     <button type="button" class="fd-sheet-close" data-sheet-close aria-label="@L["Close"]"><span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
                 </div>
                 @if (!filled && before.Count > 0)
@@ -281,13 +281,7 @@
             </div>
         </div>
     }
-    <div class="sheet" id="food-sheet" hidden>
-        <div class="sheet-scrim"></div>
-        <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="food-sheet-title">
-            <div class="sheet-grabber" aria-hidden="true"></div>
-            <div id="food-sheet-body" data-remote-sheet></div>
-        </div>
-    </div>
+    <partial name="_FoodSheet" />
     <div class="sheet" id="quick-sheet" hidden>
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="quick-title">
@@ -304,14 +298,6 @@
     private record Nutrient(string Label, string Value, string? Target, decimal Eaten, decimal Top, int[] Notches, bool Over, string? Aria, bool Info = false, bool Unknown = false);
 
     // Whole phrases per meal: Bulgarian meal names change form inside a sentence.
-    private static readonly Dictionary<Meal, string> AddTo = new()
-    {
-        [Meal.Breakfast] = "Add to breakfast",
-        [Meal.Lunch] = "Add to lunch",
-        [Meal.Dinner] = "Add to dinner",
-        [Meal.Snack] = "Add a snack",
-    };
-
     private static readonly Dictionary<Meal, string> CopyPrevious = new()
     {
         [Meal.Breakfast] = "Copy previous day's breakfast",

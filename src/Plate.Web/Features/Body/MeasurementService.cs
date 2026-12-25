@@ -109,7 +109,7 @@ public class MeasurementService(AppDbContext db, ICurrentUser currentUser, Profi
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Another request saved the same day after the check above.
             db.Entry(measurement).State = EntityState.Detached;

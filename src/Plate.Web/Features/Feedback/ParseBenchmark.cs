@@ -10,6 +10,8 @@ using Plate.Web.Integrations;
 
 namespace Plate.Web.Features.Feedback;
 
+using static Plate.Web.Cli.CliArgs;
+
 /// <summary>One labelled entry of the parser benchmark (tools/parsebench/cases.jsonl): the text and the items it should give.</summary>
 public record ParseCase(
     [property: JsonPropertyName("id")] string Id,
@@ -126,7 +128,6 @@ public static class ParseBenchmark
             }
         }
 
-        var evaluator = services.GetRequiredService<ParseEvaluator>();
         var catalog = services.GetRequiredService<OpenRouterModels>();
         var outcomes = new ConcurrentBag<ParseBenchOutcome>();
         var dropped = new ConcurrentDictionary<string, string>();
@@ -159,7 +160,7 @@ public static class ParseBenchmark
             }
 
             // Printed as each model finishes, so a run stopped early keeps what it has.
-            Console.Error.WriteLine("done " + SummaryRow(spec, mine, repeats));
+            Console.Error.WriteLine("done " + SummaryRow(spec, mine));
         }, ct)));
 
         var all = outcomes.ToList();
@@ -234,7 +235,7 @@ public static class ParseBenchmark
         foreach (var spec in specs)
         {
             var xs = all.Where(x => x.Model == spec).ToList();
-            if (xs.Count > 0) o.WriteLine(SummaryRow(spec, xs, repeats));
+            if (xs.Count > 0) o.WriteLine(SummaryRow(spec, xs));
         }
 
         o.WriteLine();
@@ -270,7 +271,7 @@ public static class ParseBenchmark
     }
 
     /// <summary>One model's row of the summary table.</summary>
-    private static string SummaryRow(string spec, List<ParseBenchOutcome> xs, int repeats)
+    private static string SummaryRow(string spec, List<ParseBenchOutcome> xs)
     {
         var errors = xs.Where(x => x.ReferenceKcal > 0 || x.PlateKcal > 0).Select(x => x.PlateKcal - x.ReferenceKcal).ToList();
         var abs = errors.Select(Math.Abs).OrderBy(x => x).ToList();
@@ -284,10 +285,4 @@ public static class ParseBenchmark
     }
 
     private static string Pct(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("0.0", CultureInfo.InvariantCulture);
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
-    }
 }

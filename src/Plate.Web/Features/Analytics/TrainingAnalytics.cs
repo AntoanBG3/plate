@@ -99,7 +99,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     {
         var exerciseIds = session.Exercises.Select(e => e.ExerciseId).Distinct().ToList();
         var done = (await db.Sets
-            .Where(s => !s.IsWarmup && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12
+            .Where(s => !s.IsWarmup && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps
                 && exerciseIds.Contains(s.SessionExercise.ExerciseId)
                 && s.SessionExercise.SessionId != session.Id
                 && s.SessionExercise.Session.StartedAt < session.StartedAt)
@@ -120,7 +120,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         await db.Exercises
             .Where(e => db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id))
             .Select(e => new ExerciseOption(e.Id, e.Name, e.OwnerUserId != null,
-                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= 12)))
+                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps)))
             .ToListAsync(ct);
 
     /// <summary>Best e1RM per session for one exercise, oldest first.</summary>
@@ -141,7 +141,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             })
             .Where(x => x.Best is not null)
             .OrderBy(x => x.StartedAt)
-            .Select(x => new E1rmPoint(LocalDate(x.StartedAt, zone), Round(x.Best!.Value)))
+            .Select(x => new E1rmPoint(Plate.Core.Time.UserClock.Today(x.StartedAt, zone), Round(x.Best!.Value)))
             .ToList();
     }
 
@@ -149,7 +149,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     public async Task<VolumeComparison> VolumeAsync(CancellationToken ct)
     {
         var zone = await ZoneAsync(ct);
-        var thisWeek = IsoWeek.Of(LocalDate(time.GetUtcNow(), zone));
+        var thisWeek = IsoWeek.Of(Plate.Core.Time.UserClock.Today(time.GetUtcNow(), zone));
         var lastWeek = thisWeek.Previous();
         var since = new DateTimeOffset(lastWeek.Monday.AddDays(-1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
@@ -158,7 +158,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .Select(s => new { s.SessionExercise.Session.StartedAt, s.SessionExercise.Exercise.PrimaryMuscle, s.SessionExercise.Exercise.SecondaryMuscles })
             .ToListAsync(ct);
 
-        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(LocalDate(r.StartedAt, zone), r.PrimaryMuscle, r.SecondaryMuscles)));
+        var weeks = WeeklyVolume.Calculate(rows.Select(r => new VolumeSet(Plate.Core.Time.UserClock.Today(r.StartedAt, zone), r.PrimaryMuscle, r.SecondaryMuscles)));
         var current = weeks.GetValueOrDefault(thisWeek) ?? [];
         var previous = weeks.GetValueOrDefault(lastWeek) ?? [];
 
@@ -185,12 +185,8 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .ToList());
     }
 
-    private async Task<TimeZoneInfo> ZoneAsync(CancellationToken ct) =>
-        TimeZoneInfo.FindSystemTimeZoneById(
-            await db.Profiles.Select(p => p.TimeZoneId).SingleOrDefaultAsync(ct) ?? UserProfile.DefaultTimeZoneId);
-
-    private static DateOnly LocalDate(DateTimeOffset utc, TimeZoneInfo zone) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, zone).DateTime);
+    private async Task<string> ZoneAsync(CancellationToken ct) =>
+        await db.Profiles.Select(p => p.TimeZoneId).SingleOrDefaultAsync(ct) ?? UserProfile.DefaultTimeZoneId;
 
     private static LoggedSet ToLogged(SetEntry s) => new(s.WeightKg, s.Reps, s.IsWarmup);
 

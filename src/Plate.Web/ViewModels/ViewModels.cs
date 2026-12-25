@@ -7,23 +7,16 @@ namespace Plate.Web.ViewModels;
 
 public record LoginViewModel(string? Email, string? ReturnUrl, string? Error);
 
-public enum JoinState
+public enum TokenPageState
 {
     Form,
     Invalid,
     SignedIn,
 }
 
-public record JoinViewModel(string Token, JoinState State, Language Language, string? Name = null, string? Email = null, IReadOnlyList<string>? Errors = null);
+public record JoinViewModel(string Token, TokenPageState State, Language Language, string? Name = null, string? Email = null, IReadOnlyList<string>? Errors = null);
 
-public enum ResetState
-{
-    Form,
-    Invalid,
-    SignedIn,
-}
-
-public record ResetViewModel(string Token, ResetState State, Language Language, string? Email = null, IReadOnlyList<string>? Errors = null);
+public record ResetViewModel(string Token, TokenPageState State, Language Language, string? Email = null, IReadOnlyList<string>? Errors = null);
 
 public record TodayViewModel(
     string DisplayName,
@@ -32,11 +25,9 @@ public record TodayViewModel(
     BodyweightEntry? LatestWeight,
     WorkoutSession? ActiveSession,
     WorkoutTemplate? NextTemplate,
-    bool HasTemplates,
     Plate.Core.Nutrition.Totals Eaten,
     Plate.Web.Features.Food.DailyTargets Targets,
     IReadOnlyList<Plate.Core.Nutrition.TrendPoint> RecentWeights,
-    string? LastFood,
     Plate.Core.Nutrition.DayQuality Quality,
     IReadOnlyList<Plate.Core.Nutrition.CutCheckIn> CutChecks,
     DateOnly? DietBreakUntil,
@@ -88,15 +79,6 @@ public record SessionViewModel(
     /// <summary>Contiguous superset blocks and standalone exercises in session order (SPEC section 7).</summary>
     public IReadOnlyList<SupersetBlock<SessionExercise>> Blocks() =>
         SupersetRules.Group(Session.Exercises.OrderBy(e => e.SortOrder).ToList(), e => e.SupersetGroup);
-
-    /// <summary>
-    /// The card shown open in an active session (SPEC 7): the one a move, swap or add just focused, else the first with a
-    /// planned set or warm-up not logged yet. Null when every planned set is logged: all cards fold.
-    /// </summary>
-    public int? OpenExerciseId(string? focus) =>
-        focus is { } f && f.StartsWith("ex-", StringComparison.Ordinal) && int.TryParse(f[3..], out var id) && Session.Exercises.Any(e => e.Id == id)
-            ? id
-            : Session.Exercises.FirstOrDefault(e => e.Sets.Count(s => !s.IsWarmup) < e.WorkingSets || e.Sets.Count(s => s.IsWarmup) < e.WarmupSlots)?.Id;
 
     /// <summary>Index in <see cref="Blocks"/> of the block shown open in an active session, or -1 when all are done.</summary>
     public int OpenBlockIndex(IReadOnlyList<SupersetBlock<SessionExercise>> blocks, string? focus)
@@ -186,7 +168,7 @@ public record ExerciseCardViewModel(
 {
     /// <summary>The n-th working set (0-based) of the last session, as the Last column shows it.</summary>
     public string? LastFor(int index) =>
-        LastTime is { } last && index < last.Count ? $"{last[index].WeightKg.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} × {last[index].Reps}" : null;
+        LastTime is { } last && index < last.Count ? $"{Plate.Web.Features.Format.Kg(last[index].WeightKg)} × {last[index].Reps}" : null;
 
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };
@@ -407,7 +389,6 @@ public record ManualFoodFormModel(
 public record KnownBarcodeModel(DateOnly Date, Meal Meal, string Code, FoodItem Item, bool Own, bool AddedByAnother, bool SharedByYou);
 
 /// <param name="ModelInfo">The current model's catalog entry, or null when the catalog can't be loaded or no longer lists it.</param>
-/// <param name="ModelInfo">Null when the model isn't in the task's list (e.g. OpenRouter's list can't be loaded).</param>
 /// <param name="Effort">The reasoning effort picked for the task, or null for the model's lowest.</param>
 public record AiTaskStatus(Plate.Web.Integrations.AiTask Task, string Model, Plate.Web.Integrations.OpenRouterModel? ModelInfo, string? Effort = null);
 

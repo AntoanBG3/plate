@@ -518,9 +518,6 @@
                 return;
             }
             if (beforePost && !await beforePost()) return;
-            if (!isCurrent() && !init) {
-                return;
-            }
             if (init) {
                 forget();
             }
@@ -620,9 +617,8 @@
             const stay = posted && samePlace && finalUrl.pathname !== location.pathname;
             const shown = stay ? new URL(location.href) : finalUrl;
             const samePage = shown.href === location.href;
-            // A change that comes back to the same page keeps the user's place on it (Phase 11), also when the page
-            // comes back under a fuller address (a food deleted on /food returns to /food?date=...).
-            if (keepScroll && (samePlace || (!posted && finalUrl.pathname === location.pathname))) {
+            // A change that comes back to the same page keeps the user's place on it (Phase 11).
+            if (keepScroll && samePlace) {
                 scrollY = window.scrollY;
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;

@@ -70,7 +70,7 @@
         <div class="list">
             <div class="field-row stacked">
                 <label for="message" class="sr-only">@L["Message"]</label>
-                <textarea id="message" class="textarea in-card" name="message" rows="6" maxlength="2000" required="@(!draft.ShowReasons)"
+                <textarea id="message" class="textarea in-card" name="message" rows="6" maxlength="@Feedback.MaxMessageLength" required="@(!draft.ShowReasons)"
                           placeholder="@(draft.Kind == Plate.Core.Domain.FeedbackKind.Idea ? L["What would you like it to do?"] : L["What happened, and what did you expect?"])"></textarea>
             </div>
         </div>

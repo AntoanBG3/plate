@@ -45,7 +45,7 @@
     <div class="list">
         <div class="field-row stacked">
             <label for="name" class="sr-only">@L["Template name"]</label>
-            <input id="name" type="text" name="name" placeholder="@L["Name, e.g. Upper A"]" maxlength="100" required />
+            <input id="name" type="text" name="name" placeholder="@L["Name, e.g. Upper A"]" maxlength="@WorkoutTemplate.MaxNameLength" required />
         </div>
     </div>
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Create template"]</button>

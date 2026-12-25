@@ -8,6 +8,8 @@ using Plate.Web.Features.Feedback;
 
 namespace Plate.Web.Cli;
 
+using static CliArgs;
+
 /// <summary>
 /// <c>dotnet Plate.Web.dll feedback &lt;command&gt;</c>: reads reports, ratings, parse runs and errors, and writes
 /// statuses, replies and What's new entries (SPEC 11). Run on wizard through <c>docker exec</c>. Output goes to
@@ -324,12 +326,6 @@ public static class FeedbackCommand
     }
 
     // ---- arguments ----
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
-    }
 
     private static int Id(string[] args) =>
         args.Length > 1 && int.TryParse(args[1].TrimStart('#'), NumberStyles.None, CultureInfo.InvariantCulture, out var id)

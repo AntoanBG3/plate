@@ -269,23 +269,8 @@ public class OnboardingService(
     private async Task<OnboardingDraft> SeedAsync(CancellationToken ct) =>
         OnboardingDraft.FromProfile(await profiles.GetAsync(ct), (await bodyweights.LatestAsync(ct))?.WeightKg);
 
-    private static bool IsTimeZone(string? id)
-    {
-        if (string.IsNullOrWhiteSpace(id) || id.Length > 64)
-        {
-            return false;
-        }
-
-        try
-        {
-            TimeZoneInfo.FindSystemTimeZoneById(id);
-            return true;
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            return false;
-        }
-    }
+    private static bool IsTimeZone(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 64 && ProfileRules.IsValidTimeZone(id);
 
     private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
 

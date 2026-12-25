@@ -7,9 +7,6 @@
     ViewData["Title"] = L["Check foods"];
     ViewData["BackUrl"] = $"/food/add?date={date}&meal={Model.Meal}&tab=text{backQuery}";
     ViewData["BackLabel"] = L["Edit text"];
-}
-@{
-    var included = Model.Items.Count;
     var totalKcal = Model.Items.Sum(i => Math.Round(i.Per100.Kcal * i.Grams / 100, MidpointRounding.AwayFromZero));
 }
 <div class="food-review" data-module="food-review" data-estimate-url="@(Model.PendingEstimate && Model.ParseRunId is { } runId ? Url.Action("Estimate", "Food", new { id = Model.RequestId, run = runId }) : null)"
@@ -55,8 +52,8 @@
     }
     <div class="review-bar-gap"></div>
     <div class="review-bar">
-        <p class="review-bar-line"><span data-review-count>@L.Count(included, "1 food", "{0} foods")</span><span class="review-bar-kcal" data-review-kcal>@L["{0} kcal", totalKcal.Kg()]</span></p>
-        <button type="submit" class="review-save" data-review-save>@L[SaveTo[Model.Meal]]</button>
+        <p class="review-bar-line"><span data-review-count>@L.Count(Model.Items.Count, "1 food", "{0} foods")</span><span class="review-bar-kcal" data-review-kcal>@L["{0} kcal", totalKcal.Kg()]</span></p>
+        <button type="submit" class="review-save" data-review-save>@L[Ui.SaveTo[Model.Meal]]</button>
     </div>
 </form>
 </div>
@@ -72,7 +69,6 @@
                 <div class="sheet-grabber" aria-hidden="true"></div>
                 <div class="sheet-head"><span></span><span class="sheet-title" id="parse-sheet-title">@L["What was wrong?"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Skip"]</button></div>
                 <div class="sheet-stack">
-                    <p class="footnote" data-sheet-item hidden></p>
                     <div class="choice-chips" role="group" aria-labelledby="parse-sheet-title">
                         @foreach (var (reason, text) in Plate.Web.Features.Feedback.FeedbackText.Reasons)
                         {
@@ -80,21 +76,11 @@
                         }
                     </div>
                     <label for="parse-sheet-message" class="sr-only">@L["Anything else?"]</label>
-                    <textarea id="parse-sheet-message" class="textarea" name="message" rows="3" maxlength="2000" placeholder="@L["Anything else? What should it have been?"]"></textarea>
+                    <textarea id="parse-sheet-message" class="textarea" name="message" rows="3" maxlength="@Feedback.MaxMessageLength" placeholder="@L["Anything else? What should it have been?"]"></textarea>
                     <button type="button" class="btn btn-primary btn-block" data-send-details>@L["Send"]</button>
                     <p class="footnote">@L["Your food is still not saved; you can fix it and save as usual."]</p>
                 </div>
             </div>
         </div>
     }
-}
-
-@functions {
-    private static readonly Dictionary<Meal, string> SaveTo = new()
-    {
-        [Meal.Breakfast] = "Save to breakfast",
-        [Meal.Lunch] = "Save to lunch",
-        [Meal.Dinner] = "Save to dinner",
-        [Meal.Snack] = "Save as a snack",
-    };
 }

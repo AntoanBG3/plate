@@ -151,7 +151,6 @@ public sealed class FoodCatalogue
     private readonly int[] postingStarts;
     private readonly Dictionary<string, int[]> brands = new(StringComparer.Ordinal);
     public long Version { get; }
-    public int Count => rows.Length;
     public int DistinctTrigrams => ids.Count;
 
     public FoodCatalogue(FoodIndexRow[] rows, long version)

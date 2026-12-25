@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Plate.Web.Features.Feedback;
 
+using static Plate.Web.Cli.CliArgs;
+
 /// <summary>
 /// <c>feedback pilot</c>: replays the weighed-meal pilot's texts through the live parser and matcher and compares the
 /// result with the weighed reference values (reports/weighed-meal-pilot.md, SPEC 11). Nothing is saved; each meal spends
@@ -269,11 +271,5 @@ public static class PilotEvaluation
         }
 
         return lines;
-    }
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 }

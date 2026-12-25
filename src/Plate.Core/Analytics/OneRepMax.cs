@@ -7,7 +7,7 @@ public static class OneRepMax
 {
     public const int MaxReps = 12;
 
-    /// <summary>Null for warmups and for sets outside 1 to 12 reps.</summary>
+    /// <summary>Null outside 1 to 12 reps or without a positive weight.</summary>
     public static decimal? Estimate(decimal weightKg, int reps)
     {
         if (reps < 1 || reps > MaxReps || weightKg <= 0)

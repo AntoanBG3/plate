@@ -38,14 +38,7 @@ public record ParseCorrectionBreakdown(int TotalItems, int Untouched, int Guesse
         foreach (var item in items)
         {
             total++;
-            var c = item.Corrections;
-            // Older runs saved before StateChanged existed recorded MatchChanged (+ ValuesEdited) when the user answered
-            // "When did you weigh it?". Reclassify those from their stored stateChoice counterpart.
-            var legacyState = item.ChoseOtherState && !c.HasFlag(ParseCorrection.StateChanged) && c.HasFlag(ParseCorrection.MatchChanged);
-            var choseState = c.HasFlag(ParseCorrection.StateChanged) || legacyState;
-            var effective = legacyState
-                ? c & ~(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited)
-                : c & ~ParseCorrection.StateChanged;
+            var (effective, choseState) = ParseCorrections.Effective(item);
 
             if (choseState)
             {
@@ -91,6 +84,21 @@ public static class ParseCorrections
 
     /// <summary>Whether these flags include an actual correction rather than only answering the cooked/raw question.</summary>
     public static bool HasError(ParseCorrection corrections) => (corrections & ~ParseCorrection.StateChanged) != ParseCorrection.None;
+
+    /// <summary>
+    /// Separates answering "When did you weigh it?" from real corrections, including older runs saved before
+    /// <see cref="ParseCorrection.StateChanged"/> existed (which recorded MatchChanged and ValuesEdited).
+    /// </summary>
+    public static (ParseCorrection Corrections, bool ChoseState) Effective(SavedItemOutcome item)
+    {
+        var c = item.Corrections;
+        var legacyState = item.ChoseOtherState && !c.HasFlag(ParseCorrection.StateChanged) && c.HasFlag(ParseCorrection.MatchChanged);
+        var choseState = c.HasFlag(ParseCorrection.StateChanged) || legacyState;
+        var effective = legacyState
+            ? c & ~(ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited)
+            : c & ~ParseCorrection.StateChanged;
+        return (effective, choseState);
+    }
 
     /// <summary>
     /// Compares each suggested row with the submitted row at the same index. A row missing from the submission
@@ -145,6 +153,6 @@ public static class ParseCorrections
 
     private static bool Differs(decimal a, decimal b) => Math.Abs(Math.Round(a, 2) - Math.Round(b, 2)) > ValueTolerance;
 
-    private static string Normalize(string text) =>
+    internal static string Normalize(string text) =>
         string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToLowerInvariant();
 }

@@ -4,6 +4,19 @@
     ViewData["Title"] = L.Entry(Model.Description);
     ViewData["BackUrl"] = $"/food?date={date}";
     ViewData["BackLabel"] = L["Food"];
+
+    async Task MealField()
+    {
+        <div class="field-row">
+            <label for="meal">@L["Meal"]</label>
+            <select id="meal" name="meal">
+                @foreach (var meal in Enum.GetValues<Meal>())
+                {
+                    <option value="@meal" selected="@(meal == Model.Meal)">@L.Enum(meal)</option>
+                }
+            </select>
+        </div>
+    }
 }
 <header class="page-head">
     <p class="eyebrow">@Ui.ShortDate(Model.Date) · @L.Enum(Model.Meal)</p>
@@ -30,7 +43,7 @@
         <button type="button" class="row row-link" style="width: 100%; text-align: left"
                 data-change-food="" data-query="@Plate.Core.Text.FoodText.StripAmount(L.Entry(Model.Description))" aria-label="@L["Change food"]">
             <span class="row-main">@L["Food"]</span>
-            <span class="row-value row-ellipsis" style="max-width: 75%" data-matched>@(ViewData["MatchedName"] as string ?? L["An estimate, no database food"])</span>
+            <span class="row-value row-ellipsis" style="max-width: 75%">@(ViewData["MatchedName"] as string ?? L["An estimate, no database food"])</span>
             @Ui.Icon("chevron", "row-chevron")
         </button>
     }
@@ -38,7 +51,7 @@
     {
         <div class="row">
             <span class="row-main">@L["Food"]</span>
-            <span class="row-value" data-matched>@L["Quick add, typed in"]</span>
+            <span class="row-value">@L["Quick add, typed in"]</span>
         </div>
     }
     @if (ViewData["AddedByAnother"] is true)
@@ -65,16 +78,8 @@
     <form method="post" asp-antiforgery="true" action="/food/entries/@Model.Id" class="section">
         <div class="list">
             <div class="field-row is-wide"><label for="description">@L["Description"]</label><input id="description" type="text" name="description" value="@Plate.Core.Text.FoodText.StripAmount(Model.Description)" maxlength="200" required /></div>
-            <div class="field-row"><label for="grams">@L["Amount"]</label><input id="grams" class="num" type="text" name="grams" value="@Model.Grams.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L.Unit(Model.Unit)</span></div>
-            <div class="field-row">
-                <label for="meal">@L["Meal"]</label>
-                <select id="meal" name="meal">
-                    @foreach (var meal in Enum.GetValues<Meal>())
-                    {
-                        <option value="@meal" selected="@(meal == Model.Meal)">@L.Enum(meal)</option>
-                    }
-                </select>
-            </div>
+            <div class="field-row"><label for="grams">@L["Amount"]</label><input id="grams" class="num" type="text" name="grams" value="@Model.Grams.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L.Unit(Model.Unit)</span></div>
+            @{ await MealField(); }
         </div>
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
     </form>
@@ -84,21 +89,13 @@ else
     <form method="post" asp-antiforgery="true" action="/food/entries/@Model.Id/quick" class="section">
         <div class="list">
             <div class="field-row is-wide"><label for="description">@L["Description"]</label><input id="description" type="text" name="description" value="@Model.Description" maxlength="200" placeholder="@L["Quick add"]" /></div>
-            <div class="field-row"><label for="kcal">@L["Calories"]</label><input id="kcal" class="num" type="text" name="kcal" value="@Model.Kcal.Kg()" min="1" max="5000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" required /><span class="unit">@L["kcal"]</span></div>
-            <div class="field-row"><label for="protein">@L["Protein"]</label><input id="protein" class="num" type="text" name="protein" value="@Model.ProteinG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row"><label for="carbs">@L["Carbs"]</label><input id="carbs" class="num" type="text" name="carbs" value="@Model.CarbsG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row"><label for="fat">@L["Fat"]</label><input id="fat" class="num" type="text" name="fat" value="@Model.FatG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row is-optional"><label for="fiber">@L["Fiber"]</label><input id="fiber" class="num" type="text" name="fiber" value="@Model.FiberG?.Kg()" min="0" max="200" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row is-optional"><label for="satfat">@L["Saturated fat"]</label><input id="satfat" class="num" type="text" name="saturatedFat" value="@Model.SaturatedFatG?.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
-            <div class="field-row">
-                <label for="meal">@L["Meal"]</label>
-                <select id="meal" name="meal">
-                    @foreach (var meal in Enum.GetValues<Meal>())
-                    {
-                        <option value="@meal" selected="@(meal == Model.Meal)">@L.Enum(meal)</option>
-                    }
-                </select>
-            </div>
+            <div class="field-row"><label for="kcal">@L["Calories"]</label><input id="kcal" class="num" type="text" name="kcal" value="@Model.Kcal.Kg()" min="1" max="5000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" required /><span class="unit">@L["kcal"]</span></div>
+            <div class="field-row"><label for="protein">@L["Protein"]</label><input id="protein" class="num" type="text" name="protein" value="@Model.ProteinG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row"><label for="carbs">@L["Carbs"]</label><input id="carbs" class="num" type="text" name="carbs" value="@Model.CarbsG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row"><label for="fat">@L["Fat"]</label><input id="fat" class="num" type="text" name="fat" value="@Model.FatG.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row is-optional"><label for="fiber">@L["Fiber"]</label><input id="fiber" class="num" type="text" name="fiber" value="@Model.FiberG?.Kg()" min="0" max="200" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
+            <div class="field-row is-optional"><label for="satfat">@L["Saturated fat"]</label><input id="satfat" class="num" type="text" name="saturatedFat" value="@Model.SaturatedFatG?.Kg()" min="0" max="500" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span></div>
+            @{ await MealField(); }
         </div>
         <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
     </form>

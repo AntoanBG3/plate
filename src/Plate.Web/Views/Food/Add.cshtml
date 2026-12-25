@@ -2,7 +2,7 @@
 @{
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var date = Model.Date.ToString("yyyy-MM-dd", inv);
-    var title = L[AddTo[Model.Meal]];
+    var title = L[Ui.AddTo[Model.Meal]];
     ViewData["Title"] = title;
     ViewData["BackUrl"] = $"/food?date={date}";
     ViewData["BackLabel"] = L["Food"];
@@ -48,7 +48,7 @@
                         <button type="button" class="fa-mic" data-voice-toggle hidden aria-label="@L["Dictate"]">@Ui.Icon("mic")</button>
                     }
                 </div>
-                <textarea id="text" name="text" rows="4" maxlength="1000" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required
+                <textarea id="text" name="text" rows="4" maxlength="@Plate.Core.Speech.Dictation.MaxTextLength" placeholder="@L["e.g. 200 g chicken breast, 150 g cooked rice, a banana"]" autofocus required
                           hx-get="/food/add/suggest?date=@date&amp;meal=@Model.Meal" hx-trigger="input changed delay:250ms@(string.IsNullOrWhiteSpace(Model.Text) ? "" : ", load")"
                           hx-target="#type-suggestions" hx-swap="innerHTML" hx-sync="this:replace">@Model.Text</textarea>
                 @if (Model.VoiceAvailable)
@@ -131,7 +131,7 @@
                     <input type="hidden" data-field="Name" form="food-picks-form" />
                     <input type="hidden" data-field="Title" form="food-picks-form" />
                     <div class="row-main"><div class="row-title" data-pick-name></div><div class="row-sub num" data-totals></div></div>
-                    <label class="grams"><input type="text" data-field="Grams" form="food-picks-form" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote" data-pick-unit></span></label>
+                    <label class="grams"><input type="text" data-field="Grams" form="food-picks-form" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote" data-pick-unit></span></label>
                     <button type="button" class="icon-btn" data-unpick>@Ui.Icon("close", "icon-sm")</button>
                 </div>
             </template>
@@ -160,7 +160,7 @@
                                 }
                                 @{ var serving = Model.LastGrams is { } lastGrams && lastGrams.TryGetValue(f.Id, out var last) ? last : f.StartGrams; }
                                 <div class="portion-line">
-                                    <label class="grams"><input type="text" name="grams" value="@serving.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(f.Unit)</span></label>
+                                    <label class="grams"><input type="text" name="grams" value="@serving.Kg()" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" aria-label="@L["Amount"]" required /><span class="footnote">@L.Unit(f.Unit)</span></label>
                                     <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(f.KcalPer100g * serving / 100), (f.ProteinPer100g * serving / 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</span>
                                     <button type="submit" class="btn btn-tinted btn-small fa-pick-btn" data-pick-toggle aria-label="@L["Add {0}", f.DisplayName]"><span>@L["Add"]</span>@Ui.Icon("check", "icon-sm")</button>
                                 </div>
@@ -227,7 +227,7 @@
             <input type="hidden" name="date" value="@date" />
             <input type="hidden" name="meal" value="@Model.Meal" />
             <p class="review-bar-line" role="status"><span data-review-count></span><span class="review-bar-kcal" data-review-kcal></span></p>
-            <button type="submit" class="review-save">@L[SaveTo[Model.Meal]]</button>
+            <button type="submit" class="review-save">@L[Ui.SaveTo[Model.Meal]]</button>
         </form>
         </div>
         break;
@@ -269,7 +269,7 @@
                         <div class="name-with-action"><span class="row-title headline">@r.Name</span><a class="footnote food-inline-action" href="/food/recipes/@r.Id?date=@date&amp;meal=@Model.Meal">@L["Edit"]</a></div>
                         <div class="row-sub">@L.Count(r.Ingredients, "1 ingredient", "{0} ingredients")</div>
                         <div class="portion-line">
-                            <label class="grams"><input type="text" name="grams" value="300" min="0.1" max="3000" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" aria-label="@L["Grams"]" required /><span class="footnote">@L["g"]</span></label>
+                            <label class="grams"><input type="text" name="grams" value="300" min="0.1" max="3000" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" aria-label="@L["Grams"]" required /><span class="footnote">@L["g"]</span></label>
                             <span class="footnote num" data-totals>@L["{0} kcal · {1} g protein", Math.Round(r.Per100.Kcal * 3), (r.Per100.Protein * 3).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)]</span>
                             <button type="submit" class="btn btn-tinted btn-small">@L["Add"]</button>
                         </div>
@@ -314,13 +314,7 @@
 
 @section Overlays {
     <partial name="_RemoteSheetStatus" />
-    <div class="sheet" id="food-sheet" hidden>
-        <div class="sheet-scrim"></div>
-        <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="food-sheet-title">
-            <div class="sheet-grabber" aria-hidden="true"></div>
-            <div id="food-sheet-body" data-remote-sheet></div>
-        </div>
-    </div>
+    <partial name="_FoodSheet" />
     @if (Model.Tab is "barcode" or "manual")
     {
         <partial name="_ScannerSheet" />
@@ -336,22 +330,4 @@
     {
         <script src="~/js/voice.js" asp-append-version="true"></script>
     }
-}
-
-@functions {
-    private static readonly Dictionary<Meal, string> AddTo = new()
-    {
-        [Meal.Breakfast] = "Add to breakfast",
-        [Meal.Lunch] = "Add to lunch",
-        [Meal.Dinner] = "Add to dinner",
-        [Meal.Snack] = "Add a snack",
-    };
-
-    private static readonly Dictionary<Meal, string> SaveTo = new()
-    {
-        [Meal.Breakfast] = "Save to breakfast",
-        [Meal.Lunch] = "Save to lunch",
-        [Meal.Dinner] = "Save to dinner",
-        [Meal.Snack] = "Save as a snack",
-    };
 }

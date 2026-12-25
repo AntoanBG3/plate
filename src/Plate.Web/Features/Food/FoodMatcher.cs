@@ -236,8 +236,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         : c.Default is { } food && !c.Shortlist.Any(f => f.Own) ? c.Item with { NameEn = food.Name }
         : c.Item;
 
-    private const string CookedNote = "Counted as weighed after cooking.";
-    private const string DryNote = "Counted as weighed before cooking.";
+    internal const string CookedNote = "Counted as weighed after cooking.";
+    internal const string DryNote = "Counted as weighed before cooking.";
 
     /// <summary>
     /// A weighed staple whose state the text doesn't give (SPEC 6.1 step 4): 150 g of white rice is about 195 kcal cooked
@@ -1038,8 +1038,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             return products[(products.Count - 1) / 2];
         }
 
-        static string Key(string s) =>
-            string.Join(' ', s.ToLowerInvariant().Split(s.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries));
+        static string Key(string s) => string.Join(' ', FoodItemService.SearchWords(s));
     }
 
     private static MatchCandidate Candidate(FoodMatch f) => new(f.Id, f.Name, f.NameBg, f.Brand, f.Per100);
@@ -1181,7 +1180,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     [
         AiValuesNote,
         "The detailed estimate didn't come back, so these are rough numbers. Check them.",
-        "The calories don't add up from the macros.",
+        MacrosNote,
         EstimatedNote,
         CookedNote,
         DryNote,
@@ -1266,7 +1265,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         notes.Add(new LocalText(AiValuesNote));
         if (FoodMath.MacrosDisagree(item.Estimated))
         {
-            notes.Add(new LocalText("The calories don't add up from the macros."));
+            notes.Add(new LocalText(MacrosNote));
         }
 
         var typed = Description(item);
@@ -1279,7 +1278,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     {
         Per100 = values,
         EstimateModel = model,
-        Notes = [.. row.Notes.Where(n => n.Format != MacrosNote), .. FoodMath.MacrosDisagree(values) ? [new LocalText("The calories don't add up from the macros.")] : Array.Empty<LocalText>()],
+        Notes = [.. row.Notes.Where(n => n.Format != MacrosNote), .. FoodMath.MacrosDisagree(values) ? [new LocalText(MacrosNote)] : Array.Empty<LocalText>()],
     };
 
     /// <summary>

@@ -8,10 +8,10 @@ namespace Plate.Web.Features.Food;
 /// Saves a manual food and logs the portion eaten in one transaction (SPEC 7): when the entry is refused (too many
 /// grams, a future day), no food is left behind, so a retry isn't told the barcode is already taken.
 /// </summary>
-/// <param name="declinedBarcode">The code whose shared food the user said is a different one ("No, it's different"). For
-/// that code the food is kept private even if the share choice came back ticked, so it is never refused as already shared.</param>
 public class ManualFoodService(AppDbContext db, FoodItemService foods, FoodLogService log, LabelScanService labels)
 {
+    /// <param name="declinedBarcode">The code whose shared food the user said is a different one ("No, it's different"). For
+    /// that code the food is kept private even if the share choice came back ticked, so it is never refused as already shared.</param>
     public async Task<FoodItem> SaveAndLogAsync(DateOnly date, Meal meal, string? name, string? barcode, Per100g per100, decimal? servingGrams,
         decimal grams, bool share, int? labelScanId, CancellationToken ct, FoodUnit unit = FoodUnit.Grams, string? declinedBarcode = null,
         FoodCategory? category = null)

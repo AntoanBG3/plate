@@ -21,6 +21,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
 {
     /// <summary>Per attempt; settable so tests don't wait.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(15);
+    internal static readonly LocalText Unavailable = new LocalText("The assistant isn't available right now. Use the form instead.");
 
     /// <summary>Only the latest messages are sent; the draft carries everything said before them.</summary>
     public const int HistoryLines = 20;
@@ -131,12 +132,12 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
                 if (!response.IsSuccessStatusCode)
                 {
                     call.Failed(AiAttempt.ErrorStatus);
-                    log.LogWarning("OpenRouter returned {Status} for {Model} in the setup chat: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
+                    log.LogWarning("OpenRouter returned {Status} for {Model} in the setup chat: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
                     return OnboardingTurn.Failed(response.StatusCode switch
                     {
                         HttpStatusCode.TooManyRequests => new LocalText("The assistant is busy. Try again in a minute, or use the form."),
                         HttpStatusCode.PaymentRequired => new LocalText("The assistant is out of credits. Use the form for now."),
-                        _ => new LocalText("The assistant isn't available right now. Use the form instead."),
+                        _ => Unavailable,
                     });
                 }
 
@@ -173,7 +174,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
             {
                 log.LogWarning(ex, "OpenRouter sent an unreadable answer in the setup chat");
                 call.Failed(AiAttempt.Unreadable);
-                return OnboardingTurn.Failed("The assistant isn't available right now. Use the form instead.");
+                return OnboardingTurn.Failed(Unavailable);
             }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
@@ -181,7 +182,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
             }
         }
 
-        return OnboardingTurn.Failed("The assistant isn't available right now. Use the form instead.");
+        return OnboardingTurn.Failed(Unavailable);
     }
 
     /// <summary>Same parameter rules as the food parser: temperature and effort only when the model takes them.</summary>
@@ -199,28 +200,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
             messages.Add(new JsonObject { ["role"] = "user", ["content"] = "(The user has just opened the setup chat. Greet them by name if known and ask for what is missing.)" });
         }
 
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = messages,
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "setup_turn", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0.5;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
+        return OpenRouterChat.Body(model, info, messages, "setup_turn", Schema, 0.5, effort);
     }
 
     internal static string SystemPrompt(OnboardingContext context)
@@ -281,16 +261,7 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
     /// <summary>Pulls the JSON out of the first choice. Unknown or malformed values become null rather than failing the turn.</summary>
     internal static OnboardingTurn Read(JsonNode? response, string model)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
-        JsonNode? parsed = null;
-        try
-        {
-            parsed = string.IsNullOrWhiteSpace(json) ? null : JsonNode.Parse(json);
-        }
-        catch (JsonException)
-        {
-        }
-
+        var parsed = OpenRouterChat.ContentJson(response);
         var reply = Str(parsed?["reply"]);
         if (reply is null)
         {
@@ -328,8 +299,6 @@ public class OpenRouterOnboardingAssistant(HttpClient http, OpenRouterModels cat
         node is JsonValue v && v.TryGetValue<double>(out var d) && double.IsFinite(d) && Math.Abs(d) < 100_000 ? Math.Round((decimal)d, 2) : null;
 
     private static int? Int(JsonNode? node) => Num(node) is { } d ? (int)Math.Round(d, MidpointRounding.AwayFromZero) : null;
-
-    private static string Truncate(string s) => s.Length > 500 ? s[..500] : s;
 }
 
 /// <summary>
@@ -346,7 +315,7 @@ public class SwitchingOnboardingAssistant(OpenRouterSettings settings, IServiceP
         var model = await settings.GetModelAsync(AiTask.Onboarding, ct);
         if (model == AiTasks.Off || await settings.GetKeyAsync(ct) is not { } key)
         {
-            return OnboardingTurn.Failed("The assistant isn't available right now. Use the form instead.");
+            return OnboardingTurn.Failed(OpenRouterOnboardingAssistant.Unavailable);
         }
 
         return await services.GetRequiredService<OpenRouterOnboardingAssistant>().NextAsync(context, key, model, ct, await settings.GetEffortAsync(AiTask.Onboarding, ct));

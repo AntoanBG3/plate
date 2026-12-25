@@ -12,21 +12,27 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Plate.Web.Controllers;
 
+/// <summary>Keeps single-use token pages out of search indexes and Referer headers.</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+internal sealed class NoIndexNoReferrerAttribute : ActionFilterAttribute
+{
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        context.HttpContext.Response.Headers["X-Robots-Tag"] = "noindex";
+        context.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+        base.OnActionExecuting(context);
+    }
+}
+
 /// <summary>Resetting a password from a single-use link made in the admin area (SPEC 9 and 12).</summary>
 [Route("reset")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.Reset)]
 [LanguageFromRequest]
+[NoIndexNoReferrer]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ResetController(PasswordResetService resets, SignInManager<AppUser> signIn, ILogger<ResetController> logger) : Controller
 {
-    public override void OnActionExecuting(ActionExecutingContext context)
-    {
-        Response.Headers["X-Robots-Tag"] = "noindex";
-        Response.Headers["Referrer-Policy"] = "no-referrer";
-        base.OnActionExecuting(context);
-    }
-
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct)
     {
@@ -39,7 +45,7 @@ public class ResetController(PasswordResetService resets, SignInManager<AppUser>
     {
         var language = HttpContext.Preferences().Language;
         var (state, email) = await StateAsync(token, ct);
-        if (state != ResetState.Form)
+        if (state != TokenPageState.Form)
         {
             return View(new ResetViewModel(token, state, language));
         }
@@ -53,22 +59,22 @@ public class ResetController(PasswordResetService resets, SignInManager<AppUser>
                 TempData.Notice(new LocalText("Password changed. Other devices will be signed out."));
                 return Redirect("/");
             case PasswordResetRedemptionStatus.Failed:
-                return View(new ResetViewModel(token, ResetState.Form, language, result.Email ?? email, result.Errors));
+                return View(new ResetViewModel(token, TokenPageState.Form, language, result.Email ?? email, result.Errors));
             default:
                 // Used up, revoked or expired between the check and the claim.
-                return View(new ResetViewModel(token, ResetState.Invalid, language));
+                return View(new ResetViewModel(token, TokenPageState.Invalid, language));
         }
     }
 
-    private async Task<(ResetState State, string? Email)> StateAsync(string token, CancellationToken ct)
+    private async Task<(TokenPageState State, string? Email)> StateAsync(string token, CancellationToken ct)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return (ResetState.SignedIn, null);
+            return (TokenPageState.SignedIn, null);
         }
 
         return await resets.FindOpenAsync(token, ct) is { } open
-            ? (ResetState.Form, open.Email)
-            : (ResetState.Invalid, null);
+            ? (TokenPageState.Form, open.Email)
+            : (TokenPageState.Invalid, null);
     }
 }

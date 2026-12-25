@@ -52,15 +52,7 @@ public static class UsdaSeed
             });
         }
 
-        db.ChangeTracker.AutoDetectChangesEnabled = false;
-        foreach (var chunk in items.Chunk(1000))
-        {
-            db.FoodItems.AddRange(chunk);
-            await db.SaveChangesAsync(ct);
-            db.ChangeTracker.Clear();
-        }
-
-        db.ChangeTracker.AutoDetectChangesEnabled = true;
+        await InsertInChunksAsync(db, items, ct);
     }
 
     /// <summary>
@@ -138,16 +130,29 @@ public static class UsdaSeed
         await db.SaveChangesAsync(ct);
     }
 
-    private static decimal? Optional(List<string> fields, int index) =>
+    internal static async Task InsertInChunksAsync(AppDbContext db, IReadOnlyList<FoodItem> items, CancellationToken ct)
+    {
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        foreach (var chunk in items.Chunk(1000))
+        {
+            db.FoodItems.AddRange(chunk);
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        }
+
+        db.ChangeTracker.AutoDetectChangesEnabled = true;
+    }
+
+    internal static decimal? Optional(List<string> fields, int index) =>
         fields.Count > index && fields[index].Length > 0 ? D(fields[index]) : null;
 
     /// <summary>The food's category, or null for an empty field or a file without the column. A name that isn't one stops the start.</summary>
     internal static FoodCategory? Category(List<string> fields, int index) =>
         fields.Count > index && fields[index].Length > 0 ? Enum.Parse<FoodCategory>(fields[index]) : null;
 
-    private static string Cut(string s) => s.Length > 200 ? s[..200] : s;
+    internal static string Cut(string s) => s.Length > 200 ? s[..200] : s;
 
-    private static decimal D(string s) => decimal.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
+    internal static decimal D(string s) => decimal.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
 
     /// <summary>Splits one RFC 4180 line: commas, double-quoted fields, doubled quotes inside them.</summary>
     internal static List<string> ParseCsvLine(string line)

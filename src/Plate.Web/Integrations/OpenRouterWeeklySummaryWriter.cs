@@ -16,6 +16,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
 {
     /// <summary>Per attempt; settable so tests don't wait.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(20);
+    internal static readonly LocalText Unavailable = new LocalText("The weekly summary isn't available right now.");
 
     private const string Instructions = """
         You write a short weekly check-in for a user of Plate, a personal gym and nutrition tracker. You get last
@@ -79,8 +80,8 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
                 if (!response.IsSuccessStatusCode)
                 {
                     call.Failed(AiAttempt.ErrorStatus);
-                    log.LogWarning("OpenRouter returned {Status} for {Model} writing a weekly summary: {Body}", (int)response.StatusCode, model, Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
-                    return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+                    log.LogWarning("OpenRouter returned {Status} for {Model} writing a weekly summary: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(await response.Content.ReadAsStringAsync(timeout.Token)));
+                    return WeeklySummaryResult.Failed(Unavailable);
                 }
 
                 var result = Read(await response.Content.ReadFromJsonAsync<JsonNode>(timeout.Token), model);
@@ -99,7 +100,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
                 call.Failed(AiAttempt.TimedOut);
-                return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+                return WeeklySummaryResult.Failed(Unavailable);
             }
             catch (HttpRequestException ex)
             {
@@ -107,7 +108,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
                 if (attempt == 2)
                 {
                     call.Failed(AiAttempt.Reason(ex));
-                    return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+                    return WeeklySummaryResult.Failed(Unavailable);
                 }
 
                 call.Retrying(AiAttempt.Reason(ex));
@@ -116,7 +117,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
             {
                 log.LogWarning(ex, "OpenRouter sent an unreadable answer writing a weekly summary");
                 call.Failed(AiAttempt.Unreadable);
-                return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+                return WeeklySummaryResult.Failed(Unavailable);
             }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
@@ -124,37 +125,14 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
             }
         }
 
-        return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+        return WeeklySummaryResult.Failed(Unavailable);
     }
 
     private async Task<JsonObject> BodyAsync(WeekFacts facts, bool bulgarian, string model, string? effort, CancellationToken ct)
     {
         var info = await catalog.FindAsync(model, ct);
         var language = bulgarian ? "Write in natural, friendly Bulgarian, using the informal \"ти\"." : "Write in English.";
-        var body = new JsonObject
-        {
-            ["model"] = model,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = Instructions + "\n" + language },
-                new JsonObject { ["role"] = "user", ["content"] = FactsJson(facts).ToJsonString() }),
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "weekly_summary", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-            ["provider"] = new JsonObject { ["require_parameters"] = true },
-        };
-        if (info?.SupportsTemperature == true)
-        {
-            body["temperature"] = 0.6;
-        }
-
-        if (info?.EffortFor(effort) is { } chosen)
-        {
-            body["reasoning"] = new JsonObject { ["effort"] = chosen };
-        }
-
-        return body;
+        return OpenRouterChat.Body(model, info, Instructions + "\n" + language, FactsJson(facts).ToJsonString(), "weekly_summary", Schema, 0.6, effort);
     }
 
     /// <summary>The facts as the model sees them: plain numbers with units in the names, nulls for what is unknown.</summary>
@@ -208,16 +186,7 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
 
     internal static WeeklySummaryResult Read(JsonNode? response, string model)
     {
-        var json = response?["choices"]?[0]?["message"]?["content"] is JsonValue content && content.TryGetValue<string>(out var c) ? c : null;
-        JsonNode? parsed = null;
-        try
-        {
-            parsed = string.IsNullOrWhiteSpace(json) ? null : JsonNode.Parse(json);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-        }
-
+        var parsed = OpenRouterChat.ContentJson(response);
         var text = WeeklySummaryText.Clean(
             Str(parsed?["summary"]),
             (parsed?["tips"] as JsonArray ?? []).Select(Str),
@@ -229,8 +198,6 @@ public class OpenRouterWeeklySummaryWriter(HttpClient http, OpenRouterModels cat
 
     private static string? Str(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s : null;
-
-    private static string Truncate(string s) => s.Length > 500 ? s[..500] : s;
 }
 
 /// <summary>The weekly model when a key is set and it isn't off; otherwise there is no weekly summary.</summary>
@@ -244,7 +211,7 @@ public class SwitchingWeeklySummaryWriter(OpenRouterSettings settings, IServiceP
         var model = await settings.GetModelAsync(AiTask.Weekly, ct);
         if (model == AiTasks.Off || await settings.GetKeyAsync(ct) is not { } key)
         {
-            return WeeklySummaryResult.Failed("The weekly summary isn't available right now.");
+            return WeeklySummaryResult.Failed(OpenRouterWeeklySummaryWriter.Unavailable);
         }
 
         return await services.GetRequiredService<OpenRouterWeeklySummaryWriter>().WriteAsync(facts, bulgarian, key, model, ct, await settings.GetEffortAsync(AiTask.Weekly, ct));

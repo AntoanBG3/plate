@@ -36,7 +36,7 @@ public record ReportDraft(FeedbackSource Source, int? AboutId, FeedbackKind Kind
 /// Reports, ideas and parse ratings for the signed-in user (SPEC 11). Everything goes through the user's query
 /// filters, so a run, entry or report of someone else's is not found. A repeated ClientId is the same report.
 /// </summary>
-public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileService profiles, UserTime userTime, TimeProvider time, FeedbackSnapshots snapshots, IFeedbackNotifier notifier)
+public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileService profiles, UserTime userTime, TimeProvider time, FeedbackSnapshots snapshots, FeedbackNotifier notifier)
 {
     private const int MaxRecentErrorsLength = 4000;
 
@@ -170,7 +170,6 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
             FeedbackSource.Progression => (FeedbackKind.Problem, FeedbackArea.Progression),
             FeedbackSource.Maintenance => (FeedbackKind.Problem, FeedbackArea.CaloriesAndMaintenance),
             FeedbackSource.FoodEntry => (FeedbackKind.Problem, FeedbackArea.TextParsing),
-            FeedbackSource.ErrorPage => (FeedbackKind.Problem, FeedbackArea.Other),
             _ => (FeedbackKind.Problem, FeedbackArea.Other),
         };
         return new ReportDraft(source, aboutId, kind, area, about.Description, source == FeedbackSource.FoodEntry);
@@ -215,7 +214,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             throw new ValidationException("That report can't be saved. Send it again from the form.");
         }

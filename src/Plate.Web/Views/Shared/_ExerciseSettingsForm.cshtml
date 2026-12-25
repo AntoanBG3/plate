@@ -9,7 +9,7 @@
     <div class="list">
         <div class="field-row stacked">
             <label for="ex-note">@L["Note"]</label>
-            <textarea id="ex-note" name="note" rows="2" maxlength="200" class="textarea in-card" placeholder="@L["For example: seat 4, neutral grip"]">@Model.Settings?.Note</textarea>
+            <textarea id="ex-note" name="note" rows="2" maxlength="@UserExerciseSettings.MaxNoteLength" class="textarea in-card" placeholder="@L["For example: seat 4, neutral grip"]">@Model.Settings?.Note</textarea>
         </div>
         <div class="field-row">
             <label for="ex-increment" class="info-row">
@@ -21,7 +21,7 @@
                     </div>
                 </span>
             </label>
-            <input id="ex-increment" class="num" type="text" name="weightIncrementKg" value="@(Model.Settings?.WeightIncrementKg?.Kg())" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.ProfileIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span>
+            <input id="ex-increment" class="num" type="text" name="weightIncrementKg" value="@(Model.Settings?.WeightIncrementKg?.Kg())" min="@ProfileLimits.MinWeightIncrementKg.Kg()" max="@ProfileLimits.MaxWeightIncrementKg.Kg()" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@Model.ProfileIncrementKg.Kg()" /> <span class="unit">@L["kg"]</span>
         </div>
         @if (showBar)
         {
@@ -35,7 +35,7 @@
                         </div>
                     </span>
                 </label>
-                <input id="ex-bar" class="num" type="text" name="barWeightKg" value="@(Model.Settings?.BarWeightKg?.Kg())" min="0" max="50" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@Model.ProfileBarKg.Kg()" /> <span class="unit">@L["kg"]</span>
+                <input id="ex-bar" class="num" type="text" name="barWeightKg" value="@(Model.Settings?.BarWeightKg?.Kg())" min="0" max="50" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@Model.ProfileBarKg.Kg()" /> <span class="unit">@L["kg"]</span>
             </div>
         }
     </div>

@@ -15,7 +15,7 @@ public class PasswordResetService(
     AppDbContext db,
     UserManager<AppUser> users,
     AdminAuditLog audit,
-    IFeedbackNotifier notifier,
+    FeedbackNotifier notifier,
     TimeProvider time)
 {
     public async Task<OpenPasswordReset?> FindOpenAsync(string token, CancellationToken ct)

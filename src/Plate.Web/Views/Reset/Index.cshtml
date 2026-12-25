@@ -12,26 +12,18 @@
 
     @switch (Model.State)
     {
-        case ResetState.Invalid:
+        case TokenPageState.Invalid:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This reset link is no longer valid. Ask Antoan for a new one."]</span></div>
             <a href="/account/login" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Sign in"]</a>
             break;
 
-        case ResetState.SignedIn:
+        case TokenPageState.SignedIn:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this reset link."]</span></div>
             <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
             break;
 
         default:
-            <nav class="auth-lang" aria-label="@L["Language"]">
-                <a href="@path?lang=en" lang="en" aria-current="@(lang == "en" ? "true" : null)">English</a>
-                <a href="@path?lang=bg" lang="bg" aria-current="@(lang == "bg" ? "true" : null)">Български</a>
-            </nav>
-
-            @foreach (var error in Model.Errors ?? [])
-            {
-                <div class="banner is-error" role="alert" style="margin-top: var(--s-3); text-align: left">@Ui.Icon("alert")<span>@L[error]</span></div>
-            }
+            <partial name="_TokenPageHeader" model="(path, lang, Model.Errors)" />
 
             <form method="post" asp-antiforgery="true" action="@path?lang=@lang" class="auth-form">
                 <input type="email" value="@Model.Email" autocomplete="username" readonly class="sr-only" tabindex="-1" aria-hidden="true" />

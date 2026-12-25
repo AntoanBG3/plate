@@ -40,7 +40,7 @@
     <section class="section fa-section">
         <div class="fa-type-card">
             <label for="r-text" class="fa-type-label">@L["Add ingredients"]</label>
-            <textarea id="r-text" name="text" rows="3" maxlength="1000" placeholder="@L["e.g. 500 g potatoes, 400 g minced beef, 2 eggs"]"></textarea>
+            <textarea id="r-text" name="text" rows="3" maxlength="@Plate.Core.Speech.Dictation.MaxTextLength" placeholder="@L["e.g. 500 g potatoes, 400 g minced beef, 2 eggs"]"></textarea>
         </div>
         <button type="button" class="btn btn-secondary btn-block fa-cta-secondary recipe-parse" data-recipe-parse
                 hx-post="/food/recipes/parse" hx-target="#recipe-rows" hx-swap="beforeend" hx-disabled-elt="this" hx-indicator="#recipe-thinking">@L["Add these"]</button>
@@ -66,7 +66,7 @@
                         </div>
                     </span>
                 </label>
-                <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="([0-9]+([.,][0-9]*)?|[.,][0-9]+)" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
+                <input id="r-yield" class="num" type="text" name="yieldGrams" value="@(ViewData.ModelState["yieldGrams"]?.AttemptedValue ?? draft.YieldGrams?.Kg())" min="1" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" placeholder="@L["Optional"]" /><span class="unit">@L["g"]</span>
             </div>
             @* What saving gives the recipe, worked out as the cards and the cooked weight change (site.js). *@
             <div class="recipe-values" data-recipe-values aria-live="polite" aria-atomic="true" hidden>

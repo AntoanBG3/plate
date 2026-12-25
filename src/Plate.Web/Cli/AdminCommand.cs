@@ -208,31 +208,27 @@ public static class AdminCommand
             return 2;
         }
 
-        var batch = 40;
-        if (CliArgs.Option(opts, "--batch") is { } batchText && !int.TryParse(batchText, NumberStyles.Integer, CultureInfo.InvariantCulture, out batch))
+        static bool TryInt(string[] opts, string name, out int? value)
         {
-            Console.Error.WriteLine("--batch must be a whole number.");
-            return 2;
-        }
-
-        var concurrency = 6;
-        if (CliArgs.Option(opts, "--concurrency") is { } concText && !int.TryParse(concText, NumberStyles.Integer, CultureInfo.InvariantCulture, out concurrency))
-        {
-            Console.Error.WriteLine("--concurrency must be a whole number.");
-            return 2;
-        }
-
-        int? limit = null;
-        if (CliArgs.Option(opts, "--limit") is { } limitText)
-        {
-            if (!int.TryParse(limitText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedLimit))
+            value = null;
+            if (CliArgs.Option(opts, name) is not { } text) return true;
+            if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
             {
-                Console.Error.WriteLine("--limit must be a whole number.");
-                return 2;
+                value = n;
+                return true;
             }
 
-            limit = parsedLimit;
+            Console.Error.WriteLine($"{name} must be a whole number.");
+            return false;
         }
+
+        if (!TryInt(opts, "--batch", out var parsedBatch) || !TryInt(opts, "--concurrency", out var parsedConc) || !TryInt(opts, "--limit", out var limit))
+        {
+            return 2;
+        }
+
+        var batch = parsedBatch ?? 40;
+        var concurrency = parsedConc ?? 6;
 
         var dryRun = opts.Contains("--dry-run");
         using var scope = services.CreateScope();
