@@ -41,8 +41,8 @@ function placeholders(text) {
 }
 
 // Labels that sit in the tab bar, segmented controls or small buttons.
-const SHORT = new Set(["Today", "Train", "Food", "Progress", "Settings", "Type", "Scan", "Search", "Recent", "Manual", "4 weeks", "12 weeks", "All",
-    "Dark", "Light", "Match phone", "Skip", "Finish", "Done", "Add", "Start", "Edit", "Save", "Update", "Cancel", "Rename", "Back", "W", "Rest", "Warm-up", "Add set"]);
+const SHORT = new Set(["Today", "Train", "Food", "Progress", "Settings", "Type", "Search", "Recent", "4 weeks", "12 weeks", "All",
+    "Dark", "Light", "Match phone", "Skip", "Finish", "Done", "Add", "Start", "Edit", "Save", "Update", "Cancel", "Rename", "Back", "Rest", "Warm-up", "Add set"]);
 
 function hint(keys, key) {
     const where = keys[key].join(", ");
@@ -100,7 +100,6 @@ Hard rules
 - Keep every placeholder ({0}, {1}, …) exactly once, unchanged; move it wherever Bulgarian grammar wants it.
 - Keep product and format names as they are: OpenRouter, Open Food Facts, USDA, CSV, EAN, UPC, .env, Plate.
 - Strings that already contain Bulgarian (example food names) keep that Bulgarian.
-- "W" is the label for a warm-up set in a narrow column: use a single letter (З).
 - If a string is a count form ("1 set" / "{0} sets"), give the matching Bulgarian form (1 серия / {0} серии).
 - Return every input string, with "en" copied exactly.
 `;
