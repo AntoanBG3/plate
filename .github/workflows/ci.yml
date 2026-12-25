@@ -353,11 +353,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # ci-deploy.sh compares this commit with the live one.
+          fetch-depth: 0
 
       - name: Pull image, backup DB, deploy & verify live version
         env:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_TAG: ${{ inputs.image_tag != '' && inputs.image_tag || needs.publish.outputs.image_tag }}
-          EXPECTED_VERSION: ${{ inputs.image_tag != '' && '' || needs.publish.outputs.version }}
+          IMAGE_TAG: ${{ inputs.image_tag || needs.publish.outputs.image_tag }}
+          EXPECTED_VERSION: ${{ needs.publish.outputs.version }}
         run: bash tools/ci-deploy.sh

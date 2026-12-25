@@ -52,6 +52,16 @@ roll_back() {
     start_stack && wait_for_site ""
 }
 
+# Every deploy leaves two tags on wizard, and a tagged image is never pruned. Keeps the newest five of a kind; an older
+# version is still on GHCR.
+prune_tags() {
+    local tag old=()
+    while read -r tag; do old+=("$1:$tag"); done \
+        < <(docker images "$1" --format '{{.Tag}}' | grep "^$2" | tail -n +6)
+    # Without --force, Docker refuses to remove an image that a container uses.
+    [ "${#old[@]}" -eq 0 ] || docker rmi "${old[@]}" > /dev/null
+}
+
 # Runs however the script ends, also when a command fails under `set -e`.
 finish() {
     local status=$? outcome
@@ -79,6 +89,14 @@ finish() {
     exit "$status"
 }
 trap finish EXIT
+
+# Two merges close together each have a run, and the older one can finish last. A redeployed tag is meant to be older.
+live_commit=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' plate-app 2> /dev/null || true)
+if [ -n "$EXPECTED_VERSION" ] && [ -n "$live_commit" ] && [ "$live_commit" != "$(git rev-parse HEAD)" ] \
+    && git merge-base --is-ancestor HEAD "$live_commit" 2> /dev/null; then
+    echo "Newer commit ${live_commit::7} is already live; nothing to deploy. To go back on purpose, run the workflow with image_tag."
+    exit 0
+fi
 
 mkdir -p "$DOCKER_CONFIG" "$STACK_DIR/docker" "$STACK_DIR/tools" "$STACK_DIR/db" "$STACK_DIR/keys" "$STACK_DIR/data"
 echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
@@ -120,4 +138,6 @@ changed=false
 echo "plate.peychev.uk is live on $IMAGE_TAG"
 notify "Plate deployed ($IMAGE_TAG)" "plate.peychev.uk is live on $IMAGE_TAG."
 bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
+prune_tags ghcr.io/antoanbg3/plate sha- || true
+prune_tags rollback/plate-app pre- || true
 docker image prune -f --filter "until=168h" > /dev/null 2>&1 || true
