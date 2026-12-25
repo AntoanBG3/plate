@@ -190,6 +190,24 @@ test("queued sets send together in one POST /train/sets/batch and settle mixed 2
     assert.equal(b.timeouts.every((t) => t.cleared), true);
 });
 
+test("a set the batch answer leaves out stays queued and is sent again by itself", async () => {
+    const items = [setItem("set-ok"), setItem("set-left")];
+    const b = sessionBrowser("A", items);
+    b.context.fetch = async (url, options) => {
+        b.requests.push({ url, ...options });
+        return { ok: true, status: 200, text: async () => (b.requests.length === 1 ? '<div data-batch="set-ok" data-status="200"></div>' : "") };
+    };
+    b.run("session.js");
+    await settle();
+    assert.deepEqual(b.queue().map((q) => q.clientId), ["set-left"]);
+
+    b.fireActive(1000);
+    await settle();
+    assert.equal(b.requests[1].url, "/train/sets");
+    assert.equal(b.requests[1].body.get("clientId"), "set-left");
+    assert.deepEqual(b.queue(), []);
+});
+
 test("more than 50 waiting sets drain in batches of 50 without losing any", async () => {
     const items = Array.from({ length: 55 }, (_, i) => setItem(`set-${i}`));
     const b = sessionBrowser("A", items);
@@ -615,8 +633,33 @@ test("nav.js steady does NOT retry a 503 response that carries Server-Timing fro
     await b.windowObj.gymNav("/train");
 
     assert.equal(b.requests.length, 1, "app 503 with Server-Timing must not be retried");
-    assert.deepEqual(b.toasts, ["Couldn't load the page."]);
+    assert.deepEqual(b.toasts, []);
+    assert.equal(b.context.location.href, "https://plate.test/train", "an answer that came is shown with a full load");
     assert.equal(b.onlineListenerCount(), 0);
+});
+
+test("nav.js opens a link that isn't a page with a full load, and stays put only when no answer came", async () => {
+    const file = navBrowser();
+    file.windowObj.fetch = async (url) => ({
+        ok: true, status: 200, url: String(url), redirected: false,
+        headers: file.makeHeaders({ "Content-Type": "text/csv", "Server-Timing": "app;dur=5.0" }),
+        text: async () => "a,b",
+    });
+    await file.windowObj.gymNav("/train/file");
+    assert.equal(file.context.location.href, "https://plate.test/train/file");
+    assert.deepEqual(file.toasts, []);
+
+    const gone = navBrowser();
+    gone.windowObj.fetch = async () => { throw new TypeError("offline"); };
+    const done = gone.windowObj.gymNav("/train");
+    await settle();
+    for (let i = 0; i < 40 && gone.onlineListenerCount(); i++) {
+        gone.fireNextTimeout();
+        await settle();
+    }
+    await done;
+    assert.equal(gone.context.location.href, "https://plate.test/today");
+    assert.deepEqual(gone.toasts, ["No connection. Trying again…", "Couldn't load the page."]);
 });
 
 test("nav.js steady retries idempotent POST with requestId and does NOT retry POST without requestId", async () => {
@@ -740,6 +783,12 @@ test("sw.js clears the 12 s timeout on normal navigate and passes through app 50
     assert.equal(r2.status, 503);
     assert.equal(await r2.text(), "app error");
     assert.equal(app503Sw.timeouts[0].cleared, true);
+});
+
+test("sw.js leaves exports to the browser, so a slow one is never replaced by the offline page", () => {
+    const b = swHarness(async () => { throw new TypeError("offline"); });
+    assert.equal(b.navigate("https://plate.test/settings/export"), undefined);
+    assert.equal(b.navigate("https://plate.test/admin/parses/export?since=2026-12-01"), undefined);
 });
 
 test("sw.js serves /offline.html on edge 502 without Server-Timing and on 12 s hang", async () => {

@@ -58,6 +58,8 @@
     const GIVE_UP_MS = 45000;
     const EDGE_ERRORS = [502, 503, 504, 520, 521, 522, 523, 524, 530];
     const HEDGE_MS = [3000, 4000, 6000, 10000];
+    // Nothing usable came back in time. Any other failure has an answer behind it, which a full load can show.
+    class NoAnswer extends Error {}
     const isEdgeError = (response) => EDGE_ERRORS.includes(response.status) && !response.headers?.has("Server-Timing");
 
     function steady(url, init, isCurrent, first) {
@@ -88,7 +90,7 @@
                 if (timer) clearTimeout(timer);
                 const left = GIVE_UP_MS - (performance.now() - start);
                 if (left <= 0) {
-                    end(reject, new Error("no answer"));
+                    end(reject, new NoAnswer());
                     return;
                 }
                 timer = setTimeout(ask, Math.min(ms, left));
@@ -98,7 +100,7 @@
             function ask() {
                 if (done) return;
                 if ((!init && !isCurrent()) || performance.now() - start >= GIVE_UP_MS) {
-                    end(reject, new Error("no answer"));
+                    end(reject, new NoAnswer());
                     return;
                 }
                 if (n > 0) say();
@@ -111,7 +113,7 @@
                         if (done) return;
                         if (isEdgeError(response)) {
                             if (!init && !isCurrent()) {
-                                end(reject, new Error("no answer"));
+                                end(reject, new NoAnswer());
                                 return;
                             }
                             say();
@@ -127,7 +129,7 @@
                     () => {
                         if (done) return;
                         if (!init && !isCurrent()) {
-                            end(reject, new Error("no answer"));
+                            end(reject, new NoAnswer());
                             return;
                         }
                         say();
@@ -371,7 +373,11 @@
         await transition.updateCallbackDone;
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = () => {
+    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+        if (!(error instanceof NoAnswer)) {
+            location.href = url.href;
+            return;
+        }
         // Stay on the page: a full load would put the browser's or the edge's error page in its place.
         window.gymToast(t("Couldn't load the page."));
         markActiveTab(root.dataset.tab);
@@ -448,7 +454,7 @@
             if (error instanceof FullLoad) {
                 location.href = error.url;
             } else {
-                fallback();
+                fallback(error);
             }
         } finally {
             clearTimeout(slow);

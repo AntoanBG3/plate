@@ -155,7 +155,8 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    if (request.mode === "navigate") {
+    // An export can take longer than a page to begin, and the offline page must never be saved as the file.
+    if (request.mode === "navigate" && !url.pathname.endsWith("/export")) {
         event.respondWith(navigateResponse(request));
     }
 });

@@ -115,6 +115,33 @@ public class SetBatchTests(AppFixture host) : IClassFixture<AppFixture>
         replayRows[1].InnerHtml.Should().Contain("data-log-set").And.NotContain("set-row done");
     }
 
+    // An unanswered batch is sent again beside the first, so two copies can be saving at the same moment.
+    [Fact]
+    public async Task Copies_of_a_batch_sent_at_the_same_time_save_each_set_once()
+    {
+        var (client, userId, _, ex1, ex2, token) = await ActiveSessionAsync();
+        var ids = Enumerable.Range(0, 12).Select(_ => Guid.NewGuid()).ToArray();
+        var fields = BatchFields([.. ids.Select((id, i) => (id, i % 2 == 0 ? ex1 : ex2, "80", "8", false, (DateTimeOffset?)null))]);
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AppFactory.PostAsync(client, "/train/sets/batch", token, fields)));
+
+        foreach (var answer in answers)
+        {
+            answer.StatusCode.Should().Be(HttpStatusCode.OK);
+            var rows = ParseRows(await answer.Content.ReadAsStringAsync());
+            rows.Select(r => r.ClientId).Should().Equal(ids.Select(id => id.ToString()));
+            rows.Should().OnlyContain(r => r.Status == 200 && r.InnerHtml.Contains("set-row done"));
+        }
+
+        await using var db = fixture.CreateContext(userId);
+        foreach (var exercise in new[] { ex1, ex2 })
+        {
+            var saved = await db.Sets.Where(x => x.SessionExerciseId == exercise).OrderBy(x => x.SetNumber).ToListAsync();
+            saved.Select(x => x.SetNumber).Should().Equal(1, 2, 3, 4, 5, 6);
+            saved.Select(x => x.ClientId).Should().Equal(ids.Where((_, i) => i % 2 == (exercise == ex1 ? 0 : 1)));
+        }
+    }
+
     [Fact]
     public async Task Mixed_valid_invalid_and_missing_sets_are_settled_independently()
     {

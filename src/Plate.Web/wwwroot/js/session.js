@@ -163,7 +163,7 @@
         return flush();
     }
 
-    function flush(onlySession = null) {
+    function flush() {
         if (sending || !queue.active()) return sending || Promise.resolve();
         if (retryTimer) {
             clearTimeout(retryTimer);
@@ -173,22 +173,18 @@
             await null;
             // Each item is tried once per drain, so one that stays queued can't loop.
             const attempted = new Set();
-            let stopped = false;
             try {
                 while (queue.active()) {
-                    const items = loadQueue().filter(q => !attempted.has(q.clientId)
-                        && (typeof onlySession !== "number" || q.sessionId === onlySession)).slice(0, 50);
+                    const items = loadQueue().filter(q => !attempted.has(q.clientId)).slice(0, 50);
                     if (!items.length) break;
                     items.forEach((item) => attempted.add(item.clientId));
-                    if (await (items.length > 1 ? sendMany(items) : send(items[0])) === "stop") {
-                        stopped = true;
-                        break;
-                    }
+                    if (await (items.length > 1 ? sendMany(items) : send(items[0])) === "stop") break;
                 }
             } finally {
                 sending = null;
                 updateStatus();
-                if (stopped && queue.active() && loadQueue().length) {
+                if (queue.active() && loadQueue().length) {
+                    // Something is still here, for whatever reason, so something must come back for it.
                     // A lost attempt already waited; one refused at once (no network, a deploy) waits a little.
                     const wait = BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)];
                     failures++;
@@ -196,7 +192,7 @@
                         retryTimer = null;
                         flush();
                     }, wait);
-                } else if (!stopped) {
+                } else {
                     failures = 0;
                 }
             }
