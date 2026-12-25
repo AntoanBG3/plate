@@ -8,6 +8,8 @@ const CACHE = "gym-static-v62";
 // fails until it is bumped.
 const LIB = "gym-lib-v1";
 const OFFLINE = "/offline.html";
+const NAV_TIMEOUT_MS = 12000;
+const EDGE_ERRORS = [502, 503, 504, 520, 521, 522, 523, 524, 530];
 const PRECACHE = [
     OFFLINE,
     "/manifest.en.webmanifest",
@@ -118,6 +120,28 @@ async function staticResponse(event, request, url) {
     }
 }
 
+function navigateResponse(request) {
+    // No answer at all, a hang past 12 s, or the edge's own error while the app restarts:
+    // the offline page, which keeps trying.
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT_MS);
+        const settle = (fn, value) => {
+            clearTimeout(timer);
+            fn(value);
+        };
+        fetch(request).then(
+            (r) => {
+                if (EDGE_ERRORS.includes(r.status) && !r.headers.has("Server-Timing")) {
+                    settle(reject, r);
+                } else {
+                    settle(resolve, r);
+                }
+            },
+            (err) => settle(reject, err)
+        );
+    }).catch(() => caches.match(OFFLINE));
+}
+
 self.addEventListener("fetch", (event) => {
     const request = event.request;
     if (request.method !== "GET") {
@@ -131,7 +155,8 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    if (request.mode === "navigate") {
-        event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
+    // An export can take longer than a page to begin, and the offline page must never be saved as the file.
+    if (request.mode === "navigate" && !url.pathname.endsWith("/export")) {
+        event.respondWith(navigateResponse(request));
     }
 });

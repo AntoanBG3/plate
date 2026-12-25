@@ -39,7 +39,7 @@ function browser(owner = "A", store = new Map()) {
             timeouts.push(timer);
             return timer;
         },
-        clearTimeout(timer) { timer.cleared = true; },
+        clearTimeout(timer) { if (timer) timer.cleared = true; },
         t: (s) => s,
         window: {
             addEventListener: (name, fn) => (windowEvents[name] ??= []).push(fn),
@@ -76,7 +76,6 @@ for (const phase of ["headers", "success body", "validation body"]) {
         };
         b.run("session.js");
         await settle();
-        b.intervals[0]();
         b.windowEvents.online[0]();
         await settle();
         assert.equal(b.requests.length, 1, "only one send can be in flight");
@@ -264,7 +263,10 @@ for (const status of [401, 409]) {
         graceOver(b);
         assert.equal(b.status.hidden, false);
         b.context.fetch = async () => ({ ok: true, status: 200, text: async () => "" });
-        b.intervals[0]();
+        const retry = b.timeouts.find((timer) => !timer.cleared && timer.ms !== 1500);
+        assert.ok(retry, "backoff retry must be scheduled");
+        retry.cleared = true;
+        retry.fn();
         await settle();
         assert.equal(b.status.hidden, true);
     });
@@ -379,7 +381,10 @@ test("an in-memory set queue says once, not on every retry, that the account cha
     b.events.submit[0]({ target: { closest: () => setForm() }, preventDefault() {} });
     await settle();
     for (let i = 0; i < 3; i++) {
-        b.intervals[0]();
+        const retry = b.timeouts.find((timer) => !timer.cleared && timer.ms !== 1500);
+        assert.ok(retry);
+        retry.cleared = true;
+        retry.fn();
         await settle();
     }
     assert.equal(toasts, 1);

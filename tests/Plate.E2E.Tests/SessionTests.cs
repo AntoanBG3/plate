@@ -397,9 +397,9 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("#queue-status").IsHiddenAsync()).Should().BeTrue();
         await phone.Page.Clock.FastForwardAsync(1_500);
         (await phone.Page.Locator("#queue-status").InnerTextAsync()).Should().Contain("1 set is saved on this phone");
-        await phone.Page.Clock.FastForwardAsync(13_501);
+        // At 3 s the hedged retry fires with the same ClientId, succeeds, and aborts the stalled attempt.
+        await phone.Page.Clock.FastForwardAsync(1_500);
         await phone.Page.WaitForFunctionAsync("() => window.__setAborted === true");
-        await phone.Page.EvaluateAsync("() => window.dispatchEvent(new Event('online'))");
         await phone.Page.Locator("#queue-status").WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
 
         var attempts = await phone.Page.EvaluateAsync<string[]>("window.__setAttempts");
@@ -409,6 +409,34 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).ToListAsync();
         sets.Should().ContainSingle().Which.ClientId.ToString().Should().Be(attempts[0]);
         (await phone.Page.Locator(".set-row.done").CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Multiple_sets_logged_offline_send_together_in_one_batch_when_back_online()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        var session = await phone.StartSessionAsync(template);
+
+        await phone.Page.Context.SetOfflineAsync(true);
+        await phone.LogSetAsync(Rows(phone.Page).Nth(0), "60", "10");
+        await phone.LogSetAsync(Rows(phone.Page).Nth(1), "62.5", "8");
+        await phone.LogSetAsync(Rows(phone.Page).Nth(2), "65", "6");
+        var status = phone.Page.Locator("#queue-status");
+        await status.WaitForAsync();
+        (await status.InnerTextAsync()).Should().Contain("3 sets are saved on this phone");
+
+        phone.Requests.Clear();
+        await phone.Page.Context.SetOfflineAsync(false);
+        await phone.Page.EvaluateAsync("() => window.dispatchEvent(new Event('online'))");
+        await status.WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
+        await phone.Page.WaitForFunctionAsync("() => document.querySelectorAll('.rows.working .set-row.done').length === 3");
+
+        phone.Requests.Count(r => r == "POST /train/sets/batch").Should().Be(1);
+        phone.Requests.Count(r => r == "POST /train/sets").Should().Be(0);
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        var sets = await db.Sets.Where(x => x.SessionExercise.SessionId == session).OrderBy(x => x.SetNumber).ToListAsync();
+        sets.Select(s => (s.WeightKg, s.Reps)).Should().Equal((60m, 10), (62.5m, 8), (65m, 6));
     }
 
     // Chromium only: Playwright's WebKit fails an offline load before the service worker can answer it. Safari on the

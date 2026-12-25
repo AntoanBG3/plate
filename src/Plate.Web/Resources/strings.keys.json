@@ -1968,6 +1968,12 @@
   "No connection. Remove the screenshot to keep the message on this phone, or try again with signal.": [
     "wwwroot/js"
   ],
+  "No connection. Saving as soon as it's back…": [
+    "wwwroot/js"
+  ],
+  "No connection. Trying again…": [
+    "wwwroot/js"
+  ],
   "No custom exercises": [
     "src/Plate.Web/Views/SettingsExercises/Index.cshtml"
   ],

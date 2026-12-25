@@ -1,17 +1,24 @@
 // Set logging that survives bad gym signal, plus the rest timer (SPEC sections 7 and 8).
 //
 // A set is written to localStorage before it is sent, so closing the app or losing signal
-// mid-request never loses it. The queue is retried on reconnect, when the app comes back to
-// the foreground, after any successful request and every 15 seconds. The server treats a
-// repeated ClientId as the same set, so retries never duplicate.
+// mid-request never loses it. Waiting sets go together in batches of up to 50, hedged within
+// a 15-second deadline, retried with backoff and nudged immediately on reconnect, foreground,
+// or any successful request. The server treats a repeated ClientId as the same set, so retries
+// never duplicate.
 (function () {
     "use strict";
 
     const queue = window.gymQueue("gym.pendingSets");
     const owner = document.documentElement.dataset.userId || "";
     const REST_KEY = "gym.restTimer.v2." + encodeURIComponent(owner);
-    const RETRY_MS = 15000;
+    const BACKOFF_MS = [1000, 1000, 2000, 4000, 8000, 15000];
+    const HEDGE_MS = [3000, 4000, 5000];
+    const STUCK_MS = 1500;
     const SEND_TIMEOUT_MS = 15000;
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    let failures = 0;
+    let retryTimer = null;
+    let flight = null; // { ask, at } of the request on its way
 
     // Set while a session page is shown (the "session" page module below); the queue itself runs on every page.
     let sessionId = null;
@@ -146,34 +153,205 @@
 
     let sending = null;
 
-    function flush(onlySession = null) {
+    // The connection may be back: an attempt sent before that can be lost without an error, so it is replaced.
+    async function kick() {
+        failures = 0;
+        if (flight && now() - flight.at > STUCK_MS) {
+            flight.at = now();
+            flight.ask();
+        }
+        return flush();
+    }
+
+    function flush() {
         if (sending || !queue.active()) return sending || Promise.resolve();
+        if (retryTimer) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+        }
         sending = (async () => {
             await null;
             // Each item is tried once per drain, so one that stays queued can't loop.
             const attempted = new Set();
             try {
                 while (queue.active()) {
-                    const item = loadQueue().find(q => !attempted.has(q.clientId)
-                        && (typeof onlySession !== "number" || q.sessionId === onlySession));
-                    if (!item) break;
-                    attempted.add(item.clientId);
-                    if (await send(item) === "stop") break;
+                    const items = loadQueue().filter(q => !attempted.has(q.clientId)).slice(0, 50);
+                    if (!items.length) break;
+                    items.forEach((item) => attempted.add(item.clientId));
+                    if (await (items.length > 1 ? sendMany(items) : send(items[0])) === "stop") break;
                 }
             } finally {
                 sending = null;
                 updateStatus();
+                if (queue.active() && loadQueue().length) {
+                    // Something is still here, for whatever reason, so something must come back for it.
+                    // A lost attempt already waited; one refused at once (no network, a deploy) waits a little.
+                    const wait = BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)];
+                    failures++;
+                    retryTimer = setTimeout(() => {
+                        retryTimer = null;
+                        flush();
+                    }, wait);
+                } else {
+                    failures = 0;
+                }
             }
         })();
         return sending;
+    }
+
+    // One batch on its way at a time. While it is unanswered the same request is sent again beside it (the server
+    // knows a ClientId it has), so a lost one costs 3 s and a slow answer still counts, within a 15 s total deadline.
+    function post(url, body) {
+        return new Promise((resolve) => {
+            const controllers = new Set();
+            let done = false;
+            let n = 0;
+            let open = 0;
+            let hedge = null;
+            let deadline = null;
+
+            const end = (value, winner = null) => {
+                if (done) return;
+                done = true;
+                if (deadline) {
+                    clearTimeout(deadline);
+                    deadline = null;
+                }
+                if (hedge) {
+                    clearTimeout(hedge);
+                    hedge = null;
+                }
+                flight = null;
+                for (const c of controllers) {
+                    if (c !== winner) c.abort();
+                }
+                controllers.clear();
+                resolve(value);
+            };
+
+            const ask = () => {
+                if (done) return;
+                if (!queue.active()) return end(null);
+                const attempt = n++;
+                open++;
+                if (hedge) {
+                    clearTimeout(hedge);
+                    hedge = null;
+                }
+                if (attempt < HEDGE_MS.length) {
+                    hedge = setTimeout(ask, HEDGE_MS[attempt]);
+                }
+                const controller = new AbortController();
+                controllers.add(controller);
+                fetch(url, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": window.gymToken(),
+                        "HX-Request": "true",
+                        ...queue.headers(),
+                    },
+                    body,
+                    signal: controller.signal,
+                }).then(async (response) => {
+                    // Keep the deadline through body reading, before changing the durable queue. The server may already
+                    // have saved a set when its response stalls; retrying the same ClientId is safe.
+                    const html = response.ok || response.status === 400 ? await response.text() : undefined;
+                    return { response, html };
+                }).then(
+                    (answer) => {
+                        if (done) return;
+                        if (!queue.active()) return end(null);
+                        end(answer, controller);
+                    },
+                    () => {
+                        if (done) return;
+                        controllers.delete(controller);
+                        if (--open === 0) end(null);
+                    }
+                );
+            };
+
+            deadline = setTimeout(() => end(null), SEND_TIMEOUT_MS);
+            flight = { ask, at: now() };
+            ask();
+        });
+    }
+
+    function handleAuthOrConflict(status) {
+        if (status === 401) {
+            if (!queue.durable) {
+                // Navigating to login would destroy the only copy of a queue held in memory.
+                tellOnce(t("This session expired. Sign in again in another tab, then return here to send pending changes."));
+                return "stop";
+            }
+            // Signed out. Keep the queue; it sends after logging back in.
+            window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname);
+            return "stop";
+        }
+
+        if (status === 409) {
+            if (queue.durable) {
+                queue.pause();
+                toast(t("Your sign-in changed. Reload this page before sending pending changes."));
+            } else {
+                tellOnce(t("Your sign-in changed. Sign back into this account in another tab, then return here to send pending changes."));
+            }
+            return "stop";
+        }
+
+        return null;
+    }
+
+    async function sendMany(items) {
+        const body = new URLSearchParams();
+        items.forEach((item, i) => {
+            for (const k of ["clientId", "sessionExerciseId", "weightKg", "reps", "completedAt"]) {
+                body.set(`sets[${i}].${k}`, String(item[k]));
+            }
+            body.set(`sets[${i}].isWarmup`, item.isWarmup ? "true" : "false");
+        });
+        const answer = await post("/train/sets/batch", body);
+        if (!answer) return "stop";
+        const { response, html } = answer;
+        if (!response.ok) {
+            const handled = handleAuthOrConflict(response.status);
+            if (handled) return handled;
+            // Older server during a rolling deploy (404/405), or whole-batch validation error (400):
+            // fall back to single-set sends so valid sets still get through.
+            if (response.status === 400 || response.status === 404 || response.status === 405) {
+                for (const item of items) {
+                    if (!queue.active()) return "stop";
+                    if (await send(item) === "stop") return "stop";
+                }
+                return "next";
+            }
+            return "stop"; // server error: try again later
+        }
+        const holder = document.createElement("div");
+        holder.innerHTML = html || "";
+        let settled = 0;
+        for (const el of Array.from(holder.children)) {
+            const item = items.find((i) => i.clientId === el.dataset.batch);
+            if (item) {
+                settled++;
+                settle(item, Number(el.dataset.status), el.dataset.status === "200" ? el.innerHTML : el.dataset.error);
+            }
+        }
+        return settled > 0 ? "next" : "stop";
     }
 
     const hasSessionSets = id => loadQueue().some(item => item.sessionId === id);
     window.gymFlushSets = async () => {
         const id = sessionId;
         if (id === null || !hasSessionSets(id)) return true;
-        await sending;
-        if (hasSessionSets(id)) await flush(id);
+        let timer = null;
+        await Promise.race([
+            kick(),
+            new Promise((r) => { timer = setTimeout(r, 5000); }),
+        ]).finally(() => { if (timer) clearTimeout(timer); });
         return !hasSessionSets(id);
     };
 
@@ -190,8 +368,11 @@
         if (!waiting()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        await sending;
-        if (waiting()) await flush(sessionId);
+        let timer = null;
+        await Promise.race([
+            kick(),
+            new Promise((r) => { timer = setTimeout(r, 5000); }),
+        ]).finally(() => { if (timer) clearTimeout(timer); });
         if (waiting()) {
             toast(t("Some sets are still waiting to send. Try swapping again when you have signal."));
             return;
@@ -215,41 +396,24 @@
             completedAt: item.completedAt,
         });
 
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
-        let response;
-        let html;
-        try {
-            response = await fetch("/train/sets", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "RequestVerificationToken": window.gymToken(),
-                    "HX-Request": "true",
-                    ...queue.headers(),
-                },
-                body,
-                signal: controller.signal,
-            });
-            // Keep the deadline through body reading, before changing the durable queue. The server may already
-            // have saved a set when its response stalls; retrying the same ClientId is safe.
-            if (response.ok || response.status === 400) {
-                html = await response.text();
-            }
-        } catch {
-            return "stop"; // offline or the request was cut off
-        } finally {
-            clearTimeout(timeout);
+        const answer = await post("/train/sets", body);
+        if (!answer) return "stop";
+        const { response, html } = answer;
+        if (response.ok || response.status === 400 || response.status === 404) {
+            return settle(item, response.ok ? 200 : response.status, html);
         }
 
-        if (response.ok) {
+        return handleAuthOrConflict(response.status) || "stop"; // server error: try again later
+    }
+
+    function settle(item, status, html) {
+        if (status === 200) {
             told = null;
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
             if (row) {
                 const holder = document.createElement("div");
-                holder.innerHTML = html.trim();
+                holder.innerHTML = (html || "").trim();
                 const fresh = holder.firstElementChild;
                 if (fresh) {
                     row.replaceWith(fresh);
@@ -261,28 +425,7 @@
             return "next";
         }
 
-        if (response.status === 401) {
-            if (!queue.durable) {
-                // Navigating to login would destroy the only copy of a queue held in memory.
-                tellOnce(t("This session expired. Sign in again in another tab, then return here to send pending changes."));
-                return "stop";
-            }
-            // Signed out. Keep the queue; it sends after logging back in.
-            window.location.href = "/account/login?returnUrl=" + encodeURIComponent(window.location.pathname);
-            return "stop";
-        }
-
-        if (response.status === 409) {
-            if (queue.durable) {
-                queue.pause();
-                toast(t("Your sign-in changed. Reload this page before sending pending changes."));
-            } else {
-                tellOnce(t("Your sign-in changed. Sign back into this account in another tab, then return here to send pending changes."));
-            }
-            return "stop";
-        }
-
-        if (response.status === 400 || response.status === 404) {
+        if (status === 400 || status === 404) {
             // Will never succeed: invalid values, or the exercise was removed. Drop it and say so.
             removeFromQueue(item.clientId);
             const row = rowFor(item.clientId);
@@ -294,11 +437,11 @@
                 row.querySelectorAll("input, button").forEach((el) => { el.disabled = false; });
             }
             row?.classList.remove("is-waiting");
-            toast(response.status === 400 ? html || t("That set was not valid.") : t("That set's exercise no longer exists."));
+            toast(status === 400 ? html || t("That set was not valid.") : t("That set's exercise no longer exists."));
             return "next";
         }
 
-        return "stop"; // server error: try again later
+        return "stop";
     }
 
     // Suggested values are placeholders until the set is logged; an untouched field takes the suggestion.
@@ -363,7 +506,7 @@
         }
 
         refreshSession();
-        flush();
+        kick();
     }
 
     // Without a progression suggestion, the rows after a logged set start from it (SPEC 7): an untouched row then
@@ -538,11 +681,12 @@
         document.querySelectorAll(".rows").forEach((rows) => rowsObserver.observe(rows, { childList: true }));
     }
 
-    window.addEventListener("online", flush);
-    window.addEventListener("pageshow", flush);
+    window.addEventListener("online", kick);
+    window.addEventListener("gym:reached", () => { if (loadQueue().length) kick(); });
+    window.addEventListener("pageshow", kick);
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
-            flush();
+            kick();
             keepAwake();
             ensureTicking();
         } else if (restActive) {
@@ -551,14 +695,9 @@
     });
     document.body.addEventListener("htmx:afterRequest", (event) => {
         if (event.detail.successful) {
-            flush();
+            kick();
         }
     });
-    setInterval(() => {
-        if (loadQueue().length) {
-            flush();
-        }
-    }, RETRY_MS);
 
     // ---- rest timer ----
     // Remaining time is always computed from the stored end time: iOS pauses timers in the background.

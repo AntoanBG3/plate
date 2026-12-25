@@ -237,6 +237,38 @@ public class TrainController(
         return PartialView("_SetRow", SetRowViewModel.AfterLog(set));
     }
 
+    /// <summary>Several queued sets in one request, in the order they were done. Each stands on its own: one refused doesn't stop the rest.</summary>
+    [HttpPost("sets/batch")]
+    public async Task<IActionResult> LogSets([FromForm] List<LogSetForm>? sets, CancellationToken ct)
+    {
+        if (sets is null || sets.Count is 0 or > 50)
+        {
+            return BadRequest();
+        }
+
+        var rows = new List<SetBatchRowViewModel>(sets.Count);
+        foreach (var form in sets)
+        {
+            try
+            {
+                var set = await sessions.LogSetAsync(
+                    new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt),
+                    ct);
+                rows.Add(new SetBatchRowViewModel(form.ClientId, 200, SetRowViewModel.AfterLog(set), null));
+            }
+            catch (ValidationException ex)
+            {
+                rows.Add(new SetBatchRowViewModel(form.ClientId, 400, null, localizer[ex.Text]));
+            }
+            catch (NotFoundException)
+            {
+                rows.Add(new SetBatchRowViewModel(form.ClientId, 404, null, null));
+            }
+        }
+
+        return PartialView("_SetRowsBatch", rows);
+    }
+
     [HttpPost("sets/{id:int}/update")]
     public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, decimal? rpe, CancellationToken ct)
     {

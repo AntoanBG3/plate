@@ -13,6 +13,8 @@ public static class ScriptText
         "Couldn't load the page. That change may have been saved. Check before trying again.",
         "{0} kcal · {1} g protein",
         "Couldn't load the page.",
+        "No connection. Saving as soon as it's back…",
+        "No connection. Trying again…",
         "Enter {0} or more.",
         "Enter {0} or less.",
         "OK",
