@@ -66,6 +66,30 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task A_toast_shown_while_the_last_one_fades_stays()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/today");
+        await phone.Page.Clock.InstallAsync();
+        await phone.GoAsync("/today");
+        await phone.Page.EvaluateAsync("() => window.gymToast('first')");
+        await phone.Page.Clock.RunForAsync(5_050); // its five seconds are over; the fade runs on the page's own time
+
+        var shown = await phone.Page.EvaluateAsync<bool>("""
+            async () => {
+                const toast = document.getElementById("toast");
+                const fading = toast.getAnimations().length > 0 || toast.hidden;
+                window.gymToast("second");
+                await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+                return fading && !toast.hidden;
+            }
+            """);
+
+        shown.Should().BeTrue();
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
     public async Task The_toast_stays_while_pressed()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);

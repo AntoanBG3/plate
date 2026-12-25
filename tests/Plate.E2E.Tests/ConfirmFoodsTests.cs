@@ -165,13 +165,26 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.GoAsync("/food/add?meal=Lunch&tab=text");
-        await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("slow banana and zorblax");
+        await phone.Page.Locator("textarea[name=text], input[name=text]").First.FillAsync("banana and zorblax");
+        var release = new TaskCompletionSource();
+        await phone.Page.RouteAsync("**/food/review/*/estimate*", async route =>
+        {
+            await release.Task;
+            await route.ContinueAsync();
+        });
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/parse'] button[type=submit]").First.TapAsync());
 
         // Check foods renders right away with the unmatched row refining in the background.
         var unmatched = phone.Page.Locator(".result").Nth(1);
         var grams = unmatched.Locator("input[name$='Grams']");
         await grams.FillAsync("200");
+
+        // A save that fails leaves the page, and the estimate still on its way must arrive.
+        await phone.Page.RouteAsync("**/food/confirm", route => route.FulfillAsync(new() { Status = 503 }), new() { Times = 1 });
+        await phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").Last.TapAsync();
+        await phone.Page.Locator("#toast:not([hidden])").WaitForAsync();
+        (await phone.Page.Locator("[data-estimating]").CountAsync()).Should().BeGreaterThan(0);
+        release.SetResult();
 
         // Wait for the background estimator to finish and clear the indicator.
         await phone.Page.WaitForFunctionAsync("() => !document.querySelector('[data-estimating]')", null, new() { Timeout = 10_000 });
@@ -184,7 +197,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.ReloadAsync();
         (await phone.Page.Locator("[data-estimating]").CountAsync()).Should().Be(0);
         (await phone.Page.Locator(".result").Nth(1).Locator("input[name$='Kcal']").InputValueAsync()).Should().Be("240");
-        phone.ShouldHaveNoErrors();
+        phone.Errors.Should().OnlyContain(e => e.Contains("503"), "only the save made to fail");
     }
 
     [Fact]
