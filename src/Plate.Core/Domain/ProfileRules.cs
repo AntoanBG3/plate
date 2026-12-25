@@ -121,9 +121,9 @@ public static class ProfileRules
     }
 
     private static LocalText? TimeZoneError(string timeZoneId) =>
-        IsValidTimeZone(timeZoneId) ? null : "Unknown time zone.";
+        IsValidTimeZone(timeZoneId) ? null : new LocalText("Unknown time zone.");
 
-    private static LocalText? BarError(decimal kg) =>
+    public static LocalText? BarError(decimal kg) =>
         kg < ProfileLimits.MinBarWeightKg || kg > ProfileLimits.MaxBarWeightKg
             ? new LocalText("Bar weight must be between {0} and {1} kg.", Number(ProfileLimits.MinBarWeightKg), Number(ProfileLimits.MaxBarWeightKg))
             : null;

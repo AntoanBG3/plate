@@ -134,7 +134,7 @@ public static class DataFixups
 
         // match,key,piece_g,serving_g,source
         var weights = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
-            .ToDictionary(f => (Match: f[0], Key: f[1]), f => (Piece: Optional(f[2]), Serving: Optional(f[3])));
+            .ToDictionary(f => (Match: f[0], Key: f[1]), f => (Piece: UsdaSeed.Optional(f, 2), Serving: UsdaSeed.Optional(f, 3)));
         string[] Keys(string match) => [.. weights.Keys.Where(k => k.Match == match).Select(k => k.Key)];
         var (usda, reference, barcodes) = (Keys("usda"), Keys("reference"), Keys("barcode"));
         var foods = await db.FoodItems.IgnoreQueryFilters()
@@ -171,7 +171,7 @@ public static class DataFixups
         }
 
         // name_bg,name_en,kind,fiber
-        var fiber = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).ToDictionary(f => f[0], f => D(f[3]));
+        var fiber = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine).ToDictionary(f => f[0], f => UsdaSeed.D(f[3]));
         var names = fiber.Keys.ToArray();
         var foods = await db.FoodItems.IgnoreQueryFilters()
             .Where(f => f.OwnerUserId == null && f.Source == FoodSource.Reference && f.FiberPer100g == null && names.Contains(f.NameBg!))
@@ -265,27 +265,23 @@ public static class DataFixups
         {
             // name_bg,old_kcal,name_en,kcal,protein,carbs,fat,fiber,satfat
             var f = UsdaSeed.ParseCsvLine(line);
-            var (nameBg, oldKcal) = (f[0], D(f[1]));
+            var (nameBg, oldKcal) = (f[0], UsdaSeed.D(f[1]));
             var rows = await db.FoodItems.IgnoreQueryFilters()
                 .Where(x => x.OwnerUserId == null && x.Source == FoodSource.Reference && x.NameBg == nameBg && x.KcalPer100g == oldKcal)
                 .ToListAsync(ct);
             foreach (var food in rows)
             {
-                var sameEnergy = D(f[3]) == oldKcal;
+                var sameEnergy = UsdaSeed.D(f[3]) == oldKcal;
                 food.Name = f[2].Length == 0 ? nameBg : f[2];
-                food.KcalPer100g = D(f[3]);
-                food.ProteinPer100g = D(f[4]);
-                food.CarbsPer100g = D(f[5]);
-                food.FatPer100g = D(f[6]);
-                food.FiberPer100g = Optional(f.ElementAtOrDefault(7) ?? "") ?? (sameEnergy ? food.FiberPer100g : null);
-                food.SaturatedFatPer100g = Optional(f.ElementAtOrDefault(8) ?? "") ?? (sameEnergy ? food.SaturatedFatPer100g : null);
+                food.KcalPer100g = UsdaSeed.D(f[3]);
+                food.ProteinPer100g = UsdaSeed.D(f[4]);
+                food.CarbsPer100g = UsdaSeed.D(f[5]);
+                food.FatPer100g = UsdaSeed.D(f[6]);
+                food.FiberPer100g = UsdaSeed.Optional(f, 7) ?? (sameEnergy ? food.FiberPer100g : null);
+                food.SaturatedFatPer100g = UsdaSeed.Optional(f, 8) ?? (sameEnergy ? food.SaturatedFatPer100g : null);
             }
         }
 
         return await db.SaveChangesAsync(ct);
     }
-
-    private static decimal D(string s) => decimal.Parse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
-
-    private static decimal? Optional(string s) => s.Length == 0 ? null : D(s);
 }

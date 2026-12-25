@@ -68,11 +68,6 @@ internal static partial class EverydayFoods
 
     internal static IReadOnlyList<EverydayFood> Load(string path)
     {
-        if (!File.Exists(path))
-        {
-            return [];
-        }
-
         return File.ReadLines(path).Skip(1).Where(line => line.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
             .Select(f => new EverydayFood(List(f[1]).Where(w => w[0] != '~').ToList(), List(f[2]), Name(f[3]), Name(f[4]), Name(f[5]))
             {

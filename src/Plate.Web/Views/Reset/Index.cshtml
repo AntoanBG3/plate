@@ -12,12 +12,12 @@
 
     @switch (Model.State)
     {
-        case ResetState.Invalid:
+        case TokenPageState.Invalid:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This reset link is no longer valid. Ask Antoan for a new one."]</span></div>
             <a href="/account/login" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Sign in"]</a>
             break;
 
-        case ResetState.SignedIn:
+        case TokenPageState.SignedIn:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this reset link."]</span></div>
             <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
             break;

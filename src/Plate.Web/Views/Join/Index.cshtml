@@ -12,11 +12,11 @@
 
     @switch (Model.State)
     {
-        case JoinState.Invalid:
+        case TokenPageState.Invalid:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This invite is no longer valid. Ask Antoan for a new one."]</span></div>
             break;
 
-        case JoinState.SignedIn:
+        case TokenPageState.SignedIn:
             <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this invite."]</span></div>
             <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
             break;

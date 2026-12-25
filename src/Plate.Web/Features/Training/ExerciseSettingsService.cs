@@ -28,12 +28,12 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
         var trimmed = note?.Trim();
         if (trimmed?.Length > UserExerciseSettings.MaxNoteLength)
         {
-            throw new ValidationException("Notes can be at most 200 characters.");
+            throw new ValidationException(new Plate.Core.Text.LocalText("Notes can be at most {0} characters.", UserExerciseSettings.MaxNoteLength));
         }
 
-        if (barWeightKg is < 0 or > 50)
+        if (barWeightKg is { } bar && ProfileRules.BarError(bar) is { } barError)
         {
-            throw new ValidationException("Bar weight must be between 0 and 50 kg.");
+            throw new ValidationException(barError);
         }
 
         if (weightIncrementKg is { } increment && ProfileRules.IncrementError(increment) is { } incrementError)

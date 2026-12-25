@@ -8,8 +8,6 @@ namespace Plate.Web.Features.Food;
 /// <summary>Only computed numbers are saved; past targets never consult the current profile.</summary>
 public sealed record TargetDayValues(int MaintenanceKcal, GoalTarget Target, decimal? TrendWeightKg, int FloorKcal)
 {
-    private static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
-
     /// <summary>
     /// A day before snapshots existed: calories and protein as its estimate stored them, and the fat, carb and fibre
     /// ranges for those two numbers from <paramref name="profile"/>. The protein aim is the recorded one, so the Food
@@ -32,11 +30,11 @@ public sealed record TargetDayValues(int MaintenanceKcal, GoalTarget Target, dec
         Target.Macros is { } m
             ? new StoredMacros(m.ReferenceKg, m.ProteinMinG, m.ProteinAimG, m.FatMinG, m.FatMaxG, m.CarbsMinG, m.CarbsMaxG,
                 m.FiberMinG, m.SaturatedFatMaxG, m.MealProteinG, m.ProteinLowered)
-            : null), Options);
+            : null));
 
     public static TargetDayValues Read(string json)
     {
-        var s = JsonSerializer.Deserialize<Stored>(json, Options) ?? throw new InvalidOperationException("The stored nutrition targets are missing.");
+        var s = JsonSerializer.Deserialize<Stored>(json) ?? throw new InvalidOperationException("The stored nutrition targets are missing.");
         var macros = s.Macros is { } m
             ? new MacroTarget(m.ReferenceKg, m.ProteinMinG, m.ProteinAimG, m.FatMinG, m.FatMaxG, m.CarbsMinG, m.CarbsMaxG,
                 m.FiberMinG, m.SaturatedFatMaxG, m.MealProteinG, m.ProteinLowered)

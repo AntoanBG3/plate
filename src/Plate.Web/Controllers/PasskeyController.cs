@@ -38,7 +38,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
     {
         if (string.IsNullOrWhiteSpace(body?.Credential)) return BadRequest();
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
-        var attestation = await signIn.PerformPasskeyAttestationAsync(body.Credential ?? "");
+        var attestation = await signIn.PerformPasskeyAttestationAsync(body.Credential);
         if (!attestation.Succeeded)
         {
             logger.LogWarning("Passkey registration failed for {User}: {Reason}", user.UserName, attestation.Failure.Message);
@@ -73,7 +73,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
         try
         {
             // Persistent like a password sign-in: the cookie's OnSigningIn event makes every sign-in persistent.
-            result = await signIn.PasskeySignInAsync(body.Credential ?? "");
+            result = await signIn.PasskeySignInAsync(body.Credential);
         }
         catch (Exception e) when (e is PasskeyException or System.Text.Json.JsonException or FormatException)
         {
@@ -125,7 +125,7 @@ public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUse
     }
 
     /// <summary>A short label so the list in Settings tells an iPhone from a Mac. Null when unknown; Settings shows a translated "Passkey".</summary>
-    private static string? DeviceName(string userAgent) =>
+    internal static string? DeviceName(string userAgent) =>
         userAgent.Contains("iPhone") ? "iPhone"
         : userAgent.Contains("iPad") ? "iPad"
         : userAgent.Contains("Macintosh") ? "Mac"

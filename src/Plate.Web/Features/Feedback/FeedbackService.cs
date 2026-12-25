@@ -170,7 +170,6 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
             FeedbackSource.Progression => (FeedbackKind.Problem, FeedbackArea.Progression),
             FeedbackSource.Maintenance => (FeedbackKind.Problem, FeedbackArea.CaloriesAndMaintenance),
             FeedbackSource.FoodEntry => (FeedbackKind.Problem, FeedbackArea.TextParsing),
-            FeedbackSource.ErrorPage => (FeedbackKind.Problem, FeedbackArea.Other),
             _ => (FeedbackKind.Problem, FeedbackArea.Other),
         };
         return new ReportDraft(source, aboutId, kind, area, about.Description, source == FeedbackSource.FoodEntry);
@@ -215,7 +214,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             throw new ValidationException("That report can't be saved. Send it again from the form.");
         }

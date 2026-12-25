@@ -110,10 +110,10 @@ public class SettingsController(
     {
         await profiles.UpdateAsync(p =>
         {
-            p.DefaultWeightIncrementKg = form.DefaultWeightIncrementKg ?? 2.5m;
+            p.DefaultWeightIncrementKg = form.DefaultWeightIncrementKg ?? Plate.Core.Domain.UserProfile.DefaultIncrementKg;
             p.DefaultWorkingSets = form.DefaultWorkingSets ?? Plate.Core.Domain.TemplateExercise.DefaultWorkingSets;
             p.DefaultRestSeconds = form.DefaultRestSeconds ?? Plate.Core.Domain.TemplateExercise.DefaultRestSeconds;
-            p.BarWeightKg = form.BarWeightKg ?? 20m;
+            p.BarWeightKg = form.BarWeightKg ?? Plate.Core.Domain.UserProfile.DefaultBarWeightKg;
             p.PlatesKg = (form.PlatesKg ?? []).Distinct().OrderDescending().ToList();
         }, ct);
         return Saved(autosave, "/settings/training");

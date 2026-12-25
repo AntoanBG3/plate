@@ -90,7 +90,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
         builder.Entity<WorkoutTemplate>(e =>
         {
-            e.Property(t => t.Name).HasMaxLength(100);
+            e.Property(t => t.Name).HasMaxLength(WorkoutTemplate.MaxNameLength);
             e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(t => new { t.UserId, t.SortOrder });
             e.HasQueryFilter(t => t.UserId == CurrentUserId);
@@ -331,7 +331,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasQueryFilter(x => x.UserId == CurrentUserId);
         });
 
-        // Feedback (SPEC 11). JSON snapshots are stored as jsonb strings and read only by the CLI and the services.
         builder.Entity<OnboardingChat>(e =>
         {
             e.HasKey(x => x.UserId);
@@ -355,9 +354,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasQueryFilter(x => x.UserId == CurrentUserId);
         });
 
+        // Feedback (SPEC 11). JSON snapshots are stored as jsonb strings and read only by the CLI and the services.
         builder.Entity<ParseRun>(e =>
         {
-            e.Property(x => x.Text).HasMaxLength(1000);
+            e.Property(x => x.Text).HasMaxLength(Plate.Core.Speech.Dictation.MaxTextLength);
             e.Property(x => x.AiModel).HasMaxLength(100);
             e.Property(x => x.MatchModel).HasMaxLength(100);
             e.Property(x => x.ParserError).HasMaxLength(500);
@@ -501,4 +501,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasIndex(x => x.At);
         });
     }
+}
+
+internal static class DbUpdateExceptionExtensions
+{
+    public static bool IsUniqueViolation(this DbUpdateException ex) =>
+        ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation };
 }

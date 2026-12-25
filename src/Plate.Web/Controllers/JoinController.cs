@@ -7,7 +7,6 @@ using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Plate.Web.Controllers;
@@ -17,16 +16,10 @@ namespace Plate.Web.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.Join)]
 [LanguageFromRequest]
+[NoIndexNoReferrer]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class JoinController(InviteService invites, SignInManager<AppUser> signIn, ILogger<JoinController> logger) : Controller
 {
-    public override void OnActionExecuting(ActionExecutingContext context)
-    {
-        Response.Headers["X-Robots-Tag"] = "noindex";
-        Response.Headers["Referrer-Policy"] = "no-referrer";
-        base.OnActionExecuting(context);
-    }
-
     [HttpGet("{token}")]
     public async Task<IActionResult> Index(string token, CancellationToken ct) =>
         View(new JoinViewModel(token, await StateAsync(token, ct), HttpContext.Preferences().Language));
@@ -35,7 +28,7 @@ public class JoinController(InviteService invites, SignInManager<AppUser> signIn
     public async Task<IActionResult> Index(string token, string? name, string? email, string? password, CancellationToken ct)
     {
         var language = HttpContext.Preferences().Language;
-        if (await StateAsync(token, ct) is not JoinState.Form and var state)
+        if (await StateAsync(token, ct) is not TokenPageState.Form and var state)
         {
             return View(new JoinViewModel(token, state, language));
         }
@@ -49,15 +42,15 @@ public class JoinController(InviteService invites, SignInManager<AppUser> signIn
                 // Today, which sends a new account on to the setup chat.
                 return Redirect("/");
             case RedemptionStatus.Failed:
-                return View(new JoinViewModel(token, JoinState.Form, language, name, email, result.Errors));
+                return View(new JoinViewModel(token, TokenPageState.Form, language, name, email, result.Errors));
             default:
                 // Used up between the check and the claim (another tab, or a race).
-                return View(new JoinViewModel(token, JoinState.Invalid, language));
+                return View(new JoinViewModel(token, TokenPageState.Invalid, language));
         }
     }
 
-    private async Task<JoinState> StateAsync(string token, CancellationToken ct) =>
-        User.Identity?.IsAuthenticated == true ? JoinState.SignedIn
-        : await invites.IsOpenAsync(token, ct) ? JoinState.Form
-        : JoinState.Invalid;
+    private async Task<TokenPageState> StateAsync(string token, CancellationToken ct) =>
+        User.Identity?.IsAuthenticated == true ? TokenPageState.SignedIn
+        : await invites.IsOpenAsync(token, ct) ? TokenPageState.Form
+        : TokenPageState.Invalid;
 }

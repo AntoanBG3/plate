@@ -53,7 +53,6 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             ? null
             : scopeCatalogue ?? await index.CurrentAsync(db, ct);
 
-    /// <summary>Whether the underlying DbContext currently has an open database transaction.</summary>
     internal bool InTransaction => db.Database.CurrentTransaction is not null;
 
     /// <summary>
@@ -231,10 +230,6 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             .ToDictionary(g => g.Key, g => g.First());
     }
 
-    /// <summary>The food's name as shown (Bulgarian when the reader uses it), or null when it isn't visible to this user.</summary>
-    public async Task<string?> DisplayNameOrNullAsync(int id, CancellationToken ct) =>
-        await FindVisibleAsync(id, ct) is { } item ? Localization.FoodNames.DisplayName(item) : null;
-
     /// <summary>Those of these foods that count in ml (SPEC 4).</summary>
     public async Task<IReadOnlySet<int>> MillilitreFoodsAsync(IEnumerable<int> ids, CancellationToken ct)
     {
@@ -320,7 +315,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         return SearchWords(query).All(w => names.Any(n => n.StartsWith(w, StringComparison.Ordinal)));
     }
 
-    private static string[] SearchWords(string text) =>
+    internal static string[] SearchWords(string text) =>
         text.ToLowerInvariant().Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>
@@ -562,7 +557,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Another scan of the same product stored it after the check above.
             db.Entry(item).State = EntityState.Detached;
@@ -715,7 +710,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Someone saved the same barcode between the check above and this insert.
             db.Entry(item).State = EntityState.Detached;

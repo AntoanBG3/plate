@@ -69,7 +69,7 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // One account can't have two foods with the same barcode (IX_FoodItems_Owner_Barcode).
             throw new ValidationException("You already have a food with that barcode.");

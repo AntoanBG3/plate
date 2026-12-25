@@ -177,7 +177,7 @@ public class SwapExerciseTests(PostgresFixture fixture) : IClassFixture<Postgres
         var db = scope.ServiceProvider.GetRequiredService<Plate.Web.Data.AppDbContext>();
         var bench = await db.Exercises.FirstAsync(e => e.Name == "Bench press");
         var incline = await db.Exercises.FirstAsync(e => e.Name == "Incline dumbbell press");
-        await AppFactory.PostAsync(client, $"/train/sessions/{sessionId}/exercises", token, new() { ["exerciseId"] = bench.Id.ToString() });
+        await AppFactory.PostAsync(client, $"/train/sessions/{sessionId}/exercises", token, new() { ["exerciseIds"] = bench.Id.ToString() });
         var seId = await db.SessionExercises.IgnoreQueryFilters().Where(e => e.SessionId == sessionId).Select(e => e.Id).SingleAsync();
         await AppFactory.PostAsync(client, "/train/sets", token, new()
         {

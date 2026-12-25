@@ -52,7 +52,7 @@ public class AdminUnlockController(
         PasskeyAssertionResult<AppUser> result;
         try
         {
-            result = await signIn.PerformPasskeyAssertionAsync(body.Credential ?? "");
+            result = await signIn.PerformPasskeyAssertionAsync(body.Credential);
         }
         catch (Exception e) when (e is PasskeyException or System.Text.Json.JsonException or FormatException)
         {
@@ -71,17 +71,12 @@ public class AdminUnlockController(
         // Keeps the passkey's signature counter current, as a sign-in does.
         await users.AddOrUpdatePasskeyAsync(user, result.Passkey);
         await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
-        await audit.WriteAsync(AuditActions.Unlock, null, DeviceName(), ct);
-        notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {DeviceName()} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
+        var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
+        await audit.WriteAsync(AuditActions.Unlock, null, device, ct);
+        notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {device} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
         return Json(new { redirect = SafeAdminUrl(body.ReturnUrl) });
     }
 
     private string SafeAdminUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/admin", StringComparison.Ordinal) ? returnUrl : "/admin";
-
-    private string DeviceName()
-    {
-        var ua = Request.Headers.UserAgent.ToString();
-        return ua.Contains("iPhone") ? "iPhone" : ua.Contains("iPad") ? "iPad" : ua.Contains("Macintosh") ? "Mac" : ua.Contains("Android") ? "Android" : ua.Contains("Windows") ? "Windows" : "an unknown device";
-    }
 }

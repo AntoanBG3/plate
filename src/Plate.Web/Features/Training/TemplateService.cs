@@ -93,9 +93,9 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     {
         var source = await GetAsync(id, ct);
         var name = copyName(source.Name);
-        if (name.Length > 100)
+        if (name.Length > WorkoutTemplate.MaxNameLength)
         {
-            name = copyName(source.Name[..Math.Max(1, source.Name.Length - (name.Length - 100))].TrimEnd());
+            name = copyName(source.Name[..Math.Max(1, source.Name.Length - (name.Length - WorkoutTemplate.MaxNameLength))].TrimEnd());
         }
 
         var maxOrder = await db.Templates.MaxAsync(t => (int?)t.SortOrder, ct) ?? -1;
@@ -255,10 +255,10 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             .Where(e => e.TemplateId == templateId)
             .MaxAsync(e => e.SupersetGroup, ct) ?? 0) + 1;
 
-    private static List<OrderedExercise> ToOrdered(List<TemplateExercise> items) =>
+    internal static List<OrderedExercise> ToOrdered<T>(List<T> items) where T : ISupersetItem =>
         items.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList();
 
-    private static void ApplySupersetLayout(List<TemplateExercise> items, IReadOnlyList<OrderedExercise> layout)
+    internal static void ApplySupersetLayout<T>(List<T> items, IReadOnlyList<OrderedExercise> layout) where T : ISupersetItem
     {
         var byId = items.ToDictionary(e => e.Id);
         for (var i = 0; i < layout.Count; i++)
@@ -276,8 +276,6 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         await db.SaveChangesAsync(ct);
     }
 
-    public Task<TemplateExercise> GetExerciseAsync(int templateExerciseId, CancellationToken ct) => FindExerciseAsync(templateExerciseId, ct);
-
     public async Task<int> TemplateIdOfExerciseAsync(int templateExerciseId, CancellationToken ct) =>
         (await FindExerciseAsync(templateExerciseId, ct)).TemplateId;
 
@@ -290,7 +288,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
     private static string CleanName(string? name)
     {
         var trimmed = name?.Trim() ?? "";
-        if (trimmed.Length is 0 or > 100)
+        if (trimmed.Length is 0 or > WorkoutTemplate.MaxNameLength)
         {
             throw new ValidationException("Name must be 1 to 100 characters.");
         }

@@ -46,7 +46,4 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db)
     };
 }
 
-public sealed record UserCreation(AppUser? User, IReadOnlyList<string> Errors)
-{
-    public bool Succeeded => User is not null;
-}
+public sealed record UserCreation(AppUser? User, IReadOnlyList<string> Errors);

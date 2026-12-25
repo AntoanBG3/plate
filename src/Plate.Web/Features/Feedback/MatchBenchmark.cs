@@ -12,6 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
 
+using static Plate.Web.Cli.CliArgs;
+
 /// <summary>One labelled entry of the matcher benchmark (tools/matchbench/cases.jsonl): the text and its parsed items.</summary>
 public record BenchCase(
     [property: JsonPropertyName("id")] string Id,
@@ -344,12 +346,6 @@ public static class MatchBenchmark
     }
 
     private static string P(double v) => double.IsNaN(v) ? "-" : v.ToString("0.0", CultureInfo.InvariantCulture);
-
-    private static string? Option(string[] args, string name)
-    {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
-    }
 
     private sealed class Asker(JevFoodMatchDecider jev, string key, string model)
     {

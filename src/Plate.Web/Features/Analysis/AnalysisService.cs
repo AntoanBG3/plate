@@ -32,7 +32,6 @@ public record AnalysisPage(
 /// </summary>
 public class AnalysisService(AppDbContext db, ProfileService profiles, BodyweightService bodyweights, NutritionTargets targets, FoodLogService food)
 {
-    /// <summary>Everything the page shows; a figure whose data is missing is null.</summary>
     public async Task<AnalysisPage> GetAsync(CancellationToken ct)
     {
         var profile = await profiles.GetAsync(ct);

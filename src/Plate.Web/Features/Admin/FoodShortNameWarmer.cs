@@ -85,7 +85,7 @@ public class FoodShortNameWarmer(
                     continue;
                 }
 
-                var sourceName = dbName.Length > 200 ? dbName[..200] : dbName;
+                var sourceName = Feedback.ParseRunService.ShortNameKey(dbName);
                 if (existing.TryGetValue(food.Id, out var cachedSource) && string.Equals(cachedSource, sourceName, StringComparison.Ordinal))
                 {
                     continue;
@@ -240,14 +240,7 @@ public class FoodShortNameWarmer(
         await using var tx = await batchDb.Database.BeginTransactionAsync(ct);
         foreach (var entry in entries)
         {
-            await batchDb.Database.ExecuteSqlAsync($"""
-                INSERT INTO "FoodShortNames" ("FoodItemId", "Language", "SourceName", "ShortName", "Status")
-                VALUES ({entry.FoodItemId}, {entry.Language}, {entry.SourceName}, {entry.ShortName}, {entry.Status})
-                ON CONFLICT ("FoodItemId", "Language") DO UPDATE
-                SET "SourceName" = EXCLUDED."SourceName",
-                    "ShortName" = EXCLUDED."ShortName",
-                    "Status" = EXCLUDED."Status"
-                """, ct);
+            await Feedback.ParseRunService.UpsertShortNameAsync(batchDb, entry, ct);
         }
 
         await tx.CommitAsync(ct);

@@ -4,11 +4,6 @@ using Plate.Core.Text;
 
 namespace Plate.Web.Features.Localization;
 
-/// <summary>
-/// Looks up user-facing text in the Bulgarian catalogue (Resources/strings.bg.json) when the request's UI culture
-/// is Bulgarian. Keys are the English text, so English needs no catalogue and a missing translation shows English.
-/// Numbers keep the invariant culture in both languages; only words and dates change.
-/// </summary>
 public static class FoodNames
 {
     /// <summary>The Bulgarian name for a Bulgarian interface when the food has one.</summary>
@@ -19,6 +14,11 @@ public static class FoodNames
         Localizer.IsBulgarian && !string.IsNullOrEmpty(product.NameBg) ? product.NameBg : product.Name;
 }
 
+/// <summary>
+/// Looks up user-facing text in the Bulgarian catalogue (Resources/strings.bg.json) when the request's UI culture
+/// is Bulgarian. Keys are the English text, so English needs no catalogue and a missing translation shows English.
+/// Numbers keep the invariant culture in both languages; only words and dates change.
+/// </summary>
 public class Localizer
 {
     public const string CatalogueFile = "Resources/strings.bg.json";
@@ -78,7 +78,6 @@ public class Localizer
     public static string Humanize(string name) =>
         string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
 
-    /// <summary>Seeded exercises have English names that are translated; a user's own exercises keep their name.</summary>
     /// <summary>A food entry's name as shown: without a leading amount (older entries kept it), "Quick add" when empty.</summary>
     public string Entry(string description) =>
         string.IsNullOrWhiteSpace(description) ? this["Quick add"] : Plate.Core.Text.FoodText.StripAmount(description);
@@ -108,6 +107,7 @@ public class Localizer
     public string? Status(Plate.Core.Domain.FoodLogEntry entry, Plate.Core.Nutrition.FoodState fromFood) =>
         entry.Status == Plate.Core.Domain.FoodLogEntry.NoStatus ? null : Status(entry.Status, fromFood, Entry(entry.Description));
 
+    /// <summary>Seeded exercises have English names that are translated; a user's own exercises keep their name.</summary>
     public string Exercise(Plate.Core.Domain.Exercise exercise) =>
         Exercise(exercise.Name, exercise.OwnerUserId is not null);
 

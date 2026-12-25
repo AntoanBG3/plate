@@ -107,7 +107,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Another request started a session at the same moment; use that one.
             db.ChangeTracker.Clear();
@@ -168,7 +168,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // A concurrent retry of the same set won the race.
             db.ChangeTracker.Clear();
@@ -197,7 +197,6 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         return set;
     }
 
-    public const int MaxWorkingSets = 20;
     public const int MaxWarmupSlots = 10;
 
     /// <summary>Adds an empty working-set or warm-up row to a session exercise. Stored, so a reload keeps it (SPEC 7).</summary>
@@ -206,7 +205,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var exercise = await GetExerciseAsync(sessionExerciseId, ct);
         var logged = exercise.Sets.Count(s => s.IsWarmup == warmup);
         var current = Math.Max(warmup ? exercise.WarmupSlots : exercise.WorkingSets, logged);
-        var max = warmup ? MaxWarmupSlots : MaxWorkingSets;
+        var max = warmup ? MaxWarmupSlots : ProfileLimits.MaxWorkingSets;
         if (current >= max)
         {
             throw new ValidationException(new Plate.Core.Text.LocalText("This exercise already has {0} rows of this kind.", max));
@@ -289,8 +288,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             {
                 ExerciseId = id,
                 SortOrder = next++,
-                RepMin = 8,
-                RepMax = 12,
+                RepMin = TemplateExercise.DefaultRepMin,
+                RepMax = TemplateExercise.DefaultRepMax,
                 WorkingSets = workingSets,
                 WeightIncrementKg = increments.GetValueOrDefault(id) ?? increment,
                 RestSeconds = rest,
@@ -348,7 +347,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
 
         const int replacementSentinel = -1;
-        var layout = SupersetRules.AfterSwapWithLoggedSets(ToOrdered(siblings), item.Id, replacementSentinel);
+        var layout = SupersetRules.AfterSwapWithLoggedSets(TemplateService.ToOrdered(siblings), item.Id, replacementSentinel);
         var byId = siblings.ToDictionary(e => e.Id);
         byId[replacementSentinel] = replacement;
         for (var i = 0; i < layout.Count; i++)
@@ -370,7 +369,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         TemplateService.ApplyOrder(items, orderedIds, e => e.Id, (e, i) => e.SortOrder = i);
         var nextGroup = await NextSupersetGroupAsync(sessionId, ct);
         var ordered = items.OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToList();
-        ApplySupersetLayout(ordered, SupersetRules.Normalize(ToOrdered(ordered), nextGroup));
+        TemplateService.ApplySupersetLayout(ordered, SupersetRules.Normalize(TemplateService.ToOrdered(ordered), nextGroup));
         await db.SaveChangesAsync(ct);
     }
 
@@ -378,10 +377,10 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     {
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
         var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
-        var (movedLayout, moved) = SupersetRules.Move(ToOrdered(siblings), sessionExerciseId, direction);
+        var (movedLayout, moved) = SupersetRules.Move(TemplateService.ToOrdered(siblings), sessionExerciseId, direction);
         if (moved)
         {
-            ApplySupersetLayout(siblings, movedLayout);
+            TemplateService.ApplySupersetLayout(siblings, movedLayout);
             await db.SaveChangesAsync(ct);
         }
 
@@ -394,7 +393,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
         var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
         var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
-        ApplySupersetLayout(siblings, SupersetRules.LinkWithNext(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        TemplateService.ApplySupersetLayout(siblings, SupersetRules.LinkWithNext(TemplateService.ToOrdered(siblings), sessionExerciseId, nextGroup));
         await db.SaveChangesAsync(ct);
         return item.SessionId;
     }
@@ -405,7 +404,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var item = await db.SessionExercises.SingleOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException();
         var siblings = await db.SessionExercises.Where(e => e.SessionId == item.SessionId).OrderBy(e => e.SortOrder).ThenBy(e => e.Id).ToListAsync(ct);
         var nextGroup = await NextSupersetGroupAsync(item.SessionId, ct);
-        ApplySupersetLayout(siblings, SupersetRules.Unlink(ToOrdered(siblings), sessionExerciseId, nextGroup));
+        TemplateService.ApplySupersetLayout(siblings, SupersetRules.Unlink(TemplateService.ToOrdered(siblings), sessionExerciseId, nextGroup));
         await db.SaveChangesAsync(ct);
         return item.SessionId;
     }
@@ -414,20 +413,6 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         (await db.SessionExercises.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
             .Where(e => e.SessionId == sessionId)
             .MaxAsync(e => e.SupersetGroup, ct) ?? 0) + 1;
-
-    private static List<OrderedExercise> ToOrdered(List<SessionExercise> items) =>
-        items.Select(e => new OrderedExercise(e.Id, e.SupersetGroup)).ToList();
-
-    private static void ApplySupersetLayout(List<SessionExercise> items, IReadOnlyList<OrderedExercise> layout)
-    {
-        var byId = items.ToDictionary(e => e.Id);
-        for (var i = 0; i < layout.Count; i++)
-        {
-            var target = byId[layout[i].Id];
-            target.SortOrder = i;
-            target.SupersetGroup = layout[i].SupersetGroup;
-        }
-    }
 
     /// <summary>Removes an exercise from the session and hides its sets; undo can restore both.</summary>
     public async Task<int> RemoveExerciseAsync(int sessionExerciseId, CancellationToken ct)
@@ -444,7 +429,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         var trimmed = notes?.Trim();
         if (trimmed?.Length > 2000)
         {
-            throw new ValidationException("Notes can be at most 2000 characters.");
+            throw new ValidationException(new Plate.Core.Text.LocalText("Notes can be at most {0} characters.", 2000));
         }
 
         session.Notes = string.IsNullOrEmpty(trimmed) ? null : trimmed;
@@ -581,7 +566,4 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
 
     private string RequireUserId() =>
         currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
-
-    private static bool IsUniqueViolation(DbUpdateException ex) =>
-        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

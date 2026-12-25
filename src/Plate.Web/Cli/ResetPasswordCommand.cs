@@ -7,8 +7,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Cli;
 
 /// <summary>
-/// <c>dotnet Plate.Web.dll reset-password --email ...</c>: the only way back in after a forgotten password, since
-/// the app sends no email (SPEC 9). Clears any lockout and signs the account out everywhere. Passkeys are kept.
+/// <c>dotnet Plate.Web.dll reset-password --email ...</c>: the SSH way back in after a forgotten password (required for
+/// Dev accounts; other users can also get a 24-hour reset link from /admin/users, SPEC 9, 12). Clears any lockout,
+/// revokes open reset links and signs the account out everywhere. Passkeys are kept.
 /// </summary>
 public static class ResetPasswordCommand
 {

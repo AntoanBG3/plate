@@ -8,7 +8,7 @@ namespace Plate.Web.Features.Body;
 public record WeightChart(string Range, IReadOnlyList<TrendPoint> Points, bool AnyWeighIn);
 
 /// <param name="Kcal">Logged kcal, or null when nothing was logged that day.</param>
-/// <param name="TargetKcal">The target from the estimate in force that day.</param>
+/// <param name="TargetKcal">The target in force that day.</param>
 public record CalorieDay(DateOnly Date, decimal? Kcal, int? TargetKcal, int? MaintenanceKcal, decimal? ProteinG = null, int? TargetProteinG = null, int? ProteinMinG = null);
 
 /// <summary>Bodyweight and calorie history for the Progress charts.</summary>

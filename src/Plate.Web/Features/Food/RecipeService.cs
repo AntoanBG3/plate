@@ -23,8 +23,6 @@ public record RecipeDraft(int? Id, string Name, decimal? YieldGrams, IReadOnlyLi
 public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, IFoodParser parser, FoodMatcher matcher, FoodItemService foods,
     IFoodEstimator? estimator = null)
 {
-    private const string BeforeCookingNote = "Counted as weighed before cooking.";
-
     public Task<List<RecipeSummary>> ListAsync(CancellationToken ct) =>
         db.Recipes.AsNoTracking()
             .OrderBy(r => r.FoodItem.Name)
@@ -87,7 +85,7 @@ public class RecipeService(AppDbContext db, ICurrentUser currentUser, TimeProvid
                     State = FoodState.Raw,
                     Status = null,
                     Choice = new StateChoice(FoodState.Raw, new ChoiceFood(cookedId, row.MatchedName ?? row.Description, row.Per100, FoodState.Cooked)),
-                    Notes = [.. row.Notes.Where(n => n.Format != "Counted as weighed after cooking."), new LocalText(BeforeCookingNote)],
+                    Notes = [.. row.Notes.Where(n => n.Format != FoodMatcher.CookedNote), new LocalText(FoodMatcher.DryNote)],
                 };
             }
 

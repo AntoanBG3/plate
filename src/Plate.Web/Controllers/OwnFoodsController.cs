@@ -16,11 +16,9 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     /// <summary>The food just deleted, which the list's script takes out of the foods picked on the Search tab.</summary>
     public const string DeletedKey = "DeletedFood";
 
-    /// <summary>The list of the account's own foods.</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
 
-    /// <summary>An empty form.</summary>
     [HttpGet("new")]
     public IActionResult New() =>
         View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
@@ -35,7 +33,6 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
         return Redirect(ListUrl);
     }
 
-    /// <summary>The form with one of the foods.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
         View(new OwnFoodViewModel(id, OwnFoodInput.From(await ownFoods.GetAsync(id, ct))));

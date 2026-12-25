@@ -85,7 +85,7 @@ public class FoodController(
         var labelAvailable = tab == "manual" && await labels.IsAvailableAsync(ct);
         var voiceAvailable = tab == "text" && await dictation.IsAvailableAsync(ct);
         var lastGrams = local.Count > 0 ? await repeat.LastAmountsAsync(local.Select(f => f.Id).ToList(), ct) : null;
-        var initialText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, 1000)]
+        var initialText = tab == "manual" && text is { Length: > 0 } ? text[..Math.Min(text.Length, Dictation.MaxTextLength)]
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
@@ -100,7 +100,7 @@ public class FoodController(
     public async Task<IActionResult> Suggest(DateOnly date, Meal meal, string? text, CancellationToken ct)
     {
         var today = await profiles.TodayAsync(ct);
-        var foods = FoodDays.IsOpenable(date, today) && Enum.IsDefined(meal) && text is { Length: <= 1000 }
+        var foods = FoodDays.IsOpenable(date, today) && Enum.IsDefined(meal) && text is { Length: <= Dictation.MaxTextLength }
             ? await log.TypedSuggestionsAsync(text, today, meal, ct)
             : [];
         return PartialView("_TypeSuggestions", new TypeSuggestionsModel(foods, date, meal));
@@ -111,7 +111,7 @@ public class FoodController(
     public async Task<IActionResult> Parse(DateOnly date, Meal meal, string? text, CancellationToken ct)
     {
         text = text?.Trim() ?? "";
-        if (text.Length is 0 or > 1000)
+        if (text.Length is 0 or > Dictation.MaxTextLength)
         {
             return View("Add", new FoodAddViewModel(date, meal, "text", text, new LocalText("Write what you ate, up to 1000 characters."), null, [], null, [], [],
                 VoiceAvailable: await dictation.IsAvailableAsync(ct)));
@@ -196,8 +196,7 @@ public class FoodController(
             .ToList();
         await log.AddAsync(entries, ct);
         await parseRuns.RememberAsync(runId, saved, ct);
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     /// <summary>Foods to put on a confirmation row instead of the one it matched (the Change food sheet).</summary>
@@ -271,8 +270,7 @@ public class FoodController(
             return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=barcode");
         }
 
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     /// <summary>The foods picked on the Search tab, saved together in the order they were picked (SPEC 7).</summary>
@@ -301,8 +299,7 @@ public class FoodController(
         }
 
         await log.AddAsync(entries, ct);
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     private const int MaxPicked = 50;
@@ -353,8 +350,7 @@ public class FoodController(
             return View("Add", new FoodAddViewModel(date, meal, "manual", null, ex.Text, null, [], null, [], [],
                 available, Manual: manual));
         }
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     /// <summary>
@@ -446,8 +442,7 @@ public class FoodController(
         if (!ModelState.IsValid || !Enum.IsDefined(unit))
             throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
         await log.AddAsync([new NewEntry(date, meal, description, grams, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), foodItemId, EntrySource.Recent, Unit: unit)], ct);
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     [HttpPost("copy")]
@@ -463,8 +458,7 @@ public class FoodController(
         {
             TempData.Notice(LocalText.Count(copied, "Copied 1 item.", "Copied {0} items."));
         }
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     // One sentence per meal: Bulgarian meal names change form inside a sentence.
@@ -485,8 +479,7 @@ public class FoodController(
     {
         // Left empty, the name is shown as "Quick add" in whichever language is reading it (Localizer.Entry).
         await log.AddQuickAsync(date, meal, description ?? "", kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
 
     [HttpPost("entries/{id:int}/quick")]
@@ -494,8 +487,7 @@ public class FoodController(
     {
         await log.UpdateQuickAsync(id, description ?? "", meal, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
         var entry = await log.GetAsync(id, ct);
-        FocusMeal(entry.Meal);
-        return Redirect($"/food?date={entry.Date:yyyy-MM-dd}");
+        return this.BackToMeal(entry.Date, entry.Meal);
     }
 
     [HttpGet("entries/{id:int}")]
@@ -522,8 +514,7 @@ public class FoodController(
     {
         await log.UpdateAsync(id, description, grams, meal, ct);
         var entry = await log.GetAsync(id, ct);
-        FocusMeal(entry.Meal);
-        return Redirect($"/food?date={entry.Date:yyyy-MM-dd}");
+        return this.BackToMeal(entry.Date, entry.Meal);
     }
 
     /// <summary>Change food on the entry page: the entry takes the picked food's name and values at the same amount.</summary>
@@ -544,12 +535,8 @@ public class FoodController(
         var meal = (await log.GetAsync(id, ct)).Meal;
         var date = await log.DeleteAsync(id, ct);
         TempData.Undo("Entry deleted.", $"/undo/entry/{id}");
-        FocusMeal(meal);
-        return Redirect($"/food?date={date:yyyy-MM-dd}");
+        return this.BackToMeal(date, meal);
     }
-
-    /// <summary>The day view scrolls to the meal a change was made in (Phase 11).</summary>
-    private void FocusMeal(Meal meal) => TempData.Focus($"meal-{meal.ToString().ToLowerInvariant()}");
 
     /// <summary>The meal that fits the user's local time of day.</summary>
     private async Task<Meal> DefaultMealAsync()
@@ -599,5 +586,15 @@ public class FoodController(
         public FoodUnit? Unit { get; set; }
 
         public Per100g Per100 => new(Kcal ?? 0, Protein ?? 0, Carbs ?? 0, Fat ?? 0, Fiber, SaturatedFat);
+    }
+}
+
+internal static class FoodRedirects
+{
+    /// <summary>Redirects to the food day and scrolls to the meal a change was made in (Phase 11).</summary>
+    internal static IActionResult BackToMeal(this Controller controller, DateOnly date, Meal meal)
+    {
+        controller.TempData.Focus($"meal-{meal.ToString().ToLowerInvariant()}");
+        return controller.Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 }

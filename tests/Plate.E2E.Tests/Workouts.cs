@@ -53,7 +53,7 @@ public static class Workouts
         var id = int.Parse(new Uri(url).Segments[^1]);
         foreach (var exercise in exercises)
         {
-            await phone.PostAsync($"/train/templates/{id}/exercises", new() { ["exerciseId"] = (await app.ExerciseIdAsync(exercise)).ToString() });
+            await phone.PostAsync($"/train/templates/{id}/exercises", new() { ["exerciseIds"] = (await app.ExerciseIdAsync(exercise)).ToString() });
         }
 
         return id;
