@@ -242,7 +242,7 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
             FROM "FoodItems" f
             WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {s.UserId})
               AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= {minScore}
-            ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+            ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
             LIMIT {take}
             """).ToListAsync();
 
@@ -271,7 +271,7 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
                    "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams", "Own", "ByOther", (sim + CASE WHEN pre THEN 1 ELSE 0 END)::float8 AS "Score",
                    "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre", "Source", "Category"
             FROM m
-            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name")
+            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
             LIMIT {take * 2}
             """).ToListAsync();
         var keep = found.GroupBy(f => (f.Own, Name: f.Name.ToLowerInvariant(), Brand: f.Brand?.ToLowerInvariant()))

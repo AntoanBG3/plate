@@ -39,25 +39,49 @@ public record CategoryFill(int Missing, int Asked, int Filled, bool RateLimited)
 
 public record BarcodeRefreshResult(LookupStatus Status, FoodItem? Item, string? OldName, string? OldNameBg, bool Updated);
 
-public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase)
+public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDatabase foodDatabase, FoodSearchIndex? index = null)
 {
+    private FoodCatalogue? scopeCatalogue;
     private bool inSearchScope;
     private string? activeThreshold;
     private Dictionary<(string Query, int Take, double MinScore, bool IncludeBrand), List<FoodMatch>>? searchScopeCache;
+
+    /// <summary>The names in memory; null inside a caller's transaction, whose uncommitted foods only the database knows.</summary>
+    private async Task<FoodCatalogue?> CatalogueAsync(CancellationToken ct) =>
+        index is null || db.Database.CurrentTransaction is not null
+            ? null
+            : scopeCatalogue ?? await index.CurrentAsync(db, ct);
 
     /// <summary>Whether the underlying DbContext currently has an open database transaction.</summary>
     internal bool InTransaction => db.Database.CurrentTransaction is not null;
 
     /// <summary>
-    /// Runs a batch of read-only <see cref="SearchAsync"/> calls inside one Postgres read scope (a transaction, or a
-    /// savepoint when already inside one), reusing <c>pg_trgm.word_similarity_threshold</c> across calls at the same
-    /// threshold and deduplicating identical queries within the batch. Never hold this scope open across HTTP calls.
+    /// Runs a batch of read-only <see cref="SearchAsync"/> calls inside one search scope, reusing the loaded catalogue
+    /// (or, when falling back to SQL, a Postgres transaction/savepoint with <c>pg_trgm.word_similarity_threshold</c>)
+    /// and deduplicating identical queries within the batch. Never hold this scope open across HTTP calls.
     /// </summary>
     public async Task<T> RunInSearchScopeAsync<T>(Func<Task<T>> work, CancellationToken ct)
     {
         if (inSearchScope)
         {
             return await work();
+        }
+
+        if (await CatalogueAsync(ct) is { } catalogue)
+        {
+            inSearchScope = true;
+            scopeCatalogue = catalogue;
+            searchScopeCache = new();
+            try
+            {
+                return await work();
+            }
+            finally
+            {
+                inSearchScope = false;
+                scopeCatalogue = null;
+                searchScopeCache = null;
+            }
         }
 
         var existing = db.Database.CurrentTransaction;
@@ -105,7 +129,9 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var userId = currentUser.UserId ?? "";
         var brandTokens = includeBrand ? ProductVariants.BrandTokens(q) : [];
         var useBrand = includeBrand && brandTokens.Length > 0;
-        var results = await WithWordSimilarityAsync(minScore, indexed => (indexed, useBrand) switch
+        var results = minScore is > 0 and <= 1 && await CatalogueAsync(ct) is { } catalogue
+            ? catalogue.Search(q, take, minScore, useBrand ? brandTokens : [], userId)
+            : await WithWordSimilarityAsync(minScore, indexed => (indexed, useBrand) switch
         {
             // Keep indexed predicates free of runtime boolean gates (NOT @indexed / @includeBrand): once Npgsql
             // auto-prepares a query, Postgres plans those gates as a Seq Scan instead of using the GIN trigram indexes.
@@ -124,7 +150,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
 
@@ -144,7 +170,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q} OR f."Brand" %> ANY ({brandTokens}))
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
 
@@ -163,7 +189,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name")
+                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
         }, ct);
@@ -190,7 +216,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
 
         var usda = wanted[FoodSource.Usda].Distinct().ToArray();
         var reference = wanted[FoodSource.Reference].Distinct().ToArray();
-        var rows = await db.Database.SqlQuery<FoodMatch>($"""
+        var rows = await CatalogueAsync(ct) is { } catalogue ? catalogue.SharedByName(usda, reference) : await db.Database.SqlQuery<FoodMatch>($"""
             SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                    f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", FALSE AS "Own", FALSE AS "ByOther", 1::float8 AS "Score",
                    f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
@@ -347,6 +373,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
         // that only contain it ("Сок от портокал и мандарина").
         var firsts = q.Trim().Contains(' ') ? [] : heads;
+        if (await CatalogueAsync(ct) is { } catalogue) return catalogue.Pick(q, take * 2, excludeRecipes, inCategory, heads, firsts, userId);
         return await WithWordSimilarityAsync(0.3, _ => db.Database.SqlQuery<FoodMatch>($"""
             WITH m AS (
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
@@ -375,7 +402,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             -- whose first word is the search, then names that start with it, the shortest first in the search's language
             -- ("Bananas, raw" before "Bananas, dehydrated, or banana powder", "Кафе еспресо" before "Кафе ликьор, 26.5%");
             -- the rest by similarity.
-            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name")
+            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
             LIMIT {take * 2}
             """).ToListAsync(ct), ct);
     }
