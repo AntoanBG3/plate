@@ -12,7 +12,7 @@ public static class Ui
     public const string DecimalPattern = @"([0-9]+([.,][0-9]*)?|[.,][0-9]+)";
 
     /// <summary>Whole phrases per meal: Bulgarian meal names change form inside a sentence.</summary>
-    public static readonly Dictionary<Meal, string> AddTo = new()
+    public static readonly IReadOnlyDictionary<Meal, string> AddTo = new Dictionary<Meal, string>
     {
         [Meal.Breakfast] = "Add to breakfast",
         [Meal.Lunch] = "Add to lunch",
@@ -20,7 +20,7 @@ public static class Ui
         [Meal.Snack] = "Add a snack",
     };
 
-    public static readonly Dictionary<Meal, string> SaveTo = new()
+    public static readonly IReadOnlyDictionary<Meal, string> SaveTo = new Dictionary<Meal, string>
     {
         [Meal.Breakfast] = "Save to breakfast",
         [Meal.Lunch] = "Save to lunch",
@@ -28,7 +28,7 @@ public static class Ui
         [Meal.Snack] = "Save as a snack",
     };
 
-    public static string UtcDay(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm") + "Z";
+    public static string UtcDay(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "Z";
     public static IHtmlContent Icon(string name, string? cssClass = null) =>
         new HtmlString($"<svg class=\"icon{(cssClass is null ? "" : " " + cssClass)}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-{name}\"/></svg>");
 
