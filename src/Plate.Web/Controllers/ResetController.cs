@@ -12,13 +12,12 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>Keeps single-use token pages out of search indexes and Referer headers.</summary>
+/// <summary>Keeps the addresses of single-use token pages out of Referer headers.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-internal sealed class NoIndexNoReferrerAttribute : ActionFilterAttribute
+internal sealed class NoReferrerAttribute : ActionFilterAttribute
 {
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        context.HttpContext.Response.Headers["X-Robots-Tag"] = "noindex";
         context.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
         base.OnActionExecuting(context);
     }
@@ -29,7 +28,7 @@ internal sealed class NoIndexNoReferrerAttribute : ActionFilterAttribute
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.Reset)]
 [LanguageFromRequest]
-[NoIndexNoReferrer]
+[NoReferrer]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ResetController(PasswordResetService resets, SignInManager<AppUser> signIn, ILogger<ResetController> logger) : Controller
 {

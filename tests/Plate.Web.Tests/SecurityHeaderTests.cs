@@ -19,6 +19,7 @@ public class SecurityHeaderTests(PostgresFixture db) : IClassFixture<PostgresFix
         h.GetValues("Referrer-Policy").Single().Should().Be("same-origin");
         h.GetValues("Permissions-Policy").Single().Should().Contain("camera=(self)").And.Contain("microphone=(self)").And.Contain("geolocation=()");
         h.GetValues("X-Frame-Options").Single().Should().Be("DENY");
+        h.GetValues("X-Robots-Tag").Single().Should().Be("noindex");
         h.GetValues("Strict-Transport-Security").Single().Should().StartWith("max-age=31536000");
     }
 

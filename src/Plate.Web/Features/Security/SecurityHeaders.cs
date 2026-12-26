@@ -22,6 +22,8 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvi
             h.TryAdd(csp.Name, csp.Value);
             h.XContentTypeOptions = "nosniff";
             h.XFrameOptions = "DENY";
+            // Nothing here is for search results, and the login page is public.
+            h["X-Robots-Tag"] = "noindex";
             h.TryAdd("Referrer-Policy", "same-origin");
             // The camera reads barcodes and labels; the microphone is voice input (SPEC 6.7).
             h["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()";

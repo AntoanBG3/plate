@@ -16,7 +16,7 @@ namespace Plate.Web.Controllers;
 [AllowAnonymous]
 [EnableRateLimiting(RateLimits.Join)]
 [LanguageFromRequest]
-[NoIndexNoReferrer]
+[NoReferrer]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class JoinController(InviteService invites, SignInManager<AppUser> signIn, ILogger<JoinController> logger) : Controller
 {
