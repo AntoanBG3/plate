@@ -63,6 +63,10 @@
     class NoAnswer extends Error {}
     const isEdgeError = (response) => EDGE_ERRORS.includes(response.status) && !response.headers?.has("Server-Timing");
 
+    // Cloudflare Access guards /admin. Once its session has expired it redirects a fetch to its login on another
+    // domain, which fails like a lost connection and never recovers. Only a full load can show that login.
+    const isAdmin = (url) => url.pathname === "/admin" || url.pathname.startsWith("/admin/");
+
     function steady(url, init, isCurrent, first) {
         return new Promise((resolve, reject) => {
             const start = performance.now();
@@ -538,10 +542,11 @@
                 shownEarly = true;
                 push = false;
             }
-            const idempotent = !init || (init.method === "POST" && !!init.body?.get?.("requestId"));
-            const response = await (asked || (idempotent
-                ? steady(url, init, isCurrent, !init && takePrefetch(url))
-                : request(url, init)));
+            const first = !init && takePrefetch(url);
+            const retry = !isAdmin(url) && (!init || (init.method === "POST" && !!init.body?.get?.("requestId")));
+            const response = await (asked || (retry
+                ? steady(url, init, isCurrent, first)
+                : first || request(url, init)));
             if (init) {
                 forget();
             }

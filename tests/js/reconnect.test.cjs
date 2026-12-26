@@ -528,7 +528,7 @@ function navBrowser() {
     };
 
     const context = {
-        URL, URLSearchParams, Event, CustomEvent, console,
+        URL, URLSearchParams, Event, CustomEvent, AbortController, console,
         FormData: FakeFormData,
         HTMLFormElement: FakeHTMLFormElement,
         performance: { now: () => nowMs },
@@ -662,6 +662,27 @@ test("nav.js opens a link that isn't a page with a full load, and stays put only
     await done;
     assert.equal(gone.context.location.href, "https://plate.test/today");
     assert.deepEqual(gone.toasts, ["No connection. Trying again…", "Couldn't load the page."]);
+});
+
+test("nav.js opens an admin page with a full load at the first failed fetch, so Cloudflare's login can show", async () => {
+    for (const path of ["/admin", "/admin/users"]) {
+        const b = navBrowser();
+        b.windowObj.fetch = async (url, options) => {
+            b.requests.push({ url: String(url), ...options });
+            throw new TypeError("cross-origin redirect");
+        };
+        // As on a phone: the touch starts the fetch, and the click uses it.
+        const link = { href: `https://plate.test${path}`, target: "", hasAttribute: () => false, closest: () => null };
+        const event = { target: { closest: () => link }, button: 0, defaultPrevented: false, preventDefault() {} };
+        b.docEvents.pointerdown.forEach((fn) => fn(event));
+        b.docEvents.click.forEach((fn) => fn(event));
+        await settle();
+
+        assert.equal(b.requests.length, 1, "asking again can't succeed and runs into the edge's rate limit");
+        assert.equal(b.context.location.href, `https://plate.test${path}`);
+        assert.deepEqual(b.toasts, []);
+        assert.equal(b.onlineListenerCount(), 0);
+    }
 });
 
 test("nav.js steady retries idempotent POST with requestId and does NOT retry POST without requestId", async () => {
