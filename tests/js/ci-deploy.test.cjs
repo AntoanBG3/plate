@@ -52,13 +52,13 @@ version=\${sites[$(($(cat "$STATE/ups") - 1))]}
 echo "<html data-version=\\"$version\\">"
 `);
     write("bin/sleep", "#!/bin/bash\n");
-    write("bin/notify", '#!/bin/bash\necho "notify: $1: $2" >> "$TRACE"\n');
+    write("bin/notify", '#!/bin/bash\necho "notify: $*" >> "$TRACE"\n');
     const trace = path.join(root, "trace");
     try {
         const result = spawnSync("/bin/bash", [path.join(root, "repo/tools/ci-deploy.sh")], {
             env: {
                 ...process.env, PATH: path.join(root, "bin") + path.delimiter + process.env.PATH, HOME: path.join(root, "home"),
-                TMPDIR: path.join(root, "tmp"), HOMESERVER_NOTIFY: path.join(root, "bin/notify"), DEPLOY_WAIT_SECONDS: "0",
+                TMPDIR: path.join(root, "tmp"), DEPLOY_NOTIFY: path.join(root, "bin/notify"), DEPLOY_WAIT_SECONDS: "0",
                 IMAGE_TAG: imageTag, EXPECTED_VERSION: expected, GHCR_USER: "user", GHCR_TOKEN: "secret-token",
                 TRACE: trace, STATE: root, NEWER: newer ? "1" : "0", FAIL: fail, PREVIOUS: previous, UPS: ups.join(" "), SITES: sites.join(","),
             },
@@ -80,14 +80,15 @@ echo "<html data-version=\\"$version\\">"
 
 const newStart = "up: new file, ghcr.io/antoanbg3/plate:sha-new";
 const oldStart = "up: old file, old-image";
-const rolledBack = "notify: Plate deploy FAILED (sha-new): Rolled back to the previous version, and the site answers.";
+const failed = "notify: failed Plate sha-new --site plate.peychev.uk --commit this-commit --outcome ";
+const rolledBack = failed + "Rolled back to the previous version, and the site answers.";
 
 test("a deploy that works keeps the new version, says so and tidies up", () => {
     const result = deploy();
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.starts, [newStart]);
     assert.equal(result.file, "new file");
-    assert.deepEqual(result.notes, ["notify: Plate deployed (sha-new): plate.peychev.uk is live on sha-new."]);
+    assert.deepEqual(result.notes, ["notify: deployed Plate sha-new --site plate.peychev.uk --commit this-commit"]);
     assert.ok(result.calls.includes("prune dumps"));
     const order = ["docker pull", "docker exec plate-db sh", "docker exec -i plate-db pg_restore", "up: "].map((c) => result.calls.findIndex((l) => l.startsWith(c)));
     assert.deepEqual(order, order.toSorted((a, b) => a - b));
@@ -115,7 +116,7 @@ for (const [name, options] of [["containers don't start", { ups: [1, 1] }], ["si
         const result = deploy(options);
         assert.notEqual(result.status, 0);
         assert.deepEqual(result.starts, [newStart, oldStart]);
-        assert.deepEqual(result.notes, ["notify: Plate deploy FAILED (sha-new): The rollback FAILED too. Plate may be down."]);
+        assert.deepEqual(result.notes, [failed + "The rollback FAILED too. Plate may be down."]);
     });
 }
 
@@ -125,7 +126,7 @@ for (const fail of ["login", "pull", "exec plate-db sh", "exec -i plate-db pg_re
         assert.notEqual(result.status, 0);
         assert.deepEqual(result.starts, []);
         assert.equal(result.file, "old file");
-        assert.deepEqual(result.notes, ["notify: Plate deploy FAILED (sha-new): It stopped before the running version was touched."]);
+        assert.deepEqual(result.notes, [failed + "It stopped before the running version was touched."]);
     });
 }
 
@@ -136,8 +137,10 @@ test("a first deploy that fails has nothing to go back to and says so", () => {
     assert.match(result.notes.join(), /no previous image/);
 });
 
-test("redeploying a tag accepts any version the site serves", () => {
-    assert.equal(deploy({ expected: "", sites: ["whatever"] }).status, 0);
+test("redeploying a tag accepts any version the site serves, and reports the commit the image was built from", () => {
+    const result = deploy({ expected: "", sites: ["whatever"] });
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.notes, ["notify: deployed Plate sha-new --site plate.peychev.uk --commit live-commit"]);
 });
 
 test("a commit older than the live one isn't deployed over it, unless its tag was asked for", () => {

@@ -22,10 +22,14 @@ work=$(mktemp -d)
 export DOCKER_CONFIG="$work/docker-config"
 changed=false
 previous_image=""
+commit=$(git rev-parse HEAD)
 
+# notify deployed|failed [options]: wizard's own script writes the message, the same for every app there, and lists what
+# changed since the last deploy.
 notify() {
-    local command=${HOMESERVER_NOTIFY:-/usr/local/bin/homeserver-notify}
-    [ ! -x "$command" ] || "$command" "$1" "$2" || true
+    local command=${DEPLOY_NOTIFY:-$HOME/bin/deploy-notify} event=$1
+    shift
+    [ ! -x "$command" ] || GH_TOKEN=$GHCR_TOKEN "$command" "$event" Plate "$IMAGE_TAG" --site plate.peychev.uk --commit "$commit" "$@" || true
 }
 
 start_stack() { (cd "$STACK_DIR" && docker compose -f docker/docker-compose.yml up -d --no-build); }
@@ -85,7 +89,7 @@ finish() {
         echo "$outcome" >&2
         # Only pointed to, not printed: anyone can read this run's log, and the app's log is private.
         echo "The app's log is on wizard: journalctl CONTAINER_NAME=plate-app --since '15 minutes ago' --no-pager -o cat" >&2
-        notify "Plate deploy FAILED ($IMAGE_TAG)" "$outcome"
+        notify failed --outcome "$outcome"
     fi
     rm -rf "$work"
     exit "$status"
@@ -94,7 +98,7 @@ trap finish EXIT
 
 # Two merges close together each have a run, and the older one can finish last. A redeployed tag is meant to be older.
 live_commit=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' plate-app 2> /dev/null || true)
-if [ -n "$EXPECTED_VERSION" ] && [ -n "$live_commit" ] && [ "$live_commit" != "$(git rev-parse HEAD)" ] \
+if [ -n "$EXPECTED_VERSION" ] && [ -n "$live_commit" ] && [ "$live_commit" != "$commit" ] \
     && git merge-base --is-ancestor HEAD "$live_commit" 2> /dev/null; then
     echo "Newer commit ${live_commit::7} is already live; nothing to deploy. To go back on purpose, run the workflow with image_tag."
     exit 0
@@ -105,6 +109,10 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
 echo "Pulling $IMAGE_REF"
 docker pull "$IMAGE_REF"
+if [ -z "$EXPECTED_VERSION" ]; then
+    # A tag that was asked for: the checkout is main, not what the image was built from.
+    commit=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE_REF" 2> /dev/null || true)
+fi
 
 previous_image=$(docker inspect -f '{{.Image}}' plate-app 2> /dev/null || true)
 if [ -n "$previous_image" ]; then
@@ -138,7 +146,7 @@ fi
 changed=false
 
 echo "plate.peychev.uk is live on $IMAGE_TAG"
-notify "Plate deployed ($IMAGE_TAG)" "plate.peychev.uk is live on $IMAGE_TAG."
+notify deployed
 bash "$STACK_DIR/tools/prune-predeploy-dumps.sh" --apply || true
 prune_tags ghcr.io/antoanbg3/plate sha- "$IMAGE_TAG" || true
 prune_tags rollback/plate-app pre- "pre-$IMAGE_TAG" || true
