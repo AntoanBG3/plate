@@ -87,6 +87,12 @@ for (const [name, stop] of [
         await new Promise((resolve) => setTimeout(resolve, 300));
         process.kill(run.pid, "SIGTERM");
     }],
+    ...["SIGTERM", "SIGINT"].map((again) => [`stopping the whole process group, and then ${again} to all of it,`, async (run, log) => {
+        process.kill(-run.pid, "SIGTERM");
+        await until(() => log().includes("cleaning"), "it cleaned up", run);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        process.kill(-run.pid, again);
+    }]),
 ]) {
     test(`${name} stops everything it started, and the lock is held until that has ended`, options, async (t) => {
         const { start, log } = setUp(t);
@@ -115,6 +121,19 @@ test("a run stopped while it waits never starts, and doesn't keep the lock", opt
     assert.equal(await third.exit, 0);
     assert.equal(third.stderr, "");
     assert.deepEqual(log(), ["a starts"]);
+});
+
+test("a signal in the first moment of a run stops it too", options, async (t) => {
+    const { start } = setUp(t);
+    for (let delay = 0; delay < 40; delay += 2) {
+        const run = start("sleep 30");
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        process.kill(run.pid, "SIGTERM");
+        assert.ok([143, "SIGTERM"].includes(await run.exit));
+    }
+    const next = start("true");
+    assert.equal(await next.exit, 0);
+    assert.equal(next.stderr, "");
 });
 
 test("without a setting, the lock is in the user's cache folder", options, async (t) => {
