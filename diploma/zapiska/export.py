@@ -3,20 +3,17 @@
 Build formatted .docx and .pdf outputs for the Plate diploma thesis
 from the Markdown chapters in diploma/zapiska/.
 
-Zero external Python dependencies: writes native OOXML (.docx) directly
-and renders print-ready A4 PDF via headless Chromium when available.
+No Python packages needed: writes native OOXML (.docx) directly
+and turns that file into the PDF with LibreOffice in a container.
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
-import glob
 import html
 import json
 import os
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -24,6 +21,8 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
+
+from equations import to_omml, to_runs
 
 ZAPISKA_DIR = Path(__file__).resolve().parent
 DIPLOMA_DIR = ZAPISKA_DIR.parent
@@ -39,109 +38,12 @@ CHAPTER_ORDER = [
     "06-prilozheniya.md",
 ]
 
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 WP_NS = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 PIC_NS = "http://schemas.openxmlformats.org/drawingml/2006/picture"
-
-
-# --- Math LaTeX -> crisp Unicode conversion ---------------------------------
-
-SUB_MAP = str.maketrans("0123456789+-=()aeijkmntxy", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑᵢⱼₖₘₙₜₓᵧ")
-SUP_MAP = str.maketrans("0123456789+-=()in", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁱⁿ")
-
-LATEX_SYMBOLS = [
-    (r"\\text\{([^}]*)\}", r"\1"),
-    (r"\\mathrm\{([^}]*)\}", r"\1"),
-    (r"\\bar\{x\}", "x̄"),
-    (r"\\bar\{y\}", "ȳ"),
-    (r"\\bar\{E\}", "Ē"),
-    (r"\\hat\{y\}", "ŷ"),
-    (r"\\sum_\{([^}]*)\}\^\{([^}]*)\}", lambda m: f"Σ({m.group(1)}..{m.group(2)})"),
-    (r"\\sum_\{([^}]*)\}", lambda m: f"Σ({m.group(1)})"),
-    (r"\\sum", "Σ"),
-    (r"\\alpha", "α"),
-    (r"\\beta", "β"),
-    (r"\\Delta", "Δ"),
-    (r"\\cdot", "·"),
-    (r"\\times", "×"),
-    (r"\\le", "≤"),
-    (r"\\ge", "≥"),
-    (r"\\approx", "≈"),
-    (r"\\in", "∈"),
-    (r"\\dots", "…"),
-    (r"\\qquad", "   "),
-    (r"\\quad", "  "),
-    (r"\\;", " "),
-    (r"\\%", "%"),
-    (r"\\left", ""),
-    (r"\\right", ""),
-    (r"\\big", ""),
-    (r"\\\{", "{"),
-    (r"\\\}", "}"),
-]
-
-
-def _read_braced(s: str, start: int) -> tuple[str, int] | None:
-    if start >= len(s) or s[start] != "{":
-        return None
-    depth = 0
-    for idx in range(start, len(s)):
-        if s[idx] == "{":
-            depth += 1
-        elif s[idx] == "}":
-            depth -= 1
-            if depth == 0:
-                return s[start + 1 : idx], idx + 1
-    return None
-
-
-def _replace_fracs(expr: str) -> str:
-    while "\\frac{" in expr:
-        pos = expr.find("\\frac{")
-        num = _read_braced(expr, pos + 5)
-        if not num:
-            break
-        den = _read_braced(expr, num[1])
-        if not den:
-            break
-        n_txt, d_txt = _replace_fracs(num[0]).strip(), _replace_fracs(den[0]).strip()
-        n_wrap = f"({n_txt})" if any(op in n_txt for op in (" + ", " - ", " − ", " ")) else n_txt
-        d_wrap = f"({d_txt})" if any(op in d_txt for op in (" + ", " - ", " − ", " ")) else d_txt
-        expr = expr[:pos] + f"{n_wrap} / {d_wrap}" + expr[den[1] :]
-    return expr
-
-
-def _replace_sqrt(expr: str) -> str:
-    while "\\sqrt{" in expr:
-        pos = expr.find("\\sqrt{")
-        arg = _read_braced(expr, pos + 5)
-        if not arg:
-            break
-        inner = _replace_sqrt(arg[0]).strip()
-        expr = expr[:pos] + f"√({inner})" + expr[arg[1] :]
-    return expr
-
-
-def latex_to_unicode(expr: str) -> str:
-    s = expr.strip()
-    if "\\begin{cases}" in s:
-        inner = re.sub(r"\\begin\{cases\}|\\end\{cases\}", "", s)
-        parts = [p.strip().replace("&", " ") for p in inner.split(r"\\") if p.strip()]
-        s = "{ " + " ;  ".join(parts) + " }"
-    for pat, repl in LATEX_SYMBOLS:
-        s = re.sub(pat, repl, s)
-    s = _replace_fracs(s)
-    s = _replace_sqrt(s)
-    # Superscripts & subscripts
-    s = re.sub(r"\^\{([^}]+)\}", lambda m: m.group(1).translate(SUP_MAP) if all(c in "0123456789+-=()in" for c in m.group(1)) else f"^({m.group(1)})", s)
-    s = re.sub(r"\^([0-9in])", lambda m: m.group(1).translate(SUP_MAP), s)
-    s = re.sub(r"_\{([^}]+)\}", lambda m: m.group(1).translate(SUB_MAP) if all(c in "0123456789+-=()aeijkmntxy" for c in m.group(1)) else f"_{m.group(1)}", s)
-    s = re.sub(r"_([0-9aeijkmntxy])", lambda m: m.group(1).translate(SUB_MAP), s)
-    s = s.replace("\\max", "max").replace(" - ", " − ")
-    s = re.sub(r"\s{2,}", "  ", s)
-    return s.strip()
 
 
 # --- Markdown parser into structured blocks ---------------------------------
@@ -183,16 +85,18 @@ def parse_chapters(paths: list[Path], tools_statement: str = "") -> DocumentData
                 if m:
                     local_fn[m.group(1)] = m.group(2).strip()
 
-        # Remap footnote markers [^k] in body to global sequential numbers
-        local_to_global: dict[str, int] = {}
+        sources: list[str] = []
 
+        # Each marker gets a footnote of its own, also when its source has been cited before: Word can't point two markers
+        # at one footnote, and every number after the second marker would then show the wrong source.
         def remap_fn(match: re.Match) -> str:
-            key = match.group(1)
-            if key not in local_to_global:
-                text = local_fn.get(key, f"Бележка {key}")
-                doc.footnotes.append(text)
-                local_to_global[key] = len(doc.footnotes)
-            return f"[[FN:{local_to_global[key]}]]"
+            if match.group(1) not in local_fn:
+                raise ValueError(f"{path.name}: no text for footnote [^{match.group(1)}]")
+            text = local_fn[match.group(1)]
+            repeated = bool(sources) and sources[-1] == text
+            sources.append(text)
+            doc.footnotes.append("Пак там." if repeated else text)
+            return f"[[FN:{len(doc.footnotes)}]]"
 
         body = re.sub(r"\[\^(\d+)\]", remap_fn, body)
 
@@ -243,7 +147,7 @@ def parse_chapters(paths: list[Path], tools_statement: str = "") -> DocumentData
                 if tm:
                     tag = tm.group(1).strip()
                     raw_formula = re.sub(r"\\tag\{[^}]+\}", "", raw_formula).strip()
-                doc.blocks.append(Block("formula", latex_to_unicode(raw_formula), meta={"tag": tag}))
+                doc.blocks.append(Block("formula", raw_formula, meta={"tag": tag}))
                 i += 1
                 continue
 
@@ -353,11 +257,17 @@ def parse_chapters(paths: list[Path], tools_statement: str = "") -> DocumentData
 # --- Inline tokenizer (bold, italic, code, inline math, footnote) -----------
 
 TOKEN_RE = re.compile(
-    r"(\[\[FN:\d+\]\]|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$[^$]+\$)"
+    r"(\[\[FN:\d+\]\]|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?=[^\s$])[^$]*(?<!\s)\$)"
 )
 
 
+# A number stays on one line with its unit.
+UNIT_RE = re.compile(r"(?<=\d) (?=(?:%|кг|г|ккал|см|мм|м|мин|ч|с|мс|MET|МБ|px|дни|дена|повт)(?![\w]))")
+
+
 def tokenize_inline(text: str) -> list[tuple[str, str]]:
+    text = UNIT_RE.sub("\u00a0", text)
+    text = re.sub(r"\b(ТС|TC|КТ)-(?=\d)", "\\1\u2011", text)  # nor does the number of a test
     tokens: list[tuple[str, str]] = []
     pos = 0
     for m in TOKEN_RE.finditer(text):
@@ -373,7 +283,7 @@ def tokenize_inline(text: str) -> list[tuple[str, str]]:
         elif tok.startswith("`"):
             tokens.append(("code", tok[1:-1]))
         elif tok.startswith("$"):
-            tokens.append(("math", latex_to_unicode(tok[1:-1])))
+            tokens.append(("math", tok[1:-1]))
         pos = m.end()
     if pos < len(text):
         tokens.append(("text", text[pos:]))
@@ -410,7 +320,58 @@ def cm_to_emu(cm: float) -> int:
     return int(round(cm * 360000))
 
 
-def build_runs_xml(text: str, *, base_size: int = 24, base_bold: bool = False, base_italic: bool = False, font: str = "Times New Roman") -> str:
+PPR_ORDER = ("pStyle", "keepNext", "keepLines", "pageBreakBefore", "pBdr", "shd", "spacing", "ind", "jc", "outlineLvl", "rPr", "sectPr")
+
+
+def tidy_document_xml(xml: str) -> str:
+    """The schema fixes the order of a paragraph's properties and wants a grid in every table; strict readers reject the rest."""
+    def rank(element: str) -> int:
+        return PPR_ORDER.index(re.match(r"<w:(\w+)", element).group(1))
+
+    def reorder(match: re.Match) -> str:
+        elements = re.findall(r"<w:\w+(?:\s[^>]*)?/>", match.group(1))
+        return "<w:pPr>" + "".join(sorted(elements, key=rank)) + "</w:pPr>"
+
+    xml = re.sub(r"<w:pPr>((?:<w:\w+(?:\s[^>]*)?/>)+)</w:pPr>", reorder, xml)
+
+    # A table has to declare its columns before the first row.
+    def add_grid(match: re.Match) -> str:
+        first_row = xml[match.end() : xml.index("</w:tr>", match.end())]
+        columns = re.findall(r'<w:tcW w:w="(\d+)"', first_row)
+        return match.group(1) + "<w:tblGrid>" + "".join(f'<w:gridCol w:w="{w}"/>' for w in columns) + "</w:tblGrid><w:tr>"
+
+    return re.sub(r"(</w:tblPr>)<w:tr>", add_grid, xml)
+
+
+CODE_BREAK = re.compile(r"(?<=[_./])(?=\w)|(?<=[a-z])(?=[A-Z])")
+
+
+def column_shares(rows: list[list[str]]) -> list[float]:
+    """Shares of the table's width. Each column first gets room for its longest word, and what is left is divided by the
+    length of the text, so that no word is split and a long name doesn't push the last column off the page."""
+    width = 76.0 if len(rows[0]) < 6 else 88.0  # characters across the page, at the size of the table's text
+
+    def words(cell: str, header: bool) -> list[float]:
+        sizes = []
+        for kind, value in tokenize_inline(cell):
+            if kind == "math":
+                value = "".join(run[0] for run in to_runs(value))
+            pieces = CODE_BREAK.split(value) if kind == "code" else [value]
+            factor = 1.2 if kind == "code" else 1.12 if header else 1.0
+            sizes += [(len(word) + 0.35 * sum(c.isupper() for c in word)) * factor for piece in pieces for word in re.split(r"[ /]|(?<=-)", piece)]
+        return sizes
+
+    minimum, extra = [], []
+    for i in range(len(rows[0])):
+        cells = [row[i] if i < len(row) else "" for row in rows]
+        minimum.append(max(max(words(cell, r == 0), default=1) for r, cell in enumerate(cells)) + 3)
+        extra.append(max(len(re.sub(r"[*`$]|\[\[FN:\d+\]\]", "", cell)) for cell in cells[1:]) ** 0.7)
+    spare = max(0.0, width - sum(minimum))
+    widths = [low + spare * more / sum(extra) for low, more in zip(minimum, extra)]
+    return [share / sum(widths) for share in widths]
+
+
+def build_runs_xml(text: str, *, base_size: int = 24, base_bold: bool = False, base_italic: bool = False, font: str = "Times New Roman", split_code: bool = False) -> str:
     out = []
     prev_was_fn = False
     for kind, val in tokenize_inline(text):
@@ -426,24 +387,37 @@ def build_runs_xml(text: str, *, base_size: int = 24, base_bold: bool = False, b
             prev_was_fn = True
             continue
         prev_was_fn = False
+        if kind == "math":
+            for part, slanted, position in to_runs(val):
+                vert = f'<w:vertAlign w:val="{"super" if position == "sup" else position}script"/>' if position else ""
+                out.append(
+                    f'<w:r><w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}"/>'
+                    + ("<w:b/><w:bCs/>" if base_bold else "") + ("<w:i/><w:iCs/>" if slanted or base_italic else "")
+                    + f'<w:color w:val="000000"/><w:sz w:val="{base_size}"/><w:szCs w:val="{base_size}"/>{vert}</w:rPr>'
+                    f'<w:t xml:space="preserve">{xml_escape(part)}</w:t></w:r>'
+                )
+            continue
         bold = base_bold or (kind == "bold")
         italic = base_italic or (kind == "italic")
         r_font = "Courier New" if kind == "code" else font
         r_size = max(18, base_size - 2) if kind == "code" else base_size
         # Nested inline tokens inside bold (e.g., **текст `code`**)
         if kind == "bold" and ("`" in val or "$" in val or "[[FN:" in val):
-            out.append(build_runs_xml(val, base_size=base_size, base_bold=True, base_italic=base_italic, font=font))
+            out.append(build_runs_xml(val, base_size=base_size, base_bold=True, base_italic=base_italic, font=font, split_code=split_code))
             continue
-        rpr = f'<w:rFonts w:ascii="{r_font}" w:hAnsi="{r_font}" w:cs="{r_font}"/><w:color w:val="000000"/><w:sz w:val="{r_size}"/><w:szCs w:val="{r_size}"/>'
+        if kind == "code" and split_code:
+            val = CODE_BREAK.sub("\u200b", val)  # a zero-width space, where a long name may go on the next line
+        rpr = f'<w:rFonts w:ascii="{r_font}" w:hAnsi="{r_font}" w:cs="{r_font}"/>'
         if bold:
             rpr += "<w:b/><w:bCs/>"
         if italic:
             rpr += "<w:i/><w:iCs/>"
+        rpr += f'<w:color w:val="000000"/><w:sz w:val="{r_size}"/><w:szCs w:val="{r_size}"/>'
         out.append(f'<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{xml_escape(val)}</w:t></w:r>')
     return "".join(out)
 
 
-def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
+def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path, contents: list[str] | None = None) -> None:
     media_files: list[tuple[str, bytes]] = []  # (filename_in_media, bytes)
     rel_entries: list[tuple[str, str, str]] = []  # (rId, type, target)
     next_rid = 10
@@ -514,15 +488,26 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
         '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:bCs/><w:color w:val="000000"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>'
         '<w:t>СЪДЪРЖАНИЕ</w:t></w:r></w:p>'
     )
-    body_parts.append(
-        '<w:p><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/></w:pPr>'
-        '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
-        '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r>'
-        '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
-        '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:i/><w:sz w:val="22"/></w:rPr>'
-        '<w:t>Актуализирайте полето в Word (десен бутон → Update Field), за да се попълнят номерата на страниците.</w:t></w:r>'
-        '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'
-    )
+    # The field holds the lines from the last PDF; Word offers to update it when the file is opened.
+    lines = contents or ["Актуализирайте полето в Word (десен бутон → Update Field), за да се попълнят номерата на страниците."]
+    levels = {
+        re.sub(r"\s+", " ", "".join(val if kind != "math" else "" for kind, val in tokenize_inline(blk.text))).lower(): int(blk.kind[1])
+        for blk in doc.blocks if blk.kind in ("h1", "h2", "h3")
+    }
+    for idx, line in enumerate(lines):
+        title, _, page = line.partition("\t")
+        level = levels.get(re.sub(r"\s+", " ", title).lower(), 1)
+        start = (
+            '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+            '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r>'
+            '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+        ) if idx == 0 else ""
+        end = '<w:r><w:fldChar w:fldCharType="end"/></w:r>' if idx == len(lines) - 1 else ""
+        page_run = f'<w:r><w:tab/><w:t>{xml_escape(page)}</w:t></w:r>' if page else ""
+        body_parts.append(
+            f'<w:p><w:pPr><w:pStyle w:val="TOC{level}"/></w:pPr>{start}'
+            f'<w:r><w:t xml:space="preserve">{xml_escape(title)}</w:t></w:r>{page_run}{end}</w:p>'
+        )
     body_parts.append(
         '<w:p><w:pPr><w:sectPr>'
         '<w:pgSz w:w="11906" w:h="16838"/>'
@@ -544,8 +529,9 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
             pb = "" if first_h1 else "<w:pageBreakBefore/>"
             first_h1 = False
             label = blk.meta.get("label", "ПРИЛОЖЕНИЕ")
+            # Both lines are headings, so that the table of contents has the number and the name.
             body_parts.append(
-                f'<w:p><w:pPr>{pb}<w:jc w:val="right"/><w:keepNext/><w:spacing w:before="0" w:after="60" w:line="276" w:lineRule="auto"/></w:pPr>'
+                f'<w:p><w:pPr><w:pStyle w:val="Heading1"/>{pb}<w:jc w:val="right"/><w:keepNext/><w:spacing w:before="0" w:after="60" w:line="276" w:lineRule="auto"/></w:pPr>'
                 f'{build_runs_xml(label, base_size=24, base_bold=True)}</w:p>'
             )
             body_parts.append(
@@ -569,14 +555,14 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
             )
         elif blk.kind == "bullet":
             body_parts.append(
-                f'<w:p><w:pPr><w:jc w:val="both"/><w:ind w:left="{cm_to_twips(1.25)}" w:hanging="{cm_to_twips(0.5)}"/><w:spacing w:before="0" w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>'
-                f'{build_runs_xml("•  " + blk.text)}</w:p>'
+                f'<w:p><w:pPr><w:jc w:val="both"/><w:ind w:left="{cm_to_twips(1.25)}" w:hanging="{cm_to_twips(0.75)}"/><w:spacing w:before="0" w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>'
+                f'<w:r><w:t>•</w:t></w:r><w:r><w:tab/></w:r>{build_runs_xml(blk.text)}</w:p>'
             )
         elif blk.kind == "numlist":
             num = blk.meta.get("num", "1")
             body_parts.append(
-                f'<w:p><w:pPr><w:jc w:val="both"/><w:ind w:left="{cm_to_twips(1.25)}" w:hanging="{cm_to_twips(0.6)}"/><w:spacing w:before="0" w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>'
-                f'{build_runs_xml(f"{num}. " + blk.text)}</w:p>'
+                f'<w:p><w:pPr><w:jc w:val="both"/><w:ind w:left="{cm_to_twips(1.25)}" w:hanging="{cm_to_twips(0.75)}"/><w:spacing w:before="0" w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>'
+                f'<w:r><w:t>{xml_escape(num)}.</w:t></w:r><w:r><w:tab/></w:r>{build_runs_xml(blk.text)}</w:p>'
             )
         elif blk.kind == "table_label":
             body_parts.append(
@@ -591,7 +577,7 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
         elif blk.kind == "table":
             aligns = blk.meta.get("aligns", [])
             ncols = len(blk.rows[0]) if blk.rows else 1
-            col_w = int(8504 / max(1, ncols))  # ~15 cm content width in twips
+            col_w = [int(8504 * share) for share in column_shares(blk.rows)]  # 15 cm content width in twips
             tbl_xml = [
                 '<w:tbl><w:tblPr>'
                 '<w:tblW w:w="8504" w:type="dxa"/>'
@@ -603,7 +589,7 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
                 '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
                 '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
                 '</w:tblBorders>'
-                '<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>'
+                '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>'
                 '</w:tblPr>'
             ]
             for r_idx, row in enumerate(blk.rows):
@@ -614,11 +600,11 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
                     cell_txt = row[c_idx] if c_idx < len(row) else ""
                     jc = "center" if is_hdr else (aligns[c_idx] if c_idx < len(aligns) else "left")
                     shd = '<w:shd w:val="clear" w:color="auto" w:fill="DCE6F1"/>' if is_hdr else ""
-                    cell_size = 20 if ncols >= 6 else 22
+                    cell_size = 18 if ncols >= 6 else 21
                     row_xml.append(
-                        f'<w:tc><w:tcPr><w:tcW w:w="{col_w}" w:type="dxa"/>{shd}</w:tcPr>'
+                        f'<w:tc><w:tcPr><w:tcW w:w="{col_w[c_idx]}" w:type="dxa"/>{shd}</w:tcPr>'
                         f'<w:p><w:pPr><w:jc w:val="{jc}"/><w:spacing w:before="0" w:after="0" w:line="260" w:lineRule="auto"/></w:pPr>'
-                        f'{build_runs_xml(cell_txt, base_size=cell_size, base_bold=is_hdr)}</w:p></w:tc>'
+                        f'{build_runs_xml(cell_txt, base_size=cell_size, base_bold=is_hdr, split_code=True)}</w:p></w:tc>'
                     )
                 row_xml.append("</w:tr>")
                 tbl_xml.append("".join(row_xml))
@@ -675,12 +661,11 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
                 '<w:tbl><w:tblPr><w:tblW w:w="8504" w:type="dxa"/>'
                 '<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>'
                 '</w:tblPr><w:tr><w:trPr><w:cantSplit/></w:trPr>'
-                '<w:tc><w:tcPr><w:tcW w:w="900" w:type="dxa"/></w:tcPr><w:p/></w:tc>'
-                '<w:tc><w:tcPr><w:tcW w:w="6704" w:type="dxa"/></w:tcPr>'
+                '<w:tc><w:tcPr><w:tcW w:w="750" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p/></w:tc>'
+                '<w:tc><w:tcPr><w:tcW w:w="7004" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
                 '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="80" w:line="276" w:lineRule="auto"/></w:pPr>'
-                f'<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:i/><w:color w:val="000000"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>'
-                f'<w:t xml:space="preserve">{xml_escape(blk.text)}</w:t></w:r></w:p></w:tc>'
-                '<w:tc><w:tcPr><w:tcW w:w="900" w:type="dxa"/></w:tcPr>'
+                f'{to_omml(blk.text)}</w:p></w:tc>'
+                '<w:tc><w:tcPr><w:tcW w:w="750" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'
                 '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:before="80" w:after="80" w:line="276" w:lineRule="auto"/></w:pPr>'
                 f'<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:color w:val="000000"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>'
                 f'<w:t>{xml_escape(tag)}</w:t></w:r></w:p></w:tc>'
@@ -749,7 +734,7 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
 
     document_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        f'<w:document xmlns:w="{W_NS}" xmlns:r="{R_NS}" xmlns:wp="{WP_NS}" xmlns:a="{A_NS}" xmlns:pic="{PIC_NS}">'
+        f'<w:document xmlns:w="{W_NS}" xmlns:r="{R_NS}" xmlns:wp="{WP_NS}" xmlns:a="{A_NS}" xmlns:pic="{PIC_NS}" xmlns:m="{M_NS}">'
         f'<w:body>{"".join(body_parts)}</w:body></w:document>'
     )
 
@@ -786,6 +771,12 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
         '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>'
         '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>'
         '<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>'
+        + "".join(
+            f'<w:style w:type="paragraph" w:styleId="TOC{level}"><w:name w:val="toc {level}"/><w:basedOn w:val="Normal"/><w:pPr>'
+            f'<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8504"/></w:tabs><w:spacing w:before="0" w:after="20"/>'
+            f'<w:ind w:left="{(level - 1) * 340}" w:right="500"/></w:pPr><w:rPr>{"<w:b/>" if level == 1 else ""}<w:sz w:val="22"/></w:rPr></w:style>'
+            for level in (1, 2, 3)
+        ) +
         '<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>'
         '</w:styles>'
     )
@@ -836,7 +827,7 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
     with zipfile.ZipFile(out_docx, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", content_types_xml)
         zf.writestr("_rels/.rels", pkg_rels_xml)
-        zf.writestr("word/document.xml", document_xml)
+        zf.writestr("word/document.xml", tidy_document_xml(document_xml))
         zf.writestr("word/styles.xml", styles_xml)
         zf.writestr("word/footnotes.xml", footnotes_xml)
         zf.writestr("word/footer1.xml", footer_xml)
@@ -846,270 +837,28 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
             zf.writestr(f"word/media/{name}", data)
 
 
-# --- Print HTML & PDF builder -----------------------------------------------
+# --- PDF, from the Word file -------------------------------------------------
 
-def inline_to_html(text: str) -> str:
-    out = []
-    prev_was_fn = False
-    for kind, val in tokenize_inline(text):
-        if kind == "fn":
-            sep = "<sup>,</sup>" if prev_was_fn else ""
-            out.append(f"{sep}<sup>{html.escape(val)}</sup>")
-            prev_was_fn = True
-            continue
-        prev_was_fn = False
-        if kind == "bold":
-            out.append(f"<strong>{inline_to_html(val)}</strong>")
-        elif kind == "italic":
-            out.append(f"<em>{html.escape(val)}</em>")
-        elif kind == "code":
-            out.append(f"<code>{html.escape(val)}</code>")
-        elif kind == "math":
-            out.append(f'<span class="math">{html.escape(val)}</span>')
-        else:
-            out.append(html.escape(val))
-    return "".join(out)
-
-
-def build_html(doc: DocumentData, title_cfg: dict, out_html: Path) -> None:
-    toc_items = []
-    for blk in doc.blocks:
-        if blk.kind == "h1":
-            toc_items.append(f'<div class="toc-h1">{html.escape(blk.text.upper())}</div>')
-        elif blk.kind == "appendix":
-            toc_items.append(f'<div class="toc-h1">{html.escape(blk.meta["label"] + ". " + blk.text.upper())}</div>')
-        elif blk.kind == "h2":
-            toc_items.append(f'<div class="toc-h2">{html.escape(blk.text)}</div>')
-
-    parts = [
-        f"""<!DOCTYPE html>
-<html lang="bg">
-<head>
-<meta charset="utf-8">
-<title>Дипломен проект – Plate</title>
-<style>
-  @page {{
-    size: A4 portrait;
-    margin: 2.5cm 2.5cm 2.5cm 3.5cm;
-    @bottom-center {{
-      content: counter(page);
-      font-family: "Times New Roman", "Liberation Serif", serif;
-      font-size: 11pt;
-    }}
-  }}
-  @page front {{
-    size: A4 portrait;
-    margin: 2.5cm 2.5cm 2.5cm 3.5cm;
-    @bottom-center {{ content: none; }}
-  }}
-  body {{
-    font-family: "Times New Roman", "Liberation Serif", serif;
-    font-size: 12pt;
-    line-height: 1.5;
-    color: #000;
-    margin: 0;
-  }}
-  .title-page {{
-    page: front;
-    page-break-after: always;
-    box-sizing: border-box;
-    border: 1pt solid #000;
-    width: 100%;
-    height: 24.4cm;
-    padding: 1.2cm 0.6cm 1cm 0.6cm;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    text-align: center;
-  }}
-  .tp-school {{ font-size: 13pt; font-weight: bold; text-transform: uppercase; margin-bottom: 0.4cm; }}
-  .tp-city {{ font-size: 12pt; }}
-  .tp-main-title {{ font-size: 24pt; font-weight: bold; text-transform: uppercase; margin-bottom: 0.3cm; }}
-  .tp-qual {{ font-size: 12pt; line-height: 1.4; }}
-  .tp-topic-label {{ font-size: 13pt; font-weight: bold; margin-bottom: 0.2cm; }}
-  .tp-topic {{ font-size: 14pt; font-weight: bold; text-transform: uppercase; line-height: 1.35; }}
-  .tp-people {{ text-align: left; padding-left: 0.8cm; font-size: 12pt; line-height: 1.8; }}
-  .tp-bottom {{ font-size: 12pt; line-height: 1.4; }}
-  .toc-page {{ page: front; page-break-after: always; }}
-  .toc-title {{ font-size: 14pt; font-weight: bold; text-align: center; text-transform: uppercase; margin: 0 0 18pt 0; }}
-  .toc-h1 {{ font-weight: bold; margin-top: 8pt; }}
-  .toc-h2 {{ padding-left: 1.2cm; }}
-  .content {{ counter-reset: page 1; }}
-  h1 {{ font-size: 14pt; font-weight: bold; text-align: center; text-transform: uppercase; page-break-before: always; margin: 0 0 14pt 0; }}
-  .content > h1:first-child {{ page-break-before: auto; }}
-  h2 {{ font-size: 14pt; font-weight: bold; text-align: left; page-break-after: avoid; margin: 16pt 0 8pt 0; }}
-  h3 {{ font-size: 12pt; font-weight: bold; page-break-after: avoid; margin: 12pt 0 6pt 0; }}
-  p {{ text-align: justify; text-indent: 1.25cm; margin: 0 0 6pt 0; }}
-  p.list-item {{ text-indent: -0.5cm; padding-left: 1.25cm; margin-bottom: 4pt; }}
-  .tbl-label {{ text-align: right; font-weight: bold; page-break-after: avoid; margin: 12pt 0 2pt 0; text-indent: 0; }}
-  .tbl-title {{ text-align: center; font-weight: bold; page-break-after: avoid; margin: 0 0 6pt 0; text-indent: 0; }}
-  table.data {{ width: 100%; border-collapse: collapse; margin: 0 0 10pt 0; font-size: 10.5pt; line-height: 1.3; }}
-  table.data th, table.data td {{ border: 0.5pt solid #000; padding: 4pt 6pt; vertical-align: top; }}
-  table.data th {{ background: #DCE6F1; font-weight: bold; text-align: center; }}
-  table.data tr {{ page-break-inside: avoid; }}
-  table.data pre {{ font-family: "Courier New", "Liberation Mono", monospace; font-size: 9pt; line-height: 1.25; margin: 0; white-space: pre-wrap; }}
-  code {{ font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt; }}
-  pre.code-block {{ font-family: "Courier New", "Liberation Mono", monospace; font-size: 10pt; line-height: 1.25; background: #F4F4F4; border: 0.5pt solid #CCC; padding: 8pt 10pt; margin: 8pt 0; white-space: pre-wrap; }}
-  .formula-row {{ display: flex; align-items: center; margin: 8pt 0; page-break-inside: avoid; }}
-  .formula-pad {{ width: 1.5cm; }}
-  .formula-body {{ flex: 1; text-align: center; font-style: italic; }}
-  .formula-tag {{ width: 1.5cm; text-align: right; }}
-  .fig-box {{ text-align: center; margin: 10pt 0 4pt 0; page-break-after: avoid; }}
-  .fig-box img {{ max-width: 14.5cm; max-height: 17cm; height: auto; }}
-  .fig-placeholder {{ border: 0.75pt dashed #888; background: #FAFAFA; padding: 14pt; font-style: italic; font-size: 10.5pt; color: #444; }}
-  .fig-caption {{ text-align: center; font-style: italic; font-size: 11pt; margin: 0 0 12pt 0; text-indent: 0; }}
-  .footnotes {{ margin-top: 24pt; border-top: 0.5pt solid #000; padding-top: 8pt; font-size: 10pt; line-height: 1.3; }}
-  .footnotes p {{ text-indent: 0; margin-bottom: 3pt; }}
-</style>
-</head>
-<body>
-<div class="title-page">
-  <div>
-    <div class="tp-school">{html.escape(title_cfg["school"])}</div>
-    <div class="tp-city">{html.escape(title_cfg["city"])}</div>
-  </div>
-  <div>
-    <div class="tp-main-title">ДИПЛОМЕН ПРОЕКТ</div>
-    <div class="tp-qual">
-      за придобиване на трета степен на професионална квалификация<br>
-      по професия код 481030 „Приложен програмист“<br>
-      специалност код 4810301 „Приложно програмиране“
-    </div>
-  </div>
-  <div>
-    <div class="tp-topic-label">Тема:</div>
-    <div class="tp-topic">СИСТЕМА ЗА ПРОСЛЕДЯВАНЕ НА ТРЕНИРОВКИ И ХРАНЕНЕ С ИНТЕЛИГЕНТЕН АНАЛИЗ</div>
-  </div>
-  <div class="tp-people">
-    Ученик: {html.escape(title_cfg["student"])}<br>
-    Ръководител-консултант: {html.escape(title_cfg["supervisor"])}
-  </div>
-  <div class="tp-bottom">
-    {html.escape(title_cfg["city"])}<br>
-    {html.escape(title_cfg["year"])}
-  </div>
-</div>
-
-<div class="toc-page">
-  <div class="toc-title">СЪДЪРЖАНИЕ</div>
-  {"".join(toc_items)}
-</div>
-
-<div class="content">
+# Liberation has the widths of Times New Roman and Courier New, so the lines break where they do in Word.
+PDF_IMAGE = """
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-math-nogui \\
+    python3-uno fonts-liberation fonts-stix && rm -rf /var/lib/apt/lists/*
 """
-    ]
-
-    for blk in doc.blocks:
-        if blk.kind == "h1":
-            parts.append(f"<h1>{inline_to_html(blk.text)}</h1>\n")
-        elif blk.kind == "appendix":
-            parts.append(f'<p class="tbl-label" style="page-break-before:always;margin-top:0">{html.escape(blk.meta["label"])}</p>\n')
-            parts.append(f'<h1 style="page-break-before:auto">{inline_to_html(blk.text)}</h1>\n')
-        elif blk.kind == "h2":
-            parts.append(f"<h2>{inline_to_html(blk.text)}</h2>\n")
-        elif blk.kind == "h3":
-            parts.append(f"<h3>{inline_to_html(blk.text)}</h3>\n")
-        elif blk.kind == "p":
-            parts.append(f"<p>{inline_to_html(blk.text)}</p>\n")
-        elif blk.kind == "bullet":
-            parts.append(f'<p class="list-item">•&nbsp;&nbsp;{inline_to_html(blk.text)}</p>\n')
-        elif blk.kind == "numlist":
-            parts.append(f'<p class="list-item">{html.escape(blk.meta["num"])}.&nbsp;{inline_to_html(blk.text)}</p>\n')
-        elif blk.kind == "table_label":
-            parts.append(f'<p class="tbl-label">{html.escape(blk.text)}</p>\n')
-        elif blk.kind == "table_title":
-            parts.append(f'<p class="tbl-title">{html.escape(blk.text)}</p>\n')
-        elif blk.kind == "table":
-            aligns = blk.meta.get("aligns", [])
-            parts.append('<table class="data"><thead><tr>')
-            for cell in blk.rows[0]:
-                parts.append(f"<th>{inline_to_html(cell)}</th>")
-            parts.append("</tr></thead><tbody>")
-            for row in blk.rows[1:]:
-                parts.append("<tr>")
-                for ci, cell in enumerate(row):
-                    al = aligns[ci] if ci < len(aligns) else "left"
-                    parts.append(f'<td style="text-align:{al}">{inline_to_html(cell)}</td>')
-                parts.append("</tr>")
-            parts.append("</tbody></table>\n")
-        elif blk.kind == "html_table":
-            headers, cells = blk.rows[0], blk.rows[1]
-            parts.append('<table class="data"><thead><tr>')
-            for h_txt in headers:
-                parts.append(f"<th>{html.escape(h_txt)}</th>")
-            parts.append("</tr></thead><tbody><tr>")
-            for c_txt in cells:
-                parts.append(f'<td style="background:#F7F7F7"><pre>{html.escape(c_txt)}</pre></td>')
-            parts.append("</tr></tbody></table>\n")
-        elif blk.kind == "formula":
-            tag = f'({blk.meta["tag"]})' if blk.meta.get("tag") else ""
-            parts.append(
-                f'<div class="formula-row"><div class="formula-pad"></div>'
-                f'<div class="formula-body">{html.escape(blk.text)}</div>'
-                f'<div class="formula-tag">{html.escape(tag)}</div></div>\n'
-            )
-        elif blk.kind == "code":
-            parts.append(f'<pre class="code-block">{html.escape(blk.text)}</pre>\n')
-        elif blk.kind == "figure":
-            png_path = resolve_figure_png(blk.meta["path"])
-            if png_path is not None:
-                b64 = base64.b64encode(png_path.read_bytes()).decode("ascii")
-                parts.append(f'<div class="fig-box"><img src="data:image/png;base64,{b64}" alt="{html.escape(blk.text)}"></div>\n')
-            else:
-                parts.append(
-                    f'<div class="fig-box"><div class="fig-placeholder">[Диаграма: {html.escape(blk.meta["path"].name)} – генерирайте PNG в diploma/diagrams/rendered/]</div></div>\n'
-                )
-        elif blk.kind == "caption":
-            parts.append(f'<p class="fig-caption">{inline_to_html(blk.text)}</p>\n')
-
-    if doc.footnotes:
-        parts.append('<div class="footnotes"><h3>Бележки под линия</h3>')
-        for idx, fn in enumerate(doc.footnotes, start=1):
-            parts.append(f"<p><sup>{idx}</sup> {inline_to_html(fn)}</p>")
-        parts.append("</div>")
-
-    parts.append("</div></body></html>\n")
-    out_html.parent.mkdir(parents=True, exist_ok=True)
-    out_html.write_text("".join(parts), encoding="utf-8")
 
 
-def find_chromium() -> str | None:
-    for env_key in ("CHROMIUM_BIN", "CHROME_BIN"):
-        if os.environ.get(env_key):
-            return os.environ[env_key]
-    for name in ("chromium", "chromium-browser", "google-chrome"):
-        found = shutil.which(name)
-        if found:
-            return found
-    for pattern in (
-        "~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome",
-        "~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell",
-    ):
-        matches = sorted(glob.glob(os.path.expanduser(pattern)))
-        if matches:
-            return matches[-1]
-    return None
-
-
-def render_pdf(html_path: Path, pdf_path: Path) -> bool:
-    chrome = find_chromium()
-    if not chrome:
-        print("Warning: Chromium not found; skipping PDF rendering.", file=sys.stderr)
-        return False
-    cmd = [
-        chrome,
-        "--headless=new",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--no-pdf-header-footer",
-        f"--print-to-pdf={pdf_path}",
-        html_path.resolve().as_uri(),
-    ]
-    res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if res.returncode != 0 or not pdf_path.exists():
-        print(f"PDF export failed ({res.returncode}): {res.stderr.strip()}", file=sys.stderr)
-        return False
-    return True
+def render_pdf(docx_path: Path, pdf_path: Path) -> list[str]:
+    """Saves the .docx as a PDF, so that both have the same pages and footnotes, and returns the table of contents."""
+    subprocess.run(["docker", "build", "-q", "-t", "plate-note-pdf", "-"], input=PDF_IMAGE, text=True, check=True, stdout=subprocess.DEVNULL)
+    res = subprocess.run(
+        [
+            "docker", "run", "--rm", "--log-driver", "none", "-u", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+            "-v", f"{docx_path.resolve().parent}:/work", "-v", f"{ZAPISKA_DIR / 'word_to_pdf.py'}:/word_to_pdf.py:ro",
+            "plate-note-pdf", "python3", "/word_to_pdf.py", f"/work/{docx_path.name}", f"/work/{pdf_path.name}",
+        ],
+        stdout=subprocess.PIPE, text=True, check=True, timeout=300,
+    )
+    return json.loads(res.stdout.splitlines()[-1])
 
 
 def main() -> int:
@@ -1136,17 +885,16 @@ def main() -> int:
     doc = parse_chapters(chapter_paths, tools_statement)
     base_name = title_cfg.get("outputName", "Plate_Diploma")
     out_docx = args.out_dir / f"{base_name}.docx"
-    out_html = args.out_dir / f"{base_name}.html"
     out_pdf = args.out_dir / f"{base_name}.pdf"
 
     build_docx(doc, title_cfg, out_docx)
-    build_html(doc, title_cfg, out_html)
-    print(f"DOCX: {out_docx} ({len(doc.footnotes)} footnotes, {len(chapter_paths)} chapters)")
     if not args.no_pdf:
-        if render_pdf(out_html, out_pdf):
-            print(f"PDF:  {out_pdf}")
-        else:
-            return 1
+        contents = render_pdf(out_docx, out_pdf)
+        # The page numbers are known only now. The length of the table of contents doesn't move them: they start after it.
+        build_docx(doc, title_cfg, out_docx, contents)
+        os.utime(out_pdf)
+        print(f"PDF:  {out_pdf}")
+    print(f"DOCX: {out_docx} ({len(doc.footnotes)} footnotes, {len(chapter_paths)} chapters)")
     return 0
 
 

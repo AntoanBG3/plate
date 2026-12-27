@@ -216,7 +216,9 @@ git diff $(git merge-base HEAD origin/main) origin/main -- $F   # редовет
 
 ## Записката, презентацията и файловете за предаване
 
-Готовите файлове отиват в `diploma/dist/`, която не е в хранилището. Имената и училището се четат от `zapiska/title-page.local.json`, също извън хранилището; образецът е [title-page.example.json](zapiska/title-page.example.json). В полето `toolsStatement` се пише декларацията за използваните инструменти, която указанията искат в увода. Диаграмите се правят предварително на PNG файлове, вж. [diagrams/README.md](diagrams/README.md).
+Готовите файлове отиват в `diploma/dist/`, която не е в хранилището. Имената и училището се четат от `zapiska/title-page.local.json`, също извън хранилището; образецът е [title-page.example.json](zapiska/title-page.example.json). В полето `toolsStatement` се пише декларацията за използваните инструменти, която указанията искат в увода. Диаграмите се правят предварително на PNG файлове, вж. [diagrams/README.md](diagrams/README.md). Двата `.pdf` файла се правят от `.docx` и `.pptx` с LibreOffice в контейнер, затова Docker трябва да работи.
+
+Формулите в записката се пишат на LaTeX и стават истински формули на Word ([equations.py](zapiska/equations.py)). Непозната команда спира скрипта. Съдържанието идва попълнено, но Word може да раздели страниците малко по-различно: преди печат полето се обновява и `.pdf` се записва наново от Word.
 
 ```sh
 python3 diploma/zapiska/export.py                                        # записката, .docx и .pdf

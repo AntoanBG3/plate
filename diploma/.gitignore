@@ -22,3 +22,4 @@ diagrams/rendered/
 
 # Packages for building the slides
 prezentatsiya/node_modules/
+__pycache__/
