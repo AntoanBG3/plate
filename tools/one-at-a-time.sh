@@ -24,6 +24,7 @@ exec 9>> "$lock"
 
 child=""
 stopped=false
+early=false
 run=$$-$EPOCHSECONDS
 
 # Prints the processes of this run. They carry its id in their environment, so this also finds those whose parent has
@@ -38,11 +39,14 @@ processes() {
 # shellcheck disable=SC2317,SC2329  # called by the traps
 stop() {
     local pids
-    [ -n "$child" ] || exit 143
     stopped=true
+    # The command is only just being started: the line after its start stops it.
+    [ -n "$child" ] || { early=true; return 0; }
     [ "$1" != INT ] || return 0
     mapfile -t pids < <(processes)
-    [ ${#pids[@]} -eq 0 ] || kill -s "$1" "${pids[@]}" 2> /dev/null || true
+    # In its first moment the command doesn't carry the id yet.
+    [[ " ${pids[*]} " == *" $child "* ]] || pids+=("$child")
+    kill -s "$1" "${pids[@]}" 2> /dev/null || true
 }
 
 if ! flock --nonblock 9; then
@@ -50,8 +54,9 @@ if ! flock --nonblock 9; then
     # In the background, because bash handles a signal only once a foreground command has ended.
     flock 9 &
     waiting=$!
-    trap 'kill "$waiting" 2> /dev/null; exit 143' TERM HUP
-    trap 'kill "$waiting" 2> /dev/null; exit 130' INT
+    trap 'kill "$waiting" 2> /dev/null || true; exit 143' TERM
+    trap 'kill "$waiting" 2> /dev/null || true; exit 129' HUP
+    trap 'kill "$waiting" 2> /dev/null || true; exit 130' INT
     wait "$waiting"
 fi
 
@@ -62,6 +67,7 @@ trap 'stop INT' INT
 # and makes it ignore Ctrl-C; the rest of the line undoes that.
 (trap - INT QUIT TERM HUP; export HEAVY_WORK_RUN=$run; exec "$@") <&0 9>&- &
 child=$!
+[ "$early" = false ] || stop TERM
 
 # A signal interrupts `wait`, so wait until the command has really ended.
 while true; do
@@ -70,7 +76,9 @@ while true; do
     kill -0 "$child" 2> /dev/null || break
 done
 
-# After a signal, whatever the command had started may still be cleaning up. Give it half a minute.
+# After a signal, whatever the command had started may still be cleaning up. Give it half a minute. A second Ctrl-C must
+# not end this wait: it would reach `sleep` too.
+trap '' TERM HUP INT
 if [ "$stopped" = true ]; then
     for _ in {1..300}; do
         [ -n "$(processes)" ] || break
