@@ -160,11 +160,18 @@ class DocumentData:
     footnotes: list[str] = field(default_factory=list)  # 1-indexed via list index + 1
 
 
-def parse_chapters(paths: list[Path]) -> DocumentData:
+# The reminder in the introduction that stands for the statement about the tools used. It is replaced by "toolsStatement"
+# from the title page config, because the statement is for the printed note and not for the repository.
+TOOLS_REMINDER = re.compile(r"\*\(Бележка преди печат:.*?\)\*", re.S)
+
+
+def parse_chapters(paths: list[Path], tools_statement: str = "") -> DocumentData:
     doc = DocumentData()
 
     for path in paths:
         raw = path.read_text(encoding="utf-8")
+        if tools_statement:
+            raw = TOOLS_REMINDER.sub(lambda _: tools_statement, raw)
         # Extract chapter-local footnotes
         local_fn: dict[str, str] = {}
         body = raw
@@ -1123,7 +1130,10 @@ def main() -> int:
         print("No chapter files found in diploma/zapiska/.", file=sys.stderr)
         return 1
 
-    doc = parse_chapters(chapter_paths)
+    tools_statement = title_cfg.get("toolsStatement", "").strip()
+    if not tools_statement:
+        print(f"Warning: no toolsStatement in {cfg_path.name}, so the introduction still has the reminder about it.", file=sys.stderr)
+    doc = parse_chapters(chapter_paths, tools_statement)
     base_name = title_cfg.get("outputName", "Plate_Diploma")
     out_docx = args.out_dir / f"{base_name}.docx"
     out_html = args.out_dir / f"{base_name}.html"

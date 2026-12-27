@@ -48,4 +48,7 @@ compose exec -T db pg_dump -U gym --no-owner --no-privileges "$database" < /dev/
 
 echo
 du -sh "$out"/*
-echo "Ready to copy to the flash drive: $PWD/$out"
+if ! grep -q '"toolsStatement": *"[^"]' diploma/zapiska/title-page.local.json; then
+    echo "Not ready to hand in: the introduction still has the reminder about the statement on the tools used (toolsStatement in title-page.local.json)." >&2
+fi
+echo "The package is in $PWD/$out"
