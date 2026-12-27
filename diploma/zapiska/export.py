@@ -34,9 +34,9 @@ CHAPTER_ORDER = [
     "01-glava-parva.md",
     "02-glava-vtora.md",
     "03-glava-treta.md",
-    "testovi-scenarii.md",
     "04-zaklyuchenie.md",
     "05-literatura.md",
+    "06-prilozheniya.md",
 ]
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -83,18 +83,44 @@ LATEX_SYMBOLS = [
 ]
 
 
+def _read_braced(s: str, start: int) -> tuple[str, int] | None:
+    if start >= len(s) or s[start] != "{":
+        return None
+    depth = 0
+    for idx in range(start, len(s)):
+        if s[idx] == "{":
+            depth += 1
+        elif s[idx] == "}":
+            depth -= 1
+            if depth == 0:
+                return s[start + 1 : idx], idx + 1
+    return None
+
+
 def _replace_fracs(expr: str) -> str:
-    # Handle nested \frac{a}{b} from innermost out
-    pat = re.compile(r"\\frac\{([^{}]*)\}\{([^{}]*)\}")
-    while pat.search(expr):
-        expr = pat.sub(lambda m: f"({m.group(1)}) / ({m.group(2)})" if (" " in m.group(1) or "+" in m.group(1) or "-" in m.group(1)) else f"{m.group(1)} / {m.group(2)}", expr)
+    while "\\frac{" in expr:
+        pos = expr.find("\\frac{")
+        num = _read_braced(expr, pos + 5)
+        if not num:
+            break
+        den = _read_braced(expr, num[1])
+        if not den:
+            break
+        n_txt, d_txt = _replace_fracs(num[0]).strip(), _replace_fracs(den[0]).strip()
+        n_wrap = f"({n_txt})" if any(op in n_txt for op in (" + ", " - ", " − ", " ")) else n_txt
+        d_wrap = f"({d_txt})" if any(op in d_txt for op in (" + ", " - ", " − ", " ")) else d_txt
+        expr = expr[:pos] + f"{n_wrap} / {d_wrap}" + expr[den[1] :]
     return expr
 
 
 def _replace_sqrt(expr: str) -> str:
-    pat = re.compile(r"\\sqrt\{([^{}]*)\}")
-    while pat.search(expr):
-        expr = pat.sub(r"√(\1)", expr)
+    while "\\sqrt{" in expr:
+        pos = expr.find("\\sqrt{")
+        arg = _read_braced(expr, pos + 5)
+        if not arg:
+            break
+        inner = _replace_sqrt(arg[0]).strip()
+        expr = expr[:pos] + f"√({inner})" + expr[arg[1] :]
     return expr
 
 
@@ -104,10 +130,10 @@ def latex_to_unicode(expr: str) -> str:
         inner = re.sub(r"\\begin\{cases\}|\\end\{cases\}", "", s)
         parts = [p.strip().replace("&", " ") for p in inner.split(r"\\") if p.strip()]
         s = "{ " + " ;  ".join(parts) + " }"
-    s = _replace_fracs(s)
-    s = _replace_sqrt(s)
     for pat, repl in LATEX_SYMBOLS:
         s = re.sub(pat, repl, s)
+    s = _replace_fracs(s)
+    s = _replace_sqrt(s)
     # Superscripts & subscripts
     s = re.sub(r"\^\{([^}]+)\}", lambda m: m.group(1).translate(SUP_MAP) if all(c in "0123456789+-=()in" for c in m.group(1)) else f"^({m.group(1)})", s)
     s = re.sub(r"\^([0-9in])", lambda m: m.group(1).translate(SUP_MAP), s)
@@ -176,7 +202,12 @@ def parse_chapters(paths: list[Path]) -> DocumentData:
 
             # Headings
             if stripped.startswith("# "):
-                doc.blocks.append(Block("h1", stripped[2:].strip()))
+                h1_text = stripped[2:].strip()
+                app_m = re.match(r"^(ПРИЛОЖЕНИЕ\s+\d+)\.\s*(.+)$", h1_text)
+                if app_m:
+                    doc.blocks.append(Block("appendix", app_m.group(2).strip(), meta={"label": app_m.group(1)}))
+                else:
+                    doc.blocks.append(Block("h1", h1_text))
                 i += 1
                 continue
             if stripped.startswith("## "):
@@ -374,13 +405,20 @@ def cm_to_emu(cm: float) -> int:
 
 def build_runs_xml(text: str, *, base_size: int = 24, base_bold: bool = False, base_italic: bool = False, font: str = "Times New Roman") -> str:
     out = []
+    prev_was_fn = False
     for kind, val in tokenize_inline(text):
         if kind == "fn":
+            if prev_was_fn:
+                out.append(
+                    f'<w:r><w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:sz w:val="20"/><w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">,</w:t></w:r>'
+                )
             out.append(
                 f'<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/><w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:vertAlign w:val="superscript"/></w:rPr>'
                 f'<w:footnoteReference w:id="{val}"/></w:r>'
             )
+            prev_was_fn = True
             continue
+        prev_was_fn = False
         bold = base_bold or (kind == "bold")
         italic = base_italic or (kind == "italic")
         r_font = "Courier New" if kind == "code" else font
@@ -493,6 +531,18 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
             first_h1 = False
             body_parts.append(
                 f'<w:p><w:pPr><w:pStyle w:val="Heading1"/>{pb}<w:jc w:val="center"/><w:spacing w:before="0" w:after="240" w:line="360" w:lineRule="auto"/></w:pPr>'
+                f'{build_runs_xml(blk.text.upper(), base_size=28, base_bold=True)}</w:p>'
+            )
+        elif blk.kind == "appendix":
+            pb = "" if first_h1 else "<w:pageBreakBefore/>"
+            first_h1 = False
+            label = blk.meta.get("label", "ПРИЛОЖЕНИЕ")
+            body_parts.append(
+                f'<w:p><w:pPr>{pb}<w:jc w:val="right"/><w:keepNext/><w:spacing w:before="0" w:after="60" w:line="276" w:lineRule="auto"/></w:pPr>'
+                f'{build_runs_xml(label, base_size=24, base_bold=True)}</w:p>'
+            )
+            body_parts.append(
+                '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:jc w:val="center"/><w:spacing w:before="0" w:after="200" w:line="360" w:lineRule="auto"/></w:pPr>'
                 f'{build_runs_xml(blk.text.upper(), base_size=28, base_bold=True)}</w:p>'
             )
         elif blk.kind == "h2":
@@ -793,10 +843,15 @@ def build_docx(doc: DocumentData, title_cfg: dict, out_docx: Path) -> None:
 
 def inline_to_html(text: str) -> str:
     out = []
+    prev_was_fn = False
     for kind, val in tokenize_inline(text):
         if kind == "fn":
-            out.append(f"<sup>{html.escape(val)}</sup>")
-        elif kind == "bold":
+            sep = "<sup>,</sup>" if prev_was_fn else ""
+            out.append(f"{sep}<sup>{html.escape(val)}</sup>")
+            prev_was_fn = True
+            continue
+        prev_was_fn = False
+        if kind == "bold":
             out.append(f"<strong>{inline_to_html(val)}</strong>")
         elif kind == "italic":
             out.append(f"<em>{html.escape(val)}</em>")
@@ -814,6 +869,8 @@ def build_html(doc: DocumentData, title_cfg: dict, out_html: Path) -> None:
     for blk in doc.blocks:
         if blk.kind == "h1":
             toc_items.append(f'<div class="toc-h1">{html.escape(blk.text.upper())}</div>')
+        elif blk.kind == "appendix":
+            toc_items.append(f'<div class="toc-h1">{html.escape(blk.meta["label"] + ". " + blk.text.upper())}</div>')
         elif blk.kind == "h2":
             toc_items.append(f'<div class="toc-h2">{html.escape(blk.text)}</div>')
 
@@ -938,6 +995,9 @@ def build_html(doc: DocumentData, title_cfg: dict, out_html: Path) -> None:
     for blk in doc.blocks:
         if blk.kind == "h1":
             parts.append(f"<h1>{inline_to_html(blk.text)}</h1>\n")
+        elif blk.kind == "appendix":
+            parts.append(f'<p class="tbl-label" style="page-break-before:always;margin-top:0">{html.escape(blk.meta["label"])}</p>\n')
+            parts.append(f'<h1 style="page-break-before:auto">{inline_to_html(blk.text)}</h1>\n')
         elif blk.kind == "h2":
             parts.append(f"<h2>{inline_to_html(blk.text)}</h2>\n")
         elif blk.kind == "h3":
