@@ -9,7 +9,7 @@ namespace Plate.Core.Tests;
 
 /// <summary>
 /// The example that runs through the diploma's written part (diploma/02-struktura-na-zapiskata.md): the demo account's
-/// 29 daily weigh-ins and the figures calculated from them by hand. A change here has to be made in that table too.
+/// 29 daily weigh-ins and the figures calculated from them step by step, without this code, in diploma/izchisleniya.md. A change here has to be made in that table too.
 /// </summary>
 public class WorkedExampleTests
 {
