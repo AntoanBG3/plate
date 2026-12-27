@@ -19,3 +19,7 @@ build/
 # Personal details for the printed title page (never committed to the public repo)
 zapiska/title-page.local.json
 diagrams/rendered/
+
+# Packages for building the slides
+prezentatsiya/node_modules/
+__pycache__/

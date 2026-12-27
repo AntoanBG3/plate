@@ -2,19 +2,26 @@
 # Starts the diploma version on http://localhost:5130 with demo data, and applies code changes while it runs.
 # Every start puts the demo accounts back to four weeks of data ending today; --reset also drops the local database.
 #
-# Usage: bash tools/demo/run.sh [--reset]
+# Usage: bash tools/demo/run.sh [--reset] [--prepare]
+#   --prepare only fills the database and doesn't start the app. PLATE_DEMO_DATABASE names another database to use.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-database=plate_diploma # as in src/Plate.Web/appsettings.Development.json
+database=${PLATE_DEMO_DATABASE:-plate_diploma} # the default is the one in src/Plate.Web/appsettings.Development.json
+if [ -n "${PLATE_DEMO_DATABASE:-}" ]; then
+    export ConnectionStrings__Default="Host=localhost;Port=5432;Database=$database;Username=gym;Password=gym-dev-only"
+fi
 password='DemoPlate2026!'
 
 reset=false
-case "${1:-}" in
-    "") ;;
-    --reset) reset=true ;;
-    *) echo "Usage: bash tools/demo/run.sh [--reset]" >&2; exit 2 ;;
-esac
+prepare=false
+for option in "$@"; do
+    case "$option" in
+        --reset) reset=true ;;
+        --prepare) prepare=true ;;
+        *) echo "Usage: bash tools/demo/run.sh [--reset] [--prepare]" >&2; exit 2 ;;
+    esac
+done
 
 docker info > /dev/null 2>&1 || { echo "Docker isn't running. Start Docker Desktop and try again." >&2; exit 1; }
 
@@ -58,6 +65,9 @@ if ! grep -qF "admin@plate.local  Dev" <<< "$accounts"; then
     app role grant dev --email admin@plate.local
 fi
 sql "$database" < tools/demo/seed.sql
+if [ "$prepare" = true ]; then
+    exit 0
+fi
 
 cat <<EOT
 
