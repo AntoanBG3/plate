@@ -15,3 +15,7 @@ Thumbs.db
 # Build / export artifacts
 dist/
 build/
+
+# Personal details for the printed title page (never committed to the public repo)
+zapiska/title-page.local.json
+diagrams/rendered/
