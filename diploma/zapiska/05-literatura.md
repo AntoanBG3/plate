@@ -17,7 +17,7 @@
 15. Hevy. (2026). *Workout Tracker App and Hevy Pro*, [www] https://www.hevyapp.com/hevy-pricing-comparison/ (посетен на 27.12.2026 г.).
 16. MacroFactor. (2026). *MacroFactor Nutrition and MacroFactor Workouts Pricing*, [www] https://macrofactor.com/workouts/price/ (посетен на 27.12.2026 г.).
 17. MDN Web Docs. (2026). *HTML, CSS and JavaScript documentation*, [www] https://developer.mozilla.org/ (посетен на 27.12.2026 г.).
-18. Microsoft Learn. (2026). *ASP.NET Core, Entity Framework Core and LINQ documentation*, [www] https://learn.microsoft.com/aspnet/core/ (посетен на 27.12.2026 г.).
+18. Microsoft Learn. (2026). *ASP.NET Core, Entity Framework Core and LINQ documentation*, [www] https://learn.microsoft.com/dotnet/ (посетен на 27.12.2026 г.).
 19. MyFitnessPal. (2026). *Membership Pricing and Features*, [www] https://blog.myfitnesspal.com/myfitnesspal-membership-pricing-tiers/ (посетен на 27.12.2026 г.).
 20. Open Food Facts. (2026). *Open Food Facts API v3 Documentation*, [www] https://openfoodfacts.github.io/openfoodfacts-server/api/ (посетен на 27.12.2026 г.).
 21. OWASP Foundation. (2025). *OWASP Top 10:2025 – The Ten Most Critical Web Application Security Risks*, [www] https://owasp.org/Top10/2025/ (посетен на 27.12.2026 г.).
