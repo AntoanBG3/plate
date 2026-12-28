@@ -29,6 +29,28 @@ public class MixedScriptFixupTests(PostgresFixture fixture) : IClassFixture<Post
     }
 
     [Fact]
+    public async Task HTML_codes_in_a_product_name_are_decoded_and_its_short_name_is_kept()
+    {
+        const string coded = "Кренвирши &quot;Тест&quot;", plain = "Кренвирши \"Тест\"";
+        await using var db = fixture.CreateContext(null);
+        var product = new FoodItem { Name = "Test &amp; frankfurters", NameBg = coded, Brand = "&quot;Тест&quot;", Source = FoodSource.OpenFoodFacts, KcalPer100g = 250 };
+        var typed = new FoodItem { Name = coded, Source = FoodSource.Manual, KcalPer100g = 250 };
+        db.FoodItems.AddRange(product, typed);
+        await db.SaveChangesAsync();
+        db.FoodShortNames.Add(new FoodShortName { FoodItemId = product.Id, Language = "bg", SourceName = coded, ShortName = "Кренвирши" });
+        await db.SaveChangesAsync();
+
+        (await DataFixups.RunAsync(db, default)).HtmlNames.Should().Be(2, "the product and its short name");
+        (await DataFixups.RunAsync(db, default)).HtmlNames.Should().Be(0);
+
+        db.ChangeTracker.Clear();
+        var after = await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == product.Id);
+        (after.Name, after.NameBg, after.Brand).Should().Be(("Test & frankfurters", plain, "\"Тест\""));
+        (await db.FoodShortNames.SingleAsync(s => s.FoodItemId == product.Id)).SourceName.Should().Be(plain);
+        (await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == typed.Id)).Name.Should().Be(coded, "only Open Food Facts names are changed");
+    }
+
+    [Fact]
     public async Task A_garbled_or_misspelt_USDA_name_stored_earlier_is_corrected()
     {
         const string name = "Pork, fresh, variety meats and by-products, leaf fat, raw";

@@ -117,14 +117,14 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
         }
 
         string? First(params string[] fields) => fields
-            .Select(f => product[f]?.ToString().Trim())
+            .Select(f => Text(product[f])?.Trim())
             .FirstOrDefault(v => !string.IsNullOrEmpty(v));
         var en = First("product_name_en", "generic_name_en");
         var bg = First("product_name_bg", "generic_name_bg");
         var primary = First("product_name", "generic_name");
         var name = en ?? primary ?? bg;
         var nameBg = bg ?? (primary is not null && primary.Any(c => c is >= 'А' and <= 'я' or 'Ё' or 'ё') ? primary : null);
-        var brand = product["brands"]?.ToString().Split(',')[0].Trim();
+        var brand = Text(product["brands"])?.Split(',')[0].Trim();
         brand = string.IsNullOrEmpty(brand) ? null : brand;
 
         // No name in any field (feedback #5, a Monster can): the brand and quantity stand in until a user names it.
@@ -146,6 +146,9 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
             NameBg: nameBg,
             Category: FoodCategories.FromTags((product["categories_tags"] as JsonArray ?? []).Select(tag => tag?.ToString() ?? "")));
     }
+
+    /// <summary>Some names are stored with HTML codes in them ("Кренвирши &amp;quot;Стара планина&amp;quot;").</summary>
+    private static string? Text(JsonNode? node) => WebUtility.HtmlDecode(node?.ToString());
 
     /// <summary>A value that is not required to log the product; dropped when it is negative or above <paramref name="max"/>.</summary>
     private static decimal? Optional(JsonNode? node, decimal max) => Num(node) is { } v && v >= 0 && v <= max ? v : null;
