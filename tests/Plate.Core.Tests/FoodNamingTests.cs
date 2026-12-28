@@ -49,6 +49,27 @@ public class FoodNamingTests
     [InlineData("slowly cooked in a pan", FoodState.Cooked)]
     public void A_misleading_or_long_status_is_rejected(string? proposed, FoodState state) =>
         FoodNaming.AcceptStatus(proposed, state).Should().BeNull();
+
+    [Theory]
+    [InlineData("Sour cucumber pickles", "pickled", true)]
+    [InlineData("French fries", "fried", true)]
+    [InlineData("Smoked salmon", "smoked", true)]
+    [InlineData("Chicken breast, raw", "raw", true)]
+    [InlineData("Grilled chicken", "cooked", true)]
+    [InlineData("Печени чушки", "печени", true)]
+    [InlineData("Пушена сьомга", "пушена", true)]
+    [InlineData("Пържени картофи", "сготвени", true)]
+    [InlineData("Baked beans plain", "canned", false)]
+    [InlineData("Strawberries", "raw", false)]
+    [InlineData("Cookies", "cooked", false)]
+    [InlineData("Grilled chicken", "raw", false)]
+    [InlineData("Grilled chicken", "frozen", false)]
+    [InlineData("Raw beef", "frozen raw", false)]
+    [InlineData("Ориз басмати", "сготвен", false)]
+    [InlineData("", "raw", false)]
+    public void A_status_the_name_already_says_is_a_repeat(string name, string status, bool repeats) =>
+        FoodNaming.Repeats(name, status).Should().Be(repeats);
+
     [Theory]
     [InlineData("Honey", false)]
     [InlineData("Кетчуп", false)]

@@ -93,11 +93,13 @@ public class EntryNameTests(AppFixture host) : IClassFixture<AppFixture>
         await s.FoodLog.AddAsync([
             new NewEntry(today, Meal.Lunch, "Ориз басмати", 150, rice, null, EntrySource.Ai, Status: "сготвено"),
             new NewEntry(today, Meal.Lunch, "Пилешки гърди", 200, new Per100g(120, 22.5m, 0, 2.6m), null, EntrySource.Ai, Status: "варена"),
+            new NewEntry(today, Meal.Lunch, "Печени чушки", 100, new Per100g(30, 1, 6, 0.3m), null, EntrySource.Ai, Status: "печени"),
         ], default);
         var riceId = await s.Db.FoodLog.Where(e => e.Description == "Ориз басмати").Select(e => e.Id).SingleAsync();
 
         var log = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/food"));
         log.Should().Contain(">сготвен</span>").And.Contain(">варени</span>").And.NotContain(">сготвено<").And.NotContain(">варена<");
+        log.Should().NotContain(">печени<", "the name already says it");
         System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/food/entries/{riceId}")).Should().Contain("data-status>сготвен</span>");
     }
 

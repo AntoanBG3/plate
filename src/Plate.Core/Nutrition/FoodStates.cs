@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Plate.Core.Nutrition;
 
 /// <summary>
-/// Whether a food's name says it is raw or cooked, for the chip beside an entry's name and the matcher's ranking
+/// Whether a food's name says it is raw or cooked, for the status shown with an entry's name and the matcher's ranking
 /// (SPEC 6.1). Whole words only, so "strawberry" is not raw and "uncooked" is.
 /// </summary>
 public static partial class FoodStates

@@ -3,7 +3,7 @@ using Plate.Core.Nutrition;
 
 namespace Plate.Core.Tests;
 
-/// <summary>The raw or cooked chip beside a food's name comes from the name itself (SPEC 6.1).</summary>
+/// <summary>The raw or cooked status shown with a food's name comes from the name itself (SPEC 6.1).</summary>
 public class FoodStatesTests
 {
     [Theory]

@@ -6,7 +6,7 @@ namespace Plate.Core.Text;
 public enum BulgarianForm { Masculine, Feminine, Neuter, Plural }
 
 /// <summary>
-/// Makes a food's status chip agree with its Bulgarian name: "Ориз · сготвен", "Паста · сготвена", "Картофи · сготвени".
+/// Makes a food's status agree with its Bulgarian name: "Ориз · сготвен", "Паста · сготвена", "Картофи · сготвени".
 /// The fallback status is the catalogue's neuter "сготвено", and the AI namer writes its status without seeing the
 /// grammar of the name, so both can disagree. Only known state adjectives are changed, by their ending.
 /// </summary>

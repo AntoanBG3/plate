@@ -69,7 +69,7 @@ public class ConfirmFoodsTests(E2EFixture app) : IClassFixture<E2EFixture>
         saved.Description.Should().Be(pickedName);
         saved.Status.Should().Be(string.IsNullOrEmpty(pickedStatus) ? null : pickedStatus);
 
-        // The food log shows the name on its own line and "150 g · protein" under it, with the status chip.
+        // The food log shows the name on its own line and "150 g · protein" under it, then the status.
         var logged = phone.Page.Locator(".swipe-row .fd-entry").Last;
         (await logged.Locator(".entry-title").TextContentAsync()).Should().Be(pickedName);
         (await logged.Locator(".fd-meta").TextContentAsync()).Should().StartWith("150 g ·");
