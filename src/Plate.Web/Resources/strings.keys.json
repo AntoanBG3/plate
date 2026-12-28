@@ -695,6 +695,9 @@
   "Change this entry's amount instead.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
+  "Check each value against the label.": [
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  ],
   "Check foods": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
@@ -2445,7 +2448,7 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
-  "Read from the photo. Check each value against the label.": [
+  "Read from the photo": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Read it": [

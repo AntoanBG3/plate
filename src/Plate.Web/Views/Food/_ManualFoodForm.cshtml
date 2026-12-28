@@ -44,12 +44,18 @@
     }
     @if (label is not null)
     {
-        <div class="banner is-success" role="status">@Ui.Icon("done")<span>@L["Read from the photo. Check each value against the label."]
-            @foreach (var note in label.Notes.Concat(label.Warnings))
+        <div class="label-read" role="status">
+            <p class="label-read-title">@Ui.Icon("done")@L["Read from the photo"]</p>
+            <p>@L["Check each value against the label."]</p>
+            @foreach (var note in label.Notes)
             {
-                <br />@L[note]
+                <p>@L[note]</p>
             }
-        </span></div>
+            @foreach (var warning in label.Warnings)
+            {
+                <p class="label-read-warning">@Ui.Icon("alert")@L[warning]</p>
+            }
+        </div>
     }
     <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/items">
         <input type="hidden" name="date" value="@date" />
