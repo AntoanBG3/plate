@@ -311,7 +311,7 @@ product,3800747621141,Плодова напитка от портокал,,Prisu
 product,3800228183045,Типов хляб,Tipov brown bread,Симид,261,7.4,54.3,1,,https://world.openfoodfacts.org/product/3800228183045,3.5,0.1,,,BreadAndGrains
 product,4049726005681,Пчелен мед,,Брей!,327,1.7,80,0,,https://world.openfoodfacts.org/product/4049726005681,0,0,,,SweetsAndSnacks
 product,3800106209270,Българско овче кисело мляко 6.5%,,Димитър Маджаров,97,5.2,4.2,6.5,,https://world.openfoodfacts.org/product/3800106209270,0,4.2,,,DairyAndEggs
-product,3800501438008,Бяло саламурено краве сирене,,Кърнаре,252,17,1,20,,https://world.openfoodfacts.org/product/3800501438008,0,13,,,DairyAndEggs
+product,3800501438008,Бяло саламурено краве сирене,Cow's milk white brined cheese,Кърнаре,252,17,1,20,,https://world.openfoodfacts.org/product/3800501438008,0,13,,,DairyAndEggs
 product,3800233682649,Био кокосово мляко на прах,,Dragon Superfoods,703,7,27,63,,https://world.openfoodfacts.org/product/3800233682649,0,60,,,NutsAndSeeds
 product,3800061605902,Ная вафли класик,,Престиж,528.7,5.8,62.7,28.3,,https://world.openfoodfacts.org/product/3800061605902,,12.6,,,SweetsAndSnacks
 product,1107130002627,Кашкавал от краве мляко,,Мероне,354,24,1.4,28,,https://world.openfoodfacts.org/product/1107130002627,,17.3,,,DairyAndEggs
@@ -357,7 +357,7 @@ product,3800047757823,Фини точени кори,,Фамилия,292,9.1,63.
 product,3800012123134,Майонеза лека,,Олинеза,389,0.5,4.5,41,,https://world.openfoodfacts.org/product/3800012123134,0,4.1,,,SaucesAndSpices
 product,3800048308277,Активиа киноа и лешници,,Danone,91,3.5,12.7,2.9,,https://world.openfoodfacts.org/product/3800048308277,1.2,2,,,DairyAndEggs
 product,3800207820961,Кисело мляко 4.2%,Yogurt 4.2%,Тертер,70,3.6,4.4,4.2,,https://world.openfoodfacts.org/product/3800207820961,0,2.6,,,DairyAndEggs
-product,3800104613116,Бяло саламурено краве сирене,,Мероне,263,16,0.6,22,,https://world.openfoodfacts.org/product/3800104613116,0,12,,,DairyAndEggs
+product,3800104613116,Бяло саламурено краве сирене,Cow's milk white brined cheese,Мероне,263,16,0.6,22,,https://world.openfoodfacts.org/product/3800104613116,0,12,,,DairyAndEggs
 product,3800106407942,Червен боб,,Krina,80.56,5.5,14.7,0.3,,https://world.openfoodfacts.org/product/3800106407942,1.4,0.1,,,Legumes
 product,3800106209249,Краве кисело мляко 4.5%,,Димитър Маджаров,70,3.2,4.2,4.5,,https://world.openfoodfacts.org/product/3800106209249,,2.9,,,DairyAndEggs
 product,8695077015884,Пилешко месо за дюнер,,bim,204,21.6,2.3,12,,https://world.openfoodfacts.org/product/8695077015884,,2.2,,,Meat
@@ -507,7 +507,7 @@ product,3800014223238,Едросмляна пикантна лютеница,Coa
 product,20710187,Пастет,,BARONI,179,8.1,2.9,15,,https://world.openfoodfacts.org/product/20710187,,5.9,,,Meat
 product,2409222002560,Кашкавал Лудогорие,,стил еа,302,22,2,22,,https://world.openfoodfacts.org/product/2409222002560,,15,,,DairyAndEggs
 product,8690526455785,Солети Crax chese,,eti,473,9.7,61,20,,https://world.openfoodfacts.org/product/8690526455785,3.5,10,,,SweetsAndSnacks
-product,2893970004721,бяло саламурено сирене,,ЕЛЕНА,266,16,1,22,,https://world.openfoodfacts.org/product/2893970004721,,12.1,,,DairyAndEggs
+product,2893970004721,бяло саламурено сирене,White brined cheese,ЕЛЕНА,266,16,1,22,,https://world.openfoodfacts.org/product/2893970004721,,12.1,,,DairyAndEggs
 product,3800079190193,"Незагирана билкова напитка със стевия, невен, салвия, коприва с аромат на зелена ябълка",,lifestream,1.03,0,0.23,0,,https://world.openfoodfacts.org/product/3800079190193,0,0,,,Drinks
 product,4034900008503,Продукт за мазане на растителна основа,,Meggle,684,0,0,76,,https://world.openfoodfacts.org/product/4034900008503,,29,,,FatsAndOils
 product,3800131306692,Кисели краставички,,Ф вкус,35,0.4,7.6,0.3,,https://world.openfoodfacts.org/product/3800131306692,,0.1,,,Vegetables
@@ -586,7 +586,7 @@ product,20942083,Немски пастет за малки и големи,,Piko
 product,20396732,Свинска шунка варена,,Baroni,111,12.5,1.8,6,,https://world.openfoodfacts.org/product/20396732,0,2,,,Meat
 product,20128975,Варена шунка,,Goodies Meat production,140,12.5,1,9.5,,https://world.openfoodfacts.org/product/20128975,,4,,,Meat
 product,5201360585816,Кроасан Дабъл Макс лешник и какао,,,496,7,44,32,,https://world.openfoodfacts.org/product/5201360585816,,15,,,SweetsAndSnacks
-product,20963576,Луканка смядовска,,Pikok,441,24.6,2.1,37,,https://world.openfoodfacts.org/product/20963576,,19,,,Meat
+product,20963576,Луканка смядовска,Smyadovska Lukanka dry sausage,Pikok,441,24.6,2.1,37,,https://world.openfoodfacts.org/product/20963576,,19,,,Meat
 product,20709426,Шпеков салам,Shpekov salami,Pikok,264,23.5,1.9,18,,https://world.openfoodfacts.org/product/20709426,,9.8,,,Meat
 product,20319885,Тиквички с кисело мляко,,Родна стряха,181,3.2,7,15.6,,https://world.openfoodfacts.org/product/20319885,,2.3,,,Dishes
 product,20709600,Тахан халва от български слънчоглед,,Родна стряха,539,11.9,47.9,33,,https://world.openfoodfacts.org/product/20709600,,2.9,,,SweetsAndSnacks
@@ -856,7 +856,7 @@ product,5900452078884,Бебешко пюре,,Gerber,161,7.3,18,5.3,,https://wo
 product,2891082007906,Сирене,White brined cheese,Тракийка,181,14,4.2,12,,https://world.openfoodfacts.org/product/2891082007906,,8,,,DairyAndEggs
 product,3800047729004,Сурово-сушен салам тип луканков,,Орехите,407,19,1.8,36,,https://world.openfoodfacts.org/product/3800047729004,0,16,,,Meat
 product,3800079204838,Газирана безалкохолна напитка с вкус манго с подсладители,,Aspasia,2.5,0,0.5,0,,https://world.openfoodfacts.org/product/3800079204838,0,0,,,Drinks
-product,20324452,Пълнозърнест хляб,,Tastino,257,8,50,1.5,,https://world.openfoodfacts.org/product/20324452,5.5,0.4,,,BreadAndGrains
+product,20324452,Пълнозърнест хляб,Whole grain bread,Tastino,257,8,50,1.5,,https://world.openfoodfacts.org/product/20324452,5.5,0.4,,,BreadAndGrains
 product,3800228182154,Селски бял хляб,,Симид,253,7.5,51.5,1.1,,https://world.openfoodfacts.org/product/3800228182154,3.5,0.1,,,BreadAndGrains
 product,3800210981543,Пълнозърнест хляб със семена от тиква и слънчоглед,,Живена,304,12.4,38,10,,https://world.openfoodfacts.org/product/3800210981543,6,1.8,,,BreadAndGrains
 product,3800500988016,Лаваш,,Dina,274,8.9,54.7,2.1,,https://world.openfoodfacts.org/product/3800500988016,,0.5,,,BreadAndGrains
@@ -1120,7 +1120,7 @@ product,3800131307163,Боб С Лютеница,Beans with Lyutenitsa pepper an
 product,3800837435795,Габровска Пастърма,,Тандем,193,38,1.2,4,,https://world.openfoodfacts.org/product/3800837435795,0.2,1,,,Meat
 product,3800064520448,Замразени Черни Боровинки,,Magre,37,0.6,7.4,0.6,,https://world.openfoodfacts.org/product/3800064520448,2.4,,,,Fruit
 product,4049726005995,Свински Гърди,,Шеф Месар,218,16,0.5,17,,https://world.openfoodfacts.org/product/4049726005995,,6.9,,,Meat
-product,3800202288100,Овесени ядки,Oat flakes,Dr. Keskin,381,11.8,69,6.5,,https://world.openfoodfacts.org/product/3800202288100,,1.2,,,BreadAndGrains
+product,3800202288100,Овесени ядки,Rolled oats,Dr. Keskin,381,11.8,69,6.5,,https://world.openfoodfacts.org/product/3800202288100,,1.2,,,BreadAndGrains
 product,3800201452045,Бяло Саламурено Сирене,White brined cheese,Елена,266,16,1,22,,https://world.openfoodfacts.org/product/3800201452045,,12.1,,,DairyAndEggs
 product,78502000,Сандвич С Пиле И Хумус,,Eat And Go,248,16.2,22.2,10.5,,https://world.openfoodfacts.org/product/78502000,,3.8,,,Dishes
 product,8695077004642,Пюре От Чушки,,Yurdum,112,2.5,23,0.4,,https://world.openfoodfacts.org/product/8695077004642,2.5,0.1,,,Vegetables
@@ -1153,7 +1153,7 @@ product,3800218254465,Хумус класически,,Harmonica,216,7.3,19.4,12
 product,3800226521207,Заквасена сметана 20%,,Саяна,204,2.5,3.5,20,,https://world.openfoodfacts.org/product/3800226521207,0,12.8,,,DairyAndEggs
 product,3800231302426,Краве кашкавал,Cow's milk Kashkaval yellow cheese,LaCrima,341,24.5,1.2,26.5,,https://world.openfoodfacts.org/product/3800231302426,0,16.9,,,DairyAndEggs
 product,3800235750315,"Кисело мляко БДС 3,6%",,Мургаш,62,3.2,4.3,3.6,,https://world.openfoodfacts.org/product/3800235750315,0,2.2,,,DairyAndEggs
-product,5310267003221,Бяло саламурено краве сирене,,President,250,16,1.5,20,,https://world.openfoodfacts.org/product/5310267003221,0,13,,,DairyAndEggs
+product,5310267003221,Бяло саламурено краве сирене,Cow's milk white brined cheese,President,250,16,1.5,20,,https://world.openfoodfacts.org/product/5310267003221,0,13,,,DairyAndEggs
 product,3800232441360,Липов пчелен мед,,Пчелинъ,331,0.05,82.7,0.02,,https://world.openfoodfacts.org/product/3800232441360,0,0,,,SweetsAndSnacks
 product,3800112205532,Гъби печурки,,Фамилекс,26,2.7,3.1,0.36,,https://world.openfoodfacts.org/product/3800112205532,0,0.13,,,Vegetables
 product,4337185538568,Зелени маслини без костилки,,K-Classic,144,0.9,0,15,,https://world.openfoodfacts.org/product/4337185538568,2.8,2,,,Vegetables
@@ -1208,7 +1208,7 @@ product,3800047792879,Луканка резерва,Reserve Lukanka dry sausage,
 product,5201004531148,Обикновени бисквити,,Papadopoulos,425,8,67,15,,https://world.openfoodfacts.org/product/5201004531148,7.2,7.1,,,SweetsAndSnacks
 product,3800226521191,Кашкавал от краве мляко,,Саяна,357,28.7,0.6,27,,https://world.openfoodfacts.org/product/3800226521191,0,19,,,DairyAndEggs
 product,4056489473039,Гюбек,,Родна стряха,320,23,3,24,,https://world.openfoodfacts.org/product/4056489473039,,18,,,DairyAndEggs
-product,3800081420233,Овесени ядки,Oat flakes,Bioset,373,13.2,68.1,6.9,,https://world.openfoodfacts.org/product/3800081420233,7.2,1.1,,,BreadAndGrains
+product,3800081420233,Овесени ядки,Rolled oats,Bioset,373,13.2,68.1,6.9,,https://world.openfoodfacts.org/product/3800081420233,7.2,1.1,,,BreadAndGrains
 product,4337185507533,гофрета,,K-CLASSIC,471,8.1,50,26,,https://world.openfoodfacts.org/product/4337185507533,2.3,13,,,SweetsAndSnacks
 product,4056489203469,Сирене Бри,Brie cheese,Chêne d'Argent,342,17,1,30,,https://world.openfoodfacts.org/product/4056489203469,,21,,,DairyAndEggs
 product,3800849213381,Кисели краставички,,Metro chef,49,1,11,0.1,,https://world.openfoodfacts.org/product/3800849213381,0,0,,,Vegetables
@@ -1291,7 +1291,7 @@ product,3800210120010,Пълнозърнести бисквити с лимец 
 product,8410505002621,Сварен бял боб Алубия,,Luengo,81,5.3,12,0,,https://world.openfoodfacts.org/product/8410505002621,6.1,0,,,Legumes
 product,3800208640346,Домашна юфка пълнозърнеста,,Етър,353,12.2,73.2,0.28,,https://world.openfoodfacts.org/product/3800208640346,4.55,0.06,,,BreadAndGrains
 product,3800220580965,Бяло саламурено козе сирене,,Beliisa,264,17,1,21,,https://world.openfoodfacts.org/product/3800220580965,,16,,,DairyAndEggs
-product,3800748051398,кисело мляко 3.6%,,Olympus,62,3.2,4.2,3.6,,https://world.openfoodfacts.org/product/3800748051398,,2.3,,,DairyAndEggs
+product,3800748051398,кисело мляко 3.6%,Yogurt 3.6%,Olympus,62,3.2,4.2,3.6,,https://world.openfoodfacts.org/product/3800748051398,,2.3,,,DairyAndEggs
 product,3800107801589,Пшенично брашно тип 500,,Житко,355.71,11.02,73.63,1.01,,https://world.openfoodfacts.org/product/3800107801589,4.01,0.22,,,BreadAndGrains
 product,3800151000341,Прясно краве мляко 3%,,Здравец,56,3,4.2,3,,https://world.openfoodfacts.org/product/3800151000341,,1.8,,,DairyAndEggs
 product,20469344,Доматен сос с манатарки,,Italiamo,57,1.3999999761581,5.0999999046326,2.7999999523163,,https://world.openfoodfacts.org/product/20469344,,0.40000000596046,,,SaucesAndSpices
@@ -1309,10 +1309,10 @@ product,9260465783028,Гризини с маково семе,,Salza,450,9.4,74,
 product,3800837425024,Шпек,,Тандем,244,24,1.9,15.5,,https://world.openfoodfacts.org/product/3800837425024,0.6,8.5,,,Meat
 product,3800748051244,Краве кисело мляко Чудно 2.5%,,Верея,55,3.8,4.4,2.5,,https://world.openfoodfacts.org/product/3800748051244,0,1.6,,,DairyAndEggs
 product,3800201980029,Кисело краве мляко 2.0%,,Пършевица,48,3.2,4.3,2,,https://world.openfoodfacts.org/product/3800201980029,0,1.29,,,DairyAndEggs
-product,3800136200148,Бяло саламурено сирене,,Опицвет,229,15.98,1.58,26,,https://world.openfoodfacts.org/product/3800136200148,,17.98,,,DairyAndEggs
+product,3800136200148,Бяло саламурено сирене,White brined cheese,Опицвет,229,15.98,1.58,26,,https://world.openfoodfacts.org/product/3800136200148,,17.98,,,DairyAndEggs
 product,3800231730878,Кисело краве мляко 4.5%,,Йоанна,73,3.2,4.9,4.5,,https://world.openfoodfacts.org/product/3800231730878,,3.1,,,DairyAndEggs
 product,3800226520453,Прясно мляко 3%,Fresh milk 3%,Саяна,56.6,3.2,4.2,3,,https://world.openfoodfacts.org/product/3800226520453,,2.2,,,DairyAndEggs
-product,3800143980187,Бяло саламурено краве сирене,,Лесидрен,270,13.09,1.62,23.5,,https://world.openfoodfacts.org/product/3800143980187,0,15.48,,,DairyAndEggs
+product,3800143980187,Бяло саламурено краве сирене,Cow's milk white brined cheese,Лесидрен,270,13.09,1.62,23.5,,https://world.openfoodfacts.org/product/3800143980187,0,15.48,,,DairyAndEggs
 product,3800061608804,Тунквани вафлени торти Хипер с какао и фъстъци,,Плестиж,556.7,7.2,56.6,33.5,,https://world.openfoodfacts.org/product/3800061608804,,17.3,,,SweetsAndSnacks
 product,3800061803391,Вафли Хели Маскарпоне,,BG LINE,399.47,4.13,72.9,10.15,,https://world.openfoodfacts.org/product/3800061803391,,3.86,,,SweetsAndSnacks
 product,3800231730939,Заквасена сметана 20%,,Йоанна,204,2.5,3.6,20,,https://world.openfoodfacts.org/product/3800231730939,,17,,,DairyAndEggs
@@ -1345,7 +1345,7 @@ product,3800748051329,Верея напитка овес и ванилия,,Ве
 product,3800008645268,Бонбони Черноморец,,Победа,541,8.7,50,33,,https://world.openfoodfacts.org/product/3800008645268,4.7,14,,,SweetsAndSnacks
 product,3800232890076,Кускус,,Sole mio,360,11.5,73.6,1.5,,https://world.openfoodfacts.org/product/3800232890076,3,0.3,,,BreadAndGrains
 product,3800251851324,ВЕГАН КЕТО ВАФЛА ПЕПЕ 30 гр.,,Pepe,592,10,40,46,,https://world.openfoodfacts.org/product/3800251851324,9,31,,,SweetsAndSnacks
-product,3800226520743,Краве сирене,,Саяна,226,14,4.2,17,,https://world.openfoodfacts.org/product/3800226520743,,11,,,DairyAndEggs
+product,3800226520743,Краве сирене,Cow's milk white brined cheese,Саяна,226,14,4.2,17,,https://world.openfoodfacts.org/product/3800226520743,,11,,,DairyAndEggs
 product,3800218250221,Кори за баница,,harmonica,310,8.7,65.8,1.4,,https://world.openfoodfacts.org/product/3800218250221,,0.6,,,BreadAndGrains
 product,3800500207179,Бабек,,Деликатесен,329.7,25.32,1.01,24.93,,https://world.openfoodfacts.org/product/3800500207179,,10.16,,,Meat
 product,3800012131221,Горчица,,Олинеза,144,1.5,20.6,6.2,,https://world.openfoodfacts.org/product/3800012131221,,0.6,,,SaucesAndSpices
@@ -1363,7 +1363,7 @@ product,3800106404910,Черен ориз,Black rice,Metro Chef,374,8.9,76,3.3,,
 product,3800201980371,Прясно краве мляко 3.6 %,,Пършевица,63.6,3.2,4.5,3.6,,https://world.openfoodfacts.org/product/3800201980371,0,2.3,,,DairyAndEggs
 product,8003635001239,Червен Боб,,Degusto,53,4.4,5.3,0.3,,https://world.openfoodfacts.org/product/8003635001239,5.8,0,,,Legumes
 product,3800208640056,Кус кус,,Етър,317,10,76,1,,https://world.openfoodfacts.org/product/3800208640056,2,0,,,BreadAndGrains
-product,3800233810387,Краве сирене,,Егрек,240,15.3,1.9,19,,https://world.openfoodfacts.org/product/3800233810387,0,11.9,,,DairyAndEggs
+product,3800233810387,Краве сирене,Cow's milk white brined cheese,Егрек,240,15.3,1.9,19,,https://world.openfoodfacts.org/product/3800233810387,0,11.9,,,DairyAndEggs
 product,8003948003357,Салам с трюфели,,Diforti,378,31,0.5,28,,https://world.openfoodfacts.org/product/8003948003357,0,9.5,,,Meat
 product,3800226522860,Хомогенизирано Краве мляко 1%,,Саяна,35,2.6,3.8,1,,https://world.openfoodfacts.org/product/3800226522860,0,0.6,,,DairyAndEggs
 product,3800102750479,Мюсли бисквити с бананов чипс и стафиди,,Боровец,493,6.8,63,23,,https://world.openfoodfacts.org/product/3800102750479,3.4,2.3,,,SweetsAndSnacks
@@ -1534,7 +1534,7 @@ product,20006334,Мраморен сладкиш,,Kuchenzauber,429,5.6,49.1,22.9
 product,3800226523065,Българско бяло саламурено краве сирене,,Саяна,283,17,4.2,22,,https://world.openfoodfacts.org/product/3800226523065,0,15.5,,,DairyAndEggs
 product,4049726053811,Бански старец,,Брей!,480,28,2,40,,https://world.openfoodfacts.org/product/4049726053811,,16,,,Meat
 product,3800740030452,Апетитно лютив паста сос,,Deroni,69,1.4,9.2,3,,https://world.openfoodfacts.org/product/3800740030452,0,0.3,,,SaucesAndSpices
-product,3800091730476,Пълнозърнест хляб,,Вита,222,9,39,1.4,,https://world.openfoodfacts.org/product/3800091730476,8,0.6,,,BreadAndGrains
+product,3800091730476,Пълнозърнест хляб,Whole grain bread,Вита,222,9,39,1.4,,https://world.openfoodfacts.org/product/3800091730476,8,0.6,,,BreadAndGrains
 product,2803372002027,"Делокатесна шунка варена, печена",,Dulano,137,19.7,1,6,,https://world.openfoodfacts.org/product/2803372002027,0.2,2,,,Meat
 product,3577060000150,Пуканки с аромат на масло,,K-Classic,475,9.1,57,21,,https://world.openfoodfacts.org/product/3577060000150,11,4.4,,,SweetsAndSnacks
 product,3800112180013,Хомогенизирано краве мляко,,my Day,44,3,4.7,1.5,,https://world.openfoodfacts.org/product/3800112180013,,1,,,DairyAndEggs
@@ -1546,7 +1546,7 @@ product,4056489508298,Пилешки пастет,Chicken pate,Pirates,236,12.6,
 product,3800061607470,Бисквити кафе,Coffee biscuits,Престиж,504.3,6.9,62.7,25.1,,https://world.openfoodfacts.org/product/3800061607470,,15.7,,,SweetsAndSnacks
 product,3800207945497,Белен слънчоглед,,ELIT NUTS,639,18,13,56.5,,https://world.openfoodfacts.org/product/3800207945497,,6.6,,,NutsAndSeeds
 product,3800061605698,Тунквани бисквити със сладко от смокини,,Престиж,451.1,5.3,68.1,17.5,,https://world.openfoodfacts.org/product/3800061605698,0,10.6,,,SweetsAndSnacks
-product,3800005002330,овесени ядки,Oat flakes,Слънчо,325,11,51,6.2,,https://world.openfoodfacts.org/product/3800005002330,,1.2,,,BreadAndGrains
+product,3800005002330,овесени ядки,Rolled oats,Слънчо,325,11,51,6.2,,https://world.openfoodfacts.org/product/3800005002330,,1.2,,,BreadAndGrains
 product,4018077668333,чипс,Chips,Lorenz,542,5.5,49,35,,https://world.openfoodfacts.org/product/4018077668333,4.4,2.6,,,SweetsAndSnacks
 product,3800209953711,Млечна закуска,,Бейкъри ЕООД,184,8.2,28.5,4.12,,https://world.openfoodfacts.org/product/3800209953711,,1.3,,,SweetsAndSnacks
 product,3800228181195,Хляб Добруджа,,Симид,262,7.5,55,1,,https://world.openfoodfacts.org/product/3800228181195,2.5,0.1,,,BreadAndGrains
@@ -1557,7 +1557,7 @@ product,4056489234159,Пилешки гърди,Chicken breast,Dulano,114,22,2,2
 product,5711953158445,Крема сирене,Cream cheese,Arla,252,4.5,3,25,,https://world.openfoodfacts.org/product/5711953158445,0,16,,,DairyAndEggs
 product,4025500235048,Млечна напитка с вкус на ванилия,,Müller,80,6.6,10.2,1.4,,https://world.openfoodfacts.org/product/4025500235048,,0.9,,,DairyAndEggs
 product,3800224890763,FitSpo PRO Series протеинов бар - Бисквитки,,fitspo,402,36.2,26.4,17.5,,https://world.openfoodfacts.org/product/3800224890763,5.06,5.65,,,SweetsAndSnacks
-product,3800153703752,Бяло саламурено сирене,,Дядо Владо,221,13.8,1.1,18,,https://world.openfoodfacts.org/product/3800153703752,,15.4,,,DairyAndEggs
+product,3800153703752,Бяло саламурено сирене,White brined cheese,Дядо Владо,221,13.8,1.1,18,,https://world.openfoodfacts.org/product/3800153703752,,15.4,,,DairyAndEggs
 product,3800500547251,Какаов крем с лешници,,Torfellini,539,9.5,47.3,35.4,,https://world.openfoodfacts.org/product/3800500547251,8.8,8.6,,,SweetsAndSnacks
 product,8076809521543,Сос за спагети Рикота,Spaghetti sauce Ricotta,Barilla,97,3.4,6.8,5.8,,https://world.openfoodfacts.org/product/8076809521543,1.8,1.9,,,SaucesAndSpices
 product,3800202731217,Баклава с орехи,,Данели,348,3.92,63.93,9.35,,https://world.openfoodfacts.org/product/3800202731217,0,1.31,,,SweetsAndSnacks
@@ -1609,9 +1609,9 @@ product,3800232890007,Спагети от грис от твърда пшени�
 product,4250365906073,Краве масло,Cow's butter,Deutsche Markenbutter,743,0.7,0.6,82,,https://world.openfoodfacts.org/product/4250365906073,0,55,,,FatsAndOils
 product,8710448562030,Дижонска горчица,,Remia,162,8.1,6,10,,https://world.openfoodfacts.org/product/8710448562030,3,0.8,,,SaucesAndSpices
 product,2857656003859,Краве кашкавал,Cow's milk Kashkaval yellow cheese,Makler komers,290,22,1,22,,https://world.openfoodfacts.org/product/2857656003859,,14,,,DairyAndEggs
-product,3800143980194,Краве сирене,,Каймакъ,270,13.09,1.62,23.5,,https://world.openfoodfacts.org/product/3800143980194,,15.48,,,DairyAndEggs
-product,3800106204060,Краве сирене,,Димитър Маджаров,264,14.25,1.2,22.5,,https://world.openfoodfacts.org/product/3800106204060,0,14.63,,,DairyAndEggs
-product,5941875905524,Краве сирене,,Olympus,261,15,0.7,22,,https://world.openfoodfacts.org/product/5941875905524,0,15.4,,,DairyAndEggs
+product,3800143980194,Краве сирене,Cow's milk white brined cheese,Каймакъ,270,13.09,1.62,23.5,,https://world.openfoodfacts.org/product/3800143980194,,15.48,,,DairyAndEggs
+product,3800106204060,Краве сирене,Cow's milk white brined cheese,Димитър Маджаров,264,14.25,1.2,22.5,,https://world.openfoodfacts.org/product/3800106204060,0,14.63,,,DairyAndEggs
+product,5941875905524,Краве сирене,Cow's milk white brined cheese,Olympus,261,15,0.7,22,,https://world.openfoodfacts.org/product/5941875905524,0,15.4,,,DairyAndEggs
 product,3800501736050,Пуешки кюфтета,,Делиа,116,20.7,0.4,3.5,,https://world.openfoodfacts.org/product/3800501736050,,1.5,,,Meat
 product,2825590002689,Свинска пастърма,,Брей!,182,32.3,1.2,5.3,,https://world.openfoodfacts.org/product/2825590002689,,1.27,,,Meat
 product,20322717,Тиквено семе,,Alesto,591,28.5,21.6,42.3,,https://world.openfoodfacts.org/product/20322717,4.9,10.4,,,NutsAndSeeds
@@ -1773,14 +1773,14 @@ product,3800740011260,Кетчуп класик,,Deroni,122,0.8,28,0.5,,https://
 product,3800014283287,Сок от портокал от концентрат 100%,,Premium fresh,46,0.4,10.8,0,,https://world.openfoodfacts.org/product/3800014283287,0,0,,,Drinks
 product,2816860017670,Прясно пилешко месо,,Fragedo,112,21.68,0.44,2.62,,https://world.openfoodfacts.org/product/2816860017670,0,1,,,Meat
 product,2807930008186,Българско бяло саламурено сирене,,Metro chef,283,17,4.2,22,,https://world.openfoodfacts.org/product/2807930008186,0,15.5,,,DairyAndEggs
-product,3800201980289,Бяло саламурено краве сирене,,Пършевица,264,15,1.4,22,,https://world.openfoodfacts.org/product/3800201980289,0,14.28,,,DairyAndEggs
+product,3800201980289,Бяло саламурено краве сирене,Cow's milk white brined cheese,Пършевица,264,15,1.4,22,,https://world.openfoodfacts.org/product/3800201980289,0,14.28,,,DairyAndEggs
 product,3800849212032,Моцарела,,Fine life,194,16,2.2,14,,https://world.openfoodfacts.org/product/3800849212032,0,9,,,DairyAndEggs
 product,3800019102071,Пшенично брашно за козунак,,София мел,343,10.6,71.8,1,,https://world.openfoodfacts.org/product/3800019102071,2,0.2,,,BreadAndGrains
-product,3800094401335,Бяло саламурено краве сирене,,Мургаш,207,15,0.7,16,,https://world.openfoodfacts.org/product/3800094401335,0,10.4,,,DairyAndEggs
+product,3800094401335,Бяло саламурено краве сирене,Cow's milk white brined cheese,Мургаш,207,15,0.7,16,,https://world.openfoodfacts.org/product/3800094401335,0,10.4,,,DairyAndEggs
 product,4063367391255,Червени чушки нарязани,,K Classic,34,0.6,7.1,0.5,,https://world.openfoodfacts.org/product/4063367391255,1,0.1,,,Vegetables
 product,8697418621570,Ниско маслен кашкавал за тостери,,Bahcebasi,224,31,3,10,,https://world.openfoodfacts.org/product/8697418621570,,7,,,DairyAndEggs
 product,3800228120316,Нахут,,Chef is...,119,6.6,14,2.5,,https://world.openfoodfacts.org/product/3800228120316,6.8,0.4,,,Legumes
-product,3800748060703,Бяло саламурено краве сирене,,Верея,243,15,3,19,,https://world.openfoodfacts.org/product/3800748060703,0,12.35,,,DairyAndEggs
+product,3800748060703,Бяло саламурено краве сирене,Cow's milk white brined cheese,Верея,243,15,3,19,,https://world.openfoodfacts.org/product/3800748060703,0,12.35,,,DairyAndEggs
 product,3800231332133,Козе сирене,Goat's milk white brined cheese,Vedrare,287,19,1,23,,https://world.openfoodfacts.org/product/3800231332133,0,15,,,DairyAndEggs
 product,3800061600334,Вафли Ная класик,,Престиж,528.7,5.8,62.7,28.3,,https://world.openfoodfacts.org/product/3800061600334,,12.6,,,SweetsAndSnacks
 product,3800207820299,Краве кисело мляко 4%,Cow's milk yogurt 4%,Боженци,69,3.8,4.4,4,,https://world.openfoodfacts.org/product/3800207820299,0,2.4,,,DairyAndEggs
@@ -1797,7 +1797,7 @@ product,3800231301146,Краве сирене БДС,,LaCrima,268,18,0.5,21.5,,h
 product,3800204530528,Кашкавал от краве мляко,,Murgash,352,24.1,3.1,27,,https://world.openfoodfacts.org/product/3800204530528,0,18.3,,,DairyAndEggs
 product,3800212491699,Топено сирене с аромат на шунка,,Бор Чвор,246,20,1,18,,https://world.openfoodfacts.org/product/3800212491699,0,10,,,DairyAndEggs
 product,2098765703111,Украинско слънчогледово олио,,Extra line,827,0,0,92,,https://world.openfoodfacts.org/product/2098765703111,0,9.2,,,FatsAndOils
-product,3800070700063,Крема Сирене,,Вълчев,250,7.8,2.9,23,,https://world.openfoodfacts.org/product/3800070700063,0,16,,,DairyAndEggs
+product,3800070700063,Крема Сирене,Cream cheese,Вълчев,250,7.8,2.9,23,,https://world.openfoodfacts.org/product/3800070700063,0,16,,,DairyAndEggs
 product,3800207820831,Кисело мляко с каймак 2%,,Тертер,50,3.2,4.7,2,,https://world.openfoodfacts.org/product/3800207820831,0,1.1,,,DairyAndEggs
 product,5941445676182,чипс помбер кетчуп,Pom-Bär ketchup chips,Pombar,508,3.1,62,27,,https://world.openfoodfacts.org/product/5941445676182,,2.4,,,SweetsAndSnacks
 product,4049726006732,Български нахут,,Брей!,329,20,42,6,,https://world.openfoodfacts.org/product/4049726006732,12,1.09,,,Legumes
@@ -1955,7 +1955,7 @@ product,3800200829442,Сушени сливи без костилка,,Rois,322,
 product,3800069803669,Трапезна вода,,Clever,0,0,0,0,,https://world.openfoodfacts.org/product/3800069803669,0,0,,,Drinks
 product,3800233353266,Натурални фурми с костилка,,Andiya,282,2.450000047683716,75.02999877929688,0.38999998569488525,,https://world.openfoodfacts.org/product/3800233353266,8,,,,Fruit
 product,3800207942625,Пържен фъстък,,ЕЛИТ,673,28,15.7,53.5,,https://world.openfoodfacts.org/product/3800207942625,8.2,9,,,NutsAndSeeds
-product,3800202288124,Овесени ядки,Oat flakes,Dr. Keskin,381,9.3,70.6,7.4,,https://world.openfoodfacts.org/product/3800202288124,,1.3,,,BreadAndGrains
+product,3800202288124,Овесени ядки,Rolled oats,Dr. Keskin,381,9.3,70.6,7.4,,https://world.openfoodfacts.org/product/3800202288124,,1.3,,,BreadAndGrains
 product,3800747621134,PRISUN грейпфрут,,PRISUN,46,0.5,11.6,0.5,,https://world.openfoodfacts.org/product/3800747621134,,0,,,Drinks
 product,8052575090742,Био лешников и какаов крем,,Rigoni di Asiago,545,5.4,55,33,,https://world.openfoodfacts.org/product/8052575090742,4.8,5.5,,,SweetsAndSnacks
 product,2243150005961,Шунка от свинско месо,Pork ham,Pikok,115,20,2,3,,https://world.openfoodfacts.org/product/2243150005961,0,1,,,Meat
@@ -2176,7 +2176,7 @@ product,3800048304224,Активиа горски плодове,,Danone,83,3.37
 product,3800203686172,"Хляб &quot;Живена&quot; със семена от ръж, сусам, слънчоглед, мак и лен",,&quot;Симид&quot;,257,8.5,42,4.8,,https://world.openfoodfacts.org/product/3800203686172,6,0.8,,,BreadAndGrains
 product,20268220,Млечнокисела напитка за пиене с вкус на Ягода,,Pilos,72,2.7,12,1.5,,https://world.openfoodfacts.org/product/20268220,,1,,,DairyAndEggs
 product,3800218251655,Пълнозърнести кори за баница,,harmonica,288.41,9.76,52.66,2.63,,https://world.openfoodfacts.org/product/3800218251655,7.53,0.79,,,BreadAndGrains
-product,3800228184219,Пълнозърнест хляб,,Симид,223,8.5,42,0.8,,https://world.openfoodfacts.org/product/3800228184219,7,0.1,,,BreadAndGrains
+product,3800228184219,Пълнозърнест хляб,Whole grain bread,Симид,223,8.5,42,0.8,,https://world.openfoodfacts.org/product/3800228184219,7,0.1,,,BreadAndGrains
 product,0745114486172,Захар,,Наслада,400,0,99.7,0,,https://world.openfoodfacts.org/product/0745114486172,0,0,,,SweetsAndSnacks
 product,5449000189349,Напитка с екстракт от черен чай и вкус на манго и ананас,,Fuzetea,19,0,4.6,0,,https://world.openfoodfacts.org/product/5449000189349,0,0,,,Drinks
 product,4337185538995,Пилешки хапки с 8% течна подправка,,K classic,142,16,14,2.2,,https://world.openfoodfacts.org/product/4337185538995,0.9,0.7,,,Meat
@@ -2188,7 +2188,7 @@ product,3838800051314,UHT хомогенизирано прѣсно млѣко 3
 product,3800226522976,Хомогенизирано прясно краве мляко 3.2%,,Саяна,63,3.3,5.3,3.2,,https://world.openfoodfacts.org/product/3800226522976,0,1.6,,,DairyAndEggs
 product,3800064607057,Фъстъчен тахан,,Бизнес къща,618,29,14,49,,https://world.openfoodfacts.org/product/3800064607057,,7,,,NutsAndSeeds
 product,3800113700142,Бѣло саламурено сирене от овче мляко,,Филипополис,349,18,1.8,30,,https://world.openfoodfacts.org/product/3800113700142,0,20,,,DairyAndEggs
-product,3800501210147,Бяло саламурено краве сирене,,Пъстрогор,284,14.87,0.95,24.5,,https://world.openfoodfacts.org/product/3800501210147,0,17.45,,,DairyAndEggs
+product,3800501210147,Бяло саламурено краве сирене,Cow's milk white brined cheese,Пъстрогор,284,14.87,0.95,24.5,,https://world.openfoodfacts.org/product/3800501210147,0,17.45,,,DairyAndEggs
 product,4063367230899,Солети със сусам,,K classic,418,14,66,10,,https://world.openfoodfacts.org/product/4063367230899,3.8,2.3,,,SweetsAndSnacks
 product,3800874813150,Сладка царевица,,Panino,91,2.3,17.5,0.9,,https://world.openfoodfacts.org/product/3800874813150,1.8,0.2,,,Vegetables
 product,3800232224635,Чипс от царевица,,Grivas,404,5.7,70.6,9.4,,https://world.openfoodfacts.org/product/3800232224635,7.1,1,,,SweetsAndSnacks
@@ -2210,7 +2210,7 @@ product,3800000111280,Бяло саламурено сирене от овче �
 product,3800053100804,Ориз Балдо,Baldo rice,Izzi,370,7.13,79.95,0.66,,https://world.openfoodfacts.org/product/3800053100804,1.3,0.18,,,BreadAndGrains
 product,9008684022944,Чипс със сметана и лук,,Billa,536,6.7,56,31,,https://world.openfoodfacts.org/product/9008684022944,,3.2,,,SweetsAndSnacks
 product,3800201451178,Краве кисело мляко 4.5%,,Елена,72,3.3,4.6,4.5,,https://world.openfoodfacts.org/product/3800201451178,0.5,2.9,,,DairyAndEggs
-product,3800119101202,Бяло саламурено сирене,,Млечна къща,260,18,2,20,,https://world.openfoodfacts.org/product/3800119101202,0,15,,,DairyAndEggs
+product,3800119101202,Бяло саламурено сирене,White brined cheese,Млечна къща,260,18,2,20,,https://world.openfoodfacts.org/product/3800119101202,0,15,,,DairyAndEggs
 product,2824180002542,Сух шпек Чумерна,,Елена,234,26.1,1.7,13.6,,https://world.openfoodfacts.org/product/2824180002542,0,5.7,,,Meat
 product,38020612,Кисело краве мляко 3.6%,,Кърнаре,60.4,3.2,3.8,3.6,,https://world.openfoodfacts.org/product/38020612,0,2.3,,,DairyAndEggs
 product,2826680001667,Домашен суджук,,Харман,263,33.18,2.91,13.15,,https://world.openfoodfacts.org/product/2826680001667,0,8.72,,,Meat
@@ -2238,7 +2238,7 @@ product,3800047700706,Точени Кори,,Bella,294,8.6,64,0.5,,https://world
 product,5941223000451,Захар,,Захира,400,0,100,0,,https://world.openfoodfacts.org/product/5941223000451,0,0,,,SweetsAndSnacks
 product,3800061605612,бисквити роден край,,Престиж,480.9,7.4,68.2,19.8,,https://world.openfoodfacts.org/product/3800061605612,,8.9,,,SweetsAndSnacks
 product,38000500444222,Ръчно точени кори от пълнозърнесто брашно,,Канап,213,9.2,46,0.5,,https://world.openfoodfacts.org/product/38000500444222,0,0.1,,,BreadAndGrains
-product,3800205770114,Бяло саламурено краве сирене,,Beliisa,264,14,0.25,23,,https://world.openfoodfacts.org/product/3800205770114,0,18,,,DairyAndEggs
+product,3800205770114,Бяло саламурено краве сирене,Cow's milk white brined cheese,Beliisa,264,14,0.25,23,,https://world.openfoodfacts.org/product/3800205770114,0,18,,,DairyAndEggs
 product,4056489473077,Овче сирене,Sheep's milk white brined cheese,Родна стряха,306,15.6,2.5,26,,https://world.openfoodfacts.org/product/4056489473077,0,16.9,,,DairyAndEggs
 product,4056489177333,Българско кисело мляко 3.6%,Bulgarian yogurt 3.6%,Родна стряха,62,3.2,4.3,3.6,,https://world.openfoodfacts.org/product/4056489177333,0,2.2,,,DairyAndEggs
 product,8026160005268,Прясно сирене бурата,,Valcolatte,256,8,2,24,,https://world.openfoodfacts.org/product/8026160005268,0,15,,,DairyAndEggs
@@ -2304,7 +2304,7 @@ product,4820108964754,Целувки LIRO Перла,,Invert LLC,378,3.16,71.33,
 product,4049726010371,Сладко от български боровинки,,Брей!,260,0,65,0,,https://world.openfoodfacts.org/product/4049726010371,,0,,,SweetsAndSnacks
 product,3800047707170,Бутер тесто,,Bella,392,6.8,35,25,,https://world.openfoodfacts.org/product/3800047707170,0,12,,,BreadAndGrains
 product,3800008600540,Обикновени бисквити Изгрев,,Pobeda,407,8.7,73,8,,https://world.openfoodfacts.org/product/3800008600540,4.2,3.9,,,SweetsAndSnacks
-product,3800231332157,Краве сирене,,Vedrare,279,17,1,23,,https://world.openfoodfacts.org/product/3800231332157,0,16,,,DairyAndEggs
+product,3800231332157,Краве сирене,Cow's milk white brined cheese,Vedrare,279,17,1,23,,https://world.openfoodfacts.org/product/3800231332157,0,16,,,DairyAndEggs
 product,4820062642606,Майонеза,,Жирновъ,556.6,0.86,3.29,60,,https://world.openfoodfacts.org/product/4820062642606,0,7.8,,,SaucesAndSpices
 product,3800211640289,Ориз български,,Хръстев,339,6.21,77.38,0.53,,https://world.openfoodfacts.org/product/3800211640289,,0.26,,,BreadAndGrains
 product,3800748003212,Фибела прясно мляко 1.5%,,Фибела,42.7,3.1,4.2,1.5,,https://world.openfoodfacts.org/product/3800748003212,,0.97,,,DairyAndEggs
@@ -2482,7 +2482,7 @@ product,5449000069429,Безалкохолна газирана напитка �
 product,20243135,"Бонбони с цял лешник, крем Тофи и млечен шоколад",,Mister Choc,532,5.2,58.3,30.6,,https://world.openfoodfacts.org/product/20243135,,17,,,SweetsAndSnacks
 product,3800082144442,Тунквана вафла КАРАМЕЛ,,Великови,506.58,4.06,63.14,26.42,,https://world.openfoodfacts.org/product/3800082144442,,5.02,,,SweetsAndSnacks
 product,4063367307034,Сметанов пудинг - ванилия,,K-Classic,151,2.9,15,9,,https://world.openfoodfacts.org/product/4063367307034,0,5.7,,,SweetsAndSnacks
-product,5310267003245,Краве сирене,,Président,250,16,1.5,20,,https://world.openfoodfacts.org/product/5310267003245,,13,,,DairyAndEggs
+product,5310267003245,Краве сирене,Cow's milk white brined cheese,Président,250,16,1.5,20,,https://world.openfoodfacts.org/product/5310267003245,,13,,,DairyAndEggs
 product,4049726050452,Прясно краве мляко 1.5%,,K-Classic,43,3.2,4.2,1.5,,https://world.openfoodfacts.org/product/4049726050452,,1.1,,,DairyAndEggs
 product,4056489389606,Филе от тихоокеанска сьомга в доматен сос,,Nixe,165,16,2.9,9.8,,https://world.openfoodfacts.org/product/4056489389606,0,1.2,,,FishAndSeafood
 product,9008684019203,Крема сирене с билки,,Billa,240,5.5,3.5,23,,https://world.openfoodfacts.org/product/9008684019203,0,16,,,DairyAndEggs
@@ -2495,7 +2495,7 @@ product,20879730,Чоризо,Chorizo,Sol & Mar,476,23,1.5,42,,https://world.ope
 product,5941872102551,"Норвежка сьомга филе, студено пушено",,OCEAN FISH,183,19.2,0.5,11.5,,https://world.openfoodfacts.org/product/5941872102551,,1.64,,,FishAndSeafood
 product,5941238013385,Топено сирене със сметана,,Hochland,181,10,5.9,13,,https://world.openfoodfacts.org/product/5941238013385,0,8.3,,,DairyAndEggs
 product,3800065718134,Бисквити Есенни листа,,Sweet plus,480,6.2,72,18,,https://world.openfoodfacts.org/product/3800065718134,,7.8,,,SweetsAndSnacks
-product,3800501438091,Бяло саламурено краве сирене,,Кърнаре,252,17,2,20,,https://world.openfoodfacts.org/product/3800501438091,,13,,,DairyAndEggs
+product,3800501438091,Бяло саламурено краве сирене,Cow's milk white brined cheese,Кърнаре,252,17,2,20,,https://world.openfoodfacts.org/product/3800501438091,,13,,,DairyAndEggs
 product,3800206767892,Хумус с карамелизиран лук,,Веселина,265,7,16,19.2,,https://world.openfoodfacts.org/product/3800206767892,,3,,,Legumes
 product,3800206764549,Хумус с копър и лимонов сок,,Веселина,283,7.5,15.4,21.3,,https://world.openfoodfacts.org/product/3800206764549,,3.7,,,Legumes
 product,5942204003126,Газирана безалкохолна напитка с портокал,,Mirinda,32,0,7.8,0,,https://world.openfoodfacts.org/product/5942204003126,,0,,,Drinks
@@ -2551,7 +2551,7 @@ product,3800212490050,Краве кисело мляко 3.6%,,Бор-Чвор,6
 product,5021427906091,Чедър,,Wyke farms,416,25.4,0.5,34.9,,https://world.openfoodfacts.org/product/5021427906091,0,21.7,,,DairyAndEggs
 product,3800500601465,Био студено пресован сок от ябълка и череша,,,81.4,0.84,19.5,0.39,,https://world.openfoodfacts.org/product/3800500601465,,0.11,,,Drinks
 product,8606018616435,Сладолед с вкус на мента и бисквити,,Familia,180,2.1,26,7.4,,https://world.openfoodfacts.org/product/8606018616435,0.5,6.3,,,SweetsAndSnacks
-product,3800209303837,Крема Сирене,,Чепеларе Дом,250,15,2.5,20,,https://world.openfoodfacts.org/product/3800209303837,,14,,,DairyAndEggs
+product,3800209303837,Крема Сирене,Cream cheese,Чепеларе Дом,250,15,2.5,20,,https://world.openfoodfacts.org/product/3800209303837,,14,,,DairyAndEggs
 product,3800106203315,Телешки суджук Златна селекция,,Димитър Маджаров,313,36,2.6,18,,https://world.openfoodfacts.org/product/3800106203315,,12,,,Meat
 product,3800849218201,Телешки суджук,,Metro Chef,332,36,1.9,20,,https://world.openfoodfacts.org/product/3800849218201,,9,,,Meat
 product,8606018617456,Какаово-лешников сладолед с лешников крем,,Familia,252,2.7,32,12,,https://world.openfoodfacts.org/product/8606018617456,0.9,5.7,,,SweetsAndSnacks
@@ -2661,7 +2661,7 @@ product,2828572005043,Пушени Пуешки Гърди,,Майстор Цв�
 product,3800215430763,Протеинов Сандвич С Пиле Корнейшън,,WIN,308.38,16.04,25.8,15.55,,https://world.openfoodfacts.org/product/3800215430763,4.27,1.72,,,Dishes
 product,2880080004048,"Пилешко Филе, Пушено",,Pikok,105,20,2,1.8,,https://world.openfoodfacts.org/product/2880080004048,,,,,Meat
 product,3800137003236,Сух шпек Баланс,,Меско,325,21,1.8,26,,https://world.openfoodfacts.org/product/3800137003236,0,11,,,Meat
-product,2243150002311,Шунка От Свинско Месо,,Pikok,115,20,2,3,,https://world.openfoodfacts.org/product/2243150002311,,1,,,Meat
+product,2243150002311,Шунка От Свинско Месо,Pork ham,Pikok,115,20,2,3,,https://world.openfoodfacts.org/product/2243150002311,,1,,,Meat
 product,4337185699429,ШБ БРЕНДИ,,Kaufland K-FAVOURITES,452,2.7,59,18,,https://world.openfoodfacts.org/product/4337185699429,4.1,12,,,SweetsAndSnacks
 product,3800771011222,Слънчогледова тахан халва,,Захарни Заводи,554,10,53,33,,https://world.openfoodfacts.org/product/3800771011222,6.1,6,,,SweetsAndSnacks
 product,3800040800359,Конфитюр,,Цима,246,0.31,61,0.2,,https://world.openfoodfacts.org/product/3800040800359,,,,,SweetsAndSnacks
@@ -2815,7 +2815,7 @@ product,3800065711944,Бисквити My Story,,Sweet plus,518,5.8,66,25,,https
 product,3800771002312,Лукчета,,Захарни заводи,387,0,96,0.35,,https://world.openfoodfacts.org/product/3800771002312,0,0,,,SweetsAndSnacks
 product,3800229786030,Нахут стерилизиран,,Apte,144,6.6,13,2.5,,https://world.openfoodfacts.org/product/3800229786030,,0.5,,,Legumes
 product,3800106201441,Био краве кашкавал,,Димитър Маджаров,336,20,1,28,,https://world.openfoodfacts.org/product/3800106201441,0,18,,,DairyAndEggs
-product,3800231301245,Краве сирене,,LaCrima,255,16,0.5,21,,https://world.openfoodfacts.org/product/3800231301245,0,12.89,,,DairyAndEggs
+product,3800231301245,Краве сирене,Cow's milk white brined cheese,LaCrima,255,16,0.5,21,,https://world.openfoodfacts.org/product/3800231301245,0,12.89,,,DairyAndEggs
 product,5202178084751,Портокал 100% плодов сок,,Olympus,45,0.6,10.4,0.1,,https://world.openfoodfacts.org/product/5202178084751,,0,,,Drinks
 product,3800104600772,Кашкавал,Kashkaval yellow cheese,Мероне,354,24,1.4,28,,https://world.openfoodfacts.org/product/3800104600772,0,17.3,,,DairyAndEggs
 product,3800202690033,Бяла кристална захар,,Fiorre,399,0,99.7,0,,https://world.openfoodfacts.org/product/3800202690033,0,0,,,SweetsAndSnacks
@@ -2836,7 +2836,7 @@ product,4056489178255,Черни маслини,,Chef select,218,1.3,10.5,19,,ht
 product,3800251850327,Тахан от тиквено семе,,Pepe,678,28,14,56,,https://world.openfoodfacts.org/product/3800251850327,,9,,,NutsAndSeeds
 product,20327361,Бял боб,,Родна стряха,338,21,54,1.1,,https://world.openfoodfacts.org/product/20327361,14,0.2,,,Legumes
 product,3800200450462,Мариновани фъстъци със сол,,Zigi,642.5,24.7,16.7,51.9,,https://world.openfoodfacts.org/product/3800200450462,4.9,7.8,,,NutsAndSeeds
-product,3800158007657,Бяло саламурено краве сирене,,Beliisa,210,14,1.2,15,,https://world.openfoodfacts.org/product/3800158007657,,10.5,,,DairyAndEggs
+product,3800158007657,Бяло саламурено краве сирене,Cow's milk white brined cheese,Beliisa,210,14,1.2,15,,https://world.openfoodfacts.org/product/3800158007657,,10.5,,,DairyAndEggs
 product,7622300200312,Млечен шоколад с цели лешници,,Milka,560,7.9,48,36,,https://world.openfoodfacts.org/product/7622300200312,3.5,16,,,SweetsAndSnacks
 product,3800107801015,Пшенично брашно тип 500,,Topaz mel,355.71,11.02,73.63,1.01,,https://world.openfoodfacts.org/product/3800107801015,4.01,0.22,,,BreadAndGrains
 product,20622701,Медальони с босилек и кедрови ядки,,Italiamo,242,7.8,33,8,,https://world.openfoodfacts.org/product/20622701,0,3.2,,,BreadAndGrains
@@ -2955,7 +2955,7 @@ product,3800232890182,Фиде,,Sole mio,352,11,71,2,,https://world.openfoodfact
 product,20973643,Зеленчуков пастет с гъби,,Vemondo,220,3.4,7.3,19.5,,https://world.openfoodfacts.org/product/20973643,0.9,2,,,Vegetables
 product,8715700116518,Хот-дог сос,,Heinz,384,1.2,11,37,,https://world.openfoodfacts.org/product/8715700116518,,3.2,,,SaucesAndSpices
 product,3800008626663,Вафла с вишна и фъстъци,,Черноморец,547,6,55,33,,https://world.openfoodfacts.org/product/3800008626663,2.8,16,,,SweetsAndSnacks
-product,3800105100011,Овесени ядки,Oat flakes,Фамилия Никола,366,11.9,69.3,7.2,,https://world.openfoodfacts.org/product/3800105100011,6.9,1.2,,,BreadAndGrains
+product,3800105100011,Овесени ядки,Rolled oats,Фамилия Никола,366,11.9,69.3,7.2,,https://world.openfoodfacts.org/product/3800105100011,6.9,1.2,,,BreadAndGrains
 product,3800058537858,Снежанка,,Моята салата,136,4,6,11,,https://world.openfoodfacts.org/product/3800058537858,,6,,,Dishes
 product,0380098100883,Продукт за мазане с 25% масленост,,Optima,226,0.01,0.2,25,,https://world.openfoodfacts.org/product/0380098100883,0.01,6.3,,,FatsAndOils
 product,3800058537872,Кьопоолу,,Моята салата,91,1,8,5,,https://world.openfoodfacts.org/product/3800058537872,,1,,,SaucesAndSpices
@@ -3050,7 +3050,7 @@ product,3800069800095,Студен чай,,Patty Drinks,12,0,3,0,,https://world.
 product,4337185489679,Доматен сок от концентрат,,K Classic,17,0.8,2.9,0.5,,https://world.openfoodfacts.org/product/4337185489679,0.7,0.1,,,Drinks
 product,3800207820657,Айрян,,Боженци,26,1.6,1.7,1.4,,https://world.openfoodfacts.org/product/3800207820657,0,0.9,,,DairyAndEggs
 product,3800014282181,100% директен сок от ябълка,,Fresh premium,47,0.1,11.5,0.1,,https://world.openfoodfacts.org/product/3800014282181,0,0.02,,,Drinks
-product,3800038833048,Краве сирене,,Ралица,250,21.5,0.5,18,,https://world.openfoodfacts.org/product/3800038833048,,9.6,,,DairyAndEggs
+product,3800038833048,Краве сирене,Cow's milk white brined cheese,Ралица,250,21.5,0.5,18,,https://world.openfoodfacts.org/product/3800038833048,,9.6,,,DairyAndEggs
 product,3800106402879,Български боб,,Крина,370,23,60,0.9,,https://world.openfoodfacts.org/product/3800106402879,15,0.2,,,Legumes
 product,3800501186404,Риба Тон Филе раст. масло,,The Chefs,207,24.4,0,12.22,,https://world.openfoodfacts.org/product/3800501186404,0,2.04,,,FishAndSeafood
 product,8710502470011,Бисквити с тъмен шоколад и лешников крем,,Merba,507,5.7,60,26,,https://world.openfoodfacts.org/product/8710502470011,0,11,,,SweetsAndSnacks
@@ -3095,7 +3095,7 @@ product,4056489191476,Маслинова паста,,Freshona,221,1.5,2.8,22,,ht
 product,3800226521665,Биволско кисело мляко,,Саяна,93.8,4.2,4.5,6.5,,https://world.openfoodfacts.org/product/3800226521665,0,3.8,,,DairyAndEggs
 product,4056489472872,Биволско кисело мляко 7%,,Родна стряха,96,4,4.2,7,,https://world.openfoodfacts.org/product/4056489472872,0,4.9,,,DairyAndEggs
 product,3800106209287,Българско биволско кисело мляко,,Димитър Маджаров,98,4.2,4.5,7,,https://world.openfoodfacts.org/product/3800106209287,0,4.5,,,DairyAndEggs
-product,3800228184011,Пълнозърнест хляб,,Симид,245,8.5,49,0.8,,https://world.openfoodfacts.org/product/3800228184011,6,0.1,,,BreadAndGrains
+product,3800228184011,Пълнозърнест хляб,Whole grain bread,Симид,245,8.5,49,0.8,,https://world.openfoodfacts.org/product/3800228184011,6,0.1,,,BreadAndGrains
 product,3800856093440,Прясно краве мляко 3%,,Billa,60,3.3,4.8,3.1,,https://world.openfoodfacts.org/product/3800856093440,0,1.9,,,DairyAndEggs
 product,8002920017412,Доматен сос Болонезе,,Bella Parma,86,3.6,7.4,4.5,,https://world.openfoodfacts.org/product/8002920017412,0.9,1.2,,,SaucesAndSpices
 product,3800727040313,Компот от белени праскови,,Карнобатплод,63,0.5,15,0.5,,https://world.openfoodfacts.org/product/3800727040313,1.3,0,,,Fruit
@@ -3115,7 +3115,7 @@ product,3800093100819,Обикновени бисквити,,Детство мо
 product,5907809284271,Хомогенизирано прясно краве мляко 3.2%,,Polmlek,60,3,4.7,3.2,,https://world.openfoodfacts.org/product/5907809284271,0,1.9,,,DairyAndEggs
 product,3104717600014,Дижонска горчица,,Bornier,149,7.2,3.2,11.5,,https://world.openfoodfacts.org/product/3104717600014,0,0.8,,,SaucesAndSpices
 product,3800740036812,Ретро горчица,,Deroni,148,6.8,11.7,8.2,,https://world.openfoodfacts.org/product/3800740036812,,0.3,,,SaucesAndSpices
-product,3800501334102,Бяло саламурено краве сирене,,Kaymakani,276,17,0.2,23,,https://world.openfoodfacts.org/product/3800501334102,0,15,,,DairyAndEggs
+product,3800501334102,Бяло саламурено краве сирене,Cow's milk white brined cheese,Kaymakani,276,17,0.2,23,,https://world.openfoodfacts.org/product/3800501334102,0,15,,,DairyAndEggs
 product,2891451004505,Кашкавал Витоша,,Метанд,374,24.93,1.06,30,,https://world.openfoodfacts.org/product/2891451004505,0,20,,,DairyAndEggs
 product,3265478892008,Майонеза с пресни яйца,Mayonnaise with fresh eggs,Lesieur ,662,0.9,2,72,,https://world.openfoodfacts.org/product/3265478892008,,5.5,,,SaucesAndSpices
 product,3800218259002,Бяло саламурено сирене от козе мляко,,Harmonica,299,16.8,1.7,25,,https://world.openfoodfacts.org/product/3800218259002,0,19.8,,,DairyAndEggs
@@ -3280,7 +3280,7 @@ product,20170196,Сладък чили сос,,Vitasia,160,0.4,38.1,0.1,,https:/
 product,20319878,Руска салата,,Chef select,161,3,9.7,12.2,,https://world.openfoodfacts.org/product/20319878,0,1,,,Dishes
 product,40122342,Мека горчица,,Kühne,110,5.6,4.5,6.3,,https://world.openfoodfacts.org/product/40122342,4,0.3,,,SaucesAndSpices
 product,3800068600115,Замразени броколи,,FAVORIT,29,2.7,2.4,0.4,,https://world.openfoodfacts.org/product/3800068600115,2.3,0,,,Vegetables
-product,2770081007042,Бяло саламурено краве сирене,,Железница,273.65,15.49,2.5,22.25,,https://world.openfoodfacts.org/product/2770081007042,0,13.5,,,DairyAndEggs
+product,2770081007042,Бяло саламурено краве сирене,Cow's milk white brined cheese,Железница,273.65,15.49,2.5,22.25,,https://world.openfoodfacts.org/product/2770081007042,0,13.5,,,DairyAndEggs
 product,5941875905197,"Олимпус 3,7 1,5",,Olympus,65,3.1,4.7,3.7,,https://world.openfoodfacts.org/product/5941875905197,0,2.2,,,DairyAndEggs
 product,4056489254157,Био овесени ядки,Organic rolled oats,Crownfield,364,14.2,55.1,6.9,,https://world.openfoodfacts.org/product/4056489254157,12.3,1,,,BreadAndGrains
 product,3800214923808,Свинско филе нарязано,,Fit meat,216,39,2.4,5.5,,https://world.openfoodfacts.org/product/3800214923808,,2.2,,,Meat
@@ -3340,8 +3340,8 @@ product,8013108000331,Крем от тъмен шоколад,,Lindt,588,7.5,45,
 product,4063367358241,СОК ОТ МОРКОВИ,Carrot juice,K-Bio,30,0.8,6,0.5,,https://world.openfoodfacts.org/product/4063367358241,1,0.1,,,Drinks
 product,3800059301434,баклава с орехи и какаова глазура,,Medina,467,5.34,59.93,22.46,,https://world.openfoodfacts.org/product/3800059301434,1.64,9.44,,,SweetsAndSnacks
 product,5204739612724,Сладолед с вкус на бисквити,,Boss,357,4.4,36,21,,https://world.openfoodfacts.org/product/5204739612724,0.6,15,,,SweetsAndSnacks
-product,3800231305373,Краве сирене,,Freze,268,18,0.5,21.5,,https://world.openfoodfacts.org/product/3800231305373,,13.2,,,DairyAndEggs
-product,3800600010136,Краве сирене,,Беленско,206,14.09,1.45,16,,https://world.openfoodfacts.org/product/3800600010136,,8.42,,,DairyAndEggs
+product,3800231305373,Краве сирене,Cow's milk white brined cheese,Freze,268,18,0.5,21.5,,https://world.openfoodfacts.org/product/3800231305373,,13.2,,,DairyAndEggs
+product,3800600010136,Краве сирене,Cow's milk white brined cheese,Беленско,206,14.09,1.45,16,,https://world.openfoodfacts.org/product/3800600010136,,8.42,,,DairyAndEggs
 product,3800231303317,Безсолно краве масло 82%,Unsalted cow's butter 82%,LaCrima,740,0.5,0.5,82,,https://world.openfoodfacts.org/product/3800231303317,,52.42,,,FatsAndOils
 product,3800110300635,Кисело мляко Домлян 4.5,,Домлян,360,26,3.2,27,,https://world.openfoodfacts.org/product/3800110300635,0,18,,,DairyAndEggs
 product,3800019102590,Българско Пшенично брашно тип 650,,Златно зрънце,339,9.8,71,1,,https://world.openfoodfacts.org/product/3800019102590,3.6,0.2,,,BreadAndGrains
@@ -3413,11 +3413,11 @@ product,3800081455518,Нишесте с аромат на ягода,,Апети
 product,4056489940579,Сушено филе,,Родна стряха,219,42.8,1.4,4.6,,https://world.openfoodfacts.org/product/4056489940579,0.6,2.5,,,Meat
 product,20709945,Шипков мармалад,,Родна стряха,183,1.7,44,0,,https://world.openfoodfacts.org/product/20709945,,0,,,SweetsAndSnacks
 product,3800212490890,"Краве кисело мляко 4,5%",,Бор-Чвор,71,3.3,4.3,4.5,,https://world.openfoodfacts.org/product/3800212490890,,2.7,,,DairyAndEggs
-product,2888810004443,Краве сирене,,Млечна планета,264,17,0.5,22,,https://world.openfoodfacts.org/product/2888810004443,,16,,,DairyAndEggs
+product,2888810004443,Краве сирене,Cow's milk white brined cheese,Млечна планета,264,17,0.5,22,,https://world.openfoodfacts.org/product/2888810004443,,16,,,DairyAndEggs
 product,3800055711022,Майонеза с аромат на чесън,,Krassi,333,0.5,4.4,35,,https://world.openfoodfacts.org/product/3800055711022,,3.6,,,SaucesAndSpices
 product,8606018612901,Сладолед с вкус на ванилия гарниран с ягодов и какаов сироп,,Familia,186,2,29,6.7,,https://world.openfoodfacts.org/product/8606018612901,0.5,5.7,,,SweetsAndSnacks
 product,5201415205614,Сирене Кефалогравиера ЗНП,,,370,24,0,30,,https://world.openfoodfacts.org/product/5201415205614,,18,,,DairyAndEggs
-product,3800000111228,Бяло саламурено сирене,,LB Bulgaricum,276,17,0.2,23,,https://world.openfoodfacts.org/product/3800000111228,,15,,,DairyAndEggs
+product,3800000111228,Бяло саламурено сирене,White brined cheese,LB Bulgaricum,276,17,0.2,23,,https://world.openfoodfacts.org/product/3800000111228,,15,,,DairyAndEggs
 product,3800213070862,Сладолед крем карамел с пекан,,Raffy la Gelateria,219.5,3.3,24.1,12.5,,https://world.openfoodfacts.org/product/3800213070862,,6.7,,,SweetsAndSnacks
 product,5900915022676,Тъмен шоколад,Dark chocolate,terravita,517,6.2,54,29,,https://world.openfoodfacts.org/product/5900915022676,,17,,,SweetsAndSnacks
 product,3800226522785,Заквасена сметана 20%,,Billa,204,2.5,3.5,20,,https://world.openfoodfacts.org/product/3800226522785,0,12.8,,,DairyAndEggs

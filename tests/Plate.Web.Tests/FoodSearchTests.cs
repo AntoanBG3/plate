@@ -104,6 +104,16 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     }
 
     [Fact]
+    public async Task The_matcher_reads_a_product_by_its_package_name()
+    {
+        // The translations are for this tab: in the matcher they outranked the plain food ("grated kashkaval" became a branded one).
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        (await s.Foods.SearchForPickerAsync("kashkaval", 20, default)).Should().Contain(r => r.Name == "Kashkaval yellow cheese");
+        (await s.Foods.SearchAsync("kashkaval", 120, 0.3, default, includeBrand: true)).Should().NotContain(r => r.Name == "Kashkaval yellow cheese");
+        (await s.Foods.SearchAsync("кашкавал", 120, 0.3, default)).Should().Contain(r => r.Name == "Кашкавал" && r.NameBg == "Кашкавал");
+    }
+
+    [Fact]
     public async Task Two_products_of_a_brand_with_one_English_name_are_both_listed()
     {
         var tag = "zz" + Guid.NewGuid().ToString("N")[..8];

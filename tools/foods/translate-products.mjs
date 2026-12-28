@@ -35,11 +35,14 @@ export function accept(bulgarian, proposed) {
     return !name || name.length > 100 || CYRILLIC.test(name) || numbers(name) !== numbers(bulgarian) ? null : name;
 }
 
+/** Names that differ only in capitals get one translation. */
+const key = (row) => row.name_bg.toLowerCase();
+
 /** One row per different Bulgarian name that has no English one yet. A name already in Latin letters needs none. */
 export function untranslated(rows, only) {
     const byName = new Map();
     for (const r of rows) {
-        if (r.kind === "product" && !r.name_en && CYRILLIC.test(r.name_bg) && !byName.has(r.name_bg) && (!only || only.has(r.name_bg))) byName.set(r.name_bg, r);
+        if (r.kind === "product" && !r.name_en && CYRILLIC.test(r.name_bg) && !byName.has(key(r)) && (!only || only.has(r.name_bg))) byName.set(key(r), r);
     }
     return [...byName.values()];
 }
@@ -69,7 +72,7 @@ async function main() {
             if (!row) continue;
             const name = accept(row.name_bg, o.name);
             if (name) {
-                english.set(row.name_bg, name);
+                english.set(key(row), name);
             } else {
                 refused++;
                 console.log(`refused: ${row.name_bg} -> ${o.name}`);
@@ -77,7 +80,7 @@ async function main() {
         }
     });
 
-    writeCsv(file, Object.keys(rows[0]), rows.map((r) => (r.kind === "product" && !r.name_en && english.has(r.name_bg) ? { ...r, name_en: english.get(r.name_bg) } : r)));
+    writeCsv(file, Object.keys(rows[0]), rows.map((r) => (r.kind === "product" && !r.name_en && english.has(key(r)) ? { ...r, name_en: english.get(key(r)) } : r)));
     console.log(`${english.size} names written, ${refused} refused, ${untranslated(readCsv(file)).length} left`);
     console.log(`${usage.calls} calls, ${usage.input} input and ${usage.output} output tokens, $${usage.cost.toFixed(4)}`);
 }
