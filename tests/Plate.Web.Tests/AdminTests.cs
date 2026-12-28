@@ -338,7 +338,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     public async Task Admin_refresh_barcode_updates_cached_OFF_names_and_writes_audit_entry()
     {
         var off = new FakeFoodDatabase();
-        const string code = "20002183";
+        const string code = "99999995"; // a coupon prefix, so never a product in the seed
         off.Products[code] = new ProductLookup(LookupStatus.Found,
             new ProductInfo(code, "Fiocchi di latte", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200));
         await using var app = new AppFactory(fixture, services: s => s.AddSingleton<IFoodDatabase>(off));
