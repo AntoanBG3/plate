@@ -33,6 +33,9 @@ async function modelInfo(model) {
     return (await catalog).find((m) => m.id === model);
 }
 
+/** What this process's llm calls have used so far, as OpenRouter reports it. */
+export const usage = { calls: 0, input: 0, output: 0, cost: 0 };
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -82,6 +85,10 @@ export async function llm({ model = defaultModel, effort = defaultEffort, system
             throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 300)}`);
         }
         const json = await res.json();
+        usage.calls++;
+        usage.input += json.usage?.prompt_tokens ?? 0;
+        usage.output += json.usage?.completion_tokens ?? 0;
+        usage.cost += json.usage?.cost ?? 0;
         const text = json.choices?.[0]?.message?.content;
         if (!text) {
             lastError = `empty answer: ${JSON.stringify(json).slice(0, 200)}`;

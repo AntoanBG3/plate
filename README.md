@@ -502,6 +502,7 @@ node tools/foods/collect-dishes.mjs     # one firecrawl search per line of tools
 node tools/foods/collect-off.mjs        # Open Food Facts search API, one page per second
 node tools/foods/merge.mjs              # deduplicates against USDA; writes bg-foods.csv and data/bg-dishes.csv
 node tools/foods/add-fiber.mjs          # fills fiber and saturated fat for products by barcode
+node tools/foods/translate-products.mjs # English names for products that have none; read them before committing
 ```
 
 Home-cooked dishes are best stored as private recipes (**Food → Recent → Recipes → New recipe**), which calculate exact per-100 g values (including fiber when ingredients provide it) from ingredients and cooked weight.

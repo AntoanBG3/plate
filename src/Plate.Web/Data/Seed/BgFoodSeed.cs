@@ -12,7 +12,8 @@ namespace Plate.Web.Data.Seed;
 /// and dishes compiled from public tables, which are not published with the code. Runs on every start and only adds what is missing,
 /// so a newer file adds its new rows: products by barcode, generic foods by Bulgarian name. A generic food seeded before
 /// the file had piece weights and a values basis gets them (<see cref="AddPiecesAndBasisAsync"/>), and so does any food
-/// seeded before it had categories (<see cref="AddCategoriesAsync"/>).
+/// seeded before it had categories (<see cref="AddCategoriesAsync"/>) and any product seeded before it had English names
+/// (<see cref="AddEnglishNamesAsync"/>).
 /// </summary>
 public static class BgFoodSeed
 {
@@ -43,6 +44,7 @@ public static class BgFoodSeed
         var extras = new Dictionary<string, (decimal? Fiber, decimal? Saturated)>(StringComparer.Ordinal);
         var pieces = new Dictionary<string, (decimal? Piece, bool Estimated)>(StringComparer.Ordinal);
         var categories = new Dictionary<string, FoodCategory>(StringComparer.Ordinal);
+        var englishNames = new Dictionary<string, (string Bulgarian, string English)>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(path).Skip(1))
         {
             // kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category
@@ -54,6 +56,13 @@ public static class BgFoodSeed
             }
 
             var product = f[0] == "product";
+            // Scraped names can hide a Latin letter in a Cyrillic word ("чипc"); searches typed on a keyboard miss them.
+            var nameBg = UsdaSeed.Cut(MixedScript.Normalize(f[2]));
+            var name = f[3].Length == 0 ? nameBg : UsdaSeed.Cut(MixedScript.Normalize(f[3]));
+            if (product && name != nameBg)
+            {
+                englishNames.TryAdd(f[1], (nameBg, name));
+            }
             var (fiber, saturated) = (Optional(f, 11), Optional(f, 12));
             var (piece, estimated) = (Optional(f, 13), f.Count > 14 && f[14] == "estimate");
             if (!product && (piece is not null || estimated))
@@ -77,9 +86,8 @@ public static class BgFoodSeed
 
             items.Add(new FoodItem
             {
-                // Scraped names can hide a Latin letter in a Cyrillic word ("чипc"); searches typed on a keyboard miss them.
-                Name = UsdaSeed.Cut(MixedScript.Normalize(product || f[3].Length == 0 ? f[2] : f[3])),
-                NameBg = UsdaSeed.Cut(MixedScript.Normalize(f[2])),
+                Name = name,
+                NameBg = nameBg,
                 Brand = f[4].Length == 0 ? null : UsdaSeed.Cut(MixedScript.Normalize(f[4])),
                 Barcode = product ? f[1] : null,
                 KcalPer100g = D(f[5]),
@@ -100,6 +108,32 @@ public static class BgFoodSeed
         await AddFiberAndSaturatedFatAsync(db, extras, ct);
         await AddPiecesAndBasisAsync(db, pieces, ct);
         await AddCategoriesAsync(db, categories, ct);
+        await AddEnglishNamesAsync(db, englishNames, ct);
+    }
+
+    /// <summary>
+    /// Products seeded before the CSV had English names carry the Bulgarian one twice, so an English search missed them;
+    /// they get theirs, by barcode. A product whose names have changed since keeps them.
+    /// </summary>
+    private static async Task AddEnglishNamesAsync(AppDbContext db, Dictionary<string, (string Bulgarian, string English)> names, CancellationToken ct)
+    {
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        var untranslated = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.OpenFoodFacts && f.Barcode != null && f.Name == f.NameBg)
+            .ToListAsync(ct);
+        foreach (var item in untranslated)
+        {
+            if (names.TryGetValue(item.Barcode!, out var name) && item.NameBg == name.Bulgarian)
+            {
+                item.Name = name.English;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>

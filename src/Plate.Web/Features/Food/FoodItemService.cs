@@ -644,8 +644,14 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A name someone gave the product stands while Open Food Facts still has none.
         if (!p.Unnamed || existing.Unnamed)
         {
-            existing.Name = Clip(p.Name);
-            existing.NameBg = p.NameBg is null ? null : Clip(p.NameBg);
+            var (name, nameBg) = (Clip(p.Name), p.NameBg is null ? null : Clip(p.NameBg));
+            // The seed's English name (SPEC 6.3) stands while Open Food Facts has only the same Bulgarian one.
+            if (name != nameBg || existing.NameBg != nameBg)
+            {
+                existing.Name = name;
+            }
+
+            existing.NameBg = nameBg;
             existing.Unnamed = p.Unnamed;
         }
 

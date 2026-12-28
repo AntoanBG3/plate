@@ -71,6 +71,36 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     [Fact]
+    public async Task Products_seeded_with_their_Bulgarian_name_twice_get_the_English_one_and_changed_names_stay()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var codes = Enumerable.Range(0, 4).Select(_ => "38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999)).ToArray();
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.FoodItems.AddRange(
+                new FoodItem { Name = $"Спагети {tag}", NameBg = $"Спагети {tag}", Barcode = codes[0], Source = FoodSource.OpenFoodFacts, KcalPer100g = 350 },
+                new FoodItem { Name = $"Bucatini {tag}", NameBg = $"Спагети {tag}", Barcode = codes[1], Source = FoodSource.OpenFoodFacts, KcalPer100g = 350 },
+                new FoodItem { Name = $"Паста {tag}", NameBg = $"Паста {tag}", Barcode = codes[2], Source = FoodSource.OpenFoodFacts, KcalPer100g = 350 });
+            await db.SaveChangesAsync();
+        }
+
+        var csv = TempCsv([
+            "kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source",
+            .. codes.Select(code => $"product,{code},Спагети {tag},Spaghetti {tag},,350,12,70,1.5,,https://world.openfoodfacts.org/product/{code}")]);
+        await using (var db = fixture.CreateContext(null))
+        {
+            await BgFoodSeed.SeedAsync(db, csv, default);
+        }
+
+        await using var check = fixture.CreateContext(null);
+        var names = await check.FoodItems.IgnoreQueryFilters().Where(f => codes.Contains(f.Barcode!)).ToDictionaryAsync(f => f.Barcode!, f => (f.Name, f.NameBg));
+        names[codes[0]].Should().Be(($"Spaghetti {tag}", $"Спагети {tag}"));
+        names[codes[1]].Should().Be(($"Bucatini {tag}", $"Спагети {tag}"), "its English name came from elsewhere");
+        names[codes[2]].Should().Be(($"Паста {tag}", $"Паста {tag}"), "the translation is of another name");
+        names[codes[3]].Should().Be(($"Spaghetti {tag}", $"Спагети {tag}"), "a new product is stored with both");
+    }
+
+    [Fact]
     public async Task Piece_weights_and_estimated_values_are_imported_and_filled_in_on_foods_seeded_before()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
