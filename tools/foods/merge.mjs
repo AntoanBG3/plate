@@ -22,8 +22,11 @@ const dishes = fs.existsSync(path.join(raw, "dishes.csv")) ? readCsv(path.join(r
 // retired-products.csv); the app removes them from databases seeded before (DataFixups).
 const retired = new Set(readCsv(path.join(seedDir, "retired-products.csv")).map((r) => r.barcode));
 const off = readCsv(path.join(raw, "off-bg.csv")).filter((p) => !retired.has(p.barcode));
-// Categories are given by hand, so a product keeps the one it has in the committed file and a new one starts without.
-const categories = new Map(readCsv(path.join(seedDir, "bg-foods.csv")).map((r) => [r.barcode, r.category]));
+// Categories are given by hand and English names by translate-products.mjs, so a product keeps what it has in the
+// committed file and a new one starts without. A renamed product loses its English name, to be translated again.
+const committed = readCsv(path.join(seedDir, "bg-foods.csv"));
+const categories = new Map(committed.map((r) => [r.barcode, r.category]));
+const productEnglish = new Map(committed.filter((r) => r.kind === "product").map((r) => [`${r.barcode} ${r.name_bg}`, r.name_en]));
 
 const generic = [...dishes, ...tables].map((r, i) => ({ ...r, id: "b" + i }));
 console.log(`generic ${generic.length} (dishes ${dishes.length}, tables ${tables.length}), products ${off.length}, usda ${usda.length}`);
@@ -168,7 +171,7 @@ const mixedScript = (text) => (text || "").replace(/\p{L}+/gu, (w) => {
 });
 for (const row of [...out, ...curatedRows]) {
     row.name_bg = mixedScript(row.name_bg);
-    row.name_en = mixedScript(row.name_en);
+    row.name_en = row.kind === "product" ? productEnglish.get(`${row.barcode} ${row.name_bg}`) || "" : mixedScript(row.name_en);
     row.brand = mixedScript(row.brand);
 }
 

@@ -136,6 +136,9 @@ public class FoodIndexRow
     public bool PerMillilitre { get; set; }
     public string Source { get; set; } = "";
     public string? Category { get; set; }
+
+    /// <summary>A product with a Bulgarian name goes by it in the matcher (<see cref="FoodItemService.SearchAsync"/>).</summary>
+    public bool ByPackageName => Source == "OpenFoodFacts" && NameBg is not null;
 }
 
 /// <summary>One version of every food's names and trigrams.</summary>
@@ -206,6 +209,9 @@ public sealed class FoodCatalogue
         return id;
     }
 
+    /// <summary>The text the matcher reads as row n's name.</summary>
+    private int MainText(int n) => rows[n].ByPackageName ? n * 2 + 1 : n * 2;
+
     private ReadOnlySpan<int> Text(int t) => trigrams.AsSpan(starts[t], starts[t + 1] - starts[t]);
 
     public long Bytes => trigrams.Length * 4L + starts.Length * 4L + postings.Length * 4L + postingStarts.Length * 4L;
@@ -254,7 +260,7 @@ public sealed class FoodCatalogue
     }
 
     /// <summary>Row index and score of every food whose name reaches the threshold in one of the languages.</summary>
-    private List<(int Row, float Score)> Candidates(in PreparedQuery q, double minScore, float pgThreshold, bool[]? alsoRows, Func<int, float, float>? extra)
+    private List<(int Row, float Score)> Candidates(in PreparedQuery q, double minScore, float pgThreshold, bool[]? alsoRows, Func<int, float, float>? extra, bool byPackageName = false)
     {
         var result = new List<(int, float)>();
         if (q.Unique == 0 || rows.Length == 0) return result;
@@ -270,15 +276,16 @@ public sealed class FoodCatalogue
             for (var n = 0; n < rows.Length; n++)
             {
                 float score = 0;
+                var main = byPackageName ? MainText(n) : n * 2;
                 // The similarity can't be higher than the share of the query's trigrams the name has.
                 if (extra is null)
                 {
-                    if ((double)(counts[n * 2] / (float)q.Unique) >= minScore) score = Trigrams.WordSimilarity(Text(n * 2), q.Found, q.Unique, q.Last);
+                    if ((double)(counts[main] / (float)q.Unique) >= minScore) score = Trigrams.WordSimilarity(Text(main), q.Found, q.Unique, q.Last);
                     if ((double)(counts[n * 2 + 1] / (float)q.Unique) >= minScore) score = Math.Max(score, Trigrams.WordSimilarity(Text(n * 2 + 1), q.Found, q.Unique, q.Last));
                 }
                 else
                 {
-                    if (counts[n * 2] / (float)q.Unique >= pgThreshold) score = Trigrams.WordSimilarity(Text(n * 2), q.Found, q.Unique, q.Last);
+                    if (counts[main] / (float)q.Unique >= pgThreshold) score = Trigrams.WordSimilarity(Text(main), q.Found, q.Unique, q.Last);
                     if (counts[n * 2 + 1] / (float)q.Unique >= pgThreshold) score = Math.Max(score, Trigrams.WordSimilarity(Text(n * 2 + 1), q.Found, q.Unique, q.Last));
                     if (score >= pgThreshold || (alsoRows is not null && alsoRows[n])) score = extra(n, score);
                 }
@@ -308,7 +315,7 @@ public sealed class FoodCatalogue
         List<(int Row, float Score)> found;
         if (brandTokens.Length == 0 || query.Unique == 0)
         {
-            found = Candidates(in query, minScore, pgThreshold, null, null);
+            found = Candidates(in query, minScore, pgThreshold, null, null, byPackageName: true);
         }
         else
         {
@@ -321,7 +328,7 @@ public sealed class FoodCatalogue
 
             if (named.Count == 0)
             {
-                found = Candidates(in query, minScore, pgThreshold, null, null);
+                found = Candidates(in query, minScore, pgThreshold, null, null, byPackageName: true);
             }
             else
             {
@@ -354,12 +361,12 @@ public sealed class FoodCatalogue
                     {
                         if (rows[n].Brand is not { } brand || !named.Contains(brand)) return score;
                         var b = brands[brand];
-                        var name = Text(n * 2);
+                        var name = Text(MainText(n));
                         score = Math.Max(score, Math.Max(Joined(b, name), Joined(name, b)));
                         if (rows[n].NameBg is null) return score;
                         var bg = Text(n * 2 + 1);
                         return Math.Max(score, Math.Max(Joined(b, bg), Joined(bg, b)));
-                    });
+                    }, byPackageName: true);
 
                     float Joined(ReadOnlySpan<int> a, ReadOnlySpan<int> b)
                     {
@@ -384,8 +391,10 @@ public sealed class FoodCatalogue
         }
 
         return found.Where(f => Visible(rows[f.Row], userId))
-            .OrderByDescending(f => rows[f.Row].OwnerUserId is not null).ThenByDescending(f => f.Score).ThenBy(f => rows[f.Row].Name.Length).ThenBy(f => rows[f.Row].Id)
-            .Take(take).Select(f => Match(rows[f.Row], userId, f.Score)).ToList();
+            .OrderByDescending(f => rows[f.Row].OwnerUserId is not null).ThenByDescending(f => f.Score).ThenBy(f => MainName(rows[f.Row]).Length).ThenBy(f => rows[f.Row].Id)
+            .Take(take).Select(f => Match(rows[f.Row], userId, f.Score) with { Name = MainName(rows[f.Row]) }).ToList();
+
+        static string MainName(FoodIndexRow r) => r.ByPackageName ? r.NameBg! : r.Name;
 
         static bool AllFound(int[] trigs, bool[] foundFlags)
         {
@@ -423,7 +432,7 @@ public sealed class FoodCatalogue
 
     private static readonly SearchValues<char> Breaks = SearchValues.Create(",(/ ");
 
-    public List<FoodMatch> Pick(string q, int take, bool excludeRecipes, string category, string[] heads, string[] firsts, string userId)
+    public List<FoodMatch> Pick(string q, int take, bool excludeRecipes, string category, string[] heads, string[] firsts, string userId, bool productsOnly = false)
     {
         const StringComparison Same = StringComparison.OrdinalIgnoreCase;
         var found = new List<(int Row, float Sim, bool Own, bool Head, bool First, bool Pre, int PreLength, int Length)>();
@@ -431,7 +440,7 @@ public sealed class FoodCatalogue
         foreach (var (n, sim) in Candidates(in query, 0.3, MathF.BitDecrement(0.3f), null, null))
         {
             var r = rows[n];
-            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || category.Length > 0 && r.Category != category) continue;
+            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || productsOnly && r.Source != "OpenFoodFacts" || category.Length > 0 && r.Category != category) continue;
             var bg = r.NameBg ?? "";
             bool pre = r.Name.StartsWith(q, Same), preBg = !pre && bg.StartsWith(q, Same);
             found.Add((n, sim, r.OwnerUserId is not null, IsOne(Head(r.Name), heads) || IsOne(Head(bg), heads),

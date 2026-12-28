@@ -40,7 +40,15 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
             var actual = await s.Foods.SearchAsync(query, 120, minScore, default);
             actual.Should().Equal(expected, "IDs, order, scores and nutrition must be unchanged at threshold {0}", minScore);
         }
-        (await s.Foods.SearchForPickerAsync(query, 20, default)).Should().Equal(await OriginalPickerAsync(s, query, 20));
+
+        // The picker adds the plain food of an everyday word and shop products; the rest keeps its order.
+        var plain = EverydayFoods.Find(query)?.Foods.Select(f => f.Name).ToHashSet() ?? [];
+        Func<FoodMatch, bool> isPlain = f => plain.Contains(f.Name) || f.NameBg is not null && plain.Contains(f.NameBg);
+        var original = await OriginalPickerAsync(s, query, 20);
+        var picked = await s.Foods.SearchForPickerAsync(query, 20, default);
+        picked.Where(f => !original.Contains(f) && !isPlain(f) && f.Source != "OpenFoodFacts").Should().BeEmpty();
+        picked.Where(f => original.Contains(f) && !isPlain(f)).Should().Equal(original.Where(f => picked.Contains(f) && !isPlain(f)));
+        picked.Should().HaveCountGreaterThanOrEqualTo(original.Count);
     }
 
     [Fact]
@@ -231,18 +239,18 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
             command.Parameters.Cast<NpgsqlParameter>().Select(p => new NpgsqlParameter(p.ParameterName, p.Value ?? DBNull.Value)).ToList();
     }
 
-    // Pin both pre-optimization SQL shapes as an independent equivalence oracle.
+    // Pin both pre-optimization SQL shapes as an independent equivalence oracle; the matcher's reads a product by its package name.
     private static Task<List<FoodMatch>> OriginalAsync(UserScope s, string q, int take, double minScore) =>
         s.Db.Database.SqlQuery<FoodMatch>($"""
-            SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+            SELECT f."Id", CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                    f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                    (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {s.UserId}) AS "ByOther",
-                   GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')))::float8 AS "Score",
+                   GREATEST(word_similarity({q}, CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END), word_similarity({q}, COALESCE(f."NameBg", '')))::float8 AS "Score",
                    f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
             FROM "FoodItems" f
             WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {s.UserId})
-              AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= {minScore}
-            ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
+              AND GREATEST(word_similarity({q}, CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END), word_similarity({q}, COALESCE(f."NameBg", ''))) >= {minScore}
+            ORDER BY "Own" DESC, "Score" DESC, length(CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END), f."Id"
             LIMIT {take}
             """).ToListAsync();
 

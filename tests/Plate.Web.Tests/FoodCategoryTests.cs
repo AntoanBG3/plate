@@ -159,6 +159,23 @@ public class FoodCategoryTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
+    public async Task A_refresh_keeps_the_English_name_until_the_product_is_renamed()
+    {
+        const string barcode = "5901234123464";
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        void Answer(string name) => s.FoodDatabase.Products[barcode] = new ProductLookup(LookupStatus.Found, OpenFoodFactsClient.ReadProduct(JsonNode.Parse(
+            $"{{\"product_name\":\"{name}\",\"nutriments\":{{\"energy-kcal_100g\":60,\"proteins_100g\":3,\"carbohydrates_100g\":5,\"fat_100g\":3}}}}")!, barcode)!);
+        Answer("Спагети");
+        var item = (await s.Foods.LookupBarcodeAsync(barcode, default)).Item!;
+        item.Name = "Spaghetti";
+        await s.Db.SaveChangesAsync();
+
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Name.Should().Be("Spaghetti");
+        Answer("Паста");
+        (await s.Foods.RefreshOpenFoodFactsAsync(barcode, default)).Item!.Name.Should().Be("Паста", "the English name was of the old one");
+    }
+
+    [Fact]
     public async Task The_food_form_saves_the_chosen_category_and_it_is_exported()
     {
         await using var app = new AppFactory(fixture);

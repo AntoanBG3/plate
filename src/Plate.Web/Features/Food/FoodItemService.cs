@@ -110,6 +110,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// <summary>
     /// The user's own foods first, then shared ones (USDA, Open Food Facts cache, manual barcode items),
     /// ranked by trigram word similarity of the English or Bulgarian name.
+    /// For the matcher, which knows a product by the name on its package: the English one is mostly a translation for the
+    /// Search tab, and hundreds of "Yogurt" and "Kashkaval" would crowd out the plain food and the user's own.
     /// </summary>
     public async Task<List<FoodMatch>> SearchAsync(string query, int take, double minScore, CancellationToken ct, bool includeBrand = false)
     {
@@ -138,58 +140,61 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             // OFFSET 0 keeps Postgres from merging the score into the outer query, where it would work it out twice for
             // every row that matches: once to filter and once to return.
             (true, false) => db.Database.SqlQuery<FoodMatch>($"""
-                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                SELECT f."Id", n."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
                        f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
                 FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
-                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))
+                    word_similarity({q}, n."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))
                 ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
+                ORDER BY "Own" DESC, "Score" DESC, length(n."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
 
             (true, true) => db.Database.SqlQuery<FoodMatch>($"""
-                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                SELECT f."Id", n."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
                        f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
                 FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
-                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
+                    word_similarity({q}, n."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
                     CASE WHEN word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
-                        word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
+                        word_similarity({q}, f."Brand" || ' ' || n."Name"), word_similarity({q}, n."Name" || ' ' || f."Brand"),
                         word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
                 ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q} OR f."Brand" %> ANY ({brandTokens}))
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
+                ORDER BY "Own" DESC, "Score" DESC, length(n."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
 
             _ => db.Database.SqlQuery<FoodMatch>($"""
-                SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
+                SELECT f."Id", n."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
                        f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
                 FROM "FoodItems" f
+                CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
-                    word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
+                    word_similarity({q}, n."Name"), word_similarity({q}, COALESCE(f."NameBg", '')),
                     CASE WHEN {includeBrand} AND word_similarity(f."Brand", {q}) = 1 THEN GREATEST(
-                        word_similarity({q}, f."Brand" || ' ' || f."Name"), word_similarity({q}, f."Name" || ' ' || f."Brand"),
+                        word_similarity({q}, f."Brand" || ' ' || n."Name"), word_similarity({q}, n."Name" || ' ' || f."Brand"),
                         word_similarity({q}, f."Brand" || ' ' || f."NameBg"), word_similarity({q}, f."NameBg" || ' ' || f."Brand")) END
                 ) AS value OFFSET 0) score
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND score.value >= {minScore}
-                ORDER BY "Own" DESC, "Score" DESC, length(f."Name"), f."Id"
+                ORDER BY "Own" DESC, "Score" DESC, length(n."Name"), f."Id"
                 LIMIT {take}
                 """).ToListAsync(ct),
         }, ct);
@@ -274,7 +279,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// <summary>
     /// The Search tab's ranking (SPEC 7 Food): the user's own foods first, then names that start with what was typed
     /// (which also catches plurals: "banana" starts "Bananas, raw"), then the closest by similarity, shorter names
-    /// first. The same food from two sources is listed once. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
+    /// first. A bare everyday word starts with the plain food it means (<see cref="EverydayFoods"/>), raw and cooked. The
+    /// same food from two sources is listed once, and half the places are for shop products when that many match. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
     /// <param name="category">Only foods of this category (SPEC 6.8). With it the search can be empty, to look through the category.</param>
     public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null)
@@ -289,19 +295,107 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
+        var everyday = EverydayFoods.Find(q);
         if (q.Length >= 2 && !found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
+            everyday ??= EverydayFoods.Find(reading);
             var read = await PickAsync(reading, take, excludeRecipes, category, ct);
             found = (read.Any(f => StartsWith(f, reading)) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
+        List<FoodMatch> plain = everyday is null ? [] : await PlainFoodsAsync(everyday, category, ct);
+        if (plain.Count > 0)
+        {
+            found = [.. found.Where(f => f.Own), .. plain, .. found.Where(f => !f.Own)];
+            found = found.DistinctBy(f => f.Id).ToList();
+        }
+
         // The reference tables repeat some USDA foods under the same name with slightly different numbers ("Bananas,
-        // raw" three times); one is shown, the earliest stored, which is USDA's (seeded first). Own foods are kept.
+        // raw" three times); one is shown, the earliest stored, which is USDA's (seeded first). Own foods are kept. Of
+        // products with one package name and brand, the best match is shown.
         var keep = found
-            .GroupBy(f => (f.Own, Name: f.Name.ToLowerInvariant(), Brand: f.Brand?.ToLowerInvariant()))
-            .Select(g => g.MinBy(f => f.Id)!.Id)
+            .GroupBy(SameFood)
+            .Select(g => (g.FirstOrDefault(f => IsProduct(f) || plain.Any(p => p.Id == f.Id)) ?? g.MinBy(f => f.Id)!).Id)
             .ToHashSet();
-        return found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
+        var listed = found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
+        return q.Length < 2 || listed.Count < take ? listed : await WithProductsAsync(listed, q, excludeRecipes, category, ct);
+    }
+
+    /// <summary>Foods with the same key are one to the user; a product goes by the name on its package.</summary>
+    private static (bool Own, string Name, string? Brand) SameFood(FoodMatch f) =>
+        (f.Own, (IsProduct(f) ? f.NameBg ?? f.Name : f.Name).ToLowerInvariant(), f.Brand?.ToLowerInvariant());
+
+    private static bool IsProduct(FoodMatch f) => f.Source == nameof(FoodSource.OpenFoodFacts);
+
+    /// <summary>
+    /// A full list with half its places for shop products, when that many match every word: USDA has enough kinds of
+    /// "cheese" and "rice" to fill it. They take the last places of the generic foods; the first ones stay as ranked.
+    /// Products that are the food itself go before those that only name it ("Milk chocolate" for "milk").
+    /// </summary>
+    private async Task<List<FoodMatch>> WithProductsAsync(List<FoodMatch> listed, string q, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    {
+        var missing = listed.Count / 2 - listed.Count(IsProduct);
+        if (missing <= 0)
+        {
+            return listed;
+        }
+
+        var known = listed.Select(SameFood).ToHashSet();
+        var products = (await PickAsync(q, ProductPool, excludeRecipes, category, ct, productsOnly: true))
+            .OrderByDescending(f => IsTheFood(f.Name, q))
+            .Where(f => NamesEveryWord(f, q) && known.Add(SameFood(f)))
+            .Take(missing).ToList();
+        var dropped = listed.Where(f => !f.Own && !IsProduct(f)).TakeLast(products.Count).Select(f => f.Id).ToHashSet();
+        return [.. listed.Where(f => !dropped.Contains(f.Id)), .. products.Take(dropped.Count)];
+    }
+
+    // Enough to reach "Fresh milk" behind every product whose name starts with "Milk".
+    private const int ProductPool = 400;
+
+    private static readonly HashSet<string> TailWords = ["with", "without", "in", "from", "for", "of", "and", "no"];
+
+    /// <summary>
+    /// The English name ends with the search, apart from numbers and what follows a comma or a word like "with":
+    /// "Fresh milk 3%" is milk and "Milk chocolate" isn't. English puts the food last; the ranking looks at the start.
+    /// </summary>
+    internal static bool IsTheFood(string name, string query)
+    {
+        var wanted = SearchWords(query).Select(WordForms).ToList();
+        var words = SearchWords(name.Split(',', '(')[0])
+            .TakeWhile((w, i) => i == 0 || !TailWords.Contains(w))
+            .Where(w => !char.IsDigit(w[0])).TakeLast(wanted.Count).Select(WordForms).ToList();
+        return wanted.Count > 0 && words.Count == wanted.Count && words.Zip(wanted, (a, b) => a.Any(b.Contains)).All(same => same);
+    }
+
+    /// <summary>Every word of the search is a word of the food's English name or of its Bulgarian one, in any number or ending.</summary>
+    private static bool NamesEveryWord(FoodMatch f, string query)
+    {
+        var wanted = SearchWords(query).Select(WordForms).ToList();
+        return new[] { f.Name, f.NameBg }.OfType<string>().Any(name =>
+        {
+            var words = SearchWords(name).SelectMany(WordForms).ToHashSet();
+            return wanted.All(forms => forms.Any(words.Contains));
+        });
+    }
+
+    /// <summary>A word's forms in the matcher, and an English plural's singular ones ("eggs", "berries", "tomatoes").</summary>
+    private static IEnumerable<string> WordForms(string word)
+    {
+        var forms = FoodMatcher.Forms(word);
+        if (word.Length <= 3 || !word.EndsWith('s') || word.EndsWith("ss", StringComparison.Ordinal)) return forms;
+        forms = forms.Append(word[..^1]);
+        return word.EndsWith("es", StringComparison.Ordinal) ? forms.Append(word[..^2]) : forms;
+    }
+
+    /// <summary>The foods an everyday word means, as sold and then cooked: "spaghetti" is plain pasta, which no name says.</summary>
+    private async Task<List<FoodMatch>> PlainFoodsAsync(EverydayFood everyday, FoodCategory? category, CancellationToken ct)
+    {
+        var stored = await SharedByNameAsync(everyday.Foods, ct);
+        FoodMatch? Stored(SharedFoodName? name) => name is { } n ? stored.GetValueOrDefault(n) : null;
+        return new[] { Stored(everyday.Food) ?? Stored(everyday.Fallback), Stored(everyday.Cooked) }
+            .OfType<FoodMatch>()
+            .Where(f => category is null || f.Category == category.ToString())
+            .ToList();
     }
 
     /// <summary>Matches a food whose English or Bulgarian name starts with the search.</summary>
@@ -361,7 +455,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             .ToListAsync(ct);
     }
 
-    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct, bool productsOnly = false)
     {
         var userId = currentUser.UserId ?? "";
         var inCategory = category?.ToString() ?? "";
@@ -370,7 +464,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
         // that only contain it ("Сок от портокал и мандарина").
         var firsts = q.Trim().Contains(' ') ? [] : heads;
-        if (await CatalogueAsync(ct) is { } catalogue) return catalogue.Pick(q, take * 2, excludeRecipes, inCategory, heads, firsts, userId);
+        if (await CatalogueAsync(ct) is { } catalogue) return catalogue.Pick(q, take * 2, excludeRecipes, inCategory, heads, firsts, userId, productsOnly);
         return await WithWordSimilarityAsync(0.3, _ => db.Database.SqlQuery<FoodMatch>($"""
             WITH m AS (
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
@@ -386,6 +480,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
+                  AND (NOT {productsOnly} OR f."Source" = 'OpenFoodFacts')
                   AND ({inCategory} = '' OR f."Category" = {inCategory})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
@@ -644,8 +739,14 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A name someone gave the product stands while Open Food Facts still has none.
         if (!p.Unnamed || existing.Unnamed)
         {
-            existing.Name = Clip(p.Name);
-            existing.NameBg = p.NameBg is null ? null : Clip(p.NameBg);
+            var (name, nameBg) = (Clip(p.Name), p.NameBg is null ? null : Clip(p.NameBg));
+            // The seed's English name (SPEC 6.3) stands while Open Food Facts has only the same Bulgarian one.
+            if (name != nameBg || existing.NameBg != nameBg)
+            {
+                existing.Name = name;
+            }
+
+            existing.NameBg = nameBg;
             existing.Unnamed = p.Unnamed;
         }
 
