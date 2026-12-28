@@ -15,6 +15,28 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         return path;
     }
 
+    // A maker's label page gives a barcode too; such a product must not be shown as, or refreshed from, Open Food Facts.
+    [Fact]
+    public async Task A_product_from_its_makers_page_is_not_credited_to_Open_Food_Facts()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        const string own = "3800000123457", listed = "3800000123464";
+        var csv = TempCsv(
+            "kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category",
+            $"product,{own},Халва {tag},Halva {tag},Maker,560,14,45,36,,https://maker.example/halva,,,,label,SweetsAndSnacks",
+            $"product,{listed},Тахан {tag},Tahini {tag},Maker,650,20,12,58,,https://world.openfoodfacts.org/product/{listed},,,,,NutsAndSeeds");
+        for (var start = 0; start < 2; start++)
+        {
+            await using var db = fixture.CreateContext(null);
+            await BgFoodSeed.SeedAsync(db, csv, default);
+        }
+
+        await using var check = fixture.CreateContext(null);
+        var foods = check.FoodItems.IgnoreQueryFilters();
+        (await foods.SingleAsync(f => f.Barcode == own)).Source.Should().Be(FoodSource.Reference);
+        (await foods.SingleAsync(f => f.Barcode == listed)).Source.Should().Be(FoodSource.OpenFoodFacts);
+    }
+
     [Fact]
     public async Task Bulgarian_foods_import_once_and_are_found_by_their_Bulgarian_name()
     {

@@ -50,7 +50,7 @@ public static class BgFoodSeed
             // kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis,category
             // basis: "label" (printed values), "estimate" (computed from a recipe) or empty (a composition table or Open Food Facts).
             var f = UsdaSeed.ParseCsvLine(line);
-            if (f.Count < 10 || f[2].Length == 0)
+            if (f.Count < 11 || f[2].Length == 0)
             {
                 continue;
             }
@@ -100,7 +100,7 @@ public static class BgFoodSeed
                 PieceGrams = piece,
                 ValuesEstimated = estimated,
                 Category = category,
-                Source = product ? FoodSource.OpenFoodFacts : FoodSource.Reference,
+                Source = product && FromOpenFoodFacts(f[10]) ? FoodSource.OpenFoodFacts : FoodSource.Reference,
             });
         }
 
@@ -203,6 +203,11 @@ public static class BgFoodSeed
 
         await db.SaveChangesAsync(ct);
     }
+
+    // A product read from its maker's own label page has a barcode too, but isn't Open Food Facts': the app must neither
+    // name that as its source nor refresh it from there.
+    private static bool FromOpenFoodFacts(string source) =>
+        source.Length == 0 || Uri.TryCreate(source, UriKind.Absolute, out var url) && url.Host.EndsWith("openfoodfacts.org", StringComparison.Ordinal);
 
     private static decimal? Optional(List<string> fields, int index) =>
         fields.Count > index && fields[index].Length > 0 ? D(fields[index]) : null;
