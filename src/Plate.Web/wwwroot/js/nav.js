@@ -414,6 +414,9 @@
             // A swapped-out form is gone anyway; one still on screen (an error) must be usable again.
             form.classList.remove("is-busy");
             buttons.forEach((b) => { b.disabled = false; });
+            if (form.isConnected) {
+                form.dispatchEvent(new CustomEvent("gym:unsent", { bubbles: true }));
+            }
         });
     });
 

@@ -125,7 +125,15 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
 
     /// <summary>The progress block, polled by the Eval page while a run is going.</summary>
     [HttpGet("eval/status")]
-    public IActionResult EvalStatus() => PartialView("_EvalStatus", evals.Current);
+    public IActionResult EvalStatus()
+    {
+        if (evals.Current is not { Running: true })
+        {
+            Response.Headers["HX-Refresh"] = "true"; // The run ended: the page has a Start button to enable.
+        }
+
+        return PartialView("_EvalStatus", evals.Current);
+    }
 
     [HttpPost("eval")]
     [EnableRateLimiting(RateLimits.Admin)]

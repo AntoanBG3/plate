@@ -31,7 +31,9 @@ window.gymModule("setup", (root) => {
     root.addEventListener("invalid", onInvalid, true);
 
     // Shows the user's message and a typing bubble at once; the server's page replaces both when the reply is in.
-    function echo(text) {
+    // Without a reply the page stays, so both go and the text is back in the field.
+    let undoEcho = null;
+    function echo(text, clearField) {
         if (!chat || !text.trim()) {
             return;
         }
@@ -47,6 +49,22 @@ window.gymModule("setup", (root) => {
         if (chips) {
             chips.hidden = true;
         }
+        // Clear the composer after nav.js has read FormData from the form.
+        const clearTimer = clearField ? setTimeout(() => { clearField.value = ""; }) : 0;
+        undoEcho = () => {
+            undoEcho = null;
+            if (clearTimer) {
+                clearTimeout(clearTimer);
+            }
+            mine.remove();
+            typing.remove();
+            if (chips) {
+                chips.hidden = false;
+            }
+            if (clearField && !clearField.value) {
+                clearField.value = text;
+            }
+        };
         showNewest(true);
     }
 
@@ -54,14 +72,14 @@ window.gymModule("setup", (root) => {
         const form = event.target;
         if (form.matches("[data-composer]")) {
             const textarea = form.querySelector("textarea");
-            echo(textarea.value);
-            // After the navigation handler has read the form.
-            setTimeout(() => { textarea.value = ""; });
+            echo(textarea.value, textarea);
         } else if (form.matches("[data-quick-reply]")) {
-            echo(form.querySelector("input[name=text]").value);
+            echo(form.querySelector("input[name=text]").value, null);
         }
     };
     root.addEventListener("submit", onSubmit);
+    const onUnsent = () => undoEcho?.();
+    root.addEventListener("gym:unsent", onUnsent);
 
     const textarea = root.querySelector("[data-composer] textarea");
     const onKey = (event) => {
@@ -84,6 +102,7 @@ window.gymModule("setup", (root) => {
     return () => {
         root.removeEventListener("invalid", onInvalid, true);
         root.removeEventListener("submit", onSubmit);
+        root.removeEventListener("gym:unsent", onUnsent);
         if (textarea) {
             textarea.removeEventListener("keydown", onKey);
         }

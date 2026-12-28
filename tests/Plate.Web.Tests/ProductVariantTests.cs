@@ -24,6 +24,13 @@ public class ProductVariantTests(PostgresFixture fixture) : IClassFixture<Postgr
         row.FoodItemId.Should().Be(wanted.Id);
     }
 
+    [Theory]
+    [InlineData("Nonfat yogurt", "danone fat free yogurt")]
+    [InlineData("Fat-free yogurt", "danone nonfat yogurt")]
+    [InlineData("Кисело мляко", "danone кисело мляко без захар")]
+    public void A_variant_of_two_words_does_not_count_as_the_product(string name, string query) =>
+        ProductVariants.Compatible(name, "Danone", query).Should().BeTrue();
+
     [Fact]
     public async Task The_cola_product_alias_excludes_other_drinks_from_the_manufacturer()
     {

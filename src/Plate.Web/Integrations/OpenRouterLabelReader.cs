@@ -134,6 +134,12 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
 
                 call.Retrying(AiAttempt.Reason(ex));
             }
+            catch (System.Text.Json.JsonException ex)
+            {
+                log.LogWarning(ex, "OpenRouter sent an unreadable answer reading a label");
+                call.Failed(AiAttempt.Unreadable);
+                return LabelReadResult.Failed(Unreadable, model);
+            }
             catch (Exception ex) when (call.Unhandled(ex, ct))
             {
                 throw;

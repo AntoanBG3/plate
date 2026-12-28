@@ -78,7 +78,6 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
 
             if (!response.IsSuccessStatusCode)
             {
-                log.LogWarning("Open Food Facts returned {Status} for {Url}", (int)response.StatusCode, url);
                 Log(LogLevel.Warning, "error status");
                 return (LookupStatus.Unavailable, null);
             }
@@ -89,7 +88,6 @@ public class OpenFoodFactsClient(HttpClient http, ILogger<OpenFoodFactsClient> l
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            log.LogWarning(ex, "Open Food Facts request failed for {Url}", url);
             Log(LogLevel.Warning, ex switch
             {
                 HttpRequestException net => $"no answer ({net.HttpRequestError})",

@@ -65,7 +65,7 @@ function scanner({ play = async () => {}, detect = async () => [] } = {}) {
             clicks.forEach(callback => callback({ target: { closest: selector => selector.includes("data-start") ? button : null } }));
         },
         close: sheetEvents["sheet:close"], cleanup, pagehide: windowEvents.pagehide,
-        requests, intervals, submissions, reports, video, get plays() { return plays; },
+        requests, intervals, submissions, reports, video, status, get plays() { return plays; },
     };
 }
 
@@ -167,6 +167,7 @@ test("a camera that fails is reported, a refused one is not", async () => {
         app.requests[0].reject(Object.assign(new Error("x"), { name }));
         await settle();
         assert.deepEqual(app.reports, expected);
+        assert.equal(/refused/.test(app.status.textContent), name === "NotAllowedError", "only a refusal is called one");
     }
 });
 

@@ -50,6 +50,12 @@ public class AdminFeedbackController(FeedbackAdmin admin, AdminAuditLog audit, T
             throw new ValidationException("Pick a status.");
         }
 
+        // Left empty for a fix, the version is the running one.
+        if (status == FeedbackStatus.Fixed && string.IsNullOrWhiteSpace(version))
+        {
+            version = Features.Diagnostics.AppVersion.Current;
+        }
+
         if (!await admin.SetStatusAsync(id, status, reply, version, ct))
         {
             throw new NotFoundException();

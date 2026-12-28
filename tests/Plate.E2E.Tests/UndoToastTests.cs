@@ -66,6 +66,43 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task A_toast_shown_while_the_last_one_fades_stays()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.Page.Clock.InstallAsync();
+        await phone.GoAsync("/today");
+        await phone.Page.EvaluateAsync("""
+            () => {
+                const toast = document.getElementById("toast");
+                const animate = toast.animate.bind(toast);
+                window.__faded = false;
+                toast.animate = (...args) => {
+                    const anim = animate(...args);
+                    window.__faded = true;
+                    // Hold the fade mid-flight so the test isn't racing 160 ms of wall time on a busy runner.
+                    anim.pause();
+                    return anim;
+                };
+                window.gymToast("first");
+            }
+            """);
+        await phone.Page.Clock.RunForAsync(5_050); // its five seconds are over; hideToast starts the fade
+
+        var shown = await phone.Page.EvaluateAsync<bool>("""
+            async () => {
+                const toast = document.getElementById("toast");
+                const fading = window.__faded && toast.getAnimations().length > 0 && !toast.hidden;
+                window.gymToast("second");
+                await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+                return fading && !toast.hidden && toast.textContent === "second";
+            }
+            """);
+
+        shown.Should().BeTrue();
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
     public async Task The_toast_stays_while_pressed()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);

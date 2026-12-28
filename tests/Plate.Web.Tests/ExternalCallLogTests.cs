@@ -145,16 +145,42 @@ public class ExternalCallLogTests
         ShouldHoldNothingPrivate(lines);
     }
 
+    [Theory]
+    [InlineData("parser")]
+    [InlineData("onboarding")]
+    [InlineData("weekly")]
+    [InlineData("label")]
+    [InlineData("transcriber")]
+    [InlineData("estimator")]
+    [InlineData("namer")]
+    [InlineData("matcher")]
+    public async Task A_page_in_place_of_an_answer_is_an_unreadable_answer(string task)
+    {
+        using var logs = new LogCapture();
+
+        await CallAsync(task, new StubOpenRouter(completion: "<html>secret proxy page</html>") { Logs = logs.Factory() });
+
+        var lines = logs.Starting("AI call ");
+        lines.Should().ContainSingle().Which.Text.Should().Contain("AI call failed").And.Contain("status 200").And.EndWith("unreadable answer");
+        ShouldHoldNothingPrivate(lines);
+    }
+
+    private sealed class Throwing : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => throw new InvalidOperationException("secret");
+    }
+
     [Fact]
     public async Task A_failure_the_client_does_not_handle_is_logged_and_still_thrown()
     {
         using var logs = new LogCapture();
-        var stub = new StubOpenRouter(completion: "<html>secret proxy page</html>") { Logs = logs.Factory() };
+        var http = new HttpClient(new Throwing()) { BaseAddress = new Uri("https://openrouter.test/") };
+        var parser = new OpenRouterFoodParser(http, new StubOpenRouter().Catalog(), logs.Factory().CreateLogger<OpenRouterFoodParser>());
 
-        await FluentActions.Awaiting(() => CallAsync("parser", stub)).Should().ThrowAsync<System.Text.Json.JsonException>();
+        await parser.Awaiting(p => p.ParseAsync(Typed, "sk-secretkey", "openai/gpt-x", default)).Should().ThrowAsync<InvalidOperationException>();
 
         var lines = logs.Starting("AI call ");
-        lines.Should().ContainSingle().Which.Text.Should().EndWith("JsonException").And.Contain("status 200");
+        lines.Should().ContainSingle().Which.Text.Should().EndWith("InvalidOperationException").And.Contain("status none");
         ShouldHoldNothingPrivate(lines);
     }
 
@@ -232,8 +258,8 @@ public class ExternalCallLogTests
         lines.Should().HaveCount(2).And.OnlyContain(l => l.Level == level);
         lines[0].Text.Should().MatchRegex($@"^Open Food Facts product: {outcome}, \d+ ms$");
         lines[1].Text.Should().MatchRegex($@"^Open Food Facts search: {outcome}, \d+ ms$");
-        lines.Should().NotContain(l => l.Text.Contains(Barcode));
-        ShouldHoldNothingPrivate(lines);
+        logs.Lines.Should().NotContain(l => l.Text.Contains(Barcode));
+        ShouldHoldNothingPrivate(logs.Lines);
     }
 
     [Fact]
@@ -244,6 +270,7 @@ public class ExternalCallLogTests
         (await client.GetByBarcodeAsync(Barcode, default)).Status.Should().Be(LookupStatus.Unavailable);
 
         logs.Starting("Open Food Facts product: ").Should().ContainSingle().Which.Text.Should().MatchRegex(@"timed out, status none, \d+ ms$");
+        logs.Lines.Should().NotContain(l => l.Text.Contains(Barcode));
     }
 
     private sealed class Fixed(HttpStatusCode status, string body, TimeSpan? delay) : HttpMessageHandler

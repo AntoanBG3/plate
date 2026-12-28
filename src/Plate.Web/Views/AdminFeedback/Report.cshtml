@@ -58,7 +58,7 @@
         </div>
         <div class="field-row">
             <label for="version">Fixed in</label>
-            <input id="version" name="version" value="@(Model.FixedInVersion ?? Plate.Web.Features.Diagnostics.AppVersion.Current)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <input id="version" name="version" value="@Model.FixedInVersion" placeholder="@Plate.Web.Features.Diagnostics.AppVersion.Current" autocomplete="off" autocapitalize="off" spellcheck="false" />
         </div>
         <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Save</button></div>
     </form>
