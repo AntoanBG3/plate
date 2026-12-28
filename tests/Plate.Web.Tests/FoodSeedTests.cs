@@ -278,6 +278,61 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     }
 
     [Fact]
+    public async Task Seeded_products_still_at_their_old_names_are_corrected_and_others_stay()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var (matching, changedSince) = ("38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999), "38" + Random.Shared.NextInt64(10_000_000_000, 99_999_999_999));
+        var userId = await fixture.CreateUserAsync();
+        await using (var db = fixture.CreateContext(null))
+        {
+            var oldItem = new FoodItem { Name = $"Alaska fillet {tag}", NameBg = $"Филе от аляска {tag}", Barcode = matching, Source = FoodSource.OpenFoodFacts, KcalPer100g = 80 };
+            var editedItem = new FoodItem { Name = $"Refreshed name {tag}", NameBg = $"Филе от аляска {tag}", Barcode = changedSince, Source = FoodSource.OpenFoodFacts, KcalPer100g = 80 };
+            var privateItem = new FoodItem { Name = $"Alaska fillet {tag}", NameBg = $"Филе от аляска {tag}", Barcode = matching, Source = FoodSource.Manual, OwnerUserId = userId, AddedByUserId = userId, KcalPer100g = 80 };
+            db.FoodItems.AddRange(oldItem, editedItem, privateItem);
+            await db.SaveChangesAsync();
+            db.FoodShortNames.AddRange(
+                new FoodShortName { FoodItemId = oldItem.Id, Language = "bg", SourceName = oldItem.NameBg!, ShortName = "Филе от аляска" },
+                new FoodShortName { FoodItemId = editedItem.Id, Language = "bg", SourceName = editedItem.NameBg!, ShortName = "Обновено филе" });
+            await db.SaveChangesAsync();
+        }
+
+        var fixes = TempCsv(
+            "barcode,old_name_bg,name_bg,old_name_en,name_en",
+            $"{matching},Филе от аляска {tag},Филе от аляски минтай {tag},Alaska fillet {tag},Alaska pollock fillet {tag}",
+            $"{changedSince},Филе от аляска {tag},Филе от аляски минтай {tag},Alaska fillet {tag},Alaska pollock fillet {tag}");
+        await using (var db = fixture.CreateContext(null))
+        {
+            (await DataFixups.RunAsync(db, default, productNameFixes: fixes)).ProductNames.Should().Be(1);
+            (await DataFixups.RunAsync(db, default, productNameFixes: fixes)).ProductNames.Should().Be(0, "a second start finds nothing to change");
+        }
+
+        await using var check = fixture.CreateContext(null);
+        var updated = await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == null && f.Barcode == matching);
+        (updated.NameBg, updated.Name).Should().Be(($"Филе от аляски минтай {tag}", $"Alaska pollock fillet {tag}"));
+        (await check.FoodShortNames.AnyAsync(s => s.FoodItemId == updated.Id)).Should().BeFalse("stale short name is cleared when renamed");
+        var kept = await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == null && f.Barcode == changedSince);
+        kept.Name.Should().Be($"Refreshed name {tag}", "a product changed since keeps its names");
+        (await check.FoodShortNames.AnyAsync(s => s.FoodItemId == kept.Id)).Should().BeTrue();
+        var own = await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId && f.Barcode == matching);
+        own.NameBg.Should().Be($"Филе от аляска {tag}", "a private food isn't touched");
+    }
+
+    [Fact]
+    public void Every_product_name_fix_matches_its_seed_row()
+    {
+        var seed = File.ReadLines(BgFoodSeed.DefaultPath).Skip(1).Select(UsdaSeed.ParseCsvLine)
+            .Where(f => f.Count > 3 && f[0] == "product")
+            .ToDictionary(f => f[1], f => (Bg: f[2], En: f[3]), StringComparer.Ordinal);
+        var rows = File.ReadLines(DataFixups.ProductNameFixesPath).Skip(1).Where(l => l.Length > 0).Select(UsdaSeed.ParseCsvLine).ToList();
+        rows.Select(f => f[0]).Should().OnlyHaveUniqueItems();
+        foreach (var f in rows)
+        {
+            seed.Should().ContainKey(f[0]);
+            seed[f[0]].Should().Be((f[2], f[4]), f[0]);
+        }
+    }
+
+    [Fact]
     public async Task USDA_foods_seeded_earlier_get_their_Bulgarian_names_once()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];

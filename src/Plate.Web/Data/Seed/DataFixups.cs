@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PortionWeights, int QuickNames, int HtmlNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PortionWeights, int QuickNames, int HtmlNames, int MixedScriptNames, int UsdaNames, int ProductNames, int ReferenceFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PortionWeights + QuickNames + HtmlNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
+    public int Total => ReferenceFoods + RetiredProducts + PortionWeights + QuickNames + HtmlNames + MixedScriptNames + UsdaNames + ProductNames + ReferenceFiber + RecipeValues;
 }
 
 /// <summary>
@@ -36,6 +36,9 @@ public static class DataFixups
     /// <summary>Corrections to Bulgarian reference foods from the 2026-11-21 audit (reports/reference-foods-audit.md).</summary>
     public static readonly string ReferenceFixesPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fixes.csv");
 
+    /// <summary>Name and translation corrections to Open Food Facts products seeded from bg-foods.csv.</summary>
+    public static readonly string ProductNameFixesPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "product-name-fixes.csv");
+
     /// <summary>Open Food Facts products whose values were wrong enough to retire (2026-11-24 QA).</summary>
     public static readonly string RetiredProductsPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "retired-products.csv");
 
@@ -45,7 +48,7 @@ public static class DataFixups
     /// <summary>Fiber for Bulgarian reference foods, whose own tables have none (SPEC 6.3).</summary>
     public static readonly string ReferenceFiberPath = Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "reference-fiber.csv");
 
-    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? portionWeights = null, string? referenceFiber = null)
+    public static async Task<FixupCounts> RunAsync(AppDbContext db, CancellationToken ct, string? referenceFixes = null, string? retiredProducts = null, string? portionWeights = null, string? referenceFiber = null, string? productNameFixes = null)
     {
         var referenceFoods = await FixReferenceFoodsAsync(db, referenceFixes ?? ReferenceFixesPath, ct);
         var retired = await RetireProductsAsync(db, retiredProducts ?? RetiredProductsPath, ct);
@@ -89,10 +92,12 @@ public static class DataFixups
                 .ExecuteUpdateAsync(s => s.SetProperty(f => f.NameBg, bg), ct);
         }
 
+        var productNames = await FixProductNamesAsync(db, productNameFixes ?? ProductNameFixesPath, ct);
+
         // Recipes last: they take what the seeds and the steps above found out about their ingredients.
         var fiber = await SetReferenceFiberAsync(db, referenceFiber ?? ReferenceFiberPath, ct);
         var recipes = await CompleteRecipesAsync(db, ct);
-        return new FixupCounts(referenceFoods, retired, portions, quickNames, htmlNames, mixedNames, usdaNames, fiber, recipes);
+        return new FixupCounts(referenceFoods, retired, portions, quickNames, htmlNames, mixedNames, usdaNames, productNames, fiber, recipes);
     }
 
     /// <summary>
@@ -320,5 +325,53 @@ public static class DataFixups
         }
 
         return await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Shared Open Food Facts products whose Bulgarian or English name was wrong in bg-foods.csv: each row names the
+    /// product by barcode and the old names it was seeded with. Only a row still carrying those old names is updated, so
+    /// one changed or refreshed since stays, and a second start writes nothing. Cached short names for changed products
+    /// are dropped so they are regenerated from the fixed names.
+    /// </summary>
+    private static async Task<int> FixProductNamesAsync(AppDbContext db, string path, CancellationToken ct)
+    {
+        if (!File.Exists(path))
+        {
+            return 0;
+        }
+
+        // barcode,old_name_bg,name_bg,old_name_en,name_en
+        var fixes = File.ReadLines(path).Skip(1).Where(l => l.Trim().Length > 0).Select(UsdaSeed.ParseCsvLine)
+            .ToDictionary(f => f[0], f => (OldBg: f[1], NewBg: f[2], OldEn: f[3], NewEn: f[4]), StringComparer.Ordinal);
+        if (fixes.Count == 0)
+        {
+            return 0;
+        }
+
+        var codes = fixes.Keys.ToArray();
+        var foods = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.OwnerUserId == null && f.Source == FoodSource.OpenFoodFacts && f.Barcode != null && codes.Contains(f.Barcode))
+            .ToListAsync(ct);
+        var changed = new List<int>();
+        foreach (var food in foods)
+        {
+            var fix = fixes[food.Barcode!];
+            if (food.NameBg == fix.OldBg && food.Name == fix.OldEn && (fix.NewBg != fix.OldBg || fix.NewEn != fix.OldEn))
+            {
+                food.NameBg = UsdaSeed.Cut(MixedScript.Normalize(fix.NewBg));
+                food.Name = UsdaSeed.Cut(MixedScript.Normalize(fix.NewEn));
+                changed.Add(food.Id);
+            }
+        }
+
+        if (changed.Count == 0)
+        {
+            return 0;
+        }
+
+        var staleShortNames = await db.FoodShortNames.Where(s => changed.Contains(s.FoodItemId)).ToListAsync(ct);
+        db.FoodShortNames.RemoveRange(staleShortNames);
+        await db.SaveChangesAsync(ct);
+        return changed.Count;
     }
 }
