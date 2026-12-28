@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Plate.Web.Features.Food;
 
 namespace Plate.Web.Tests;
 
@@ -84,6 +85,35 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         results.Count(r => r.Source == "OpenFoodFacts").Should().BeGreaterThanOrEqualTo(5);
         results.Where(r => r.Source == "OpenFoodFacts").Should().OnlyContain(r => r.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public async Task Shop_products_that_are_the_food_come_before_those_made_with_it()
+    {
+        // English puts the food last, so "Milk chocolate" started with the search and "Fresh milk 3%" didn't.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var products = (await s.Foods.SearchForPickerAsync("milk", 20, default)).Where(r => r.Source == "OpenFoodFacts").Select(r => r.Name).ToList();
+        products.Should().HaveCountGreaterThanOrEqualTo(5).And.OnlyContain(n => FoodItemService.IsTheFood(n, "milk"));
+    }
+
+    [Theory]
+    [InlineData("Fresh cow's milk 3.6%", "milk", true)]
+    [InlineData("Milk", "milk", true)]
+    [InlineData("Milk chocolate", "milk", false)]
+    [InlineData("Dark chocolate with milk", "milk", false)]
+    [InlineData("Yogurt with blueberries", "yogurt", true)]
+    [InlineData("Cheese chips", "cheese", false)]
+    [InlineData("Rice for sarmi and pilaf", "rice", true)]
+    [InlineData("100% orange juice from concentrate", "orange juice", true)]
+    [InlineData("Orange and mandarin juice", "orange juice", false)]
+    [InlineData("Rolled oats", "oat", true)]
+    [InlineData("Quail egg", "eggs", true)]
+    [InlineData("Wild berries", "berry", true)]
+    [InlineData("Butter cookies", "cookie", true)]
+    [InlineData("Peeled tomatoes", "tomato", true)]
+    [InlineData("Fresh milk", "мляко", false)]
+    [InlineData("7", "milk", false)]
+    public void The_food_is_the_last_word_of_an_English_name(string name, string query, bool expected) =>
+        FoodItemService.IsTheFood(name, query).Should().Be(expected);
 
     [Fact]
     public async Task The_plain_food_stays_when_an_earlier_one_has_its_name()

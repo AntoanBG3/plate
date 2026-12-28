@@ -330,6 +330,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// <summary>
     /// A full list with half its places for shop products, when that many match every word: USDA has enough kinds of
     /// "cheese" and "rice" to fill it. They take the last places of the generic foods; the first ones stay as ranked.
+    /// Products that are the food itself go before those that only name it ("Milk chocolate" for "milk").
     /// </summary>
     private async Task<List<FoodMatch>> WithProductsAsync(List<FoodMatch> listed, string q, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
     {
@@ -340,22 +341,50 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         }
 
         var known = listed.Select(SameFood).ToHashSet();
-        var products = (await PickAsync(q, listed.Count, excludeRecipes, category, ct, productsOnly: true))
+        var products = (await PickAsync(q, ProductPool, excludeRecipes, category, ct, productsOnly: true))
+            .OrderByDescending(f => IsTheFood(f.Name, q))
             .Where(f => NamesEveryWord(f, q) && known.Add(SameFood(f)))
             .Take(missing).ToList();
         var dropped = listed.Where(f => !f.Own && !IsProduct(f)).TakeLast(products.Count).Select(f => f.Id).ToHashSet();
         return [.. listed.Where(f => !dropped.Contains(f.Id)), .. products.Take(dropped.Count)];
     }
 
+    // Enough to reach "Fresh milk" behind every product whose name starts with "Milk".
+    private const int ProductPool = 400;
+
+    private static readonly HashSet<string> TailWords = ["with", "without", "in", "from", "for", "of", "and", "no"];
+
+    /// <summary>
+    /// The English name ends with the search, apart from numbers and what follows a comma or a word like "with":
+    /// "Fresh milk 3%" is milk and "Milk chocolate" isn't. English puts the food last; the ranking looks at the start.
+    /// </summary>
+    internal static bool IsTheFood(string name, string query)
+    {
+        var wanted = SearchWords(query).Select(WordForms).ToList();
+        var words = SearchWords(name.Split(',', '(')[0])
+            .TakeWhile((w, i) => i == 0 || !TailWords.Contains(w))
+            .Where(w => !char.IsDigit(w[0])).TakeLast(wanted.Count).Select(WordForms).ToList();
+        return wanted.Count > 0 && words.Count == wanted.Count && words.Zip(wanted, (a, b) => a.Any(b.Contains)).All(same => same);
+    }
+
     /// <summary>Every word of the search is a word of the food's English name or of its Bulgarian one, in any number or ending.</summary>
     private static bool NamesEveryWord(FoodMatch f, string query)
     {
-        var wanted = SearchWords(query).Select(FoodMatcher.Forms).ToList();
+        var wanted = SearchWords(query).Select(WordForms).ToList();
         return new[] { f.Name, f.NameBg }.OfType<string>().Any(name =>
         {
-            var words = SearchWords(name).SelectMany(FoodMatcher.Forms).ToHashSet();
+            var words = SearchWords(name).SelectMany(WordForms).ToHashSet();
             return wanted.All(forms => forms.Any(words.Contains));
         });
+    }
+
+    /// <summary>A word's forms in the matcher, and an English plural's singular ones ("eggs", "berries", "tomatoes").</summary>
+    private static IEnumerable<string> WordForms(string word)
+    {
+        var forms = FoodMatcher.Forms(word);
+        if (word.Length <= 3 || !word.EndsWith('s') || word.EndsWith("ss", StringComparison.Ordinal)) return forms;
+        forms = forms.Append(word[..^1]);
+        return word.EndsWith("es", StringComparison.Ordinal) ? forms.Append(word[..^2]) : forms;
     }
 
     /// <summary>The foods an everyday word means, as sold and then cooked: "spaghetti" is plain pasta, which no name says.</summary>
