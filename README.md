@@ -489,8 +489,8 @@ ssh wizard "cd ~/docker/plate && docker compose -f docker/docker-compose.yml run
 On startup, Plate seeds its 93 exercises and imports food sources idempotently (adding only missing rows and filling new columns on existing databases):
 
 - **USDA FoodData Central (CC0):** `src/Plate.Web/Data/Seed/usda-foods.csv` (~8,000 generic foods). Rebuild with `python3 tools/usda/build_usda_subset.py`, which lists the foods its `ZERO_FIBER` rule gives fiber 0, and refresh Bulgarian names (`name_bg`) with `node tools/foods/translate-usda.mjs`.
-- **Open Food Facts products and hand-curated foods:** `src/Plate.Web/Data/Seed/bg-foods.csv` holds ~3,440 products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (ODbL) plus curated generic entries from `tools/foods/lidl-bakery.csv` (sources and methodology in [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) and `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` verifies curated rows are never dropped.
-- **Optional Bulgarian dishes (local only):** Generic dishes compiled from Bulgarian calorie tables and web pages belong to their source sites and stay out of the repository in git-ignored `data/bg-dishes.csv`. `docker-compose.yml` mounts `~/docker/plate/data` at `/data` with `Seed__DishesPath=/data/bg-dishes.csv` (`appsettings.Development.json` points at `../../data/bg-dishes.csv`). Without this file, Plate runs cleanly with USDA and `bg-foods.csv` (as in CI and tests).
+- **Open Food Facts products and hand-curated foods:** `src/Plate.Web/Data/Seed/bg-foods.csv` holds ~8,970 products sold in Bulgaria from [Open Food Facts](https://world.openfoodfacts.org) (ODbL) plus curated generic entries from `tools/foods/lidl-bakery.csv` (sources and methodology in [tools/foods/lidl-bakery.md](tools/foods/lidl-bakery.md)) and `tools/foods/mixed-drinks.csv`. `tests/js/curated-foods.test.cjs` verifies curated rows are never dropped.
+- **Optional Bulgarian dishes and makers' foods (local only):** Generic dishes compiled from Bulgarian calorie tables and web pages, and products and dishes read from makers', shops' and chains' own pages, belong to their source sites and stay out of the repository in git-ignored `data/bg-dishes.csv`. `docker-compose.yml` mounts `~/docker/plate/data` at `/data` with `Seed__DishesPath=/data/bg-dishes.csv` (`appsettings.Development.json` points at `../../data/bg-dishes.csv`). Without this file, Plate runs cleanly with USDA and `bg-foods.csv` (as in CI and tests).
 - **Startup fixups:** `src/Plate.Web/Data/Seed/` also applies `portion-weights.csv` (what a piece or a serving of common foods weighs, each with its source), `reference-fixes.csv` (macro corrections verified by `tools/foods/audit-reference.mjs`), `retired-products.csv` (removing misleading Open Food Facts entries), and `reference-fiber.csv` (fiber for Bulgarian generic foods whose tables have none: 0 for plain meat, fish and dairy, USDA's value for the same dish, bread, fruit or vegetable, and real values for psyllium husk and inulin). Saved recipes then take fiber and saturated fat their ingredients were missing.
 - **Everyday words:** `src/Plate.Web/Data/Seed/everyday-foods.csv` says which shared food a bare word means ("хляб", "sugar", "наденица") and which words are too vague for one ("салата", "soup"). It is meant to be read and edited by hand: one food per row, words in both languages separated by `|`, and the food by name (`usda:` or `reference:`). The rules for when it applies are in [SPEC.md](SPEC.md) 6.1, and `EverydayFoodsTableTests` checks that every USDA name exists and no word is listed twice.
 
@@ -504,6 +504,15 @@ node tools/foods/merge.mjs              # deduplicates against USDA; writes bg-f
 node tools/foods/add-fiber.mjs          # fills fiber and saturated fat for products by barcode
 node tools/foods/translate-products.mjs # English names for products that have none; read them before committing
 ```
+
+`merge.mjs` leaves the products already in `bg-foods.csv` as they are and adds the new barcodes. Foods collected any other way go in with `add-foods.mjs`: it takes CSVs with the seed's columns, refuses a row with impossible values, a wrong barcode, no source or a food that is already there, and puts Open Food Facts rows in `bg-foods.csv` and all others in the private file:
+
+```sh
+node tools/foods/add-foods.mjs --dry-run collected.csv
+node tools/foods/add-foods.mjs --private data/bg-dishes.csv collected.csv
+```
+
+Afterwards, compare the matcher before and after with [tools/matchbench](tools/matchbench/README.md): a new product can take the place of a plain food.
 
 Home-cooked dishes are best stored as private recipes (**Food → Recent → Recipes → New recipe**), which calculate exact per-100 g values (including fiber when ingredients provide it) from ingredients and cooked weight.
 

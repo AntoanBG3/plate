@@ -323,6 +323,24 @@ internal static partial class ProductVariants
     /// </summary>
     internal static bool NamedBrand(string? brand, string query) => BrandWords(brand, query).Count > 0;
 
+    /// <summary>
+    /// The food's name ends in its maker, as in "Айран, Верея" / "Ayran, Vereya", and the query doesn't name that maker
+    /// in either spelling.
+    /// </summary>
+    internal static bool UnnamedMaker(string name, string? nameBg, string? brand, string query)
+    {
+        if (string.IsNullOrWhiteSpace(brand) || !(EndsInBrand(nameBg) || EndsInBrand(name)))
+        {
+            return false;
+        }
+
+        return !NamedBrand(brand, query) && !NamedBrand(LastField(name), query) && !NamedBrand(LastField(nameBg), query);
+
+        bool EndsInBrand(string? text) => LastField(text) is { } field && Normalise(field) == Normalise(brand!);
+
+        static string? LastField(string? text) => text?.LastIndexOf(',') is { } comma and > 0 ? text[(comma + 1)..] : null;
+    }
+
     /// <summary>The query's words that write the brand, together or apart; none when it doesn't name it.</summary>
     private static HashSet<string> BrandWords(string? brand, string query)
     {
@@ -362,7 +380,7 @@ internal static partial class ProductVariants
     {
         @"fried|пържен[аои]?", @"grilled|на скара", @"smoked|пушен[аои]?",
         @"fat[- ]free|nonfat|обезмаслен[аои]?", @"reduced[- ]fat|low[- ]?fat|нискомаслен[аои]?",
-        @"sugar[- ]free|zero|diet|без захар", @"vanilla|ванили[яа]|ванилов[аои]?",
+        @"sugar[- ]free|zero|diet|без захар|зеро", @"vanilla|ванили[яа]|ванилов[аои]?",
         @"strawberry|strawberries|ягод[аи]|ягодов[аои]?", @"chocolate|шоколад|шоколадов[аои]?",
     }.Select(pattern => new Regex(@"(?<!\p{L})(?:" + pattern + @")(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled)).ToArray();
 

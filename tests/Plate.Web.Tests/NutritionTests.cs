@@ -157,7 +157,7 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     public async Task Refreshing_a_cached_open_food_facts_barcode_updates_localized_names_without_touching_manual_items()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        const string code = "20002183";
+        const string code = "99999995"; // a coupon prefix, so never a product in the seed
         s.FoodDatabase.Products[code] = new ProductLookup(LookupStatus.Found,
             new ProductInfo(code, "Fiocchi di latte", "Milbona", new Per100g(98, 11.5m, 2.8m, 4.5m), 200));
         var cached = (await s.Foods.LookupBarcodeAsync(code, default)).Item!;

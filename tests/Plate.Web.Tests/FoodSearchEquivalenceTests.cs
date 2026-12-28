@@ -46,7 +46,7 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
         Func<FoodMatch, bool> isPlain = f => plain.Contains(f.Name) || f.NameBg is not null && plain.Contains(f.NameBg);
         var original = await OriginalPickerAsync(s, query, 20);
         var picked = await s.Foods.SearchForPickerAsync(query, 20, default);
-        picked.Where(f => !original.Contains(f) && !isPlain(f) && f.Source != "OpenFoodFacts").Should().BeEmpty();
+        picked.Where(f => !original.Contains(f) && !isPlain(f) && !FoodItemService.IsProduct(f)).Should().BeEmpty();
         picked.Where(f => original.Contains(f) && !isPlain(f)).Should().Equal(original.Where(f => picked.Contains(f) && !isPlain(f)));
         picked.Should().HaveCountGreaterThanOrEqualTo(original.Count);
     }
@@ -279,7 +279,7 @@ public class FoodSearchEquivalenceTests(PostgresFixture fixture) : IClassFixture
                    "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams", "Own", "ByOther", (sim + CASE WHEN pre THEN 1 ELSE 0 END)::float8 AS "Score",
                    "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre", "Source", "Category"
             FROM m
-            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
+            ORDER BY "Own" DESC, head DESC, head AND ("Source" = 'OpenFoodFacts' OR ("Source" = 'Reference' AND COALESCE("Brand", '') <> '')), first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
             LIMIT {take * 2}
             """).ToListAsync();
         var keep = found.GroupBy(f => (f.Own, Name: f.Name.ToLowerInvariant(), Brand: f.Brand?.ToLowerInvariant()))

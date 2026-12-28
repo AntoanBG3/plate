@@ -78,6 +78,35 @@ public class ProductVariantTests(PostgresFixture fixture) : IClassFixture<Postgr
     }
 
     [Theory]
+    [InlineData("Айрян, Верея", "Ayran, Vereya", "Верея", "айрян", true)]
+    [InlineData("Айрян, Верея", "Ayran, Vereya", "Верея", "айрян верея", false)]
+    [InlineData("Айрян, Верея", "Ayran, Vereya", "Верея", "ayran vereya", false)]
+    [InlineData("Айрян", "Ayran", "Верея", "айрян", false)]
+    [InlineData("Дюнер боул с пилешко, ориз, Аладин", "Doner bowl", "Аладин", "дюнер", true)]
+    [InlineData("Ориз, бял", "Rice, white", null, "ориз", false)]
+    public void A_name_that_ends_in_a_maker_nobody_wrote(string nameBg, string name, string? brand, string query, bool unnamed) =>
+        ProductVariants.UnnamedMaker(name, nameBg, brand, query).Should().Be(unnamed);
+
+    [Fact]
+    public void The_plain_food_comes_before_a_makers_unless_the_maker_is_named()
+    {
+        // Matchbench c107: "пилешко филе на скара" became a maker's pack once the makers' foods were in.
+        var plain = new FoodMatch(1, "Chicken fillet, grilled", "Пилешко филе, на скара", null, 151, 31, 0, 3, null, null, null, false, false, 0.8);
+        var makers = new FoodMatch(2, "Grilled chicken fillet, Medkovets", "Пилешко филе на скара, Медковец", "Медковец", 107, 21, 0, 3, null, null, null, false, false, 0.8);
+        double Rank(FoodMatch food, string query) => FoodMatcher.Rank(food, query, FoodState.Cooked, bulgarian: true);
+
+        Rank(plain, "пилешко филе на скара").Should().BeGreaterThan(Rank(makers, "пилешко филе на скара"));
+        Rank(makers, "пилешко филе на скара медковец").Should().BeGreaterThan(Rank(plain, "пилешко филе на скара медковец"));
+    }
+
+    [Fact]
+    public void Zero_is_a_variant_in_Cyrillic_too()
+    {
+        ProductVariants.Adjustment("Кока-Кола Зеро", null, "кола").Should().Be(-0.25);
+        ProductVariants.Adjustment("Кока-Кола Зеро", null, "кола зеро").Should().Be(0.25);
+    }
+
+    [Theory]
     [InlineData("7 Days", "кроасан 7days", true)]
     [InlineData("7days", "кроасан 7 days", true)]
     [InlineData("7 days", "кроасан 7 Days", true)]
