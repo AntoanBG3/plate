@@ -131,7 +131,10 @@ for (const g of generic) {
 }
 const keptGeneric = generic.filter((g) => find(g.id) === g.id);
 // Some tables prefix names with emoji ("🧀 Кашкавал краве").
-const clean = (name) => name.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
+// Open Food Facts has names with HTML codes in them ("Кренвирши &quot;Стара планина&quot;").
+const CODES = { quot: '"', apos: "'", "#39": "'", "#039": "'", nbsp: " ", lt: "<", gt: ">", amp: "&" };
+const decode = (text) => (text || "").replace(/&(quot|apos|#0?39|nbsp|lt|gt|amp);/g, (_, code) => CODES[code]);
+const clean = (name) => decode(name).replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim();
 const seenNames = new Set();
 const out = [];
 for (const g of keptGeneric) {
@@ -141,7 +144,7 @@ for (const g of keptGeneric) {
     out.push({ kind: "generic", barcode: "", name_bg: clean(g.name_bg), name_en: english[g.name_bg] || "", brand: "", kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, serving_g: "", source: g.source, fiber: "", satfat: "", piece_g: "", basis: "", category: g.origin === "dish" ? "Dishes" : "" });
 }
 for (const p of off) {
-    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: p.brand, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "", category: categories.get(p.barcode) ?? "" });
+    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: decode(p.brand), kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "", category: categories.get(p.barcode) ?? "" });
 }
 // Corrections from the reference audit (reports/reference-foods-audit.md), by Bulgarian name; the app applies the same
 // file to databases seeded before it (DataFixups).

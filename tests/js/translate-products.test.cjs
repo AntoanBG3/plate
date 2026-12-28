@@ -26,6 +26,12 @@ test("each Bulgarian name without an English one is sent once", async () => {
     assert.deepEqual(untranslated(rows, new Set(["Боза"])), []);
 });
 
+test("the seed has no HTML codes in its names", async () => {
+    const { readCsv } = await load("tools/foods/lib.mjs");
+    const coded = readCsv(path.join(repo, "src/Plate.Web/Data/Seed/bg-foods.csv")).filter((r) => /&(\w+|#\w+);/.test(r.name_bg + r.name_en + r.brand));
+    assert.deepEqual(coded.map((r) => r.name_bg), []);
+});
+
 test("the seed's English product names are ones the tool would accept", async () => {
     const { accept } = await load("tools/foods/translate-products.mjs");
     const { readCsv } = await load("tools/foods/lib.mjs");

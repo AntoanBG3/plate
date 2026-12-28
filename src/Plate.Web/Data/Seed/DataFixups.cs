@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
@@ -6,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Data.Seed;
 
 /// <summary>How many rows each startup correction changed; all zero on a start that had nothing to do.</summary>
-public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PortionWeights, int QuickNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
+public sealed record FixupCounts(int ReferenceFoods, int RetiredProducts, int PortionWeights, int QuickNames, int HtmlNames, int MixedScriptNames, int UsdaNames, int ReferenceFiber, int RecipeValues)
 {
-    public int Total => ReferenceFoods + RetiredProducts + PortionWeights + QuickNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
+    public int Total => ReferenceFoods + RetiredProducts + PortionWeights + QuickNames + HtmlNames + MixedScriptNames + UsdaNames + ReferenceFiber + RecipeValues;
 }
 
 /// <summary>
@@ -58,6 +60,8 @@ public static class DataFixups
             .Where(i => i.Grams == 0 && i.FoodItemId == null && OldQuickNames.Contains(i.Description))
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Description, ""), ct);
 
+        var htmlNames = await DecodeProductNamesAsync(db, ct);
+
         // Food names with a look-alike letter from the other alphabet inside a word ("чипc", "Мousse"), stored before
         // the seed normalised them. Postgres finds the candidates; MixedScript decides and fixes.
         var mixed = await db.FoodItems
@@ -88,7 +92,40 @@ public static class DataFixups
         // Recipes last: they take what the seeds and the steps above found out about their ingredients.
         var fiber = await SetReferenceFiberAsync(db, referenceFiber ?? ReferenceFiberPath, ct);
         var recipes = await CompleteRecipesAsync(db, ct);
-        return new FixupCounts(referenceFoods, retired, portions, quickNames, mixedNames, usdaNames, fiber, recipes);
+        return new FixupCounts(referenceFoods, retired, portions, quickNames, htmlNames, mixedNames, usdaNames, fiber, recipes);
+    }
+
+    /// <summary>
+    /// Open Food Facts has names with HTML codes in them ("Кренвирши &amp;quot;Стара планина&amp;quot;"), stored as they came
+    /// before the lookup and the seed decoded them. The short names kept for these products go by the full name
+    /// (<see cref="FoodShortName.SourceName"/>), so they change with it instead of being asked for again.
+    /// </summary>
+    private static async Task<int> DecodeProductNamesAsync(AppDbContext db, CancellationToken ct)
+    {
+        const string code = "&([a-zA-Z]+|#[0-9]+|#x[0-9a-fA-F]+);";
+        var foods = await db.FoodItems.IgnoreQueryFilters()
+            .Where(f => f.Source == FoodSource.OpenFoodFacts
+                && (Regex.IsMatch(f.Name, code) || Regex.IsMatch(f.NameBg!, code) || Regex.IsMatch(f.Brand!, code)))
+            .ToListAsync(ct);
+        if (foods.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var food in foods)
+        {
+            food.Name = WebUtility.HtmlDecode(food.Name);
+            food.NameBg = WebUtility.HtmlDecode(food.NameBg);
+            food.Brand = WebUtility.HtmlDecode(food.Brand);
+        }
+
+        var ids = foods.Select(f => f.Id).ToList();
+        foreach (var shortName in await db.FoodShortNames.Where(s => ids.Contains(s.FoodItemId)).ToListAsync(ct))
+        {
+            shortName.SourceName = WebUtility.HtmlDecode(shortName.SourceName);
+        }
+
+        return await db.SaveChangesAsync(ct);
     }
 
     /// <summary>

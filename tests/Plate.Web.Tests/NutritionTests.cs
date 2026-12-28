@@ -353,6 +353,8 @@ public class IntegrationParsingTests
     [Theory]
     [InlineData("\"product_name\":\"Fiocchi di latte\",\"product_name_en\":\"Cottage cheese\",\"product_name_bg\":\"Зърнесто прясно сирене\"", "Cottage cheese", "Зърнесто прясно сирене", false)]
     [InlineData("\"product_name\":\"Кисело мляко\"", "Кисело мляко", "Кисело мляко", false)]
+    [InlineData("\"product_name\":\"Кренвирши &quot;Стара планина&quot;\"", "Кренвирши \"Стара планина\"", "Кренвирши \"Стара планина\"", false)]
+    [InlineData("\"brands\":\"Ben &amp; Jerry&#39;s, Unilever\"", "Ben & Jerry's", null, true)]
     [InlineData("\"product_name\":\"Kiselo mlyako\",\"product_name_en\":\"Yoghurt\"", "Yoghurt", null, false)]
     [InlineData("\"product_name\":\"\",\"product_name_en\":\"Yoghurt\",\"generic_name\":\"Dairy\"", "Yoghurt", null, false)]
     [InlineData("\"product_name\":\" \",\"generic_name\":\"Energy drink\"", "Energy drink", null, false)]
