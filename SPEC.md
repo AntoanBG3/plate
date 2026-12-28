@@ -917,7 +917,7 @@ Users report problems and ideas from their phones, food parsing collects ratings
 ### Notifications and what's new
 
 - When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, new reports (not thumbs up) and new error fingerprints send a Telegram message from a background queue: the id, the reporter's name, kind, area and the first 80 characters. Never attachments, snapshots or food text.
-- Today shows a dismissible What's new card with changelog entries newer than `ChangelogSeenAt`, in the user's language; an entry linked to the viewer's own report says so. The CLI writes the entries.
+- Today shows a dismissible What's new card with changelog entries newer than `ChangelogSeenAt`, in the user's language; an entry linked to the viewer's own report says so. New accounts start with `ChangelogSeenAt` set at account creation and again when they first finish or skip setup, so they only see entries added after they join. The CLI writes the entries.
 
 ### Model accuracy
 

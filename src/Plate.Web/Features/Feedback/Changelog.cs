@@ -13,7 +13,7 @@ public record WhatsNewItem(string Text, bool Yours);
 /// <summary>What's new on Today: changelog entries the user hasn't dismissed (SPEC 11).</summary>
 public class Changelog(AppDbContext db, ProfileService profiles, TimeProvider time)
 {
-    /// <summary>A new account sees only the last two weeks, not the whole history.</summary>
+    /// <summary>Accounts created before ChangelogSeenAt was set at sign-up see at most the last two weeks.</summary>
     private static readonly TimeSpan FirstLook = TimeSpan.FromDays(14);
 
     public async Task<List<WhatsNewItem>> UnseenAsync(CancellationToken ct)

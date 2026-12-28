@@ -1,7 +1,9 @@
+using System.Net;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Cli;
+using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Undo;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,7 @@ public class FeedbackExtrasTests(PostgresFixture fixture) : IClassFixture<Postgr
     {
         using var app = new AppFactory(fixture);
         var (client, _) = await app.SignedInClientAsync();
+        var (other, _) = await app.SignedInClientAsync();
         var token = await AppFactory.TokenAsync(client, "/feedback/new");
         var feedbackId = int.Parse(System.Text.Json.Nodes.JsonNode.Parse(await (await FeedbackTests.QueuePost(client, "/feedback", token, FeedbackTests.Report("Plates are wrong", area: "PlateCalculator"))).Content.ReadAsStringAsync())!["id"]!.ToString());
         var tag = Guid.NewGuid().ToString("N")[..6];
@@ -26,7 +29,6 @@ public class FeedbackExtrasTests(PostgresFixture fixture) : IClassFixture<Postgr
         var today = await client.GetStringAsync("/today");
         today.Should().Contain($"Plates fixed {tag}").And.Contain("You reported this");
 
-        var (other, _) = await app.SignedInClientAsync();
         var otherToday = await other.GetStringAsync("/today");
         otherToday.Should().Contain($"Plates fixed {tag}").And.NotContain("You reported this");
 
@@ -39,6 +41,109 @@ public class FeedbackExtrasTests(PostgresFixture fixture) : IClassFixture<Postgr
 
         // Razor writes Cyrillic as character references.
         (await other.GetStringAsync("/today")).Should().Contain(System.Text.Encodings.Web.HtmlEncoder.Default.Encode($"Дисковете са оправени {tag}"));
+    }
+
+    [Fact]
+    public async Task A_new_account_only_sees_whats_new_entries_added_after_it_joins()
+    {
+        var clock = new TestClock(DateTimeOffset.UtcNow);
+        using var app = new AppFactory(fixture, services: s => s.AddSingleton<TimeProvider>(clock));
+        var tag = Guid.NewGuid().ToString("N")[..6];
+
+        async Task AddEntryAsync(string text) =>
+            (await FeedbackCommand.RunAsync(app.Services, ["feedback", "changelog", "add", "--en", text, "--bg", text], new StringWriter())).Should().Be(0);
+
+        await AddEntryAsync($"Before joining {tag}");
+
+        // An account created after the entry does not see it.
+        clock.Now = clock.Now.AddMinutes(1);
+        var (createdDirectly, _) = await app.SignedInClientAsync();
+        var directToday = await createdDirectly.GetStringAsync("/today");
+        directToday.Should().NotContain($"Before joining {tag}").And.NotContain("id=\"whats-new\"");
+
+        // An invited account also starts clean after finishing setup, even if an entry was added before setup finished.
+        string inviteToken;
+        using (var scope = app.Services.CreateScope())
+        {
+            inviteToken = (await scope.ServiceProvider.GetRequiredService<InviteAdmin>().CreateAsync(null, "New member", 7, default)).Token;
+        }
+
+        var invited = app.NewClient();
+        var joinPath = $"/join/{inviteToken}";
+        var join = await invited.PostAsync(joinPath, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["name"] = "Ivan",
+            ["email"] = $"{Guid.NewGuid():N}@test.local",
+            ["password"] = "correct horse battery",
+            ["__RequestVerificationToken"] = await AppFactory.TokenAsync(invited, joinPath),
+        }));
+        AppFactory.IsRedirectTo(join, "/").Should().BeTrue();
+
+        var (skipEmail, skipPassword) = await app.CreateUserAsync(onboarded: false);
+        var skipped = app.NewClient();
+        await AppFactory.LoginAsync(skipped, skipEmail, skipPassword);
+
+        clock.Now = clock.Now.AddMinutes(1);
+        await AddEntryAsync($"Before first setup {tag}");
+
+        clock.Now = clock.Now.AddMinutes(1);
+        var finish = await invited.PostAsync("/welcome/finish", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["displayName"] = "Ivan",
+            ["sex"] = "Male",
+            ["birthYear"] = "1996",
+            ["heightCm"] = "180",
+            ["weightKg"] = "80",
+            ["activityLevel"] = "LowActive",
+            ["goal"] = "Maintain",
+            ["proteinGramsPerKg"] = "2",
+            ["timeZoneId"] = "Europe/Sofia",
+            ["__RequestVerificationToken"] = await AppFactory.TokenAsync(invited, "/welcome"),
+        }));
+        finish.StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        var skip = await skipped.PostAsync("/welcome/skip", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = await AppFactory.TokenAsync(skipped, "/welcome"),
+        }));
+        skip.StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        foreach (var newcomer in new[] { invited, skipped })
+        {
+            var html = await newcomer.GetStringAsync("/today");
+            html.Should().NotContain($"Before joining {tag}")
+                .And.NotContain($"Before first setup {tag}")
+                .And.NotContain("id=\"whats-new\"");
+        }
+
+        // Entries added after joining do show up.
+        clock.Now = clock.Now.AddMinutes(1);
+        await AddEntryAsync($"After joining {tag}");
+
+        foreach (var account in new[] { createdDirectly, invited, skipped })
+        {
+            var html = await account.GetStringAsync("/today");
+            html.Should().Contain($"After joining {tag}")
+                .And.NotContain($"Before joining {tag}");
+        }
+
+        // Re-running setup from Settings for an already-onboarded account does not hide unseen entries.
+        clock.Now = clock.Now.AddMinutes(1);
+        var rerun = await invited.PostAsync("/welcome/finish", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["displayName"] = "Ivan",
+            ["sex"] = "Male",
+            ["birthYear"] = "1996",
+            ["heightCm"] = "180",
+            ["weightKg"] = "80",
+            ["activityLevel"] = "LowActive",
+            ["goal"] = "Maintain",
+            ["proteinGramsPerKg"] = "2",
+            ["timeZoneId"] = "Europe/Sofia",
+            ["__RequestVerificationToken"] = await AppFactory.TokenAsync(invited, "/welcome?restart=true"),
+        }));
+        rerun.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await invited.GetStringAsync("/today")).Should().Contain($"After joining {tag}");
     }
 
     [Fact]

@@ -177,6 +177,7 @@ public class OnboardingService(
             if (p.OnboardedAt is null)
             {
                 CutCheck.FirstPlan(p, today);
+                p.ChangelogSeenAt = now;
             }
 
             p.ProteinGramsPerKg = form.ProteinGramsPerKg;
@@ -203,6 +204,7 @@ public class OnboardingService(
             {
                 CutCheck.FirstPlan(p, Plate.Core.Time.UserClock.Today(now, p.TimeZoneId));
                 p.OnboardedAt = now;
+                p.ChangelogSeenAt = now;
             }
         }, ct);
         await db.OnboardingChats.Where(c => c.UserId == UserId).ExecuteDeleteAsync(ct);
