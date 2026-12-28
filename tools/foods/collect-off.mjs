@@ -2,19 +2,11 @@
 // API, one page a second. Keeps products with a Bulgarian name, a valid barcode and complete per-100 g values.
 // Writes raw/off-bg.csv. The app still looks up any other barcode live.
 import path from "node:path";
-import { raw, searchOff, writeCsv, plausible } from "./lib.mjs";
+import { raw, searchOff, writeCsv, plausible, validEan } from "./lib.mjs";
 
-const q = 'countries_tags:"en:bulgaria" AND states_tags:"en:nutrition-facts-completed"';
+const q = 'countries:"en:bulgaria" AND states:"en:nutrition-facts-completed"';
 const fields = "code,product_name,product_name_bg,generic_name_bg,brands,nutriments,serving_quantity,lang";
 const cyrillic = /[а-яА-Я]/;
-
-function validEan(code) {
-    if (!/^\d{8}$|^\d{12,14}$/.test(code)) return false;
-    const digits = code.split("").map(Number);
-    const check = digits.pop();
-    const sum = digits.reverse().reduce((s, d, i) => s + d * (i % 2 === 0 ? 3 : 1), 0);
-    return (10 - (sum % 10)) % 10 === check;
-}
 
 const rows = new Map();
 let page = 1, pages = 1;

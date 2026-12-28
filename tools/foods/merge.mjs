@@ -3,6 +3,7 @@
 // Inputs: raw/tables.csv, raw/dishes.csv, raw/off-bg.csv and the committed USDA seed.
 // Output: src/Plate.Web/Data/Seed/bg-foods.csv (the Open Food Facts products and the hand-curated rows, committed)
 // and data/bg-dishes.csv (the generic foods and dishes from the tables and dish pages, private and never committed).
+// Products already committed and the private rows add-foods.mjs added stay as they are.
 //
 // Duplicates are decided by an LLM through OpenRouter on candidates found locally: a Bulgarian generic food is compared with
 // the USDA foods and other Bulgarian rows sharing words with its English name. USDA wins over a duplicate (lab data),
@@ -21,12 +22,13 @@ const dishes = fs.existsSync(path.join(raw, "dishes.csv")) ? readCsv(path.join(r
 // Products whose Open Food Facts values are wrong and that would stand for a whole name (src/Plate.Web/Data/Seed/
 // retired-products.csv); the app removes them from databases seeded before (DataFixups).
 const retired = new Set(readCsv(path.join(seedDir, "retired-products.csv")).map((r) => r.barcode));
-const off = readCsv(path.join(raw, "off-bg.csv")).filter((p) => !retired.has(p.barcode));
-// Categories are given by hand and English names by translate-products.mjs, so a product keeps what it has in the
-// committed file and a new one starts without. A renamed product loses its English name, to be translated again.
-const committed = readCsv(path.join(seedDir, "bg-foods.csv"));
-const categories = new Map(committed.map((r) => [r.barcode, r.category]));
-const productEnglish = new Map(committed.filter((r) => r.kind === "product").map((r) => [`${r.barcode} ${r.name_bg}`, r.name_en]));
+// A product already in the committed file stays as it is there: its names, category and serving were gone over by hand
+// (translate-products.mjs, add-foods.mjs). A new one starts without an English name and a category.
+const committed = readCsv(path.join(seedDir, "bg-foods.csv")).filter((r) => r.kind === "product" && !retired.has(r.barcode));
+const known = new Set(committed.map((r) => r.barcode));
+const off = readCsv(path.join(raw, "off-bg.csv")).filter((p) => !retired.has(p.barcode) && !known.has(p.barcode));
+// Rows add-foods.mjs put in the private file come from makers' and chains' own pages, so they aren't in raw/.
+const added = fs.existsSync(dishesFile) ? readCsv(dishesFile).filter((r) => r.basis === "label") : [];
 
 const generic = [...dishes, ...tables].map((r, i) => ({ ...r, id: "b" + i }));
 console.log(`generic ${generic.length} (dishes ${dishes.length}, tables ${tables.length}), products ${off.length}, usda ${usda.length}`);
@@ -144,7 +146,7 @@ for (const g of keptGeneric) {
     out.push({ kind: "generic", barcode: "", name_bg: clean(g.name_bg), name_en: english[g.name_bg] || "", brand: "", kcal: g.kcal, protein: g.protein, carbs: g.carbs, fat: g.fat, serving_g: "", source: g.source, fiber: "", satfat: "", piece_g: "", basis: "", category: g.origin === "dish" ? "Dishes" : "" });
 }
 for (const p of off) {
-    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: decode(p.brand), kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "", category: categories.get(p.barcode) ?? "" });
+    out.push({ kind: "product", barcode: p.barcode, name_bg: clean(p.name_bg), name_en: "", brand: decode(p.brand), kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, serving_g: p.serving_g, source: "https://world.openfoodfacts.org/product/" + p.barcode, fiber: p.fiber ?? "", satfat: p.satfat ?? "", piece_g: "", basis: "", category: "" });
 }
 // Corrections from the reference audit (reports/reference-foods-audit.md), by Bulgarian name; the app applies the same
 // file to databases seeded before it (DataFixups).
@@ -174,13 +176,13 @@ const mixedScript = (text) => (text || "").replace(/\p{L}+/gu, (w) => {
 });
 for (const row of [...out, ...curatedRows]) {
     row.name_bg = mixedScript(row.name_bg);
-    row.name_en = row.kind === "product" ? productEnglish.get(`${row.barcode} ${row.name_bg}`) || "" : mixedScript(row.name_en);
+    row.name_en = mixedScript(row.name_en);
     row.brand = mixedScript(row.brand);
 }
 
 const columns = ["kind", "barcode", "name_bg", "name_en", "brand", "kcal", "protein", "carbs", "fat", "serving_g", "source", "fiber", "satfat", "piece_g", "basis", "category"];
-writeCsv(path.join(seedDir, "bg-foods.csv"), columns, [...out.filter((r) => r.kind === "product"), ...curatedRows]);
+writeCsv(path.join(seedDir, "bg-foods.csv"), columns, [...committed, ...out.filter((r) => r.kind === "product"), ...curatedRows]);
 fs.mkdirSync(path.dirname(dishesFile), { recursive: true });
-writeCsv(dishesFile, columns, out.filter((r) => r.kind !== "product"));
-console.log(`kept ${keptGeneric.length} generic (${generic.length - keptGeneric.length} duplicates removed), ${off.length} products`);
+writeCsv(dishesFile, columns, [...out.filter((r) => r.kind !== "product"), ...added]);
+console.log(`kept ${keptGeneric.length} generic (${generic.length - keptGeneric.length} duplicates removed), ${committed.length} products and ${off.length} new`);
 console.log(`${out.filter((r) => r.kind === "product" && !r.category).length} products have no category; fill the last column by hand`);

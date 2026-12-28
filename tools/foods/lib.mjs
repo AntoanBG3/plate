@@ -157,6 +157,15 @@ export function readCsv(file) {
     return lines.slice(1).map((l) => Object.fromEntries(parse(l).map((v, i) => [header[i], v])));
 }
 
+/** An EAN-8, EAN-13, UPC-A or GTIN-14 with the right check digit. */
+export function validEan(code) {
+    if (!/^\d{8}$|^\d{12,14}$/.test(code)) return false;
+    const digits = code.split("").map(Number);
+    const check = digits.pop();
+    const sum = digits.reverse().reduce((s, d, i) => s + d * (i % 2 === 0 ? 3 : 1), 0);
+    return (10 - (sum % 10)) % 10 === check;
+}
+
 /** A row is plausible when macros fit in 100 g and roughly explain the energy. */
 export function plausible(r) {
     const k = +r.kcal, p = +r.protein, c = +r.carbs, f = +r.fat;
