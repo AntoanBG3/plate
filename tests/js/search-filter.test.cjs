@@ -18,7 +18,7 @@ function loadFilter() {
     return context.filterMatches;
 }
 
-// The exercise picker's rows as ExercisePicker.cshtml writes them: the Bulgarian name, then the English one.
+// The exercise picker's rows as ExercisePicker.cshtml writes them in Bulgarian: that name, then the English one.
 function library() {
     const seed = fs.readFileSync(path.join(web, "Data/Seed/ExerciseSeed.cs"), "utf8");
     const bg = JSON.parse(fs.readFileSync(path.join(web, "Resources/strings.bg.json"), "utf8"));

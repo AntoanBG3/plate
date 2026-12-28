@@ -16,6 +16,7 @@ public class LocalizerTests
         ["Copied 1 item."] = "Копиран е 1 продукт.",
         ["Copied {0} items."] = "Копирани са {0} продукта.",
         ["Breakfast"] = "Закуска",
+        ["Lat pulldown"] = "Скрипец към гърди",
     });
 
     private static T InCulture<T>(string culture, Func<T> f)
@@ -50,6 +51,15 @@ public class LocalizerTests
         InCulture("bg-BG", () => L.Count(1, "Copied 1 item.", "Copied {0} items.")).Should().Be("Копиран е 1 продукт.");
         InCulture("bg-BG", () => L.Count(3, "Copied 1 item.", "Copied {0} items.")).Should().Be("Копирани са 3 продукта.");
         InCulture("en", () => L.Count(3, "Copied 1 item.", "Copied {0} items.")).Should().Be("Copied 3 items.");
+    }
+
+    [Theory]
+    [InlineData("en", "Скрипец към гърди")]
+    [InlineData("bg-BG", "Lat pulldown")]
+    public void A_shared_exercise_has_its_name_in_the_other_language_and_an_own_one_has_none(string culture, string other)
+    {
+        InCulture(culture, () => L.ExerciseInOtherLanguage(new Exercise { Name = "Lat pulldown" })).Should().Be(other);
+        InCulture(culture, () => L.ExerciseInOtherLanguage(new Exercise { Name = "Lat pulldown", OwnerUserId = "u" })).Should().BeNull();
     }
 
     [Fact]
