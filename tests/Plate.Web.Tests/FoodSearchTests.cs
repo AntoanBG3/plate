@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
@@ -8,8 +9,8 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Theory]
     [InlineData("banana", "Bananas, raw")]
     [InlineData("Banana", "Bananas, raw")]
-    [InlineData("oats", "Oats")]
-    public async Task A_food_whose_name_starts_with_the_search_comes_first(string query, string startsWith)
+    [InlineData("oats", "Cereals, oats, regular and quick, not fortified, dry")]
+    public async Task The_plain_food_comes_first_in_English(string query, string startsWith)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var results = await s.Foods.SearchForPickerAsync(query, 20, default);
@@ -19,16 +20,19 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     [Fact]
     public async Task Bulgarian_typed_in_Latin_letters_finds_its_Cyrillic_products()
     {
-        // QA 2026-11-24 M4: the "Боза" products have Cyrillic names only.
+        // QA 2026-11-24 M4: "boza" listed borage. A scanned product may have a Cyrillic name only; the seed's have both.
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var results = await s.Foods.SearchForPickerAsync("boza", 20, default);
-        results.Should().NotBeEmpty().And.Contain(r => r.Name.StartsWith("Боза", StringComparison.OrdinalIgnoreCase));
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem { Name = "Щрудел", NameBg = "Щрудел", Source = Plate.Core.Domain.FoodSource.OpenFoodFacts, KcalPer100g = 300 });
+        await s.Db.SaveChangesAsync();
+
+        (await s.Foods.SearchForPickerAsync("shtrudel", 20, default)).Should().Contain(r => r.Name == "Щрудел");
+        (await s.Foods.SearchForPickerAsync("boza", 20, default)).Take(5).Should().OnlyContain(r => r.NameBg!.StartsWith("Боза", StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]
     [InlineData("банан", "Банани, сурови")]
     [InlineData("мандарина", "Мандарини, сурови")]
-    [InlineData("кисело мляко", "Кисело мляко")]
+    [InlineData("кисело мляко", "Кисело мляко, пълномаслено")]
     [InlineData("кафе", "Кафе, варено / филтърно")]
     public async Task The_plain_food_comes_before_products_and_look_alikes(string query, string first)
     {
@@ -37,6 +41,79 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var results = await s.Foods.SearchForPickerAsync(query, 20, default);
         results.First().NameBg.Should().Be(first);
+    }
+
+    [Theory]
+    [InlineData("spaghetti")]
+    [InlineData("спагети")]
+    [InlineData("spageti")]
+    public async Task An_everyday_word_starts_with_the_plain_food_it_means_and_finds_products_in_either_language(string query)
+    {
+        // Neither search listed plain pasta, and the English one missed every Bulgarian product.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var results = await s.Foods.SearchForPickerAsync(query, 20, default);
+        results.Take(2).Select(r => r.Name).Should().Equal("Pasta, dry, unenriched", "Pasta, cooked, unenriched, without added salt");
+        results.Should().Contain(r => r.NameBg == "Спагети №6" && r.Brand == "Primo gusto");
+    }
+
+    [Fact]
+    public async Task Plain_chicken_breast_comes_before_deli_slices_and_after_your_own_foods()
+    {
+        var userId = await fixture.CreateUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem { Name = "Chicken breast my way", OwnerUserId = userId, Source = Plate.Core.Domain.FoodSource.Manual, KcalPer100g = 150 });
+        await s.Db.SaveChangesAsync();
+
+        var results = await s.Foods.SearchForPickerAsync("chicken breast", 20, default);
+
+        results.Take(3).Select(r => r.Name).Should().Equal("Chicken breast my way", "Chicken, breast, boneless, skinless, raw",
+            "Chicken, broilers or fryers, breast, meat only, cooked, roasted");
+        (await s.Foods.SearchForPickerAsync("chicken breast", 20, default, category: Plate.Core.Domain.FoodCategory.Drinks))
+            .Should().NotContain(r => r.Name.StartsWith("Chicken, breast"), "the category still narrows the search");
+    }
+
+    [Theory]
+    [InlineData("cheese")]
+    [InlineData("rice")]
+    public async Task Shop_products_get_places_that_generic_foods_alone_would_fill(string query)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var results = await s.Foods.SearchForPickerAsync(query, 20, default);
+        results.Should().HaveCount(20).And.OnlyHaveUniqueItems(r => r.Id);
+        results.Take(5).Should().OnlyContain(r => r.Source == "Usda");
+        results.Count(r => r.Source == "OpenFoodFacts").Should().BeGreaterThanOrEqualTo(5);
+        results.Where(r => r.Source == "OpenFoodFacts").Should().OnlyContain(r => r.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task The_plain_food_stays_when_an_earlier_one_has_its_name()
+    {
+        // On wizard "yogurt" means a Bulgarian reference food that shares USDA's English name.
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new Plate.Core.Domain.FoodItem { Name = "Yogurt, plain, whole milk", NameBg = "Кисело мляко 3.6%", Source = Plate.Core.Domain.FoodSource.Reference, KcalPer100g = 62 });
+        await s.Db.SaveChangesAsync();
+        try
+        {
+            foreach (var query in new[] { "yogurt", "кисело мляко" })
+                (await s.Foods.SearchForPickerAsync(query, 20, default)).First().NameBg.Should().Be("Кисело мляко 3.6%");
+        }
+        finally
+        {
+            await s.Db.FoodItems.Where(f => f.NameBg == "Кисело мляко 3.6%" && f.Source == Plate.Core.Domain.FoodSource.Reference).ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Two_products_of_a_brand_with_one_English_name_are_both_listed()
+    {
+        var tag = "zz" + Guid.NewGuid().ToString("N")[..8];
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.AddRange(
+            new Plate.Core.Domain.FoodItem { Name = $"{tag} cheese", NameBg = "Краве сирене", Brand = "Zz", Source = Plate.Core.Domain.FoodSource.OpenFoodFacts, KcalPer100g = 260 },
+            new Plate.Core.Domain.FoodItem { Name = $"{tag} cheese", NameBg = "Сирене от краве мляко", Brand = "Zz", Source = Plate.Core.Domain.FoodSource.OpenFoodFacts, KcalPer100g = 290 });
+        await s.Db.SaveChangesAsync();
+
+        (await s.Foods.SearchForPickerAsync(tag, 20, default)).Should().HaveCount(2);
     }
 
     [Fact]

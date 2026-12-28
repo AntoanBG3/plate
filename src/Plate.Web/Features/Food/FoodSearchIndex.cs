@@ -423,7 +423,7 @@ public sealed class FoodCatalogue
 
     private static readonly SearchValues<char> Breaks = SearchValues.Create(",(/ ");
 
-    public List<FoodMatch> Pick(string q, int take, bool excludeRecipes, string category, string[] heads, string[] firsts, string userId)
+    public List<FoodMatch> Pick(string q, int take, bool excludeRecipes, string category, string[] heads, string[] firsts, string userId, bool productsOnly = false)
     {
         const StringComparison Same = StringComparison.OrdinalIgnoreCase;
         var found = new List<(int Row, float Sim, bool Own, bool Head, bool First, bool Pre, int PreLength, int Length)>();
@@ -431,7 +431,7 @@ public sealed class FoodCatalogue
         foreach (var (n, sim) in Candidates(in query, 0.3, MathF.BitDecrement(0.3f), null, null))
         {
             var r = rows[n];
-            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || category.Length > 0 && r.Category != category) continue;
+            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || productsOnly && r.Source != "OpenFoodFacts" || category.Length > 0 && r.Category != category) continue;
             var bg = r.NameBg ?? "";
             bool pre = r.Name.StartsWith(q, Same), preBg = !pre && bg.StartsWith(q, Same);
             found.Add((n, sim, r.OwnerUserId is not null, IsOne(Head(r.Name), heads) || IsOne(Head(bg), heads),

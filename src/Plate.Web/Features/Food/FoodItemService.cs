@@ -274,7 +274,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// <summary>
     /// The Search tab's ranking (SPEC 7 Food): the user's own foods first, then names that start with what was typed
     /// (which also catches plurals: "banana" starts "Bananas, raw"), then the closest by similarity, shorter names
-    /// first. The same food from two sources is listed once. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
+    /// first. A bare everyday word starts with the plain food it means (<see cref="EverydayFoods"/>), raw and cooked. The
+    /// same food from two sources is listed once, and half the places are for shop products when that many match. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
     /// <param name="category">Only foods of this category (SPEC 6.8). With it the search can be empty, to look through the category.</param>
     public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null)
@@ -289,19 +290,74 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name, only look-alikes ("Borage, raw").
         // When no result has every word typed, its Cyrillic reading is searched too (QA 2026-11-24 M4), and its results
         // go first if one of their names starts with it. A search that finds its words ("chicken breast") is left alone.
+        var everyday = EverydayFoods.Find(q);
         if (q.Length >= 2 && !found.Any(f => HasWords(f, q)) && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
         {
+            everyday ??= EverydayFoods.Find(reading);
             var read = await PickAsync(reading, take, excludeRecipes, category, ct);
             found = (read.Any(f => StartsWith(f, reading)) ? read.Concat(found) : found.Concat(read)).DistinctBy(f => f.Id).ToList();
         }
 
+        List<FoodMatch> plain = everyday is null ? [] : await PlainFoodsAsync(everyday, category, ct);
+        if (plain.Count > 0)
+        {
+            found = [.. found.Where(f => f.Own), .. plain, .. found.Where(f => !f.Own)];
+            found = found.DistinctBy(f => f.Id).ToList();
+        }
+
         // The reference tables repeat some USDA foods under the same name with slightly different numbers ("Bananas,
-        // raw" three times); one is shown, the earliest stored, which is USDA's (seeded first). Own foods are kept.
+        // raw" three times); one is shown, the earliest stored, which is USDA's (seeded first). Own foods are kept. A
+        // product goes by the name on its package: two of a brand's can share an English name.
         var keep = found
-            .GroupBy(f => (f.Own, Name: f.Name.ToLowerInvariant(), Brand: f.Brand?.ToLowerInvariant()))
-            .Select(g => g.MinBy(f => f.Id)!.Id)
+            .GroupBy(f => (f.Own, Name: (f.Source == nameof(FoodSource.OpenFoodFacts) ? f.NameBg ?? f.Name : f.Name).ToLowerInvariant(), Brand: f.Brand?.ToLowerInvariant()))
+            .Select(g => (g.FirstOrDefault(f => plain.Any(p => p.Id == f.Id)) ?? g.MinBy(f => f.Id)!).Id)
             .ToHashSet();
-        return found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
+        var listed = found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
+        return q.Length < 2 || listed.Count < take ? listed : await WithProductsAsync(listed, q, excludeRecipes, category, ct);
+    }
+
+    /// <summary>
+    /// A full list with half its places for shop products, when that many match every word: USDA has enough kinds of
+    /// "cheese" and "rice" to fill it. They take the last places of the generic foods; the first ones stay as ranked.
+    /// </summary>
+    private async Task<List<FoodMatch>> WithProductsAsync(List<FoodMatch> listed, string q, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    {
+        var missing = listed.Count / 2 - listed.Count(IsProduct);
+        if (missing <= 0)
+        {
+            return listed;
+        }
+
+        var ids = listed.Select(f => f.Id).ToHashSet();
+        var products = (await PickAsync(q, listed.Count, excludeRecipes, category, ct, productsOnly: true))
+            .Where(f => !ids.Contains(f.Id) && NamesEveryWord(f, q))
+            .Take(missing).ToList();
+        var dropped = listed.Where(f => !f.Own && !IsProduct(f)).TakeLast(products.Count).Select(f => f.Id).ToHashSet();
+        return [.. listed.Where(f => !dropped.Contains(f.Id)), .. products.Take(dropped.Count)];
+
+        static bool IsProduct(FoodMatch f) => f.Source == nameof(FoodSource.OpenFoodFacts);
+    }
+
+    /// <summary>Every word of the search is a word of the food's English name or of its Bulgarian one, in any number or ending.</summary>
+    private static bool NamesEveryWord(FoodMatch f, string query)
+    {
+        var wanted = SearchWords(query).Select(FoodMatcher.Forms).ToList();
+        return new[] { f.Name, f.NameBg }.OfType<string>().Any(name =>
+        {
+            var words = SearchWords(name).SelectMany(FoodMatcher.Forms).ToHashSet();
+            return wanted.All(forms => forms.Any(words.Contains));
+        });
+    }
+
+    /// <summary>The foods an everyday word means, as sold and then cooked: "spaghetti" is plain pasta, which no name says.</summary>
+    private async Task<List<FoodMatch>> PlainFoodsAsync(EverydayFood everyday, FoodCategory? category, CancellationToken ct)
+    {
+        var stored = await SharedByNameAsync(everyday.Foods, ct);
+        FoodMatch? Stored(SharedFoodName? name) => name is { } n ? stored.GetValueOrDefault(n) : null;
+        return new[] { Stored(everyday.Food) ?? Stored(everyday.Fallback), Stored(everyday.Cooked) }
+            .OfType<FoodMatch>()
+            .Where(f => category is null || f.Category == category.ToString())
+            .ToList();
     }
 
     /// <summary>Matches a food whose English or Bulgarian name starts with the search.</summary>
@@ -361,7 +417,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             .ToListAsync(ct);
     }
 
-    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    private async Task<List<FoodMatch>> PickAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct, bool productsOnly = false)
     {
         var userId = currentUser.UserId ?? "";
         var inCategory = category?.ToString() ?? "";
@@ -370,7 +426,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         // A one-word search also ranks names whose first word is one of its forms ("Мандарина без семки") above names
         // that only contain it ("Сок от портокал и мандарина").
         var firsts = q.Trim().Contains(' ') ? [] : heads;
-        if (await CatalogueAsync(ct) is { } catalogue) return catalogue.Pick(q, take * 2, excludeRecipes, inCategory, heads, firsts, userId);
+        if (await CatalogueAsync(ct) is { } catalogue) return catalogue.Pick(q, take * 2, excludeRecipes, inCategory, heads, firsts, userId, productsOnly);
         return await WithWordSimilarityAsync(0.3, _ => db.Database.SqlQuery<FoodMatch>($"""
             WITH m AS (
                 SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
@@ -386,6 +442,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
+                  AND (NOT {productsOnly} OR f."Source" = 'OpenFoodFacts')
                   AND ({inCategory} = '' OR f."Category" = {inCategory})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3

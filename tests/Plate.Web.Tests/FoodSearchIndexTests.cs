@@ -113,6 +113,9 @@ public class FoodSearchIndexTests(PostgresFixture fixture) : IClassFixture<Postg
             "café paris крем",
             "crème brûlée",
             "parity tie food",
+            "cheese",
+            "yogurt",
+            "spageti",
             "--",
         ];
 
@@ -381,7 +384,8 @@ public class FoodSearchIndexTests(PostgresFixture fixture) : IClassFixture<Postg
         (await foods.SearchForPickerAsync("банан", 20, default)).Should().NotBeEmpty();
         counter.WordSimilarityQueries.Should().Be(0);
         counter.FullLoads.Should().Be(0);
-        counter.VersionChecks.Should().Be(2);
+        // The picker also looks up the plain food and shop products, each with a check of its own.
+        counter.VersionChecks.Should().Be(4);
 
         // Search scope: checks version once for the whole batch and runs zero SQL word_similarity.
         counter.Reset();
