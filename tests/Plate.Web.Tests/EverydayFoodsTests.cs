@@ -176,6 +176,8 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
     [InlineData("soup", "чорба")]
     [InlineData("sandwiches", "sandwiches")]
     [InlineData("vegetables", "нарязани зеленчуци")]
+    [InlineData("doner kebab wrap", "голям дюнер")]
+    [InlineData("sushi", "суши сет")]
     public async Task A_vague_word_is_an_estimate_and_costs_no_question(string english, string original)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

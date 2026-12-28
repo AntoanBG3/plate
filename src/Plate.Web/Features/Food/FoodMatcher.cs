@@ -497,10 +497,14 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         return local with { Default = food, Ranked = local.Ranked.Where(r => r.Food.Id != food.Id).Prepend((food, score)).Take(take).ToList() };
     }
 
-    /// <summary>The as-written match is another food than the everyday word left without its cutting words.</summary>
+    /// <summary>
+    /// The as-written match is another food than the everyday word left without its cutting words, or a maker's product
+    /// nobody named: "diced onion" is an onion, not a shop's bag of frozen diced onion, which has both words.
+    /// </summary>
     private static bool SharesOnlyTheCut(Candidates local, ParsedFoodItem stripped) =>
         local is { Default: null, Best: { Food: { Own: false } food } } && EverydayFoods.For(stripped) is not null
-        && !HeadMatches(food, stripped.NameEn) && !HeadMatches(food, stripped.NameOriginal, bulgarian: true);
+        && (!HeadMatches(food, stripped.NameEn) && !HeadMatches(food, stripped.NameOriginal, bulgarian: true)
+            || FoodItemService.IsProduct(food) && !ProductVariants.NamedBrand(food.Brand, Typed(local.Item)));
 
     private async Task<Candidates> RankCandidatesAsync(ParsedFoodItem item, FoodMatch? usual, int rankDepth, bool askModel,
         IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
@@ -818,6 +822,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var partial = false;
         foreach (var (query, name, _) in Renderings(item, food, reading))
         {
+            if (OtherDishOfAMaker(food, name, query)) continue;
             // Use the same food identity wording as candidate retrieval.
             var wanted = IdentityWords(FoodWords(query));
             if (wanted.Count == 0) continue;
@@ -836,6 +841,22 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
         return partial && ranked.Count > 1 && score - ranked[1].Score >= 0.1
             ? IdentityEvidence.PartialWithLead : IdentityEvidence.Insufficient;
+    }
+
+    /// <summary>
+    /// A restaurant's or a maker's dish that the user didn't name and whose own name says more than they wrote: "дюнер"
+    /// is not a chain's "Дюнер боул", and a poke bowl is not its "Скини поке бол". What it comes with doesn't count.
+    /// </summary>
+    private static bool OtherDishOfAMaker(FoodMatch food, string name, string query)
+    {
+        if (food.Own || food.Category != nameof(FoodCategory.Dishes) || !ProductVariants.UnnamedMaker(food.Name, food.NameBg, food.Brand, query))
+        {
+            return false;
+        }
+
+        var dish = System.Text.RegularExpressions.Regex.Split(name.Split(',')[0], @"\s+(?:with|с|със)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase)[0];
+        var wanted = IdentityWords(query);
+        return Words(dish).Any(w => w.Any(char.IsLetter) && !Descriptors.Contains(w) && !FoodStates.Stated(w) && !Forms(w).Any(wanted.Contains));
     }
 
     /// <summary>
@@ -1317,7 +1338,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         bool Named(string queryWord) => nameWords.Any(w => bulgarian ? Forms(w).Contains(queryWord) : w == queryWord);
         if (!stateMismatch && queryWords.Count > 0 && nameWords.All(Meets) && queryWords.All(Named))
         {
-            score += 0.3; // exactly the food the user named, e.g. "Боб чорба" for "боб чорба"
+            // Exactly the food the user named, e.g. "Боб чорба" for "боб чорба". Its spelling is as close as any then:
+            // "кюфтета" is the plain "Кюфте" as much as a maker's "Кюфтета".
+            score += 0.3 + Math.Max(0, 1 - food.Score);
         }
 
         var head = Head(name);
@@ -1341,6 +1364,17 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             && !System.Text.RegularExpressions.Regex.Matches(food.Name, @"\b\p{Lu}{3,}\b").Any(m => query.Contains(m.Value, StringComparison.OrdinalIgnoreCase)))
         {
             score -= 0.15;
+        }
+
+        // The same for a product whose name ends in its maker ("Пилешко филе на скара, Медковец"): the plain food comes first.
+        // One that only has a brand differs by less, enough for the plain food of the same name to stay ahead of it.
+        if (!food.Own && ProductVariants.UnnamedMaker(food.Name, food.NameBg, food.Brand, query))
+        {
+            score -= 0.15;
+        }
+        else if (!food.Own && FoodItemService.IsProduct(food) && !ProductVariants.NamedBrand(food.Brand, query))
+        {
+            score -= 0.05;
         }
 
         // A word in the main food name the user didn't write is a variety they didn't ask for: "wild rice" for "rice".

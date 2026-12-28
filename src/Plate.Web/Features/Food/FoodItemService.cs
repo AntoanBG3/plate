@@ -325,7 +325,11 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     private static (bool Own, string Name, string? Brand) SameFood(FoodMatch f) =>
         (f.Own, (IsProduct(f) ? f.NameBg ?? f.Name : f.Name).ToLowerInvariant(), f.Brand?.ToLowerInvariant());
 
-    private static bool IsProduct(FoodMatch f) => f.Source == nameof(FoodSource.OpenFoodFacts);
+    /// <summary>One maker's food: a product from Open Food Facts, or a food of the private file that has a brand.</summary>
+    internal static bool IsProduct(FoodMatch f) => IsProduct(f.Source, f.Brand);
+
+    internal static bool IsProduct(string? source, string? brand) =>
+        source == nameof(FoodSource.OpenFoodFacts) || source == nameof(FoodSource.Reference) && !string.IsNullOrEmpty(brand);
 
     /// <summary>
     /// A full list with half its places for shop products, when that many match every word: USDA has enough kinds of
@@ -476,11 +480,12 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                        starts_with(lower(COALESCE(f."NameBg", '')), {lower}) AND NOT starts_with(lower(f."Name"), {lower}) AS pre_bg,
                        lower(btrim(split_part(f."Name", ',', 1))) = ANY({heads}) OR lower(btrim(split_part(COALESCE(f."NameBg", ''), ',', 1))) = ANY({heads}) AS head,
                        lower(split_part(btrim(regexp_replace(f."Name", '[,(/]', ' ', 'g')), ' ', 1)) = ANY({firsts})
-                           OR lower(split_part(btrim(regexp_replace(COALESCE(f."NameBg", ''), '[,(/]', ' ', 'g')), ' ', 1)) = ANY({firsts}) AS first
+                           OR lower(split_part(btrim(regexp_replace(COALESCE(f."NameBg", ''), '[,(/]', ' ', 'g')), ' ', 1)) = ANY({firsts}) AS first,
+                       f."Source" = 'OpenFoodFacts' OR (f."Source" = 'Reference' AND COALESCE(f."Brand", '') <> '') AS product
                 FROM "FoodItems" f
                 WHERE (f."OwnerUserId" IS NULL OR f."OwnerUserId" = {userId})
                   AND (NOT {excludeRecipes} OR f."Source" <> 'Recipe')
-                  AND (NOT {productsOnly} OR f."Source" = 'OpenFoodFacts')
+                  AND (NOT {productsOnly} OR f."Source" = 'OpenFoodFacts' OR (f."Source" = 'Reference' AND COALESCE(f."Brand", '') <> ''))
                   AND ({inCategory} = '' OR f."Category" = {inCategory})
                   AND (f."Name" %> {q} OR f."NameBg" %> {q})
                   AND GREATEST(word_similarity({q}, f."Name"), word_similarity({q}, COALESCE(f."NameBg", ''))) >= 0.3
@@ -494,7 +499,8 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             -- whose first word is the search, then names that start with it, the shortest first in the search's language
             -- ("Bananas, raw" before "Bananas, dehydrated, or banana powder", "Кафе еспресо" before "Кафе ликьор, 26.5%");
             -- the rest by similarity.
-            ORDER BY "Own" DESC, head DESC, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
+            -- Among those named exactly the search, a maker's ("Rice") goes after the plain ones ("Rice, white, ...").
+            ORDER BY "Own" DESC, head DESC, head AND product, first DESC, pre DESC, CASE WHEN pre_bg THEN length("NameBg") WHEN pre THEN length("Name") END, sim DESC, length("Name"), "Id"
             LIMIT {take * 2}
             """).ToListAsync(ct), ct);
     }

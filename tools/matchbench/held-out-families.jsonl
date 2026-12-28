@@ -36,4 +36,4 @@
 {"id":"held-36","category":"nomatch","lang":"en","text":"bibimbap","items":[{"nameEn":"bibimbap","nameOriginal":"bibimbap","state":"cooked","grams":400,"accept":null,"reject":null,"kcal":null,"noneOk":true}]}
 {"id":"held-37","category":"nomatch","lang":"en","text":"churros 100g","items":[{"nameEn":"churros","nameOriginal":"churros","state":"cooked","grams":100,"accept":null,"reject":null,"kcal":null,"noneOk":true}]}
 {"id":"held-38","category":"nomatch","lang":"en","text":"potato gnocchi 200g","items":[{"nameEn":"potato gnocchi","nameOriginal":"potato gnocchi","state":"cooked","grams":200,"accept":null,"reject":null,"kcal":null,"noneOk":true}]}
-{"id":"held-39","category":"nomatch","lang":"bg","text":"ньоки 200 г","items":[{"nameEn":"gnocchi","nameOriginal":"ньоки","state":"cooked","grams":200,"accept":null,"reject":null,"kcal":null,"noneOk":true}]}
+{"id":"held-39","category":"generic","lang":"bg","text":"ньоки 200 г","items":[{"nameEn":"gnocchi","nameOriginal":"ньоки","state":"cooked","grams":200,"accept":"ньоки|gnocchi","reject":null,"kcal":[120,200],"noneOk":false}]}

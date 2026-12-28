@@ -440,7 +440,7 @@ public sealed class FoodCatalogue
         foreach (var (n, sim) in Candidates(in query, 0.3, MathF.BitDecrement(0.3f), null, null))
         {
             var r = rows[n];
-            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || productsOnly && r.Source != "OpenFoodFacts" || category.Length > 0 && r.Category != category) continue;
+            if (!Visible(r, userId) || excludeRecipes && r.Source == "Recipe" || productsOnly && !FoodItemService.IsProduct(r.Source, r.Brand) || category.Length > 0 && r.Category != category) continue;
             var bg = r.NameBg ?? "";
             bool pre = r.Name.StartsWith(q, Same), preBg = !pre && bg.StartsWith(q, Same);
             found.Add((n, sim, r.OwnerUserId is not null, IsOne(Head(r.Name), heads) || IsOne(Head(bg), heads),
@@ -448,7 +448,7 @@ public sealed class FoodCatalogue
                 preBg ? bg.Length : pre ? r.Name.Length : int.MaxValue, r.Name.Length));
         }
 
-        return found.OrderByDescending(f => f.Own).ThenByDescending(f => f.Head).ThenByDescending(f => f.First).ThenByDescending(f => f.Pre)
+        return found.OrderByDescending(f => f.Own).ThenByDescending(f => f.Head).ThenBy(f => f.Head && FoodItemService.IsProduct(rows[f.Row].Source, rows[f.Row].Brand)).ThenByDescending(f => f.First).ThenByDescending(f => f.Pre)
             .ThenBy(f => f.PreLength).ThenByDescending(f => f.Sim).ThenBy(f => f.Length).ThenBy(f => rows[f.Row].Id)
             .Take(take).Select(f => Match(rows[f.Row], userId, f.Sim + (f.Pre ? 1.0 : 0.0))).ToList();
 

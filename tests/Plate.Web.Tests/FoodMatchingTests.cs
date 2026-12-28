@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Features.Food;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,6 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Theory]
-    [InlineData("sushi", "суши")]
     [InlineData("bubble tea", "bubble tea")]
     [InlineData("falafel wrap", "falafel wrap")]
     public async Task Ranking_declines_a_spelling_collision_or_partial_dish(string english, string original)
@@ -139,13 +139,14 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task An_unsure_none_does_not_hand_the_row_to_a_ranking_without_identity()
     {
-        // Matchbench c87: three deciders said "none" for суши below 0.9, and the ranking's pears (круши) stood.
+        // Matchbench c87: three deciders said "none" for суши below 0.9, and the ranking's pears (круши) stood. Sushi is a
+        // vague word now, so another food the seed lacks stands in for it.
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.6m);
-        var item = Parsed("sushi", 200, FoodState.NotApplicable) with { NameOriginal = "суши" };
+        var item = Parsed("sushki", 200, FoodState.NotApplicable) with { NameOriginal = "сушки" };
         var inspection = new List<RankingInspection>();
 
-        var row = (await s.Matcher.ResolveAsync("суши сет", [item], default, inspectRanking: inspection)).Single();
+        var row = (await s.Matcher.ResolveAsync("сушки", [item], default, inspectRanking: inspection)).Single();
 
         row.FoodItemId.Should().BeNull();
         inspection.Single().Outcome.Should().Be("estimate: ranking: after unsure decider none, identity not supported");
@@ -246,6 +247,19 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     {
         var item = Parsed("x", 100, FoodState.NotApplicable) with { NameEn = "zzz", NameOriginal = typed };
         (FoodMatcher.Identity(item, [(Food(1, name, nameBg, null, 50), 1)]) == FoodMatcher.IdentityEvidence.Complete).Should().Be(complete);
+    }
+
+    [Theory]
+    [InlineData("поке бол", "Скини поке бол, Happy", "Happy", false)]
+    [InlineData("дюнер", "Дюнер боул с пилешко и ориз, Аладин", "Аладин", false)]
+    [InlineData("дюнер боул", "Дюнер боул с пилешко и ориз, Аладин", "Аладин", true)]
+    [InlineData("дюнер аладин", "Дюнер боул с пилешко и ориз, Аладин", "Аладин", true)]
+    [InlineData("пица маргарита", "Пица Маргарита, Papa Johns", "Papa Johns", true)]
+    public void A_chains_dish_stands_for_a_plain_word_only_when_its_name_says_no_more(string typed, string nameBg, string chain, bool complete)
+    {
+        var item = Parsed("x", 100, FoodState.NotApplicable) with { NameEn = "zzz", NameOriginal = typed };
+        var dish = Food(1, "Dish, " + chain, nameBg, chain, 150) with { Category = nameof(FoodCategory.Dishes) };
+        (FoodMatcher.Identity(item, [(dish, 1)]) == FoodMatcher.IdentityEvidence.Complete).Should().Be(complete);
     }
 
     [Fact]
@@ -701,7 +715,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("sliced bread and butter", "sliced bread and butter", FoodState.NotApplicable)] // cucumber pickles
     [InlineData("grated halloumi", "grated halloumi", FoodState.NotApplicable)]
     [InlineData("grated halloumi", "настърган халуми", FoodState.NotApplicable)]
-    [InlineData("breaded kashkaval", "паниран кашкавал", FoodState.NotApplicable)]
+    [InlineData("breaded halloumi", "паниран халуми", FoodState.NotApplicable)]
     [InlineData("smoked kashkaval", "smoked kashkaval", FoodState.NotApplicable)]
     public async Task Absent_or_ambiguous_cut_foods_stay_estimates_instead_of_landing_on_wrong_products(string nameEn, string nameOriginal, FoodState state)
     {
@@ -958,6 +972,27 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
             row.FoodItemId.Should().BeNull("the shared food must not take the place of the user's own");
             s.MatchDecider.Calls.Single().Single().Candidates[0].Id.Should().Be(own!.Id);
         }
+    }
+
+    [Fact]
+    public async Task A_cut_everyday_food_is_not_a_shops_bag_of_it()
+    {
+        // Matchbench c202: a maker's frozen diced onion has every word of "diced onion".
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        s.Db.FoodItems.Add(new FoodItem
+        {
+            Name = "Frozen diced onion", NameBg = "Замразен лук на кубчета", Brand = "Белс", Source = FoodSource.Reference,
+            KcalPer100g = 42, ProteinPer100g = 1, CarbsPer100g = 8, FatPer100g = 0,
+        });
+        await s.Db.SaveChangesAsync();
+
+        async Task<string> Match(string typed) =>
+            (await s.Matcher.ResolveAsync(typed, [Parsed(typed, 100, FoodState.Raw) with { NameOriginal = typed }], default)).Single() is var row
+                ? row.MatchedNameEn ?? row.MatchedName! : "";
+
+        (await Match("diced onion")).Should().StartWith("Onions").And.NotContain("frozen");
+        (await Match("diced onion Белс")).Should().Be("Frozen diced onion");
     }
 
     [Theory]
