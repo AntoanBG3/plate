@@ -42,8 +42,8 @@ public static class StartupData
 
         var (fixups, fixupMs) = await StepAsync("fixups", log, () => DataFixups.RunAsync(db, ct));
         log.LogInformation(
-            "Startup fixups: {Total} rows changed in {Ms} ms (reference foods {ReferenceFoods}, retired products {RetiredProducts}, portion weights {PortionWeights}, quick names {QuickNames}, HTML codes in names {HtmlNames}, mixed-script names {MixedScriptNames}, USDA names {UsdaNames}, reference fiber {ReferenceFiber}, recipe values {RecipeValues})",
-            fixups.Total, fixupMs, fixups.ReferenceFoods, fixups.RetiredProducts, fixups.PortionWeights, fixups.QuickNames, fixups.HtmlNames, fixups.MixedScriptNames, fixups.UsdaNames, fixups.ReferenceFiber, fixups.RecipeValues);
+            "Startup fixups: {Total} rows changed in {Ms} ms (reference foods {ReferenceFoods}, retired products {RetiredProducts}, portion weights {PortionWeights}, quick names {QuickNames}, HTML codes in names {HtmlNames}, mixed-script names {MixedScriptNames}, USDA names {UsdaNames}, product names {ProductNames}, reference fiber {ReferenceFiber}, recipe values {RecipeValues})",
+            fixups.Total, fixupMs, fixups.ReferenceFoods, fixups.RetiredProducts, fixups.PortionWeights, fixups.QuickNames, fixups.HtmlNames, fixups.MixedScriptNames, fixups.UsdaNames, fixups.ProductNames, fixups.ReferenceFiber, fixups.RecipeValues);
     }
 
     /// <summary>
