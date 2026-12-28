@@ -866,6 +866,9 @@
   "Current": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "Current exercise": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
   "Custom exercises": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",

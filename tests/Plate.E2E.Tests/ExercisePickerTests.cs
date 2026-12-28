@@ -80,6 +80,57 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    /// <summary>
+    /// Adding and swapping list the same exercises in either language, each with its other name, and a search finds
+    /// them by both. Swapping marks the current exercise instead of leaving it out, but doesn't offer it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Both_names_are_shown_and_searched_and_a_swap_keeps_the_current_exercise_listed(bool bulgarian)
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.WithTargetsAsync(app, bulgarian);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Lat pulldown");
+        await phone.StartSessionAsync(template);
+        (string Shown, string Other)[] cableBack =
+        [
+            ("Lat pulldown", "Скрипец към гърди"),
+            ("Seated cable row", "Гребане на долен скрипец"),
+            ("Straight-arm pulldown", "Привеждане на скрипец с прави ръце"),
+        ];
+        var expected = bulgarian ? cableBack.Select(e => (Shown: e.Other, Other: e.Shown)).ToArray() : cableBack;
+        var rows = phone.Page.Locator("[data-filter-item]:visible");
+
+        async Task ListsCableBackAsync()
+        {
+            await phone.Page.Locator("[data-filter-by=muscle]").SelectOptionAsync("Back");
+            await phone.Page.Locator("[data-filter-by=equipment]").SelectOptionAsync("Cable");
+            var titles = (await rows.Locator(".row-title").AllTextContentsAsync()).Select(n => n.Trim());
+            var others = (await rows.Locator(".row-sub").AllTextContentsAsync()).Select(n => n.Trim());
+            titles.Zip(others).Should().BeEquivalentTo(expected);
+        }
+
+        var swap = await phone.Page.Locator("a[data-swap-exercise]").GetAttributeAsync("href");
+        await phone.GoAsync(swap!);
+        await ListsCableBackAsync();
+        var current = phone.Page.Locator("[data-current-exercise]");
+        (await current.Locator(".row-title").TextContentAsync())!.Trim().Should().Be(expected[0].Shown);
+        (await current.Locator("button, input").CountAsync()).Should().Be(0, "the exercise being replaced is not a choice");
+        (await rows.Locator("button[type=submit]").CountAsync()).Should().Be(2);
+        await phone.FitsAsync(swap!);
+
+        await phone.GoAsync($"/train/templates/{template}/add-exercise");
+        await ListsCableBackAsync();
+        foreach (var name in new[] { "Lat pulldown", "Скрипец към гърди" })
+        {
+            await phone.Page.Locator("input[data-filter]").FillAsync(name);
+            (await rows.Locator(".row-title").AllTextContentsAsync()).Select(n => n.Trim()).Should().Equal(expected[0].Shown);
+        }
+
+        phone.ShouldHaveNoErrors();
+    }
+
     [Fact]
     public async Task Custom_exercises_are_changed_and_deleted_in_settings()
     {

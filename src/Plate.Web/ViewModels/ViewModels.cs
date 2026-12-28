@@ -212,6 +212,7 @@ public record ExerciseSettingsFormViewModel(Exercise Exercise, UserExerciseSetti
 
 /// <param name="Multi">Several can be picked at once (adding); Swap picks one.</param>
 /// <param name="AlreadyIn">Exercises already in the template or session, marked "Added".</param>
+/// <param name="CurrentId">The exercise being swapped out: listed and marked, but not a choice.</param>
 /// <param name="AddTo">"template:{id}" or "session:{id}": where a custom exercise created from here goes.</param>
 public record ExercisePickerViewModel(
     Plate.Core.Text.LocalText Title,
@@ -220,6 +221,7 @@ public record ExercisePickerViewModel(
     IReadOnlyList<Exercise> Exercises,
     bool Multi = false,
     IReadOnlySet<int>? AlreadyIn = null,
+    int? CurrentId = null,
     string? AddTo = null);
 
 /// <summary>Reorder mode for a template's or a session's exercises.</summary>

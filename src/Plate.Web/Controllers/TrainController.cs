@@ -146,7 +146,8 @@ public class TrainController(
             new LocalText("Swap {0}", localizer.Exercise(item.Exercise)),
             $"/train/session-exercises/{id}/swap",
             $"/train/sessions/{item.SessionId}",
-            ExerciseOrder.ForSwap(await exercises.ListAsync(ct), item.Exercise)));
+            ExerciseOrder.ForSwap(await exercises.ListAsync(ct), item.Exercise),
+            CurrentId: item.ExerciseId));
     }
 
     [HttpPost("session-exercises/{id:int}/swap")]

@@ -113,6 +113,10 @@ public class Localizer
 
     public string Exercise(string name, bool isCustom) => isCustom ? name : this[name];
 
+    /// <summary>A seeded exercise's name in the language the interface isn't in; null for a user's own exercise.</summary>
+    public string? ExerciseInOtherLanguage(Plate.Core.Domain.Exercise exercise) =>
+        exercise.OwnerUserId is not null ? null : IsBulgarian ? exercise.Name : bg.GetValueOrDefault(exercise.Name);
+
     /// <summary>"45 min" or "1 h 5 min" in the user's language.</summary>
     public string Duration(TimeSpan span) => span.TotalHours >= 1
         ? this["{0} h {1} min", (int)span.TotalHours, span.Minutes]
