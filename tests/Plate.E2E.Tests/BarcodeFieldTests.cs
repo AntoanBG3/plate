@@ -57,7 +57,7 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, ai: true);
         await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=manual");
         await phone.Page.Locator("[data-label-form] [data-label-photo]").SetInputFilesAsync(Fixture("label.jpg"));
-        await phone.Page.Locator("[data-label-form] .banner").WaitForAsync();
+        await phone.Page.Locator("[data-label-form] .label-read").WaitForAsync();
         var code = NewEan();
 
         await ScanIntoFieldAsync(phone, code);

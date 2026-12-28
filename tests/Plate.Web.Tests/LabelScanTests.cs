@@ -136,7 +136,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await HtmlAsync(response);
-        html.Should().Contain("Read from the photo. Check each value against the label.");
+        html.Should().Contain("Read from the photo").And.Contain("Check each value against the label.");
         html.Should().Contain("id=\"m-kcal\"").And.MatchRegex("id=\"m-kcal\"[^>]*value=\"62\"");
         html.Should().MatchRegex("id=\"m-protein\"[^>]*value=\"3.2\"");
         html.Should().MatchRegex("id=\"m-serving\"[^>]*value=\"400\"");
@@ -306,7 +306,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var html = await HtmlAsync(await ReadAsync(a, Jpeg(100)));
 
         html.Should().MatchRegex("id=\"m-protein\"[^>]*value=\"3.2\"").And.NotContain("value=\"3,2\"");
-        html.Should().Contain("Прочетено от снимката. Провери всяка стойност спрямо етикета.");
+        html.Should().Contain("Прочетено от снимката").And.Contain("Провери всяка стойност спрямо етикета.");
     }
 
     private const string PrivacyLine = "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked.";
@@ -391,7 +391,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         html.Should().MatchRegex("id=\"m-kcal\" class=\"num is-converted\"[^>]*value=\"400\"");
         html.Should().MatchRegex("id=\"m-protein\" class=\"num is-converted\"[^>]*value=\"10\"");
         html.Should().MatchRegex("id=\"m-fiber\" class=\"num is-missing\"");
-        html.Should().Contain("Read from the photo. Check each value against the label.");
+        html.Should().Contain("Read from the photo").And.Contain("Check each value against the label.");
     }
 
     [Fact]
@@ -473,7 +473,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var response = await ReadManyAsync(a, [Jpeg(5000), Jpeg(4000), Jpeg(3000)]);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await HtmlAsync(response)).Should().Contain("Read from the photo. Check each value against the label.");
+        (await HtmlAsync(response)).Should().Contain("Read from the photo").And.Contain("Check each value against the label.");
         reader.Calls.Should().Be(1);
         reader.LastImages!.Select(i => i.Bytes.Length).Should().Equal(5000, 4000, 3000);
         await using var db = fixture.CreateContext(a.UserId);

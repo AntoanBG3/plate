@@ -18,7 +18,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator(selector).First.SetInputFilesAsync(Fixture(file));
 
     private static Task FilledAsync(Phone phone) =>
-        phone.Page.Locator(".banner", new() { HasText = "Read from the photo" }).WaitForAsync();
+        phone.Page.Locator(".label-read").WaitForAsync();
 
     [Fact]
     public async Task A_label_photo_fills_the_manual_form_and_saves()
@@ -29,14 +29,16 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.SelectOptionAsync("#m-category", new SelectOptionValue { Label = "Напитки" });
 
         await PickAsync(phone, "label.jpg");
-        await phone.Page.Locator("[data-label-form] .banner").First.WaitForAsync();
+        await phone.Page.Locator("[data-label-form] .label-read").First.WaitForAsync();
 
         (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "a label doesn't say it, so the choice stays");
         (await phone.Page.InputValueAsync("#m-kcal")).Should().Be("38");
         (await phone.Page.InputValueAsync("#m-protein")).Should().Be("1.8");
         (await phone.Page.InputValueAsync("#m-name")).Should().Be("Айрян");
-        (await phone.Page.Locator("[data-label-form] .banner").First.InnerTextAsync()).Should().Contain(
+        (await phone.Page.Locator("[data-label-form] .label-read").First.InnerTextAsync()).Should().Contain(
             "Етикетът дава стойности на 100 мл, затова количествата на тази храна са в мл.");
+        // The page scrolls to it, which left its first line under the top bar.
+        await phone.Page.WaitForFunctionAsync("() => { const top = document.querySelector('.label-read').getBoundingClientRect().top; return top >= 44 && top < 120; }");
 
         // The label's column was per 100 ml, so the amounts are in ml; choosing per 100 g switches them back, and again.
         var unit = phone.Page.Locator("#m-grams + .unit");

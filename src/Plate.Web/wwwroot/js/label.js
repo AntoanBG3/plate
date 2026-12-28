@@ -269,7 +269,7 @@ window.gymModule("label", (root) => {
                 placed.dispatchEvent(new CustomEvent("label:barcode", { bubbles: true }));
             }
             setOnline();
-            placed.querySelector(".banner")?.scrollIntoView({ block: "start", behavior: "smooth" });
+            placed.querySelector(".label-read")?.scrollIntoView({ block: "start", behavior: "smooth" });
         } catch (error) {
             if (error.name !== "AbortError" && pending === controller) {
                 window.gymToast(t("Couldn't read the label. Enter the values by hand."));
