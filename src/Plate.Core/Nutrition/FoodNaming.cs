@@ -60,7 +60,7 @@ public static class FoodNaming
     /// <summary>
     /// The proposed name, tidied, or null when it can't stand in for the database name: empty, longer than
     /// <see cref="MaxLength"/>, starting with an amount, or raw where the food is cooked (or the other way round).
-    /// A name that leaves the state out is fine; the chip beside it shows the state.
+    /// A name that leaves the state out is fine; the status beside it shows the state.
     /// </summary>
     public static string? Accept(string? proposed, FoodState databaseState)
     {
@@ -89,6 +89,30 @@ public static class FoodNaming
             ? null
             : status;
     }
+
+    /// <summary>
+    /// Whether <paramref name="name"/> already says <paramref name="status"/>, so showing it beside the name would only
+    /// repeat it: "pickled" beside "Sour cucumber pickles", "печени" beside "Печени чушки", or a plain "cooked" beside a
+    /// name with any cooking word in it ("Grilled chicken").
+    /// </summary>
+    public static bool Repeats(string? name, string status)
+    {
+        var said = Words(name).Select(Stem).ToHashSet();
+        var stems = Words(status).Select(Stem).ToList();
+        return stems.Count > 0 && (stems.All(said.Contains)
+            || stems is ["cook" or "готвен" or "сготвен"] && FoodStates.FromName(name) == FoodState.Cooked);
+    }
+
+    private static readonly string[] StemEndings = ["ing", "ed", "es", "ите", "ата", "ото", "ият", "ия", "e", "s", "а", "о", "и"];
+
+    private static IEnumerable<string> Words(string? text) =>
+        (text ?? "").ToLowerInvariant().Split([' ', ',', '(', ')', '-', '/', '.', ';', ':'], StringSplitOptions.RemoveEmptyEntries);
+
+    // "pickled" and "pickles" to "pickl", "печени" and "печена" to "печен". At least three letters stay, so "fried" and
+    // "fries" meet while "raw" is left alone.
+    private static string Stem(string word) =>
+        StemEndings.FirstOrDefault(e => word.Length >= e.Length + 3 && word.EndsWith(e, StringComparison.Ordinal)) is { } ending
+            ? word[..^ending.Length] : word;
 
     private static string Tidy(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 

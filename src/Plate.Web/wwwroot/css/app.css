@@ -568,9 +568,8 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-entry::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
 .fd-entry-text { flex: 1; min-width: 0; }
 .fd-entry-name { display: block; font-size: var(--text-subhead); line-height: 1.3333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Line 2 stays one line: the amount and protein give way (ellipsis) before the status chip does. */
+/* Line 2 stays one line, cut at its end: the status, which comes last, gives way before the amount and protein. */
 .fd-entry .fd-meta > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fd-entry .status-chip { flex: none; margin-left: var(--s-1); }
 .fd-entry-kcal { font-size: var(--text-subhead); line-height: 1.3333; font-variant-numeric: tabular-nums; }
 .fd-chevron { flex: none; width: var(--tap); display: flex; justify-content: flex-end; color: var(--label-3); }
 .fd-chevron > span { width: 32px; height: 20px; display: grid; place-items: center; }
@@ -720,7 +719,6 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .name-with-action { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .name-with-action > .food-inline-action { flex: none; margin: -14px calc(-1 * var(--s-2)) -14px 0; }
 .entry-title { display: block; }
-.status-chip { margin-left: var(--s-2); vertical-align: 1px; }
 .result-notes { display: grid; gap: 2px; }
 /* A side question about the grams, so a small control as wide as its words, not a full-width bar. Each segment
    is 30 px to see and 44 px to tap: ::before reaches 7 px above and below. */

@@ -213,7 +213,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
 
     /// <summary>
     /// Puts another food on an entry (SPEC 7, Change food on the entry page): the amount, meal and day stay, while the
-    /// name, unit and values follow the new food, as if it had been logged from it. The status chip is cleared, so the
+    /// name, unit and values follow the new food, as if it had been logged from it. The status is cleared, so the
     /// new food's own raw or cooked shows. Returns the food the entry had, for moving the usual food.
     /// </summary>
     public async Task<int?> ChangeFoodAsync(int id, int foodItemId, CancellationToken ct)

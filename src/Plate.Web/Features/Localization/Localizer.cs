@@ -103,6 +103,13 @@ public class Localizer
     public string? Status(Plate.Core.Domain.FoodLogEntry entry) =>
         Status(entry, entry.FoodItem is { } food ? Plate.Core.Nutrition.FoodStates.FromName(food.Name, food.NameBg) : default);
 
+    /// <summary>
+    /// The status to show with a name, or null when the name already says it. Only for display: a form keeps posting the
+    /// whole status, since the name can still be edited.
+    /// </summary>
+    public static string? Beside(string? status, string? name) =>
+        status is null || Plate.Core.Nutrition.FoodNaming.Repeats(name, status) ? null : status;
+
     /// <summary>The same with the linked food's state given.</summary>
     public string? Status(Plate.Core.Domain.FoodLogEntry entry, Plate.Core.Nutrition.FoodState fromFood) =>
         entry.Status == Plate.Core.Domain.FoodLogEntry.NoStatus ? null : Status(entry.Status, fromFood, Entry(entry.Description));
