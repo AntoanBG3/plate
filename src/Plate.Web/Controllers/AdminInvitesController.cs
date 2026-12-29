@@ -21,6 +21,7 @@ public class AdminInvitesController(InviteAdmin invites) : Controller
 
     /// <summary>Renders the page with the new link instead of redirecting, so the token never passes through TempData.</summary>
     [HttpPost("")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> Create(string? note, int? days, CancellationToken ct)
     {

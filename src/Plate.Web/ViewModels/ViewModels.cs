@@ -451,6 +451,9 @@ public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.Error
 
 public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans);
 
+/// <param name="ShowPhotos">Whether a passkey was used lately, which the photos need; otherwise the page has a button that asks.</param>
+public record AdminLabelScan(Plate.Web.Features.Feedback.LabelScanDetail Detail, bool ShowPhotos);
+
 /// <param name="Query">What was searched for; null shows the latest foods typed in by hand.</param>
 public record AdminFoodList(string? Query, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods);
 

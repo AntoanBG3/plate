@@ -32,7 +32,6 @@ public class AdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
         var models = new List<AiTaskStatus>();
         foreach (var task in Enum.GetValues<AiTask>())
         {
@@ -44,7 +43,7 @@ public class AdminController(
             await feedback.DigestAsync(time.GetUtcNow().AddDays(-7), ct),
             await openRouter.KeyStatusAsync(ct),
             models,
-            await AdminUnlock.ExpiresAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow())));
+            AdminUnlock.Current(HttpContext)?.Expires));
     }
 
     [HttpPost("lock")]
@@ -60,6 +59,7 @@ public class AdminController(
 
     /// <summary>Renders the page with the new reset link instead of redirecting, so the token never passes through TempData.</summary>
     [HttpPost("users/{id}/reset-link")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> CreateResetLink(string id, CancellationToken ct)
     {
@@ -83,6 +83,7 @@ public class AdminController(
     public async Task<IActionResult> EditUser(string id, CancellationToken ct) => View("User", await editor.GetAsync(id, ct));
 
     [HttpPost("users/{id}")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> UpdateUser(string id, string? name, string? email, CancellationToken ct)
     {
@@ -93,6 +94,7 @@ public class AdminController(
 
     /// <summary>Deletes an account and all its data once its email is typed again, as <c>delete-user</c> asks for it.</summary>
     [HttpPost("users/{id}/delete")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> DeleteUser(string id, string? email, CancellationToken ct)
     {

@@ -41,7 +41,7 @@
                         {
                             <span class="footnote">reset link until @Ui.UtcDay(open.ExpiresAt)</span>
                             <div style="display: flex; gap: var(--s-3)">
-                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a new @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email? The open link will stop working.">
+                                <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-passkey="confirmed" data-confirm="Make a new @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email? The open link will stop working.">
                                     <button type="submit" class="btn btn-plain" style="padding: 0">New link</button>
                                 </form>
                                 <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@open.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once.">
@@ -51,7 +51,7 @@
                         }
                         else
                         {
-                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-confirm="Make a @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email?">
+                            <form method="post" asp-antiforgery="true" action="/admin/users/@u.Id/reset-link" data-passkey="confirmed" data-confirm="Make a @PasswordResetRules.ExpiryHours-hour password reset link for @u.Email?">
                                 <button type="submit" class="btn btn-plain" style="padding: 0">Reset link</button>
                             </form>
                         }

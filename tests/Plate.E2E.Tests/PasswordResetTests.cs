@@ -57,7 +57,6 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/settings/security");
         await phone.NavigateByAsync(() => phone.Page.Locator("[data-module=passkey-add]").TapAsync());
         await phone.GoAsync("/admin/unlock");
-        await phone.Page.Locator("[data-module=passkey-unlock]").TapAsync();
         await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin") && !url.Contains("/unlock"));
 
         await phone.GoAsync("/admin/users");

@@ -227,7 +227,9 @@
 
     // Start loading on touch: on iOS the click arrives 100 to 150 ms after the finger goes down.
     document.addEventListener("pointerdown", (event) => {
-        const url = eligibleLink(event.target.closest("a[href]"), event);
+        const link = event.target.closest("a[href]");
+        // Before the passkey (passkey.js) the answer would be the unlock page, shown again after it.
+        const url = link?.hasAttribute("data-passkey") ? null : eligibleLink(link, event);
         // An unsaved edit on this page is sent first (go), so a page fetched now could miss it.
         if (url && !(prefetched && prefetched.url === url.href) && !document.querySelector(".is-dirty")) {
             dropPrefetch();

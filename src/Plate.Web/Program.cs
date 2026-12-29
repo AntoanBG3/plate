@@ -378,7 +378,7 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimits.Push, http => PerUser(http, config.GetValue("RateLimits:PushPerWindow", 200), TimeSpan.FromMinutes(10)));
     o.AddPolicy(RateLimits.Admin, http => PerUser(http, config.GetValue("RateLimits:AdminPerWindow", 60), TimeSpan.FromMinutes(10)));
     // An unlock takes two requests (options, then the assertion), so 10 allow five attempts.
-    o.AddPolicy(RateLimits.AdminUnlock, http => PerUser(http, config.GetValue("RateLimits:AdminUnlockPerWindow", 10), TimeSpan.FromMinutes(15)));
+    o.AddPolicy(RateLimits.AdminUnlock, http => PerUser(http, config.GetValue("RateLimits:AdminUnlockPerWindow", 40), TimeSpan.FromMinutes(15)));
 });
 
 builder.Services.AddAuthorization(o =>

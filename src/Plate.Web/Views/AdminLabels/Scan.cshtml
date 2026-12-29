@@ -1,6 +1,6 @@
-@model Plate.Web.Features.Feedback.LabelScanDetail
+@model AdminLabelScan
 @{
-    var scan = Model.Scan;
+    var scan = Model.Detail.Scan;
     ViewData["Title"] = $"Label {scan.Id}";
     ViewData["BackUrl"] = "/admin/labels";
     ViewData["BackLabel"] = "Labels";
@@ -10,7 +10,12 @@
     <p class="subhead">@scan.Reporter · @scan.CreatedAt.ToUniversalTime().ToString("d MMM yyyy HH:mm") UTC · @scan.Model · @scan.LatencyMs ms</p>
 </header>
 <section class="section">
-    @if (scan.PhotoCount > 0)
+    @if (scan.PhotoCount > 0 && !Model.ShowPhotos)
+    {
+        @* The photos need a passkey used lately: this opens the same page once passkey.js has asked for it. *@
+        <a class="btn btn-tinted btn-block" href="/admin/labels/@scan.Id" data-passkey="confirmed" data-replace>@Ui.Icon("key")Show the @(scan.PhotoCount == 1 ? "photo" : "photos")</a>
+    }
+    else if (scan.PhotoCount > 0)
     {
         @for (var n = 1; n <= scan.PhotoCount; n++)
         {
@@ -23,5 +28,5 @@
     }
 </section>
 <section class="section">
-    <pre class="admin-pre">@Plate.Web.Cli.FeedbackCommand.LabelText(Model)</pre>
+    <pre class="admin-pre">@Plate.Web.Cli.FeedbackCommand.LabelText(Model.Detail)</pre>
 </section>

@@ -85,6 +85,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FoodAdmin foods, Admin
 
     /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any.</summary>
     [HttpGet("parses/export")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> Export(bool flagged, string? since, CancellationToken ct)
     {

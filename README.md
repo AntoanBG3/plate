@@ -403,7 +403,7 @@ ssh wizard docker exec plate-app dotnet Plate.Web.dll role list
 
    A grant applies to active sessions within 5 minutes (or immediately on sign-in); `role revoke dev` closes access immediately.
 
-2. **Cloudflare Access on `/admin`:** Create a self-hosted Access application in Zero Trust for hostname `plate.peychev.uk`, path `admin`, 24-hour session duration, allowing only your email with One-time PIN login. Add the team domain and Application Audience (AUD) tag to `~/docker/plate/docker/.env`:
+2. **Cloudflare Access on `/admin`:** Create a self-hosted Access application in Zero Trust for hostname `plate.peychev.uk`, path `admin`, one-month session duration, allowing only your email with One-time PIN login. Add the team domain and Application Audience (AUD) tag to `~/docker/plate/docker/.env`:
 
 ```sh
 CF_ACCESS_TEAM_DOMAIN=<team>.cloudflareaccess.com
@@ -412,7 +412,7 @@ CF_ACCESS_AUD=<aud-tag>
 
    Restart with `docker compose -f docker/docker-compose.yml up -d`. Plate validates `Cf-Access-Jwt-Assertion` itself and disables `/admin` in Production until both variables are set. Verify that `curl -sI https://plate.peychev.uk/admin` redirects to Cloudflare Access.
 
-3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. The unlock lasts 30 minutes of inactivity (4 hours maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
+3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. The Admin row in Settings asks for it at the tap. The unlock lasts 12 hours after the last admin page (7 days maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. Changing the key, reset links, account changes, invites and downloads ask for a passkey again unless one was used in the last 10 minutes. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
 
 ### AI models, label photos and voice input
 

@@ -39,11 +39,11 @@ public sealed class SoftPasskey : IDisposable
     }
 
     /// <summary>The credential JSON a browser would send for these request options.</summary>
-    public string Assert(string optionsJson, bool userVerified = true)
+    public string Assert(string optionsJson, bool userVerified = true, string origin = "https://localhost")
     {
         var options = JsonNode.Parse(optionsJson)!;
         var challenge = options["challenge"]!.GetValue<string>();
-        var clientData = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = "webauthn.get", challenge, origin = "https://localhost", crossOrigin = false }));
+        var clientData = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = "webauthn.get", challenge, origin, crossOrigin = false }));
         // rpIdHash, flags (user present, and user verified when asked), signature counter.
         var authData = new List<byte>(SHA256.HashData(Encoding.UTF8.GetBytes("localhost"))) { (byte)(userVerified ? 0x05 : 0x01) };
         var count = ++counter;

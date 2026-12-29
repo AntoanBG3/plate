@@ -21,11 +21,13 @@ public class AdminLabelsController(LabelScanReport labels, TimeProvider time) : 
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Scan(int id, CancellationToken ct) =>
-        View(await labels.GetAsync(id, ct) ?? throw new NotFoundException());
+    public async Task<IActionResult> Scan(int id, CancellationToken ct) => View(new AdminLabelScan(
+        await labels.GetAsync(id, ct) ?? throw new NotFoundException(),
+        AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true));
 
     /// <summary>The photo, sandboxed like a report's screenshot: it is user content served from the app's own origin.</summary>
     [HttpGet("{id:int}/photo/{number:int=1}")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     public async Task<IActionResult> Photo(int id, int number, CancellationToken ct)
     {
         var photo = await labels.PhotoAsync(id, number, ct) ?? throw new NotFoundException();

@@ -48,7 +48,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         return client;
     }
 
-    private static Task<HttpResponseMessage> PostJson(HttpClient client, string path, string token, object? body)
+    internal static Task<HttpResponseMessage> PostJson(HttpClient client, string path, string token, object? body)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = body is null ? null : JsonContent.Create(body) };
         request.Headers.Add("RequestVerificationToken", token);
@@ -127,7 +127,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         unlocked.StatusCode.Should().Be(HttpStatusCode.OK, string.Join(" | ", (await AuditAsync()).Select(a => a.Detail)));
         JsonNode.Parse(await unlocked.Content.ReadAsStringAsync())!["redirect"]!.GetValue<string>().Should().Be("/admin/ai");
         var cookie = unlocked.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-gym.admin="));
-        cookie.Should().Contain("path=/").And.Contain("secure").And.Contain("httponly").And.Contain("samesite=lax").And.NotContain("expires=", "it is a session cookie");
+        cookie.Should().Contain("path=/").And.Contain("secure").And.Contain("httponly").And.Contain("samesite=lax").And.Contain("expires=", "iOS ends session cookies each time it closes the app");
 
         var page = await client.GetAsync("/admin");
         page.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -178,24 +178,6 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         }
 
         AppFactory.IsRedirectTo(await client.GetAsync("/admin"), "/admin/unlock").Should().BeTrue("the unlock names the old security stamp");
-    }
-
-    [Fact]
-    public void An_unlock_lasts_four_hours_at_most_and_only_for_its_account_and_stamp()
-    {
-        var at = new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
-        var principal = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
-        [
-            new(System.Security.Claims.ClaimTypes.NameIdentifier, "u1"),
-            new("stamp", "s1"),
-            new("unlocked_at", at.ToUnixTimeSeconds().ToString()),
-        ], AdminUnlock.Scheme));
-
-        AdminUnlock.Expires(principal, at.AddMinutes(30), "u1", "s1", at.AddMinutes(10)).Should().Be(at.AddMinutes(30));
-        AdminUnlock.Expires(principal, at.AddHours(5), "u1", "s1", at.AddHours(3)).Should().Be(at.AddHours(4), "sliding never passes the hard limit");
-        AdminUnlock.Expires(principal, at.AddHours(5), "u1", "s1", at.AddHours(4)).Should().BeNull();
-        AdminUnlock.Expires(principal, at.AddMinutes(30), "u2", "s1", at).Should().BeNull();
-        AdminUnlock.Expires(principal, at.AddMinutes(30), "u1", "s2", at).Should().BeNull();
     }
 
     [Fact]
