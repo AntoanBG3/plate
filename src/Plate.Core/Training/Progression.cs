@@ -115,9 +115,12 @@ public static class Progression
             .Select(i => last[Math.Min(i, last.Count - 1)])
             .Select(s => new SetTarget(s.WeightKg, Math.Max(s.Seconds!.Value, Math.Min(TimedMaxSeconds, s.Seconds.Value + TimedStepSeconds))))
             .ToList();
-        return new ProgressionSuggestion(ProgressionKind.Hold, targets, last.All(s => s.Seconds >= TimedMaxSeconds)
-            ? new LocalText("All sets held {0} s. Add weight or pick a harder variation", TimedMaxSeconds)
-            : new LocalText("Hold each set {0} s longer", TimedStepSeconds));
+        var planned = Math.Max(1, rules.WorkingSets);
+        return new ProgressionSuggestion(ProgressionKind.Hold, targets, last.Any(s => s.Seconds < TimedMaxSeconds)
+            ? new LocalText("Hold each set {0} s longer", TimedStepSeconds)
+            : last.Count < planned
+                ? new LocalText("Only {0} of {1} sets last time. Hold {2} s on each", last.Count, planned, TimedMaxSeconds)
+                : new LocalText("All sets held {0} s. Add weight or pick a harder variation", TimedMaxSeconds));
     }
 
     /// <summary>The sets at the heaviest weight used, in logged order.</summary>

@@ -273,7 +273,7 @@ When sets in the last session used different weights, use the weight of the heav
 
 Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
 
-**Timed exercises** have no rep range: each set keeps its last weight and is suggested 5 s longer, up to 120 s ("Hold each set 5 s longer"). A set already held longer than that keeps its time, and once every set reached 120 s the reason says to add weight or pick a harder variation. Only timed sets count as history for a timed exercise, and only repetitions for another one. RPE changes no suggestion.
+**Timed exercises** have no rep range: each set keeps its last weight and is suggested 5 s longer, up to 120 s ("Hold each set 5 s longer"). A set already held longer than that keeps its time, and once every planned set reached 120 s the reason says to add weight or pick a harder variation; with fewer sets than planned it asks for 120 s on each of them. Only timed sets count as history for a timed exercise, and only repetitions for another one; when an exercise switched from one to the other, the last sessions of its present kind are read, however long ago. RPE changes no suggestion.
 
 Edge cases to test: no history, one prior session only (deload cannot trigger), mixed weights, rising weights (held, progressed, deloaded, more and fewer sets than planned), increment of 1.25 and 5, partial sets logged, warmups present.
 

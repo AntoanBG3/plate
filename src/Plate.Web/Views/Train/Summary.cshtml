@@ -67,7 +67,7 @@
             <div class="row">
                 <span class="row-main">
                     <span class="row-title" style="display: block">@L.Exercise(exercise.Exercise)</span>
-                    <span class="row-sub num" style="display: block">@(sets.Count == 0 ? L["No sets"] : string.Join(" · ", sets.Select(s => $"{s.WeightKg.Kg()} × {s.Reps}")))</span>
+                    <span class="row-sub num" style="display: block">@(sets.Count == 0 ? L["No sets"] : string.Join(" · ", sets.Select(s => Format.Set(new Plate.Core.Training.LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe), rpe: true))))</span>
                 </span>
             </div>
         }

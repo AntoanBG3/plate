@@ -2543,6 +2543,9 @@
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Only {0} of {1} sets last time. Hold {2} s on each": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Open Food Facts": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
