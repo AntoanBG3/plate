@@ -39,7 +39,7 @@
         </div>
         <label class="field-row switch-row" for="timed">
             <span class="info-row">
-                <span>@L["Held for time"]</span>
+                <span id="timed-label">@L["Held for time"]</span>
                 <span class="info-wrap">
                     <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About exercises held for time"]">@Ui.Icon("help", "icon-sm")</button>
                     <div class="info-popover" role="region">
@@ -47,7 +47,7 @@
                     </div>
                 </span>
             </span>
-            <input id="timed" type="checkbox" class="switch" name="timed" value="true" checked="@Model.IsTimed" />
+            <input id="timed" aria-labelledby="timed-label" type="checkbox" class="switch" name="timed" value="true" checked="@Model.IsTimed" />
         </label>
         <fieldset class="field-row stacked" style="border: 0; margin: 0">
             <legend class="sr-only">@L["Also works"]</legend>

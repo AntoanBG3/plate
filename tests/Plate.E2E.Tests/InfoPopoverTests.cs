@@ -94,7 +94,9 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await OpensAsync(phone, "За известията за почивка", "иска връзка с интернет");
         await phone.FitsAsync("/settings/exercises/new", "main .info-btn");
         await OpensAsync(phone, "За упражненията със задържане", "броят в секунди");
-        (await phone.Page.Locator("#timed").IsCheckedAsync()).Should().BeFalse("the ? in the label doesn't turn the switch on");
+        await phone.TapAsync(".info-btn");
+        await phone.TapAsync(".info-popover.is-open p");
+        (await phone.Page.Locator("#timed").IsCheckedAsync()).Should().BeFalse("neither the ? in the label nor its text turns the switch on");
         phone.ShouldHaveNoErrors();
     }
 

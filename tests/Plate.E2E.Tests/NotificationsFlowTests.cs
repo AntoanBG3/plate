@@ -49,6 +49,9 @@ public class NotificationsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("[data-push-test]").WaitForAsync();
         (await phone.Page.Locator("[data-push-off]").IsVisibleAsync()).Should().BeFalse();
         (await db.PushSubscriptions.CountAsync()).Should().Be(1);
+        await phone.TapAsync(".info-btn[aria-label=\"За известията на това устройство\"]");
+        await phone.Page.Locator(".info-popover.is-open", new() { HasTextString = "се включва" }).WaitForAsync();
+        await phone.TapAsync(".large-title");
 
         (await phone.Page.Locator("#reminder-time, .day-choices").Filter(new() { Visible = true }).CountAsync()).Should().Be(0, "the reminder is off");
         await phone.TapAsync("[name=weighInReminder][type=checkbox]");
@@ -79,7 +82,7 @@ public class NotificationsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.AddInitScriptAsync("delete window.PushManager;");
         await phone.GoAsync("/settings/notifications");
 
-        (await phone.Page.Locator("[data-push-state=ready]").IsVisibleAsync()).Should().BeFalse();
+        (await phone.Page.Locator("[data-push-state=ready]").Filter(new() { Visible = true }).CountAsync()).Should().Be(0);
         (await phone.Page.Locator("[data-push-state=install], [data-push-state=unsupported]").Filter(new() { Visible = true }).CountAsync()).Should().Be(1);
         phone.ShouldHaveNoErrors();
     }
