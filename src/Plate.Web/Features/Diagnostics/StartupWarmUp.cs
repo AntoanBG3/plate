@@ -59,6 +59,7 @@ public sealed class StartupWarmUp(
         "/train/exercises",
         "/progress/analysis",
         "/progress/measurements",
+        "/progress/report",
     ];
 
     private readonly Lock gate = new();

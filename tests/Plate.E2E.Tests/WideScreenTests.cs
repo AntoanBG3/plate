@@ -6,7 +6,7 @@ namespace Plate.E2E.Tests;
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
-        ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis", "/train/exercises"];
+        ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis", "/progress/report", "/train/exercises"];
 
     // How many pairs of blocks stand side by side, how many of those don't begin and end on the same lines, where the page
     // begins and ends, whether the navigation is beside it or under it, and how far it scrolls sideways.

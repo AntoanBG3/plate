@@ -94,6 +94,11 @@ public static class ScriptText
         "Couldn't read that photo. Type the digits instead.",
         // progress.js
         "Weigh-in",
+        "7-day average",
+        "Regression line",
+        "Protein",
+        "Carbs",
+        "Fat",
         "Trend",
         "Eaten",
         "Target",

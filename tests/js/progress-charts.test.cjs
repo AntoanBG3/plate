@@ -64,6 +64,7 @@ function makeProgressHarness({ withChart = true } = {}) {
     let themeObserverCallback = null;
     let themeObserverDisconnected = false;
     let schemeChangeHandler = null;
+    const documentListeners = new Map();
 
     const tokens = {
         dark: {
@@ -150,6 +151,12 @@ function makeProgressHarness({ withChart = true } = {}) {
             documentElement: rootEl,
             body: bodyEl,
             getElementById: (id) => elements.get(id) || null,
+            addEventListener: (name, fn) => documentListeners.set(name, fn),
+            removeEventListener(name, fn) {
+                if (documentListeners.get(name) === fn) {
+                    documentListeners.delete(name);
+                }
+            },
         },
         sessionStorage: {
             getItem: (k) => (storage.has(k) ? storage.get(k) : null),
@@ -222,6 +229,8 @@ function makeProgressHarness({ withChart = true } = {}) {
         weightCanvas,
         proteinCanvas,
         elements,
+        canvas,
+        dispatch: (name, target) => documentListeners.get(name)?.({ target }),
         seenQueue,
         visibleTargets,
         mount() {
@@ -353,6 +362,42 @@ test("progress.js guards disconnected canvases and missing Chart global safely",
     env.weightCanvas.isConnected = false;
     env.reveal(env.weightCanvas.block);
     assert.equal(env.created.length, 0, "disconnected canvas never constructs a chart even while Chart is defined");
+});
+
+test("a report swapped for another period gets new charts from the new data, until the page is left", () => {
+    const env = makeProgressHarness();
+    const series = (n) => ({ labels: Array(n).fill("1 Dec"), values: Array(n).fill(100) });
+    const report = (n) => {
+        const chart = env.canvas("balance-chart");
+        env.visibleTargets.add(chart.block);
+        env.elements.set("balance-chart", chart);
+        env.elements.set("report-data", { textContent: JSON.stringify({
+            weight: { labels: [], raw: [], average: [], line: [] }, balance: series(n), offTarget: series(n),
+            macros: { labels: [], protein: [], carbs: [], fat: [] }, shares: null, training: series(1),
+        }) });
+        return chart;
+    };
+    ["weight-chart", "protein-chart"].forEach((id) => env.elements.delete(id));
+
+    report(28);
+    env.mount();
+    env.timers.flushPaint();
+    assert.deepEqual(env.created.map((c) => [c.canvas.id, c.config.data.labels.length]), [["balance-chart", 28]], "a chart without a canvas is left out");
+
+    env.dispatch("htmx:afterSwap", { id: "something-else" });
+    assert.equal(env.destroyed.length, 0, "only the report's own swap matters");
+
+    const next = report(11);
+    env.dispatch("htmx:afterSwap", { id: "report" });
+    env.timers.flushPaint();
+    assert.equal(env.destroyed.length, 1, "the chart of the old period is gone");
+    assert.equal(env.created[1].canvas, next);
+    assert.equal(env.created[1].config.data.labels.length, 11);
+
+    env.unmount();
+    env.dispatch("htmx:afterSwap", { id: "report" });
+    env.timers.flushPaint();
+    assert.equal(env.created.length, 2, "nothing is drawn once the page is left");
 });
 
 function makeNavHarness({ withViewTransition = false } = {}) {

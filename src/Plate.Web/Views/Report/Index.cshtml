@@ -1,0 +1,286 @@
+@model Plate.Web.Features.Analysis.PeriodReport
+@using Plate.Core.Analysis
+@using Plate.Web.Features.Analysis
+@{
+    var query = Model.Query;
+    ViewData["Title"] = L["Report for a period"];
+    ViewData["BackUrl"] = "/progress";
+    ViewData["BackLabel"] = L["Progress"];
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", inv);
+    string Signed(decimal v, int decimals) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.Abs(v).Kg(decimals);
+
+    var statistics = new (string Name, string Unit, SampleSummary? Values, int Decimals)[]
+    {
+        (L["Weight"], L["kg"], Model.Statistics.WeightKg, 2),
+        (L["Calories"], L["kcal"], Model.Statistics.Kcal, 0),
+        (L["Protein"], L["g"], Model.Statistics.ProteinG, 0),
+        (L["Carbs"], L["g"], Model.Statistics.CarbsG, 0),
+        (L["Fat"], L["g"], Model.Statistics.FatG, 0),
+    };
+    // At least as many decimals as asked for, so the numbers of a column line up.
+    static string Number(decimal value, int decimals) => Math.Round(value, decimals, MidpointRounding.AwayFromZero).ToString("F" + decimals, System.Globalization.CultureInfo.InvariantCulture);
+    var groupings = new[] { (PeriodGrouping.Day, L["By day"]), (PeriodGrouping.Week, L["By week"]), (PeriodGrouping.Month, L["By month"]) };
+    var ranges = new[] { (ReportService.DefaultDays, L["4 weeks"]), (84, L["12 weeks"]), (365, L["A year"]) };
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Report for a period"]</h1>
+</header>
+
+@* Any change here swaps the report below, with the data of its charts, for the new one. *@
+<div class="columns">
+<section class="section period">
+    <form method="get" action="/progress/report" hx-get="/progress/report" hx-trigger="change delay:300ms, submit" hx-sync="this:replace"
+          hx-target="#report" hx-select="#report" hx-select-oob="#report-ranges" hx-swap="outerHTML" hx-replace-url="true">
+        <nav class="segmented" id="report-ranges" aria-label="@L["Range"]">
+            @foreach (var (length, label) in ranges)
+            {
+                var active = Model.To == Model.Today && Model.From == Model.Today.AddDays(-length);
+                <a class="segment@(active ? " is-active" : "")" aria-current="@(active ? "page" : null)" href="/progress/report?@query.ToQueryString(Model.Today.AddDays(-length), Model.Today)" data-replace>@label</a>
+            }
+        </nav>
+        <div class="list" data-dates>
+            <div class="field-row">
+                <label for="from">@L["From"]</label>
+                <input id="from" type="date" name="from" value="@Iso(Model.From)" max="@Iso(Model.Today)" required />
+            </div>
+            <div class="field-row">
+                <label for="to">@L["To"]</label>
+                <input id="to" type="date" name="to" value="@Iso(Model.To)" max="@Iso(Model.Today)" required />
+            </div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="@L["Group the values"]" data-grouping>
+            @foreach (var (by, label) in groupings)
+            {
+                <label class="segment"><input type="radio" name="by" value="@by" checked="@(by == query.By)" />@label</label>
+            }
+        </div>
+        <div class="list" data-filters>
+            <div class="field-row">
+                <label for="muscle">@L["Training"]</label>
+                <select id="muscle" name="muscle">
+                    <option value="">@L["All muscles"]</option>
+                    @foreach (var muscle in Enum.GetValues<Muscle>())
+                    {
+                        <option value="@muscle" selected="@(muscle == query.Muscle)">@L.Enum(muscle)</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </form>
+</section>
+</div>
+
+<div class="columns" id="report">
+@if (Model.Error is { } error)
+{
+    <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[error]</span></div>
+}
+
+<section class="section wide" data-statistics>
+    <h2 class="section-title">@L["Statistics"]</h2>
+    <div class="card table-card">
+        <table class="data-table num">
+            <thead>
+                <tr><th scope="col"><span class="sr-only">@L["Value"]</span></th><th scope="col">@L["Mean"]</th><th scope="col">@L["Median"]</th><th scope="col">@L["Min"]</th><th scope="col">@L["Max"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (name, unit, values, decimals) in statistics)
+                {
+                    <tr>
+                        <th scope="row">@name<span class="row-sub" style="display: block">@unit · @L.Count(values?.Count ?? 0, "1 day", "{0} days")</span></th>
+                        @if (values is null)
+                        {
+                            <td>–</td><td>–</td><td>–</td><td>–</td>
+                        }
+                        else
+                        {
+                            <td>@Number(values.Mean, decimals)@if (values.StandardDeviation is { } deviation) { <span class="row-sub" style="display: block">± @Number(deviation, decimals)</span> }</td><td>@Number(values.Median, decimals)</td><td>@Number(values.Min, decimals)</td><td>@Number(values.Max, decimals)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="section-footer">@L["Food is counted on the days with at least {0} kcal logged, without today.", (int)Plate.Core.Nutrition.AdaptiveMaintenance.MinLoggedKcal] @L["After ± is the standard deviation: how far a day usually is from the mean."]</p>
+</section>
+
+<section class="section">
+    <h2 class="section-title">@L["Bodyweight"]</h2>
+    <div class="card chart-card">
+        @if (Model.WeighIns.Count < ReportService.MinForLine)
+        {
+            <p class="chart-sparse subhead">@L["The chart needs at least {0} weigh-ins in the period.", ReportService.MinForLine]</p>
+        }
+        else
+        {
+            <div class="chart-head">
+                <div>
+                    <div class="chart-value num">@Signed(decimal.Round(Model.Line!.Slope * 7, 2), 2)<small>@L["kg a week"]</small></div>
+                    <div class="footnote num">@L["By the regression line, R² = {0}", decimal.Round(Model.Line.R2, 2).ToString("0.00", inv)]</div>
+                </div>
+            </div>
+            <div class="chart"><canvas id="report-weight-chart" role="img" aria-label="@L["Weigh-ins, their 7-day average and the regression line"]"></canvas></div>
+            <div class="legend"><span><i style="background: var(--label-3); border-radius: 50%; width: 7px; height: 7px"></i>@L["Weigh-in"]</span><span><i class="line" style="background: var(--accent)"></i>@L["7-day average"]</span><span><i class="dash"></i>@L["Regression line"]</span></div>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Calorie balance"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About the calorie balance"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["What you ate minus your daily need on that day. Below zero you lose weight, above it you gain. The need already covers training."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
+    <div class="card chart-card">
+        @if (Model.Statistics.BalanceKcal is not { } meanBalance)
+        {
+            <p class="chart-sparse subhead">@L["No days with both food and a daily need in this period."]</p>
+        }
+        else
+        {
+            var balance = ReportCharts.Whole(meanBalance);
+            <div class="chart-head">
+                <div>
+                    <div class="chart-value num" data-balance>@((balance > 0 ? "+" : balance < 0 ? "−" : "") + Math.Abs(balance).Kg())<small>@L["kcal"]</small></div>
+                    <div class="footnote">@L["A day on average"]</div>
+                </div>
+            </div>
+            <div class="chart"><canvas id="balance-chart" role="img" aria-label="@L["Calories eaten minus the daily need"]"></canvas></div>
+            <div class="legend"><span><i style="background: var(--accent)"></i>@L["Above the need"]</span><span><i style="background: var(--label-3)"></i>@L["Below the need"]</span></div>
+        }
+    </div>
+</section>
+
+<section class="section" data-off-target>
+    <h2 class="section-title">@L["Off the target"]</h2>
+    <div class="card chart-card">
+        @if (Model.Statistics.Deviation is not { } offTarget)
+        {
+            <p class="chart-sparse subhead">@L["No days with both food and a calorie target in this period."]</p>
+        }
+        else
+        {
+            <div class="chart-head">
+                <div>
+                    <div class="chart-value num">@Signed(Math.Round(offTarget.MeanKcal, MidpointRounding.AwayFromZero), 0)<small>@L["kcal"]</small></div>
+                    <div class="footnote">@L["A day on average"]</div>
+                </div>
+            </div>
+            <div class="chart"><canvas id="target-chart" role="img" aria-label="@L["Calories eaten minus the target"]"></canvas></div>
+            <p class="footnote" style="margin-top: var(--s-2)">@L["A day is usually {0} kcal off, above or below. Days within {1}% of the target: {2} of {3}.", Math.Round(offTarget.MeanAbsoluteKcal, MidpointRounding.AwayFromZero), (int)(Recommendations.TargetTolerance * 100), offTarget.DaysOnTarget, offTarget.Days]</p>
+        }
+    </div>
+</section>
+
+<section class="section" data-shares>
+    <h2 class="section-title">@L["Where the calories come from"]</h2>
+    <div class="card chart-card">
+        @if (Model.Statistics.Shares is not { } shares)
+        {
+            <p class="chart-sparse subhead">@L["No food logged in this period."]</p>
+        }
+        else
+        {
+            <div class="chart"><canvas id="shares-chart" role="img" aria-label="@L["The share of protein, carbs and fat in the calories"]"></canvas></div>
+            <div class="legend num"><span><i style="background: var(--accent)"></i>@L["Protein"] @ReportCharts.Whole(shares.Protein)%</span><span><i style="background: var(--chart-2)"></i>@L["Carbs"] @ReportCharts.Whole(shares.Carbs)%</span><span><i style="background: var(--chart-3)"></i>@L["Fat"] @ReportCharts.Whole(shares.Fat)%</span></div>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">@L["Macronutrients"]</h2>
+    <div class="card chart-card">
+        @if (Model.Logged.Count == 0)
+        {
+            <p class="chart-sparse subhead">@L["No food logged in this period."]</p>
+        }
+        else
+        {
+            <div class="chart"><canvas id="macros-chart" role="img" aria-label="@L["Calories from protein, carbs and fat"]"></canvas></div>
+            <div class="legend"><span><i style="background: var(--accent)"></i>@L["Protein"]</span><span><i style="background: var(--chart-2)"></i>@L["Carbs"]</span><span><i style="background: var(--chart-3)"></i>@L["Fat"]</span></div>
+            <p class="footnote" style="margin-top: var(--s-2)">@L["In kcal: a gram of protein or carbs has 4, a gram of fat has 9."]</p>
+        }
+    </div>
+</section>
+
+<section class="section" data-training>
+    <h2 class="section-title">@L["Training volume"]</h2>
+    <div class="card chart-card">
+        @if (Model.Training is { Workouts: 0 })
+        {
+            <p class="chart-sparse subhead">@(query.Muscle is not null ? L["No workouts with such exercises in this period."] : L["No finished workouts in this period."])</p>
+        }
+        else
+        {
+            <div class="chart-head">
+                <div>
+                    <div class="chart-value num">@ReportCharts.Whole(Model.Training.TonnageKg)<small>@L["kg"]</small></div>
+                    <div class="footnote">@L["Volume: weight × reps of the working sets"]</div>
+                </div>
+            </div>
+            <div class="chart"><canvas id="training-chart" role="img" aria-label="@L["Training volume"]"></canvas></div>
+            <p class="footnote" style="margin-top: var(--s-2)">@(query.By == PeriodGrouping.Month ? L["By month"] : L["By week, from Monday"])</p>
+        }
+    </div>
+</section>
+
+@if (Model.Training is { Workouts: > 0 })
+{
+    <section class="section wide" data-training-totals>
+        <h2 class="section-title">@L["Training"]</h2>
+        <div class="list in-a-row">
+            <div class="row"><span class="row-main">@L["Workouts"]</span><span class="row-value num">@Model.Training.Workouts</span></div>
+            @if (Model.Training.Duration is { } duration)
+            {
+                <div class="row"><span class="row-main">@L["Duration"]</span><span class="row-value num">@L.Duration(duration)</span></div>
+            }
+            <div class="row"><span class="row-main">@L["Working sets"]</span><span class="row-value num">@Model.Training.WorkingSets</span></div>
+        </div>
+        @if (query.Muscle is not null)
+        {
+            <p class="section-footer">@L["Only the chosen exercises count. The food and the weight are for the whole period."]</p>
+        }
+    </section>
+}
+
+@if (query.By != PeriodGrouping.Day)
+{
+    var food = Model.FoodGroups.ToDictionary(g => g.Start);
+    <section class="section wide" data-groups>
+        <h2 class="section-title">@(query.By == PeriodGrouping.Month ? L["By month"] : L["By week"])</h2>
+        <div class="card table-card">
+            <table class="data-table num">
+                <thead>
+                    <tr><th scope="col">@(query.By == PeriodGrouping.Month ? L["Month"] : L["Week from"])</th><th scope="col">@L["kcal"]</th><th scope="col">@L["Protein"]</th><th scope="col">@L["Workouts"]</th><th scope="col">@L["Volume"]</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var group in Model.TrainingGroups.Reverse())
+                    {
+                        var eaten = food.GetValueOrDefault(group.Start);
+                        <tr>
+                            <th scope="row">@ReportCharts.Label(group.Start, query.By)<span class="row-sub" style="display: block">@L.Count(eaten?.Days ?? 0, "1 day", "{0} days")</span></th>
+                            <td>@(eaten is null ? "–" : Number(eaten.Kcal, 0))</td>
+                            <td>@(eaten is null ? "–" : Number(eaten.ProteinG, 0))</td>
+                            <td>@group.Workouts</td>
+                            <td>@Number(group.TonnageKg, 0)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="section-footer">@L["Calories and protein (in g) are a day's average over the days with food, whose number is under the date."]</p>
+    </section>
+}
+<script type="application/json" id="report-data">@Html.Raw(ReportCharts.From(Model).ToJson())</script>
+</div>
+
+<div data-module="progress" hidden></div>
+<script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true" data-nav-defer></script>
+<script src="~/js/progress.js" asp-append-version="true" data-nav-defer></script>

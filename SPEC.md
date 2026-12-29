@@ -449,6 +449,25 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 - Under the list: "These are general rules, not medical advice. Talk to a doctor before a big change."
 - Progress shows the first three, with "All recommendations" under them when there are more. Today shows only the first that asks for a change (`Recommendations.ForToday`) and nothing when all is well; it opens the analysis. On a cut, Today leaves the pace and the protein to the check-ins in 5.9, which say the same and can be dismissed.
 
+### 5.14 Report for a period
+Statistics and charts between two dates (`/progress/report`, opened from Progress). `ReportService` reads the weigh-ins, the food and the workouts; the calculations are in `Plate.Core` (`Statistics`, `TargetDeviation`, `MacroShares`, `Tonnage`, `WorkoutTime`).
+
+**The period.** The last four weeks and today by default, with buttons for 4 weeks, 12 weeks and a year. Up to 366 days, from the year 2000; an end in the future is today. A period that can't be shown gives the default one with the reason above it.
+
+**Which days count.** Food counts on days with at least 200 kcal logged, the same limit as in 5.5, and never today, which isn't over. The target and the daily need are those in force on each day. A workout belongs to the day it started in the user's time zone; only finished ones count.
+
+- **Statistics** for the weight, calories, protein, carbs and fat: mean, median, lowest, highest, the number of days and the standard deviation of a sample (divided by n - 1; none for a single value).
+- **Weight:** the weigh-ins, their 7-day average (the mean of the weigh-ins in the last 7 days, also from before the period; a day without one takes no part) and the regression line of 5.13 with its R². It needs 3 weigh-ins.
+- **Calorie balance:** eaten minus the daily need. **Off the target:** eaten minus the target, with the mean (days above and below cancel out), the mean without the sign, and how many days were within 5%.
+- **Macronutrients:** protein, carbs and fat in kcal (4, 4 and 9 a gram), and their share of the calories in the whole period.
+- **Training volume:** weight × repetitions of the working sets, by week or month. A bodyweight exercise counts only the weight added to it. Next to it: workouts, working sets and the time from start to end, where a workout left open counts as at most 4 hours.
+
+**By day, week or month.** Weeks begin on Monday, and every one the period touches has its place in the charts, also without data. A week's or month's food is a day's average over its days that count. By week and by month there is also a table with the calories, protein, workouts and volume of each. The training is by week when the rest is by day.
+
+**One muscle.** The report can count only the exercises with a chosen main muscle. That changes the training alone, and there is no duration then, since the time of a single exercise isn't known.
+
+Changing any of these swaps the report under the form without leaving the page, and the address keeps the choice. The data of the charts comes in the page as JSON, as on Progress.
+
 ## 6. External integrations (Plate.Web/Integrations)
 
 ### 6.1 Food parsing via OpenRouter
@@ -728,7 +747,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Deleting a food entry or a set, and removing an exercise from a session or a template, happen at once with an Undo toast for 6 seconds (no confirm). Archiving a template, finishing or deleting a workout, removing a passkey, signing out everywhere and deleting a saved meal still ask first, in the app's own confirmation sheet (never the browser's `confirm`). The Undo toast belongs to the page it was shown on and goes away on another page; its timer pauses while it is pressed, and a failed undo says so.
 
 ### Progress
-- Links to the analysis (5.13) and the measurements at the top.
+- Links to the analysis (5.13), the measurements and the report for a period (5.14) at the top.
 - The first three recommendations (5.13), with their reasons.
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
@@ -1096,6 +1115,13 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 - `Plate.Core/Analysis`, `AnalysisService` and the Analysis page (5.13), and `UserProfile.GoalChangedOn`.
 - `FoodItem.Category` and where it comes from (6.8), the category list on the Search tab and the category of a food typed in by hand.
 - **Done when:** at 320 px in Bulgarian a user chooses a cut, enters a rate and a goal weight and sees them in Settings; on Maintain the field disappears and a wrong value left in it doesn't stop the page from saving; and a weight outside the limits is refused. Every calculation in 5.13 matches values worked out by hand (`BodyIndicatorsTests`, `LinearRegressionTests`, `GoalForecastTests`, `RecommendationsTests`); at 390 px in Bulgarian the page shows the indicators, the date and the recommendations; a new account is told what to enter; and nobody else's data takes part. At 390 px in Bulgarian a user picks Drinks, photographs the label and saves the food, and the choice is kept after the photo and after a mistake in the form; a food without a category is saved and an unknown value is refused; a database seeded before the column gets the categories at startup; and a scanned product gets its category from Open Food Facts.
+
+### Phase 24: Recommendations in view, how-to pages and the report
+- The first recommendations on Progress and the most important one on Today (5.13).
+- `ExerciseDescriptions`, the list of exercises and the page of each (section 7, Train).
+- The report for a period (5.14).
+- Changing and deleting accounts in the admin area (section 12).
+- **Done when:** in Bulgarian at 320 and 390 px the recommendation on Today opens the analysis, an exercise is found in the list and opened from a workout and back, and the report changes with its dates, grouping and muscle without leaving the page. Every seeded exercise has a description in both languages; someone else's exercise is not found. The statistics match values worked out by hand (`StatisticsTests`), and only the user's own days in the period take part (`ReportTests`). An account's name and email are changed and the account is deleted from `/admin/users`, never a `Dev` one, with both in the audit log.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.
