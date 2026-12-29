@@ -57,6 +57,10 @@
         <div class="row">
             <span class="row-main">@L["Added by another user"]</span>
         </div>
+        <button type="button" class="row row-link" style="width: 100%; text-align: left" data-sheet-open="shared-food-sheet">
+            <span class="row-main">@L["Something's wrong?"]</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </button>
     }
     @if (ViewData["RecipeId"] is int recipeId)
     {
@@ -112,5 +116,9 @@ else
 {
     @section Overlays {
         <partial name="_ChangeFoodSheet" />
+        @if (ViewData["AddedByAnother"] is true)
+        {
+            <partial name="_SharedFoodSheet" model="Model.FoodItemId!.Value" />
+        }
     }
 }

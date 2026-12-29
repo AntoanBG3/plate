@@ -32,9 +32,43 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
     public async Task<FoodItem> GetAsync(int id, CancellationToken ct) =>
         await Added().SingleOrDefaultAsync(f => f.Id == id, ct) ?? throw new NotFoundException("Food not found.");
 
-    /// <summary>Adds a food only this account sees.</summary>
-    public Task<FoodItem> AddAsync(OwnFoodInput input, CancellationToken ct) =>
-        foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit, input.Category);
+    /// <summary>
+    /// The shared food to make a private copy of ("Fix it for me only"), and the private food the account already has with
+    /// its barcode, if any. Someone else's private food is not found.
+    /// </summary>
+    public async Task<(FoodItem Food, FoodItem? Own)> ToCopyAsync(int id, CancellationToken ct)
+    {
+        var food = await db.FoodItems.AsNoTracking().SingleOrDefaultAsync(f => f.Id == id && f.OwnerUserId == null, ct)
+            ?? throw new NotFoundException("Food not found.");
+        var own = food.Barcode is { } barcode
+            ? await Added().AsNoTracking().SingleOrDefaultAsync(f => f.OwnerUserId != null && f.Barcode == barcode, ct)
+            : null;
+        return (food, own);
+    }
+
+    /// <summary>
+    /// Adds a food only this account sees. As a copy of a shared one it also takes over the words that mean that food for
+    /// this account (SPEC 6.1, usual foods); its Recent rows and past entries stay with the shared one.
+    /// </summary>
+    public async Task<FoodItem> AddAsync(OwnFoodInput input, CancellationToken ct, int? copyOf = null)
+    {
+        await using var transaction = copyOf is not null && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+        var food = await foods.CreateManualAsync(input.Name, input.Barcode, Per100(input), input.ServingGrams, share: false, ct, input.Unit, input.Category);
+        if (copyOf is { } sharedId)
+        {
+            await db.UsualFoods.Where(u => u.FoodItemId == sharedId && db.FoodItems.Any(f => f.Id == sharedId && f.OwnerUserId == null))
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.FoodItemId, food.Id), ct);
+        }
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
+        return food;
+    }
 
     /// <summary>
     /// Changes the food for later entries. What is already logged keeps the name, amount, totals and raw or cooked label

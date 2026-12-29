@@ -19,16 +19,27 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) => View(await ownFoods.ListAsync(ct));
 
+    /// <param name="from">A shared food to fill the form in from; the account's own food with its barcode opens instead.</param>
     [HttpGet("new")]
-    public IActionResult New() =>
-        View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
+    public async Task<IActionResult> New(int? from, CancellationToken ct)
+    {
+        if (from is not { } id)
+        {
+            return View("Edit", new OwnFoodViewModel(null, new OwnFoodInput(null, null, null, FoodUnit.Grams, null, null, null, null, null, null, null)));
+        }
+
+        var (food, own) = await ownFoods.ToCopyAsync(id, ct);
+        return own is null
+            ? View("Edit", new OwnFoodViewModel(null, OwnFoodInput.From(food) with { Name = food.DisplayName() }, CopyOf: id))
+            : Redirect($"{ListUrl}/{own.Id}");
+    }
 
     /// <summary>Saves a new food without logging it.</summary>
     [HttpPost("")]
-    public async Task<IActionResult> Create(OwnFoodInput input, CancellationToken ct)
+    public async Task<IActionResult> Create(OwnFoodInput input, int? from, CancellationToken ct)
     {
         CheckForm();
-        await ownFoods.AddAsync(input, ct);
+        await ownFoods.AddAsync(input, ct, copyOf: from);
         TempData.Notice("Food saved.");
         return Redirect(ListUrl);
     }

@@ -56,7 +56,14 @@
             <button type="submit" name="next" value="scan" class="btn btn-secondary btn-block" style="margin-top: var(--s-2)">@Ui.Icon("barcode")@L["Add and scan another"]</button>
         }
     </form>
-    <a class="btn btn-plain btn-block" style="margin-top: var(--s-2)" href="/feedback/new?about=Barcode&id=@item.Id">@Ui.Icon("flag")@L["Wrong product or values?"]</a>
+    @if (Model.AddedByAnother)
+    {
+        <button type="button" class="btn btn-plain btn-block" style="margin-top: var(--s-2)" data-sheet-open="shared-food-sheet">@Ui.Icon("flag")@L["Something's wrong?"]</button>
+    }
+    else
+    {
+        <a class="btn btn-plain btn-block" style="margin-top: var(--s-2)" href="/feedback/new?about=Barcode&id=@item.Id">@Ui.Icon("flag")@L["Wrong product or values?"]</a>
+    }
 }
 else
 {
@@ -82,4 +89,10 @@ else
 @if (Model.LabelAvailable)
 {
     <script src="~/js/label.js" asp-append-version="true"></script>
+}
+@section Overlays {
+    @if (Model.AddedByAnother)
+    {
+        <partial name="_SharedFoodSheet" model="item!.Id" />
+    }
 }

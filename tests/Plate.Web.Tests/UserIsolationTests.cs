@@ -200,6 +200,16 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
 
     /// <summary>A shared food can be logged by everyone, but only the account that added it may change it or stop sharing it (SPEC 7, Your foods).</summary>
     [Fact]
+    public async Task Cannot_copy_a_private_food_of_someone_else()
+    {
+        var userB = await fixture.CreateUserAsync();
+        await using var asB = new UserScope(fixture, userB);
+        var theirs = await asB.Foods.CreateManualAsync("B's own yogurt", SharedFoodChangeTests.NewEan(), new Plate.Core.Nutrition.Per100g(60, 3, 4, 3), null, share: false, default);
+        await using var a = AsA();
+        await a.Invoking(x => x.OwnFoods.ToCopyAsync(theirs.Id, default)).Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
     public async Task Cannot_change_unshare_or_delete_a_food_someone_else_shared()
     {
         var userB = await fixture.CreateUserAsync();
