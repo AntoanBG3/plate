@@ -176,6 +176,30 @@ public class MealPhotoTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         (await report.ForAsync(AiTask.Parser, default)).Should().NotContainKey(model);
     }
 
+    [Fact]
+    public async Task An_amount_put_right_on_a_photo_counts_as_a_guess_unless_the_note_gave_it()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var since = DateTimeOffset.UtcNow.AddSeconds(-1);
+        foreach (var stated in new[] { false, true })
+        {
+            var item = FakeMealPhotoReader.Item("chicken breast", "пилешки гърди", 180) with { AmountGiven = true, GramsStated = stated };
+            s.Db.ParseRuns.Add(new ParseRun
+            {
+                UserId = s.UserId, CreatedAt = DateTimeOffset.UtcNow, ConfirmedAt = DateTimeOffset.UtcNow, Text = "x", AiModel = "test/photo", FromPhoto = true,
+                Corrections = ParseCorrection.GramsChanged,
+                Parsed = FeedbackJson.Write(new[] { item }),
+                Resolved = FeedbackJson.Write(new[] { new ResolvedRow("chicken breast", 180, item.Estimated, null, null, Plate.Web.Features.Food.Confidence.Low, [], null, null) }),
+                Saved = FeedbackJson.Write(new[] { new SavedRow(true, "chicken breast", 120, item.Estimated, null, ParseCorrection.GramsChanged) }),
+            });
+        }
+
+        await s.Db.SaveChangesAsync();
+        var admin = new FeedbackAdmin(s.Db, TimeProvider.System, new Plate.Web.Features.Admin.AdminAuditLog(s.Db, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System));
+        var breakdown = (await admin.DigestAsync(since, default)).ParseBreakdown!;
+        (breakdown.GuessedAmountFixed, breakdown.StatedAmountFixed).Should().Be((1, 1));
+    }
+
     // --- The model call ---
 
     private static string Answer(string items) => StubOpenRouter.Completion($$"""{"items":[{{items}}]}""");
