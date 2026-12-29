@@ -698,6 +698,7 @@
             ensureTicking();
         } else if (restActive) {
             ensureTicking();
+            alertAtEnd();
         }
     });
     document.body.addEventListener("htmx:afterRequest", (event) => {
@@ -752,14 +753,28 @@
         write(REST_KEY, { sessionId, end: Date.now() + seconds * 1000, total: seconds, beeped: false, exercise: card ? card.id : null });
         showNext();
         ensureTicking();
+        alertAtEnd();
     }
 
     function clearRest() {
         write(REST_KEY, null);
+        window.gymRestAlert?.clear();
         stopTicking();
         tick();
         if (window.gymSheet) {
             window.gymSheet.hide(document.getElementById("rest-sheet"));
+        }
+    }
+
+    // A locked phone stops this page's timer, so the server sends a notification when the rest ends (push.js). It is
+    // called off just before a rest ends in view, where the page beeps itself.
+    const ALERT_OFF_MS = 3000;
+    let restAlerts = false;
+
+    function alertAtEnd() {
+        const state = read(REST_KEY, null);
+        if (restAlerts && state && state.sessionId === sessionId && state.end - Date.now() > 1000) {
+            window.gymRestAlert?.set(sessionId, state.end);
         }
     }
 
@@ -869,6 +884,9 @@
         }
 
         const leftMs = Math.max(0, state.end - now);
+        if (restAlerts && leftMs > 0 && leftMs <= ALERT_OFF_MS && document.visibilityState === "visible") {
+            window.gymRestAlert?.clear();
+        }
         const remaining = Math.ceil(leftMs / 1000);
         const isDone = remaining === 0;
         const text = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
@@ -1014,6 +1032,7 @@
         state.beeped = false;
         write(REST_KEY, state);
         ensureTicking();
+        alertAtEnd();
     }
 
     document.addEventListener("click", (event) => {
@@ -1160,6 +1179,7 @@
     window.gymModule("session", (el) => {
         sessionId = Number(el.dataset.sessionId);
         sessionActive = el.dataset.active === "true";
+        restAlerts = el.dataset.restAlerts === "true";
         restorePending();
         restoreDrafts();
         document.querySelectorAll(".rows.working").forEach(renumber);
@@ -1172,6 +1192,7 @@
         flush();
         keepAwake();
         ensureTicking();
+        alertAtEnd();
         return () => {
             clearInterval(clockTimer);
             clockTimer = null;
@@ -1181,6 +1202,7 @@
             }
             sessionId = null;
             sessionActive = false;
+            restAlerts = false;
             lastExerciseId = null;
             stopTicking();
             if (wakeLock) {

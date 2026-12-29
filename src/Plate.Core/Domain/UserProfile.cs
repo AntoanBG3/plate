@@ -44,6 +44,17 @@ public class UserProfile
     /// <summary>Whether Today shows an AI-written summary of the previous week (SPEC 6.5).</summary>
     public bool WeeklySummaryEnabled { get; set; } = true;
 
+    /// <summary>The weigh-in reminder (SPEC 5.15): whether, at what time on the user's clock and on which days.</summary>
+    public bool WeighInReminder { get; set; }
+    public TimeOnly WeighInReminderTime { get; set; } = Reminders.WeighInReminder.DefaultTime;
+    public Reminders.WeekDays WeighInReminderDays { get; set; } = Reminders.WeekDays.All;
+
+    /// <summary>The user's day the last weigh-in reminder went out.</summary>
+    public DateOnly? WeighInRemindedOn { get; set; }
+
+    /// <summary>Whether a phone that gets notifications also gets one when a rest ends while it is locked (SPEC 6.9).</summary>
+    public bool RestAlerts { get; set; } = true;
+
     /// <summary>When the current cut started, for the diet break offer (SPEC 5.9); null when not cutting.</summary>
     public DateOnly? CutStartedOn { get; set; }
 

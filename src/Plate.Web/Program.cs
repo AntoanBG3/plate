@@ -117,6 +117,16 @@ builder.Services.AddScoped<Plate.Web.Features.Analysis.AnalysisService>();
 builder.Services.AddScoped<Plate.Web.Features.Analysis.ReportService>();
 builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 
+// Notifications (SPEC 6.9). A subscription's address is a secret of its browser, so this client must not log request URLs.
+builder.Services.AddSingleton<Plate.Web.Features.Push.PushKeys>();
+builder.Services.AddScoped<Plate.Web.Features.Push.PushSender>();
+builder.Services.AddScoped<Plate.Web.Features.Push.PushSubscriptions>();
+builder.Services.AddSingleton<Plate.Web.Features.Push.RestAlerts>();
+builder.Services.AddHostedService<Plate.Web.Features.Push.WeighInReminders>();
+builder.Services.AddHttpClient(Plate.Web.Features.Push.PushSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+    .CountCalls(ExternalCallCounter.Push).RemoveAllLoggers();
+
 // The admin area (SPEC 12).
 builder.Services.AddScoped<AdminAuditLog>();
 builder.Services.AddScoped<InviteAdmin>();
@@ -356,6 +366,8 @@ builder.Services.AddRateLimiter(o =>
     // Reports and parse ratings, and browser error reports (SPEC 11).
     o.AddPolicy(RateLimits.Feedback, http => PerUser(http, config.GetValue("RateLimits:FeedbackPerWindow", 30), TimeSpan.FromMinutes(10)));
     o.AddPolicy(RateLimits.ClientError, http => PerUser(http, config.GetValue("RateLimits:ClientErrorPerWindow", 20), TimeSpan.FromMinutes(10)));
+    // A set and its rest are two or three of these, and a superset more.
+    o.AddPolicy(RateLimits.Push, http => PerUser(http, config.GetValue("RateLimits:PushPerWindow", 200), TimeSpan.FromMinutes(10)));
     o.AddPolicy(RateLimits.Admin, http => PerUser(http, config.GetValue("RateLimits:AdminPerWindow", 60), TimeSpan.FromMinutes(10)));
     // An unlock takes two requests (options, then the assertion), so 10 allow five attempts.
     o.AddPolicy(RateLimits.AdminUnlock, http => PerUser(http, config.GetValue("RateLimits:AdminUnlockPerWindow", 10), TimeSpan.FromMinutes(15)));

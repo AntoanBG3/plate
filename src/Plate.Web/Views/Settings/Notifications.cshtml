@@ -1,0 +1,88 @@
+@model UserProfile
+@using Plate.Core.Reminders
+@{
+    ViewData["Title"] = L["Notifications"];
+    ViewData["BackUrl"] = "/settings";
+    ViewData["BackLabel"] = L["Settings"];
+    // 5 January 2026 was a Monday.
+    var days = Enumerable.Range(0, 7).Select(i => new DateOnly(2026, 1, 5).AddDays(i));
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Notifications"]</h1>
+</header>
+
+@* push.js shows what this browser can do; all of it starts hidden. *@
+<section class="section" data-module="push" data-key="@ViewData["PushKey"]">
+    <h2 class="section-title">@L["This device"]</h2>
+    <div data-push-state="ready" hidden>
+        <div class="list">
+            <label class="field-row switch-row">
+                <span>@L["Notifications on this device"]</span>
+                <input type="checkbox" class="switch" data-push-switch autocomplete="off" />
+            </label>
+            <div class="row" data-push-test hidden>
+                <button type="button" class="btn btn-plain">@L["Send a test"]</button>
+            </div>
+        </div>
+        <p class="section-footer">@L["Each phone or computer is turned on by itself. Logging out turns it off."]</p>
+    </div>
+    <div data-push-state="install" hidden>
+        <div class="list">
+            <a class="row row-link" href="/settings/install">
+                <span class="row-icon neutral">@Ui.Icon("add-home")</span>
+                <span class="row-main">@L["Add to Home Screen"]</span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        </div>
+        <p class="section-footer">@L["An iPhone shows notifications only for an app on the Home Screen. Add Plate there, open it from its icon and come back to this page."]</p>
+    </div>
+    <div data-push-state="denied" hidden>
+        <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["Notifications from Plate are blocked on this device. Allow them in its settings, then come back here."]</span></div>
+    </div>
+    <div data-push-state="unsupported" hidden>
+        <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["This browser has no notifications."]</span></div>
+    </div>
+</section>
+
+<form method="post" asp-antiforgery="true" action="/settings/notifications"
+      data-autosave data-status-near hx-post="/settings/notifications" hx-trigger="change delay:500ms, submit" hx-sync="this:replace" hx-swap="none">
+    <input type="hidden" name="autosave" value="true" />
+    <section class="section">
+        <h2 class="section-title">@L["Weigh-in"]</h2>
+        <div class="list">
+            <label class="field-row switch-row">
+                <span>@L["Remind me to weigh in"]</span>
+                <input type="checkbox" class="switch" name="weighInReminder" value="true" checked="@Model.WeighInReminder" />
+                <input type="hidden" name="weighInReminder" value="false" />
+            </label>
+            <div class="field-row"><label for="reminder-time">@L["Time"]</label><input id="reminder-time" class="num" type="time" name="weighInReminderTime" value="@Model.WeighInReminderTime.ToString("HH:mm")" required /></div>
+            <fieldset class="field-row stacked" style="border: 0; margin: 0">
+                <legend class="sr-only">@L["On these days"]</legend>
+                <span aria-hidden="true">@L["On these days"]</span>
+                <div class="plate-choices plate-choices-grid day-choices">
+                    @foreach (var day in days)
+                    {
+                        var value = WeighInReminder.For(day.DayOfWeek);
+                        <label class="plate-choice"><input type="checkbox" name="days" value="@value" aria-label="@Ui.Weekday(day)" checked="@Model.WeighInReminderDays.HasFlag(value)" /><span aria-hidden="true">@Ui.WeekdayShort(day)</span></label>
+                    }
+                </div>
+            </fieldset>
+        </div>
+        <p class="section-footer">@L["It comes only on days you haven't weighed in yet."]</p>
+    </section>
+
+    <section class="section">
+        <h2 class="section-title">@L["Workout"]</h2>
+        <div class="list">
+            <label class="field-row switch-row">
+                <span>@L["Rest over, on a locked phone"]</span>
+                <input type="checkbox" class="switch" name="restAlerts" value="true" checked="@Model.RestAlerts" />
+                <input type="hidden" name="restAlerts" value="false" />
+            </label>
+        </div>
+        <p class="section-footer">@L["It comes on the device you log the workout with, and needs a connection. With the app in view it only beeps."]</p>
+    </section>
+
+    <partial name="_AutosaveStatus" />
+    <noscript><button type="submit" class="btn btn-primary btn-block">@L["Save"]</button></noscript>
+</form>

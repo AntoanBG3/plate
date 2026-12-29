@@ -75,7 +75,8 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, UserExerciseSettings> Settings,
     decimal ProfileBarKg,
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
-    string? LastWorkoutNote = null)
+    string? LastWorkoutNote = null,
+    bool RestAlerts = false)
 {
     /// <summary>Contiguous superset blocks and standalone exercises in session order (SPEC section 7).</summary>
     public IReadOnlyList<SupersetBlock<SessionExercise>> Blocks() =>

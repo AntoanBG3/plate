@@ -41,6 +41,7 @@ public class DataExport(AppDbContext db)
             await FileAsync(zip, "recipe_ingredients.csv", RecipeIngredientsAsync, ct);
             await FileAsync(zip, "parse_runs.csv", ParseRunsAsync, ct);
             await FileAsync(zip, "onboarding_chats.csv", OnboardingChatsAsync, ct);
+            await FileAsync(zip, "push_subscriptions.csv", PushSubscriptionsAsync, ct);
         }
 
         return stream.ToArray();
@@ -61,14 +62,26 @@ public class DataExport(AppDbContext db)
             "goal", "target_rate_percent_per_week", "protein_g_per_kg", "default_weight_increment_kg", "default_working_sets", "default_rest_seconds",
             "activity_level", "language", "theme", "weekly_summary_enabled", "cut_started_on", "diet_break_until",
             "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc",
-            "last_diet_break_started_on", "last_diet_break_ended_on", "goal_weight_kg", "goal_changed_on");
+            "last_diet_break_started_on", "last_diet_break_ended_on", "goal_weight_kg", "goal_changed_on",
+            "weigh_in_reminder", "weigh_in_reminder_time", "weigh_in_reminder_days", "weigh_in_reminded_on", "rest_alerts");
         await foreach (var p in db.Profiles.AsNoTracking().AsAsyncEnumerable().WithCancellation(ct))
         {
             await csv.RowAsync([p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
                 p.Goal.ToString(), p.TargetRatePercentPerWeek, p.ProteinGramsPerKg, p.DefaultWeightIncrementKg, p.DefaultWorkingSets, p.DefaultRestSeconds,
                 p.ActivityLevel, p.Language, p.Theme, p.WeeklySummaryEnabled, p.CutStartedOn, p.DietBreakUntil,
                 p.CutCheckDismissedUntil, p.BarWeightKg, string.Join(";", p.PlatesKg.Select(kg => kg.ToString("G29", System.Globalization.CultureInfo.InvariantCulture))),
-                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg, p.GoalChangedOn], ct);
+                p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg, p.GoalChangedOn,
+                p.WeighInReminder, p.WeighInReminderTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), p.WeighInReminderDays.ToString(), p.WeighInRemindedOn, p.RestAlerts], ct);
+        }
+    }
+
+    /// <summary>Without the addresses and keys: whoever has them could send notifications to the browser.</summary>
+    private async Task PushSubscriptionsAsync(Csv csv, CancellationToken ct)
+    {
+        csv.Row("added_at_utc", "push_service");
+        await foreach (var s in db.PushSubscriptions.AsNoTracking().OrderBy(s => s.Id).AsAsyncEnumerable().WithCancellation(ct))
+        {
+            await csv.RowAsync([s.CreatedAt, new Uri(s.Endpoint).Host], ct);
         }
     }
 

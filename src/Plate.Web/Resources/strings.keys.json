@@ -328,7 +328,8 @@
   ],
   "Add to Home Screen": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
-    "src/Plate.Web/Views/Settings/Install.cshtml"
+    "src/Plate.Web/Views/Settings/Install.cshtml",
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "Add to breakfast": [
     "src/Plate.Web/Features/Ui.cs"
@@ -445,6 +446,9 @@
   ],
   "An exercise keeps at least one set.": [
     "src/Plate.Web/Controllers/TrainController.cs"
+  ],
+  "An iPhone shows notifications only for an app on the Home Screen. Add Plate there, open it from its icon and come back to this page.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "Analysis": [
     "src/Plate.Web/Views/Analysis/Index.cshtml",
@@ -594,6 +598,9 @@
   ],
   "Bayesian curl": [
     "exercise"
+  ],
+  "Before breakfast is best. Tap to write it down.": [
+    "src/Plate.Web/Features/Push/WeighInReminders.cs"
   ],
   "Before cooking": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
@@ -896,6 +903,9 @@
   "Couldn't load the page. That change may have been saved. Check before trying again.": [
     "wwwroot/js"
   ],
+  "Couldn't reach the server. Try again with signal.": [
+    "wwwroot/js"
+  ],
   "Couldn't read that photo. Type the digits instead.": [
     "wwwroot/js"
   ],
@@ -919,6 +929,9 @@
     "src/Plate.Web/Controllers/PasskeyController.cs"
   ],
   "Couldn't start the microphone.": [
+    "wwwroot/js"
+  ],
+  "Couldn't turn notifications on. Try again.": [
     "wwwroot/js"
   ],
   "Couldn't turn that into text. Try again or type it.": [
@@ -1181,6 +1194,9 @@
   "Each ingredient needs at least 1 g.": [
     "src/Plate.Core/Nutrition/RecipeMath.cs",
     "src/Plate.Web/Features/Food/RecipeService.cs"
+  ],
+  "Each phone or computer is turned on by itself. Logging out turns it off.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "Eat about {0} g more fat a day.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
@@ -1785,6 +1801,12 @@
   ],
   "It adapts every week when the last four weeks have at least {0} weigh-ins, over {1} days or more, and food on two days of every three.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "It comes on the device you log the workout with, and needs a connection. With the app in view it only beeps.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "It comes only on days you haven't weighed in yet.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "It holds only if you go on as you have. Weight usually changes more slowly with time.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -2403,6 +2425,19 @@
   "Nothing was logged for lunch the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Notifications": [
+    "src/Plate.Web/Views/Settings/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "Notifications from Plate are blocked on this device. Allow them in its settings, then come back here.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "Notifications on this device": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "Notifications work": [
+    "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
   "Nutrition table": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
@@ -2441,6 +2476,9 @@
   ],
   "On a bench set to about 30 degrees, open your arms wide with slightly bent elbows and bring the dumbbells together above your upper chest.": [
     "exercise"
+  ],
+  "On these days": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
@@ -2596,6 +2634,9 @@
   "Pick a starting plan": [
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
+  "Pick at least one day for the reminder.": [
+    "src/Plate.Core/Domain/ProfileRules.cs"
   ],
   "Pick sex, goal and activity level from the list.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
@@ -2840,6 +2881,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml",
     "wwwroot/js"
   ],
+  "Remind me to weigh in": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "Remove": [
     "src/Plate.Web/Views/Feedback/New.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml",
@@ -2918,7 +2962,11 @@
     "exercise"
   ],
   "Rest over": [
+    "src/Plate.Web/Features/Push/RestAlerts.cs",
     "wwwroot/js"
+  ],
+  "Rest over, on a locked phone": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "Rest the bar on your upper back and bend your knees slightly. Push your hips back and lean forward with a flat back, then stand up.": [
     "exercise"
@@ -2984,6 +3032,7 @@
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
+    "src/Plate.Web/Views/Settings/Notifications.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
@@ -3108,6 +3157,9 @@
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
   ],
+  "Send a test": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "Send feedback": [
     "src/Plate.Web/Views/Feedback/Index.cshtml",
     "src/Plate.Web/Views/Feedback/New.cshtml",
@@ -3118,6 +3170,9 @@
   ],
   "Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone.": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
+  ],
+  "Sent. It should show in a moment.": [
+    "wwwroot/js"
   ],
   "Set a goal weight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -3166,6 +3221,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
     "src/Plate.Web/Views/Settings/Install.cshtml",
+    "src/Plate.Web/Views/Settings/Notifications.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
@@ -3764,6 +3820,9 @@
   "The new passwords do not match.": [
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
+  "The notification couldn't be sent. Try again in a moment.": [
+    "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
   "The pack size isn't known, so check the grams.": [
     "extra"
   ],
@@ -3837,8 +3896,17 @@
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
+  "This browser has no notifications.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "This browser's notifications aren't supported.": [
+    "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
   "This day already has a measurement. Open it from the list to change it.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
+  ],
+  "This device": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "This exercise already has {0} rows of this kind.": [
     "src/Plate.Web/Features/Training/SessionService.cs"
@@ -3851,6 +3919,9 @@
   ],
   "This invite is no longer valid. Ask Antoan for a new one.": [
     "src/Plate.Web/Views/Join/Index.cshtml"
+  ],
+  "This is how Plate reaches you.": [
+    "src/Plate.Web/Features/Push/PushSubscriptions.cs"
   ],
   "This meal has nothing logged yet.": [
     "src/Plate.Web/Features/Food/SavedMealService.cs"
@@ -3880,6 +3951,15 @@
   ],
   "Tick at least one food to save.": [
     "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Time": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
+  "Time for your next set.": [
+    "src/Plate.Web/Features/Push/RestAlerts.cs"
+  ],
+  "Time to weigh in": [
+    "src/Plate.Web/Features/Push/WeighInReminders.cs"
   ],
   "Time zone": [
     "src/Plate.Web/Views/Settings/General.cshtml"
@@ -3978,6 +4058,9 @@
   ],
   "Try again. If it keeps happening, the server may be restarting.": [
     "src/Plate.Web/Views/Home/Error.cshtml"
+  ],
+  "Turn notifications off and on again on this phone.": [
+    "src/Plate.Web/Features/Push/PushSubscriptions.cs"
   ],
   "Turning speech into text…": [
     "wwwroot/js"
@@ -4128,7 +4211,11 @@
   "Weigh-in": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Notifications.cshtml",
     "wwwroot/js"
+  ],
+  "Weigh-in at {0}": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Weigh-ins and trend weight": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -4234,6 +4321,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Workout": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Workout deleted.": [

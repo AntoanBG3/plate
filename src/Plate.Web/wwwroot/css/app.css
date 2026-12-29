@@ -799,6 +799,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choices { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 .plate-choices-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
+.day-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
 .plate-choice span { display: inline-grid; place-items: center; min-width: 52px; min-height: var(--tap); padding: 0 var(--s-3); border-radius: var(--r-md); background: var(--fill); color: var(--label); font-weight: var(--weight-semibold); }

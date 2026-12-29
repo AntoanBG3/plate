@@ -58,13 +58,15 @@ public class TrainController(
     {
         var session = await sessions.GetAsync(id, ct);
         var guidance = await analytics.GuidanceAsync(session, ct);
+        var profile = await profiles.GetAsync(ct);
         return View(new SessionViewModel(
             session,
             guidance.Suggestions,
             await settings.ForAsync(session.Exercises.Select(e => e.ExerciseId), ct),
-            (await profiles.GetAsync(ct)).BarWeightKg,
+            profile.BarWeightKg,
             guidance.LastTime,
-            session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null));
+            session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null,
+            profile.RestAlerts));
     }
 
     [HttpGet("sessions/{id:int}/summary")]
