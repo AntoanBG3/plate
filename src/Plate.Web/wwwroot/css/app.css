@@ -206,8 +206,15 @@ a.row-main.tap { display: flex; flex-direction: column; justify-content: center;
 }
 .field-row input::placeholder { color: var(--label-3); }
 .field-row select { -webkit-appearance: none; appearance: none; color: var(--accent-text); text-align-last: right; text-overflow: ellipsis; cursor: pointer; }
-/* A date is as wide as its text: Safari starts it at the left of its box, which left it in the middle of the row. */
-.field-row input[type="date"] { flex: 0 0 auto; -webkit-appearance: none; appearance: none; }
+/* A date or time is as wide as its text: Safari starts it at the left of its box, which left it in the middle of the row. */
+.field-row input:is([type="date"], [type="time"]) { flex: 0 0 auto; -webkit-appearance: none; appearance: none; }
+/* A date not picked yet: the word is what shows, and the field over it takes the tap. */
+.date-choice { position: relative; min-width: 96px; text-align: right; }
+.date-choice > span { display: none; color: var(--accent-text); }
+.date-choice input:invalid { position: absolute; inset: 0; width: 100%; margin: -10px 0; opacity: 0; }
+.date-choice input:invalid::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.date-choice input:invalid + span { display: inline; }
+.date-choice:focus-within input:invalid + span { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 /* Numbers, whole (type=number) or decimal (text with a decimal keypad, so a value shows with a dot as stored). */
 .field-row input:is([type="number"], [inputmode="decimal"]) { flex: 0 1 6ch; }
 /* Room for the "Optional" placeholder, "По желание" in Bulgarian; a typed value stays right-aligned, so nothing moves. */
@@ -930,7 +937,7 @@ form.is-saved .autosave-status [data-state="saved"] { color: var(--success); fon
 form.is-unsaved .autosave-status [data-state="unsaved"] { color: var(--destructive); }
 .field-error { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-4) var(--s-3); font-size: var(--text-footnote); color: var(--destructive); }
 .field-error .icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-/* Settings: the status and error sit under the card that changed (site.js moves them), aligned with its footer and midway to the next
+/* Settings: the status and error sit under the card that changed and its footnote (site.js moves them), midway to the next
    card: the space under them comes out of the section's margin. */
 form[data-status-near] .autosave-status, form[data-status-near] .field-error { margin-bottom: calc(-1 * var(--s-4)); padding: var(--s-4) var(--s-4) 0; }
 .set-row.warmup .set-content { padding-top: 3px; padding-bottom: 3px; }
