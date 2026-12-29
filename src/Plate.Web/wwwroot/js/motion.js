@@ -604,8 +604,11 @@
             }
             return;
         }
-        if (!event.target.closest(".info-popover")) {
+        const open = event.target.closest(".info-popover");
+        if (!open) {
             closeInfo();
+        } else if (open.closest("label") && !event.target.closest("a")) {
+            event.preventDefault(); // a tap on the explanation would work the label's switch
         }
     });
     window.addEventListener("resize", () => closeInfo(), { passive: true });

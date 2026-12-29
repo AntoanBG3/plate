@@ -78,7 +78,21 @@
 }
 
 <section class="section wide" data-statistics>
-    <h2 class="section-title">@L["Statistics"]</h2>
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["Statistics"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About the statistics"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["Food is counted on the days with at least {0} kcal logged, without today.", (int)Plate.Core.Nutrition.AdaptiveMaintenance.MinLoggedKcal]</p>
+                    <p>@L["After ± is the standard deviation: how far a day usually is from the mean."]</p>
+                    <p>@L["A gram of protein or carbs has 4 kcal, a gram of fat has 9."]</p>
+                    <p>@L["Training volume is weight × reps, added up over the working sets."]</p>
+                    <p>@L["In the table by week or month, calories and protein are a day's average over the days with food."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
     <div class="card table-card">
         <table class="data-table num">
             <thead>
@@ -102,7 +116,6 @@
             </tbody>
         </table>
     </div>
-    <p class="section-footer">@L["Food is counted on the days with at least {0} kcal logged, without today.", (int)Plate.Core.Nutrition.AdaptiveMaintenance.MinLoggedKcal] @L["After ± is the standard deviation: how far a day usually is from the mean."]</p>
 </section>
 
 <section class="section">
@@ -174,7 +187,7 @@
                 </div>
             </div>
             <div class="chart"><canvas id="target-chart" role="img" aria-label="@L["Calories eaten minus the target"]"></canvas></div>
-            <p class="footnote" style="margin-top: var(--s-2)">@L["A day is usually {0} kcal off, above or below. Days within {1}% of the target: {2} of {3}.", Math.Round(offTarget.MeanAbsoluteKcal, MidpointRounding.AwayFromZero), (int)(Recommendations.TargetTolerance * 100), offTarget.DaysOnTarget, offTarget.Days]</p>
+            <p class="footnote" style="margin-top: var(--s-2)">@L["Usually {0} kcal off · {1} of {2} days within {3}%", Math.Round(offTarget.MeanAbsoluteKcal, MidpointRounding.AwayFromZero), offTarget.DaysOnTarget, offTarget.Days, (int)(Recommendations.TargetTolerance * 100)]</p>
         }
     </div>
 </section>
@@ -205,7 +218,6 @@
         {
             <div class="chart"><canvas id="macros-chart" role="img" aria-label="@L["Calories from protein, carbs and fat"]"></canvas></div>
             <div class="legend"><span><i style="background: var(--accent)"></i>@L["Protein"]</span><span><i style="background: var(--chart-2)"></i>@L["Carbs"]</span><span><i style="background: var(--chart-3)"></i>@L["Fat"]</span></div>
-            <p class="footnote" style="margin-top: var(--s-2)">@L["In kcal: a gram of protein or carbs has 4, a gram of fat has 9."]</p>
         }
     </div>
 </section>
@@ -222,7 +234,6 @@
             <div class="chart-head">
                 <div>
                     <div class="chart-value num">@ReportCharts.Whole(Model.Training.TonnageKg)<small>@L["kg"]</small></div>
-                    <div class="footnote">@L["Volume: weight × reps of the working sets"]</div>
                 </div>
             </div>
             <div class="chart"><canvas id="training-chart" role="img" aria-label="@L["Training volume"]"></canvas></div>
@@ -275,7 +286,6 @@
                 </tbody>
             </table>
         </div>
-        <p class="section-footer">@L["Calories and protein (in g) are a day's average over the days with food, whose number is under the date."]</p>
     </section>
 }
 <script type="application/json" id="report-data">@Html.Raw(ReportCharts.From(Model).ToJson())</script>

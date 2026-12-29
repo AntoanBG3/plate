@@ -311,11 +311,7 @@ else if (Model.Weekly.CanWrite)
             @Ui.Icon("chevron", "row-chevron")
         </a>
     </div>
-    @if (Model.TodayWeight is not null)
-    {
-        <p class="section-footer">@L["Logged today: {0} kg", Model.TodayWeight.WeightKg.Kg()]</p>
-    }
-    else if (Model.LatestWeight is not null)
+    @if (Model.TodayWeight is null && Model.LatestWeight is not null)
     {
         <p class="section-footer">@(trendNow is not null ? L["Last weigh-in: {0}", Ui.DayMonth(Model.LatestWeight.Date)] : L["Last weigh-in: {0} kg on {1}", Model.LatestWeight.WeightKg.Kg(), Ui.DayMonth(Model.LatestWeight.Date)])</p>
     }
