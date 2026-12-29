@@ -10,7 +10,7 @@ using Plate.Web.Features.Food;
 
 namespace Plate.Web.Tests;
 
-/// <summary>"Something's wrong?" on a food another account shared: a private copy, or a report (SPEC 7, 11).</summary>
+/// <summary>"Something's wrong?" on a food another account shared: a private copy, or a report (SPEC 7, 11, 12).</summary>
 public class SharedFoodCopyTests(AppFixture host) : IClassFixture<AppFixture>
 {
     private readonly PostgresFixture fixture = host.Db;
@@ -103,7 +103,7 @@ public class SharedFoodCopyTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
-    public async Task A_report_carries_the_food()
+    public async Task A_report_carries_the_food_and_its_admin_page_links_to_it_while_it_is_shared()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var (client, _) = await app.SignedInUserAsync();
@@ -117,5 +117,34 @@ public class SharedFoodCopyTests(AppFixture host) : IClassFixture<AppFixture>
         await using var db = fixture.CreateContext(null);
         var about = JsonNode.Parse((await db.Feedback.IgnoreQueryFilters().SingleAsync(f => f.Id == id)).Context)!["about"]!;
         (about["id"]!.GetValue<int>(), about["barcode"]!.GetValue<string>(), about["kcalPer100g"]!.GetValue<decimal>()).Should().Be((food.Id, food.Barcode!, 380.5m));
+
+        var dev = await AdminTests.UnlockedDevAsync(app);
+        var link = $"href=\"/admin/foods/{food.Id}\"";
+        (await dev.GetStringAsync($"/admin/feedback/{id}")).Should().Contain(link);
+        (await dev.GetAsync($"/admin/foods/{food.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await s.OwnFoods.StopSharingAsync(food.Id, default);
+        (await dev.GetStringAsync($"/admin/feedback/{id}")).Should().Contain("380 kcal should be 38").And.NotContain(link);
+    }
+
+    /// <summary>The admin page reads these names back from stored reports, so they can't change.</summary>
+    [Theory]
+    [InlineData("""{"page":"/food/barcode","about":{"kind":"foodItem","id":FOOD,"name":"Айран","barcode":"3800123456787","source":"Manual","shared":true,"kcalPer100g":380.5}}""", true)]
+    [InlineData("""{"page":"/food/entries/7","about":{"kind":"foodEntry","id":FOOD,"description":"Айран"}}""", false)]
+    [InlineData("""{"page":"/today"}""", false)]
+    public async Task A_stored_report_is_read_by_its_fixed_names(string context, bool linked)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var food = await ShareAsync(s);
+        await using var db = fixture.CreateContext(null);
+        var report = new Core.Domain.Feedback
+        {
+            ClientId = Guid.NewGuid(), UserId = s.UserId, CreatedAt = DateTimeOffset.UtcNow, Source = FeedbackSource.Barcode, Message = "Wrong",
+            Context = context.Replace("FOOD", food.Id.ToString()),
+        };
+        db.Feedback.Add(report);
+        await db.SaveChangesAsync();
+        var dev = await AdminTests.UnlockedDevAsync(app);
+        (await dev.GetStringAsync($"/admin/feedback/{report.Id}")).Contains($"/admin/foods/{food.Id}\"").Should().Be(linked);
     }
 }

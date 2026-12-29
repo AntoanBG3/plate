@@ -1039,7 +1039,7 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Pages
 
 - Dashboard: the digest, server version, key status and models, and the unlock's expiry with Lock now.
-- Reports: list with the CLI's filters; a report shows everything `feedback show` does with the screenshot inline, and sets status, reply and fixed-in version (defaulting to the running version). Opening a new report marks it Seen.
+- Reports: list with the CLI's filters; a report shows everything `feedback show` does with the screenshot inline, and sets status, reply and fixed-in version (defaulting to the running version). With a food attached that can be corrected on the Foods page, it links to it. Opening a new report marks it Seen.
 - Parses and errors as in the CLI; regression cases download as JSONL.
 - What's new: list, add and remove.
 - AI: the OpenRouter key (set, test, remove; only its last 4 characters are ever shown) and the parser, matcher, estimator, onboarding, weekly, label, meal photo and voice input model pickers, with model accuracy for the parser, matcher, label and meal photo models. Each chat task (parser, estimator, onboarding, weekly, label, photo; not the matcher or voice input, whose decision and speech-to-text models have none) has a reasoning effort setting on its model page: "Lowest" (the default, the model's lowest supported effort) or any effort the current model's catalog entry lists (`reasoning.supported_efforts`, without `none` when reasoning is mandatory). It is sent as `reasoning.effort` on every call for that task, the food namer taking the parser's; a pick the current model doesn't take (after a model change) is not sent, and the model's lowest goes instead. Saving runs the task's check with the new effort, and the overview shows the effort in use. For some models no reasoning costs more than a little (GPT 6.1 Terra), which is why the lowest isn't always the cheapest.
@@ -1208,7 +1208,7 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 
 ### Phase 30: Correcting shared foods
 - The shared foods of Your foods, "Stop sharing", the Foods admin page and their audit actions (sections 4, 7 and 12).
-- "Something's wrong?" on a food another user added: a private copy, or a report with the food attached (sections 7 and 11).
+- "Something's wrong?" on a food another user added: a private copy, or a report that links to the food in the admin area (sections 7, 11 and 12).
 - **Done when:** at 320 px in Bulgarian the account that added a shared food corrects it and stops sharing it; another account's next log has the new values, while its past entries, saved meals and recipes, a deleted entry brought back by Undo included, show what they showed before; a third account gets 404 for all of it; and the developer corrects and removes one, with the old values in the audit log. At 320 px in Bulgarian another account makes a corrected copy that its next scan finds, while everyone else still gets the shared food, and reports the food.
 
 ### Later

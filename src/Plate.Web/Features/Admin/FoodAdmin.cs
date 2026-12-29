@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
@@ -53,6 +54,15 @@ public class FoodAdmin(AppDbContext db, SharedFoodService shared, IConfiguration
         // Every account's entries, on purpose, but only counted.
         var entries = db.FoodLog.IgnoreQueryFilters([AppDbContext.OwnerFilter]).Where(e => e.FoodItemId == id);
         return new SharedFoodDetail(food, await entries.Select(e => e.UserId).Distinct().CountAsync(ct), await entries.CountAsync(ct));
+    }
+
+    /// <summary>The food attached to a report when it has a page here: still shared, and not one of the seed files'.</summary>
+    /// <param name="context">The report's stored context; its food is the "foodItem" snapshot of FeedbackSnapshots.</param>
+    public async Task<int?> AttachedAsync(JsonNode? context, CancellationToken ct)
+    {
+        var about = context?["about"] as JsonObject;
+        return about?["kind"]?.ToString() == "foodItem" && about["id"] is JsonValue value && value.TryGetValue(out int id)
+            && await db.FoodItems.Where(Editable()).AnyAsync(f => f.Id == id, ct) ? id : null;
     }
 
     public Task UpdateAsync(int id, OwnFoodInput input, string? nameBg, string? brand, CancellationToken ct) =>
