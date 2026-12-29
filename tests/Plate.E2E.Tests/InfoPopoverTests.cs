@@ -82,6 +82,19 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#ex-increment").WaitForAsync();
         await phone.AnimationsDoneAsync("#exercise-sheet");
         await OpensAsync(phone, "За качването на тежестта", "Остави празно");
+
+        await phone.FitsAsync("/food/add?meal=Lunch&tab=recent", "main .info-btn");
+        await OpensAsync(phone, "За рецептите", "Въведи съставките");
+        await phone.FitsAsync("/progress/report", "main .info-btn");
+        await OpensAsync(phone, "За статистиката", "Обемът на тренировките е");
+        await phone.FitsAsync("/settings/training", "main .info-btn");
+        await OpensAsync(phone, "За усилието", "от 5 до 10");
+        await phone.FitsAsync("/settings/notifications", "main .info-btn");
+        await OpensAsync(phone, "За напомнянето за измерване", "за които още няма измерване");
+        await OpensAsync(phone, "За известията за почивка", "иска връзка с интернет");
+        await phone.FitsAsync("/settings/exercises/new", "main .info-btn");
+        await OpensAsync(phone, "За упражненията със задържане", "броят в секунди");
+        (await phone.Page.Locator("#timed").IsCheckedAsync()).Should().BeFalse("the ? in the label doesn't turn the switch on");
         phone.ShouldHaveNoErrors();
     }
 

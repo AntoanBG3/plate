@@ -13,7 +13,17 @@
 
 @* push.js shows what this browser can do; all of it starts hidden. *@
 <section class="section" data-module="push" data-key="@ViewData["PushKey"]">
-    <h2 class="section-title">@L["This device"]</h2>
+    <h2 class="section-title">
+        <span class="section-title-group">
+            <span>@L["This device"]</span>
+            <span class="info-wrap">
+                <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About notifications on this device"]">@Ui.Icon("help", "icon-sm")</button>
+                <div class="info-popover" role="region">
+                    <p>@L["Each phone or computer is turned on by itself. Logging out turns it off."]</p>
+                </div>
+            </span>
+        </span>
+    </h2>
     <div data-push-state="ready" hidden>
         <div class="list">
             <label class="field-row switch-row">
@@ -25,7 +35,6 @@
             </div>
         </div>
         <p class="section-footer" data-push-off hidden>@L["Off here: what is turned on below won't reach this device."]</p>
-        <p class="section-footer">@L["Each phone or computer is turned on by itself. Logging out turns it off."]</p>
     </div>
     <div data-push-state="install" hidden>
         <div class="list">
@@ -49,7 +58,17 @@
       data-autosave data-status-near hx-post="/settings/notifications" hx-trigger="change delay:500ms, submit" hx-sync="this:replace" hx-swap="none">
     <input type="hidden" name="autosave" value="true" />
     <section class="section">
-        <h2 class="section-title">@L["Weigh-in"]</h2>
+        <h2 class="section-title">
+            <span class="section-title-group">
+                <span>@L["Weigh-in"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About the weigh-in reminder"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["The reminder comes only on days you haven't weighed in yet."]</p>
+                    </div>
+                </span>
+            </span>
+        </h2>
         <div class="list">
             <label class="field-row switch-row">
                 <span>@L["Remind me to weigh in"]</span>
@@ -69,11 +88,20 @@
                 </div>
             </fieldset>
         </div>
-        <p class="section-footer">@L["It comes only on days you haven't weighed in yet."]</p>
     </section>
 
     <section class="section">
-        <h2 class="section-title">@L["Workout"]</h2>
+        <h2 class="section-title">
+            <span class="section-title-group">
+                <span>@L["Workout"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About rest alerts"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["The alert comes on the device you log the workout with, and needs a connection. With the app in view it only beeps."]</p>
+                    </div>
+                </span>
+            </span>
+        </h2>
         <div class="list">
             <label class="field-row switch-row">
                 <span>@L["Rest over, on a locked phone"]</span>
@@ -81,7 +109,6 @@
                 <input type="hidden" name="restAlerts" value="false" />
             </label>
         </div>
-        <p class="section-footer">@L["It comes on the device you log the workout with, and needs a connection. With the app in view it only beeps."]</p>
     </section>
 
     <partial name="_AutosaveStatus" />

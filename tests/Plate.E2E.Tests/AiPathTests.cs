@@ -100,6 +100,9 @@ public class AiPathTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await rows.Nth(0).Locator("[data-using]").TextContentAsync()).Should().StartWith("Database: Bananas");
         // Nothing in the database is like it, so the row keeps the model's own numbers.
         (await rows.Nth(1).InnerTextAsync()).Should().Contain("AI estimate").And.NotContain("Database:");
+        // Only an estimate says where its numbers come from, among its values per 100 g.
+        (await rows.Nth(0).Locator("[data-ai-values]").GetAttributeAsync("hidden")).Should().NotBeNull();
+        (await rows.Nth(1).Locator("[data-ai-values]").GetAttributeAsync("hidden")).Should().BeNull();
 
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").Last.TapAsync());
         await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));

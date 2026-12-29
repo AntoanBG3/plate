@@ -735,13 +735,7 @@
     const cardAmount = (row, grams) => t(cardMillilitres(row) ? "{0} ml" : "{0} g", String(tenth(grams)));
     const cardCount = (row, units) => formatCount(units, row.dataset.amountOf || "piece");
     const cardGramsInput = (row) => row.querySelector('input[name$=".Grams"]');
-    const SOURCES = {
-        ai: ["AI estimate", "There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can."],
-        usda: ["USDA", "Source: USDA FoodData Central."],
-        mine: ["Your food", "Source: your saved foods."],
-        off: ["Open Food Facts", "Source: Open Food Facts."],
-        db: ["Database", "Source: the app's food database."],
-    };
+    const SOURCES = { ai: "AI estimate", usda: "USDA", mine: "Your food", off: "Open Food Facts", db: "Database" };
 
     function renderCard(row) {
         const input = cardGramsInput(row);
@@ -777,9 +771,8 @@
         const note = row.querySelector("[data-piece-note]");
         note.hidden = !(unitGrams > 0);
         note.textContent = unitGrams > 0 ? t(row.dataset.source === "mine" ? "{0} = {1}" : "{0} ≈ {1}", cardCount(row, 1), cardAmount(row, unitGrams)) : "";
-        const [label, sourceNote] = SOURCES[row.dataset.source] || SOURCES.db;
-        row.querySelector("[data-source-label]").textContent = t(label);
-        row.querySelector("[data-source-note]").textContent = t(sourceNote);
+        row.querySelector("[data-source-label]").textContent = t(SOURCES[row.dataset.source] || SOURCES.db);
+        row.querySelector("[data-ai-values]").hidden = row.dataset.source !== "ai";
     }
 
     const foodCount = (n) => (n === 0 ? t("Nothing selected") : n === 1 ? t("1 food") : t("{0} foods", String(n)));

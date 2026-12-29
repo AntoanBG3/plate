@@ -194,7 +194,7 @@ public class MeasurementTests(AppFixture host) : IClassFixture<AppFixture>
 
         await PostAsync(measurement, Today, "82", "");
         (await PageAsync(client, "/progress/measurements")).Should().Contain("82 kg").And.NotContain("Waist");
-        (await PageAsync(client, "/today")).Should().Contain("Logged today: 82 kg");
+        (await PageAsync(client, "/today")).Should().MatchRegex("<input id=\"weightKg\"[^>]* value=\"82\"");
         (await PageAsync(client, "/progress/measurements/new")).Should().Contain("Today is already measured").And.Contain($"href=\"{measurement}\"").And.Contain($"value=\"{Today.AddDays(-1):yyyy-MM-dd}\"");
 
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, $"{measurement}/delete", token), "/progress/measurements").Should().BeTrue();
