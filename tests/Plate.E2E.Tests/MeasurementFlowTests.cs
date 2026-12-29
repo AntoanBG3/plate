@@ -29,7 +29,7 @@ public class MeasurementFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/today");
         await phone.Page.FillAsync("#weightKg", "81");
         await phone.NavigateByAsync(() => phone.TapAsync("form[action='/today/weight'] button[type=submit]"), "/today");
-        await phone.NavigateByAsync(() => Row("Измервания").TapAsync(), List);
+        await phone.NavigateByAsync(() => phone.TapAsync($"main a[href='{List}']"), List);
         (await Row("81 кг").CountAsync()).Should().Be(1);
 
         // A new one starts at yesterday, since today is measured. Today again is refused on the spot, and what was typed stays.

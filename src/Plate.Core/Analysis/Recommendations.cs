@@ -128,10 +128,10 @@ public static class Recommendations
             list.Add(weight);
         }
 
-        if (x.ProteinG is { } protein && x.ProteinMinG is { } minimum && Math.Round(protein) < minimum)
+        if (x.ProteinG is { } protein && x.ProteinMinG is { } minimum && Math.Round(protein, MidpointRounding.AwayFromZero) < minimum)
         {
             Add(RecommendationKind.ProteinLow, new LocalText("Eat about {0} g more protein a day.", Math.Max(5, RoundTo(minimum - protein, 5))),
-                new LocalText("You average {0} g and your minimum is {1} g. Protein keeps the muscle you have and builds new.", Math.Round(protein), minimum));
+                new LocalText("You average {0} g and your minimum is {1} g. Protein keeps the muscle you have and builds new.", Math.Round(protein, MidpointRounding.AwayFromZero), minimum));
         }
 
         if (x.Workouts < MinWorkoutsPerWeek * Weeks)
@@ -142,6 +142,14 @@ public static class Recommendations
 
         return list;
     }
+
+    /// <summary>
+    /// The one shown on Today: the most important that asks for a change. On a cut, the pace and the protein are left to the
+    /// check-ins there (<see cref="CutCheck"/>), which say the same and can be dismissed for a week.
+    /// </summary>
+    public static Recommendation? ForToday(IEnumerable<Recommendation> all, Goal goal) => all.FirstOrDefault(r =>
+        r.Kind != RecommendationKind.OnTrack
+        && !(goal == Goal.Cut && r.Kind is (RecommendationKind.LosingTooFast or RecommendationKind.ProteinLow)));
 
     /// <summary>At most one recommendation about the weight: the goal is reached, or the pace is wrong, or it is right.</summary>
     private static Recommendation? WeightRule(RecommendationInput x)

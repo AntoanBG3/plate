@@ -52,6 +52,9 @@ public static class Ui
     /// <summary>"October 2026" or "Октомври 2026", as a heading.</summary>
     public static string MonthYear(DateOnly date) => Capitalize(date.ToString("MMMM yyyy", Localizer.DateCulture));
 
+    /// <summary>"Oct 2026" or "Окт 2026".</summary>
+    public static string ShortMonth(DateOnly date) => Capitalize(date.ToString("MMM yyyy", Localizer.DateCulture).Replace(".", ""));
+
     /// <summary>"Sat 3 Oct" or "Съб 3 окт".</summary>
     public static string ShortDate(DateOnly date) => Capitalize(date.ToString("ddd d MMM", Localizer.DateCulture).Replace(".", ""));
 

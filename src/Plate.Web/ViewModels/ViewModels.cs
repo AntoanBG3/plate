@@ -32,7 +32,8 @@ public record TodayViewModel(
     IReadOnlyList<Plate.Core.Nutrition.CutCheckIn> CutChecks,
     DateOnly? DietBreakUntil,
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
-    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null);
+    IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
+    Plate.Core.Analysis.Recommendation? Advice = null);
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
@@ -199,7 +200,8 @@ public record ProgressViewModel(
     VolumeComparison Volume,
     Plate.Web.Features.Body.WeightChart Weight,
     IReadOnlyList<Plate.Web.Features.Body.CalorieDay> Calories,
-    Plate.Web.Features.Food.WeekCard? Week);
+    Plate.Web.Features.Food.WeekCard? Week,
+    IReadOnlyList<Plate.Core.Analysis.Recommendation> Recommendations);
 
 public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
 
@@ -226,6 +228,9 @@ public record ExercisePickerViewModel(
 
 /// <summary>Reorder mode for a template's or a session's exercises.</summary>
 public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(int Id, string Name)> Items);
+
+/// <param name="ReturnUrl">Where the page was opened from; null from the list of exercises.</param>
+public record ExerciseViewModel(Exercise Exercise, string? ReturnUrl);
 
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>

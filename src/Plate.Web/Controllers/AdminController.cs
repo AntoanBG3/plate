@@ -23,6 +23,8 @@ public class AdminController(
     FeedbackAdmin feedback,
     OpenRouterSettings openRouter,
     PasswordResetAdmin resets,
+    UserEditor editor,
+    UserDeleter deleter,
     AdminAuditLog audit,
     AppDbContext db,
     TimeProvider time) : Controller
@@ -74,6 +76,34 @@ public class AdminController(
     {
         await resets.RevokeAsync(id, ct);
         TempData.Notice(new Core.Text.LocalText("Reset link revoked."));
+        return Redirect("/admin/users");
+    }
+
+    [HttpGet("users/{id}")]
+    public async Task<IActionResult> EditUser(string id, CancellationToken ct) => View("User", await editor.GetAsync(id, ct));
+
+    [HttpPost("users/{id}")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> UpdateUser(string id, string? name, string? email, CancellationToken ct)
+    {
+        await editor.UpdateAsync(id, name, email, ct);
+        TempData.Notice(new Core.Text.LocalText("Account saved."));
+        return Redirect("/admin/users");
+    }
+
+    /// <summary>Deletes an account and all its data once its email is typed again, as <c>delete-user</c> asks for it.</summary>
+    [HttpPost("users/{id}/delete")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> DeleteUser(string id, string? email, CancellationToken ct)
+    {
+        var user = await editor.FindAsync(id);
+        if (!string.Equals(email?.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ValidationException("That isn't this account's email.");
+        }
+
+        await deleter.DeleteAsync(user, ct);
+        TempData.Notice(new Core.Text.LocalText("Account deleted."));
         return Redirect("/admin/users");
     }
 

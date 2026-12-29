@@ -70,7 +70,7 @@ builder.Services.AddDbContext<AppDbContext>((sp, o) => o
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton(Localizer.Load(builder.Environment.ContentRootPath));
+builder.Services.AddSingleton(Localizer.Load(builder.Environment.ContentRootPath, reload: builder.Environment.IsDevelopment()));
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ProfileLookup>();
 builder.Services.AddScoped<BodyweightService>();
@@ -114,6 +114,7 @@ builder.Services.AddSingleton<DailyTotals>();
 builder.Services.AddHostedService<DailyTotalsWorker>();
 builder.Services.AddScoped<NutritionTargets>();
 builder.Services.AddScoped<Plate.Web.Features.Analysis.AnalysisService>();
+builder.Services.AddScoped<Plate.Web.Features.Analysis.ReportService>();
 builder.Services.AddScoped<Plate.Web.Features.Export.DataExport>();
 
 // The admin area (SPEC 12).
@@ -121,6 +122,7 @@ builder.Services.AddScoped<AdminAuditLog>();
 builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<UserDeleter>();
+builder.Services.AddScoped<UserEditor>();
 builder.Services.AddScoped<AiAdmin>();
 builder.Services.AddSingleton<EvalJobs>();
 builder.Services.Configure<CloudflareAccessOptions>(config.GetSection("Admin:CloudflareAccess"));

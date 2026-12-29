@@ -1,0 +1,66 @@
+@model List<Exercise>
+@{
+    ViewData["Title"] = L["Exercises"];
+    ViewData["BackUrl"] = "/train";
+    ViewData["BackLabel"] = L["Train"];
+    var otherLanguage = Plate.Web.Features.Localization.Localizer.IsBulgarian ? "en" : "bg";
+}
+<header class="page-head">
+    <h1 class="large-title">@L["Exercises"]</h1>
+</header>
+
+<div class="search-field">
+    @Ui.Icon("search")
+    <input type="search" class="input" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#exercise-list" autocomplete="off" />
+</div>
+<div class="filter-bar">
+    <select class="select" aria-label="@L["Main muscle"]" data-filter="#exercise-list" data-filter-by="muscle" autocomplete="off">
+        <option value="">@L["All muscles"]</option>
+        @foreach (var muscle in Model.Select(e => e.PrimaryMuscle).Distinct().Order())
+        {
+            <option value="@muscle">@L.Enum(muscle)</option>
+        }
+    </select>
+    <select class="select" aria-label="@L["Equipment"]" data-filter="#exercise-list" data-filter-by="equipment" autocomplete="off">
+        <option value="">@L["All equipment"]</option>
+        @foreach (var equipment in Model.Select(e => e.Equipment).Distinct().Order())
+        {
+            <option value="@equipment">@L.Enum(equipment)</option>
+        }
+    </select>
+</div>
+
+<div id="exercise-list">
+    @foreach (var group in Model.GroupBy(e => e.PrimaryMuscle))
+    {
+        <section class="section" data-filter-group style="margin-top: var(--s-5)">
+            <h2 class="section-header">@L.Enum(group.Key)</h2>
+            <div class="list in-two">
+                @foreach (var exercise in group.OrderBy(e => L.Exercise(e)))
+                {
+                    var name = L.Exercise(exercise);
+                    var otherName = L.ExerciseInOtherLanguage(exercise);
+                    <a class="row row-link" href="/train/exercises/@exercise.Id" data-filter-item="@name @otherName" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
+                        <span class="row-main">
+                            <span class="row-title">@name</span>
+                            @if (exercise.OwnerUserId is not null)
+                            {
+                                <span class="chip">@L["Yours"]</span>
+                            }
+                            @if (otherName is not null)
+                            {
+                                <span class="row-sub" style="display: block" lang="@otherLanguage">@otherName</span>
+                            }
+                        </span>
+                        @Ui.Icon("chevron", "row-chevron")
+                    </a>
+                }
+            </div>
+        </section>
+    }
+    <p class="empty" data-filter-empty hidden>@L["No exercise matches."]</p>
+</div>
+
+<div class="btn-stack" style="margin-top: var(--s-5)">
+    <a class="btn btn-secondary" href="/settings/exercises">@L["Custom exercises"]</a>
+</div>

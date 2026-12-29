@@ -118,6 +118,19 @@ public class JoinTests(PostgresFixture fixture) : IAsyncLifetime, IClassFixture<
     }
 
     [Fact]
+    public async Task An_email_longer_than_its_column_is_refused_with_a_message()
+    {
+        // 257 characters, one more than AspNetUsers.Email holds.
+        var tooLong = $"long@{string.Join('.', Enumerable.Repeat(new string('a', 62), 4))}";
+        tooLong.Length.Should().Be(256);
+
+        var response = await JoinAsync(app.NewClient(), await InviteAsync(app), tooLong + "a");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Enter a valid email address.");
+    }
+
+    [Fact]
     public async Task A_failed_account_keeps_what_was_typed_shows_the_reason_in_the_pages_language_and_leaves_the_invite_open()
     {
         var token = await InviteAsync(app);

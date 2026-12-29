@@ -161,6 +161,7 @@ public class RecommendationsTests
         list[1].Reason.ToString().Should().StartWith("You average 108 g and your minimum is 130 g.");
         list[2].Reason.ToString().Should().StartWith("Workouts in the last 4 weeks: 7.");
         Kinds(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 129.5m, Workouts = 8 }).Should().Equal([RecommendationKind.OnTrack], "129.5 g is shown as 130 g");
+        Kinds(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 124.5m, ProteinMinG = 125, Workouts = 8 }).Should().Equal([RecommendationKind.OnTrack], "and 124.5 g as 125 g");
     }
 
     [Fact]
@@ -196,5 +197,19 @@ public class RecommendationsTests
         Recommendations.For(AtTheMinimum(1900, 0)).Single().Advice.ToString().Should().Be("Check what isn't logged: oil, drinks, bites between meals.");
         Kinds(AtTheMinimum(1750, -0.1m)).Should().Equal([RecommendationKind.TargetRaised], "0.18% a week off is within what counts as steady");
         Kinds(AtTheMinimum(1750, -0.28m) with { FloorApplied = false }).Should().Equal(RecommendationKind.LosingTooSlowly);
+    }
+
+    [Fact]
+    public void Today_shows_the_first_that_asks_for_a_change()
+    {
+        RecommendationKind? First(RecommendationInput x) => Recommendations.ForToday(Recommendations.For(x), x.Goal)?.Kind;
+
+        First(Person(Goal.Cut, 0.5m, -0.5m)).Should().BeNull("keeping on is not a change");
+        First(Person(Goal.Cut, 0.5m, -0.5m) with { Workouts = 2 }).Should().Be(RecommendationKind.TrainMoreOften, "the pace that is right comes first in the list");
+        // Losing 2% a week with little protein: on a cut, Today's check-ins say both.
+        var fast = Person(Goal.Cut, 0.5m, -2m) with { ProteinG = 100, Workouts = 2 };
+        Kinds(fast).Should().Equal(RecommendationKind.LosingTooFast, RecommendationKind.ProteinLow, RecommendationKind.TrainMoreOften);
+        First(fast).Should().Be(RecommendationKind.TrainMoreOften);
+        First(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 100 }).Should().Be(RecommendationKind.ProteinLow, "there are no check-ins while bulking");
     }
 }

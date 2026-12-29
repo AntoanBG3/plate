@@ -1,4 +1,4 @@
-// Draws the Progress charts from the JSON the page embeds. Colours come from the design tokens, so the charts
+// Draws the charts of Progress and of the report for a period from the JSON the page embeds. Colours come from the design tokens, so the charts
 // are redrawn when the theme changes. Charts wait until after the page has painted and each section comes into
 // view (pages.js gymWhenSeen); series draw in the first time the page is seen in a session only.
 window.gymModule("progress", () => {
@@ -89,7 +89,8 @@ window.gymModule("progress", () => {
             const calories = document.getElementById("calories-chart") && data("calories-data");
             const protein = document.getElementById("protein-chart") && data("protein-data");
             const volume = document.getElementById("volume-chart") && data("volume-data");
-            if (!weight && !e1rm && !calories && !protein && !volume) {
+            const report = data("report-data");
+            if (!weight && !e1rm && !calories && !protein && !volume && !report) {
                 return;
             }
 
@@ -270,6 +271,71 @@ window.gymModule("progress", () => {
                     },
                 }));
             }
+
+            // The report for a period (SPEC 5.14). It has a canvas only for what the period has data for.
+            if (report) {
+                const { weight: weighIns, balance, offTarget, macros, shares, training } = report;
+                const carbsColor = token("--chart-2");
+                const fatColor = token("--chart-3");
+                const card = token("--surface");
+                const signed = (v) => t("{0} kcal", (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)));
+                const tooltip = (text) => ({ tooltip: { callbacks: { label: (c) => c.raw == null ? null : text(c) } } });
+                const index = { mode: "index", intersect: false };
+
+                lazy("report-weight-chart", () => ({
+                    type: "line",
+                    data: {
+                        labels: weighIns.labels,
+                        datasets: [
+                            { label: t("7-day average"), data: weighIns.average, borderColor: accent, borderWidth: 2.5, pointRadius: isolated, pointHoverRadius: 4, pointBackgroundColor: accent, spanGaps: true, tension: 0.3, order: 1 },
+                            { label: t("Regression line"), data: weighIns.line, borderColor: label2, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0, order: 2 },
+                            { label: t("Weigh-in"), data: weighIns.raw, showLine: false, pointRadius: 2.5, pointHoverRadius: 4, pointBackgroundColor: label3, pointBorderWidth: 0, order: 3 },
+                        ],
+                    },
+                    options: { animation: motion, interaction: index, plugins: tooltip((c) => `${c.dataset.label}: ${kg(Number(c.raw).toFixed(2))}`), scales: { x: xAxis, y: yAxis({ grace: "10%" }) } },
+                }));
+
+                // Bars above and below zero.
+                const around = (id, series) => lazy(id, () => ({
+                    type: "bar",
+                    data: { labels: series.labels, datasets: [{ data: series.values, backgroundColor: (c) => c.raw > 0 ? accent : label3, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
+                    options: {
+                        animation: motion,
+                        interaction: index,
+                        plugins: tooltip((c) => signed(c.raw)),
+                        scales: { x: xAxis, y: yAxis({ grid: { drawTicks: false, color: (c) => c.tick.value === 0 ? label2 : grid } }) },
+                    },
+                }));
+                around("balance-chart", balance);
+                around("target-chart", offTarget);
+
+                if (shares) {
+                    lazy("shares-chart", () => ({
+                        type: "pie",
+                        data: { labels: [t("Protein"), t("Carbs"), t("Fat")], datasets: [{ data: shares, backgroundColor: [accent, carbsColor, fatColor], borderColor: card, borderWidth: 2 }] },
+                        options: { animation: motion, interaction: { mode: "nearest", intersect: true }, plugins: tooltip((c) => `${c.label}: ${c.raw}%`) },
+                    }));
+                }
+
+                // Stacked in kcal, since only energy adds up to a day; the tooltip gives the grams.
+                const stacked = (name, grams, perGram, color) => ({ label: name, data: grams.map((g) => g == null ? null : g * perGram), grams, backgroundColor: color, borderColor: card, borderWidth: { top: 1 }, barPercentage: 0.7, maxBarThickness: 48 });
+                lazy("macros-chart", () => ({
+                    type: "bar",
+                    data: { labels: macros.labels, datasets: [stacked(t("Protein"), macros.protein, 4, accent), stacked(t("Carbs"), macros.carbs, 4, carbsColor), stacked(t("Fat"), macros.fat, 9, fatColor)] },
+                    options: {
+                        animation: motion,
+                        interaction: index,
+                        plugins: tooltip((c) => `${c.dataset.label}: ${t("{0} g", c.dataset.grams[c.dataIndex])}`),
+                        scales: { x: Object.assign({ stacked: true }, xAxis), y: yAxis({ stacked: true, beginAtZero: true }) },
+                    },
+                }));
+
+                lazy("training-chart", () => ({
+                    type: "bar",
+                    data: { labels: training.labels, datasets: [{ data: training.values, backgroundColor: accent, borderRadius: 4, barPercentage: 0.7, maxBarThickness: 48 }] },
+                    options: { animation: motion, interaction: index, plugins: tooltip((c) => kg(Math.round(c.raw))), scales: { x: xAxis, y: yAxis({ beginAtZero: true }) } },
+                }));
+            }
         };
 
         // Wait until after the page has painted before reading styles or building visible charts.
@@ -285,6 +351,14 @@ window.gymModule("progress", () => {
 
     draw(animateOnce());
 
+    // The report was swapped for one of another period, with new, empty places for the charts.
+    const swapped = (event) => {
+        if (event.target.id === "report") {
+            draw(false);
+        }
+    };
+    document.addEventListener("htmx:afterSwap", swapped);
+
     // Redraw with the new colours when the theme or the phone's appearance changes.
     const redraw = () => draw(false);
     const themeObserver = new MutationObserver(redraw);
@@ -294,6 +368,7 @@ window.gymModule("progress", () => {
 
     return () => {
         cancelPending();
+        document.removeEventListener("htmx:afterSwap", swapped);
         themeObserver.disconnect();
         scheme.removeEventListener("change", redraw);
         charts.splice(0).forEach((c) => c.destroy());

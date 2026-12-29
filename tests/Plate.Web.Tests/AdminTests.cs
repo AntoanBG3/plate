@@ -7,6 +7,7 @@ using Plate.Core.Nutrition;
 using Plate.Web.Cli;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
+using Plate.Web.Features.Users;
 using Plate.Web.Integrations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -332,6 +333,97 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var audit = new StringWriter();
         (await AdminCommand.RunAsync(app.Services, ["admin", "audit", "--since", "1h"], audit)).Should().Be(0);
         audit.ToString().Should().Contain("cli  key-set").And.Contain("cli  key-remove").And.Contain($"cli  role-grant  {email}");
+    }
+
+    [Fact]
+    public async Task An_account_is_changed_and_deleted_from_the_users_page()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, password) = await app.CreateUserAsync();
+        var (taken, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var page = $"/admin/users/{id}";
+        var token = await AppFactory.TokenAsync(admin, page);
+        async Task<string> RefusedAsync(string path, Dictionary<string, string> form)
+        {
+            var response = await AppFactory.PostAsync(admin, path, token, form);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
+        // With the list's name the browser would take the list after saving for this same page and keep this address (nav.js).
+        (await admin.GetStringAsync(page)).Should().NotContain("data-page=\"admin-users\"");
+        (await RefusedAsync(page, new() { ["name"] = " ", ["email"] = email })).Should().Be("Name must be 1 to 50 characters.");
+        (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = taken })).Should().Be("An account with this email already exists.");
+        (await RefusedAsync(page, new() { ["name"] = "New name", ["email"] = "not an email" })).Should().Be("Enter a valid email address.");
+        (await admin.GetStringAsync(page)).Should().Contain($"value=\"{email}\"").And.NotContain("New name", "a refused email leaves the name as it was too");
+
+        var changed = "changed-" + email;
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/users").Should().BeTrue();
+        (await admin.GetStringAsync("/admin/users")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
+        await AppFactory.LoginAsync(app.NewClient(), changed, password);
+
+        (await RefusedAsync($"{page}/delete", new() { ["email"] = email })).Should().Be("That isn't this account's email.");
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"{page}/delete", token, new() { ["email"] = changed }), "/admin/users").Should().BeTrue();
+        (await db.Users.AnyAsync(u => u.Id == id)).Should().BeFalse();
+        (await db.Profiles.IgnoreQueryFilters().AnyAsync(p => p.UserId == id)).Should().BeFalse();
+        (await admin.GetAsync(page)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var audit = await AuditAsync();
+        audit.Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == changed && a.Detail!.Contains(email));
+        audit.Should().ContainSingle(a => a.Action == AuditActions.UserDelete && a.Detail == changed);
+    }
+
+    [Fact]
+    public async Task An_email_longer_than_the_audit_column_is_saved_and_recorded_shortened()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var page = $"/admin/users/{id}";
+        var longEmail = $"long@{string.Join('.', Enumerable.Repeat(new string('a', 30), 4))}.test";
+
+        var saved = await AppFactory.PostAsync(admin, page, await AppFactory.TokenAsync(admin, page), new() { ["name"] = "Name", ["email"] = longEmail });
+
+        AppFactory.IsRedirectTo(saved, "/admin/users").Should().BeTrue();
+        (await db.Users.AnyAsync(u => u.Id == id && u.Email == longEmail)).Should().BeTrue();
+        (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == longEmail.Substring(0, 99) + "…");
+    }
+
+    [Fact]
+    public async Task An_email_longer_than_its_own_column_is_refused_with_a_message()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (email, _) = await app.CreateUserAsync();
+        await using var db = fixture.CreateContext(null);
+        var page = $"/admin/users/{await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync()}";
+        var tooLong = new string('a', 252) + "@b.cd";
+
+        var refused = await AppFactory.PostAsync(admin, page, await AppFactory.TokenAsync(admin, page), new() { ["name"] = "Name", ["email"] = tooLong });
+
+        ((int)refused.StatusCode).Should().BeLessThan(500);
+        (await db.Users.AnyAsync(u => u.Email == email)).Should().BeTrue("nothing has changed");
+        await using var scope = app.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<UserCreator>().CreateAsync(tooLong, "Name", "a long enough password", default)).Should().Equal(UserCreator.InvalidEmail);
+    }
+
+    [Fact]
+    public async Task A_Dev_account_cannot_be_changed_or_deleted_from_the_users_page()
+    {
+        var admin = await UnlockedDevAsync(app);
+        var (_, email, _) = await DevAsync(app);
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+        var token = await AppFactory.TokenAsync(admin, "/admin/users");
+
+        (await admin.GetStringAsync("/admin/users")).Should().Contain(email).And.NotContain($"href=\"/admin/users/{id}\"");
+        (await admin.GetAsync($"/admin/users/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AppFactory.PostAsync(admin, $"/admin/users/{id}", token, new() { ["name"] = "X", ["email"] = "x@test.local" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AppFactory.PostAsync(admin, $"/admin/users/{id}/delete", token, new() { ["email"] = email })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await db.Users.AnyAsync(u => u.Id == id && u.Email == email)).Should().BeTrue();
     }
 
     [Fact]

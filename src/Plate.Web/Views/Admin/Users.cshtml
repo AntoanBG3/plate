@@ -55,10 +55,11 @@
                                 <button type="submit" class="btn btn-plain" style="padding: 0">Reset link</button>
                             </form>
                         }
+                        <a class="btn btn-plain" style="padding: 0" href="/admin/users/@u.Id">Edit or delete</a>
                     </div>
                 }
             </div>
         }
     </div>
-    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev password resets, roles and deletions are SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
+    <p class="section-footer">New accounts come from <a href="/admin/invites">Invites</a> or create-user over SSH. Dev accounts and roles are changed over SSH only: role grant|revoke dev, reset-password, delete-user --email ...</p>
 </section>

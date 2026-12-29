@@ -19,12 +19,15 @@ public class AdminAuditLog(AppDbContext db, IHttpContextAccessor http, TimeProvi
             UserId = context?.User.FindFirstValue(ClaimTypes.NameIdentifier),
             Via = context is null ? AdminVia.Cli : AdminVia.Web,
             Action = action,
-            Target = target,
+            Target = Shorten(target, AdminAudit.MaxTargetLength),
             Ip = context?.Connection.RemoteIpAddress?.ToString(),
-            Detail = detail is { Length: > AdminAudit.MaxDetailLength } ? detail[..(AdminAudit.MaxDetailLength - 1)] + "…" : detail,
+            Detail = Shorten(detail, AdminAudit.MaxDetailLength),
         });
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>A long value is cut to what its column holds: an email can be longer, and the action must still be recorded.</summary>
+    private static string? Shorten(string? text, int length) => text?.Length > length ? text[..(length - 1)] + "…" : text;
 
     /// <summary>"the CLI" or "the web from 1.2.3.4", for alert texts.</summary>
     public string Origin => http.HttpContext is { } context ? $"the web from {context.Connection.RemoteIpAddress}" : "the CLI";
@@ -58,6 +61,7 @@ public static class AuditActions
     public const string PasswordResetLinkCreate = "reset-link-create";
     public const string PasswordResetLinkRevoke = "reset-link-revoke";
     public const string PasswordResetLinkUse = "reset-link-use";
+    public const string UserUpdate = "user-update";
     public const string UserDelete = "user-delete";
     public const string LabelPhotoDownload = "label-photo-download";
     public const string BarcodeRefresh = "barcode-refresh";
