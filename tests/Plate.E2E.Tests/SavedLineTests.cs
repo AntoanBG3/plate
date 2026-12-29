@@ -48,20 +48,36 @@ public class SavedLineTests(E2EFixture app) : IClassFixture<E2EFixture>
         Math.Abs(above - below).Should().BeLessThanOrEqualTo(4, $"{above} above and {below} below");
     }
 
-    /// <summary>A card with a footnote keeps it: the line came between the two and was drawn over the footnote.</summary>
+    /// <summary>
+    /// A card with a footnote keeps it: the line came between the two and was drawn over the footnote. No card of these
+    /// pages has one now, so the test adds it.
+    /// </summary>
     [Theory]
-    [InlineData(E2EFixture.Chromium, "/settings/notifications", "[name=weighInReminder]", 1)]
-    [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1)]
-    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=trackRpe]", 3)]
-    public async Task Saved_under_a_card_with_a_footnote_sits_midway_between_the_footnote_and_the_next_card(string browser, string path, string field, int section)
+    [InlineData(E2EFixture.Chromium, "/settings/notifications", "[name=weighInReminder]", 1, true)]
+    [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1, true)]
+    [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1, false)]
+    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=trackRpe]", 3, false)]
+    public async Task Saved_sits_midway_between_a_card_or_its_footnote_and_a_title_with_an_explanation(string browser, string path, string field, int section, bool footnote)
     {
         await using var phone = await app.SignedInPhoneAsync(browser);
         await phone.GoAsync(path);
-        await phone.TapAsync(field);
-
         var form = "form[data-status-near]";
+        var card = $"{form} .section:nth-of-type({section})";
+        if (footnote)
+        {
+            await phone.Page.Locator($"{card} .list").EvaluateAsync("""
+                card => {
+                    const note = document.createElement("p");
+                    note.className = "section-footer";
+                    note.textContent = "A footnote under the card.";
+                    card.after(note);
+                }
+                """);
+        }
+
+        await phone.TapAsync(field);
         var (above, below) = await GapsAsync(phone, $"{form}.is-saved .autosave-status [data-state=saved]",
-            $"{form} .section:nth-of-type({section}) .section-footer", $"{form} .section:nth-of-type({section + 1}) .section-title");
+            $"{card} {(footnote ? ".section-footer" : ".list")}", $"{form} .section:nth-of-type({section + 1}) .section-title");
 
         above.Should().BeGreaterThanOrEqualTo(12);
         Math.Abs(above - below).Should().BeLessThanOrEqualTo(4, $"{above} above and {below} below");

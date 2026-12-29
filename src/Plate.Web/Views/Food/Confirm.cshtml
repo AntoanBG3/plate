@@ -13,7 +13,6 @@
      data-ai-note="@L[FoodMatcher.AiValuesNote]">
 <header class="page-head review-head">
     <h1 class="large-title review-title">@L["Check foods"]</h1>
-    <p class="review-subtitle">@L["Untick the wrong ones and fix the amounts. Nothing is saved until you tap Save."]</p>
 </header>
 
 @if (Model.Warning is not null)
@@ -26,7 +25,7 @@
     @if (Model.FromPhoto)
     {
         <p class="review-quote">@Model.Text</p>
-        <p class="footnote">@L["The amounts are estimated from the photo, and it can't show oil or butter. Fix what's off before saving."]</p>
+        <p class="footnote">@L["Amounts are estimates, and a photo can't show oil or butter."]</p>
     }
     else
     {

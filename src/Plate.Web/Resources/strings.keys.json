@@ -109,9 +109,6 @@
   "A cut can't be faster than {0}% of bodyweight per week.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
-  "A day is usually {0} kcal off, above or below. Days within {1}% of the target: {2} of {3}.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
-  ],
   "A day on average": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -126,6 +123,9 @@
   ],
   "A food with that barcode is already shared. Scan it again to use it.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs"
+  ],
+  "A gram of protein or carbs has 4 kcal, a gram of fat has 9.": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "A name is 1 to {0} characters.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
@@ -185,8 +185,14 @@
   "About cooked weight": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
+  "About effort": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "About estimated 1RM": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "About exercises held for time": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "About label photos": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -200,6 +206,9 @@
   "About more photos": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
+  "About notifications on this device": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "About partial values": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -208,6 +217,12 @@
   ],
   "About progression": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "About recipes": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
+  "About rest alerts": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "About sharing": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -220,6 +235,12 @@
   ],
   "About the forecast": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "About the statistics": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "About the weigh-in reminder": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "About this week": [
     "src/Plate.Web/Views/Shared/_WeekInfo.cshtml"
@@ -444,7 +465,6 @@
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Alternate sets · rest after each round": [
-    "src/Plate.Web/Views/Shared/_SupersetCard.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml"
   ],
   "Amount": [
@@ -452,6 +472,9 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_RecentRow.cshtml",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
+  ],
+  "Amounts are estimates, and a photo can't show oil or butter.": [
+    "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "An account with this email already exists.": [
     "src/Plate.Web/Features/Users/UserCreator.cs"
@@ -506,9 +529,6 @@
   ],
   "Arnold press": [
     "exercise"
-  ],
-  "At complete rest, a day": [
-    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "At least {0} g protein in this meal": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -725,9 +745,6 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
-  ],
-  "Calories and protein (in g) are a day's average over the days with food, whose number is under the date.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "Calories are at maintenance; protein stays at your cut aim. The cut resumes on its own.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
@@ -1346,7 +1363,8 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Estimated 1RM": [
-    "src/Plate.Web/Views/Progress/Index.cshtml"
+    "src/Plate.Web/Views/Progress/Index.cshtml",
+    "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "Estimated 1RM, first time": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
@@ -1686,9 +1704,6 @@
   "Held for time": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
-  "Held for time: sets count seconds instead of reps, like a plank.": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
-  ],
   "Hip abduction machine": [
     "exercise"
   ],
@@ -1783,9 +1798,6 @@
   "In Safari": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
-  "In kcal: a gram of protein or carbs has 4, a gram of fat has 9.": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
-  ],
   "In progress · {0}": [
     "src/Plate.Web/Views/Today/Index.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
@@ -1800,6 +1812,9 @@
   ],
   "In target {0} of {1} days with data": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
+  ],
+  "In the table by week or month, calories and protein are a day's average over the days with food.": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "In this browser": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
@@ -1845,12 +1860,6 @@
   ],
   "It adapts every week when the last four weeks have at least {0} weigh-ins, over {1} days or more, and food on two days of every three.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
-  ],
-  "It comes on the device you log the workout with, and needs a connection. With the app in view it only beeps.": [
-    "src/Plate.Web/Views/Settings/Notifications.cshtml"
-  ],
-  "It comes only on days you haven't weighed in yet.": [
-    "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
   "It holds only if you go on as you have. Weight usually changes more slowly with time.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -2035,9 +2044,6 @@
   ],
   "Log your weight to get a target for your goal.": [
     "src/Plate.Web/Features/Food/NutritionTargets.cs"
-  ],
-  "Logged today: {0} kg": [
-    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Logging workouts": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -3255,6 +3261,9 @@
   "Sent": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Sent with any text above to an AI model through OpenRouter, and not kept.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Sent with it: this page, the app version, your phone's screen size and browser, and any recent errors on this phone.": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
@@ -3296,6 +3305,9 @@
   ],
   "Sets and rest": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Sets count seconds instead of reps, like a plank.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
   "Settings": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
@@ -3450,22 +3462,6 @@
   ],
   "Something's wrong": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
-  ],
-  "Source: Open Food Facts.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "wwwroot/js"
-  ],
-  "Source: USDA FoodData Central.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "wwwroot/js"
-  ],
-  "Source: the app's food database.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "wwwroot/js"
-  ],
-  "Source: your saved foods.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "wwwroot/js"
   ],
   "Speed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -3798,11 +3794,11 @@
   "The admin area opens only with a passkey on this account.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
+  "The alert comes on the device you log the workout with, and needs a connection. With the app in view it only beeps.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "The amount must be between 0.1 and {0}.": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
-  ],
-  "The amounts are estimated from the photo, and it can't show oil or butter. Fix what's off before saving.": [
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "The assistant is busy. Try again in a minute, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
@@ -3951,6 +3947,9 @@
   "The recording stopped. Try again.": [
     "wwwroot/js"
   ],
+  "The reminder comes only on days you haven't weighed in yet.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "The share of protein, carbs and fat in the calories": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -3979,8 +3978,7 @@
     "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can.": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
-    "wwwroot/js"
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
   "These are general rules, not medical advice. Talk to a doctor before a big change.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -4149,6 +4147,9 @@
   "Training volume": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Training volume is weight × reps, added up over the working sets.": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
   "Trap bar deadlift": [
     "exercise"
   ],
@@ -4229,9 +4230,6 @@
   "Unlocking needs JavaScript.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
-  "Untick the wrong ones and fix the amounts. Nothing is saved until you tap Save.": [
-    "src/Plate.Web/Views/Food/Confirm.cshtml"
-  ],
   "Up next": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -4256,6 +4254,9 @@
   "Use this plan": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
+  "Usually {0} kcal off · {1} of {2} days within {3}%": [
+    "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
   "Value": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -4275,9 +4276,6 @@
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
   "Volume": [
-    "src/Plate.Web/Views/Report/Index.cshtml"
-  ],
-  "Volume: weight × reps of the working sets": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "Waist": [
@@ -4470,7 +4468,7 @@
   "Writing your summary of last week…": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
-  "Written by AI from your numbers. Turn it off in Settings.": [
+  "Written by AI from your numbers.": [
     "src/Plate.Web/Views/Today/_WeeklySummary.cshtml"
   ],
   "Wrong amount": [
@@ -4541,9 +4539,6 @@
   ],
   "You average {0} sets a week over the last 4 weeks, counting half for exercises where it only helps.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
-  ],
-  "You can write a note above first, such as \"half of it\". The photo goes to an AI model through OpenRouter and isn't kept.": [
-    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "You can't log food for a future day.": [
     "src/Plate.Web/Features/Food/FoodDays.cs"
@@ -4661,9 +4656,6 @@
   ],
   "assumed 100 g": [
     "extra"
-  ],
-  "calories and protein only": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "carb.": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",

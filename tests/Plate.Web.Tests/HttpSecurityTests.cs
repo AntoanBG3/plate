@@ -118,7 +118,7 @@ public class HttpSecurityTests(PostgresFixture db) : IDisposable, IClassFixture<
         var response = await AppFactory.PostAsync(client, "/today/weight", token, new() { ["weightKg"] = "82.4" });
 
         AppFactory.IsRedirectTo(response, "/today").Should().BeTrue();
-        (await client.GetStringAsync("/today")).Should().Contain("Logged today: 82.4 kg");
+        (await client.GetStringAsync("/today")).Should().MatchRegex("<input id=\"weightKg\"[^>]* value=\"82\\.4\"");
 
         var progress = await client.GetStringAsync("/progress?range=4w");
         progress.Should().Contain("id=\"weight-data\"").And.Contain("82.4<small>kg</small>");

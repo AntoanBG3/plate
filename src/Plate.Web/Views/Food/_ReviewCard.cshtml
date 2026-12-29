@@ -23,13 +23,13 @@
     var status = L.Status(item.Status, item.State, item.Description);
     var qualifier = item.Usual ? L["Your usual"] : item.Confidence == Confidence.Medium ? L["Check match"] : null;
     var pieceNote = Model.UnitGrams is { } w ? L[Model.Source == "mine" ? "{0} = {1}" : "{0} ≈ {1}", Count(1), Amount(w)] : null;
-    var (sourceLabel, sourceNote) = Model.Source switch
+    var sourceLabel = Model.Source switch
     {
-        "ai" => (L["AI estimate"], L["There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can."]),
-        "usda" => (L["USDA"], L["Source: USDA FoodData Central."]),
-        "mine" => (L["Your food"], L["Source: your saved foods."]),
-        "off" => (L["Open Food Facts"], L["Source: Open Food Facts."]),
-        _ => (L["Database"], L["Source: the app's food database."]),
+        "ai" => L["AI estimate"],
+        "usda" => L["USDA"],
+        "mine" => L["Your food"],
+        "off" => L["Open Food Facts"],
+        _ => L["Database"],
     };
     var gramsValue = Value("Grams", item.Grams.Kg());
     var gramsMinimum = Model.Ingredient ? "1" : "0.1";
@@ -126,7 +126,7 @@
                 <label class="per100-row"><span>@L["Saturated fat"]</span><span class="per100-value"><input class="num" type="text" name="items[@key].SaturatedFat" value="@Value("SaturatedFat", item.Per100.SaturatedFat?.Kg())" readonly="@fixedValues" placeholder="—" min="0" max="100" step="any" inputmode="decimal" pattern="@Ui.DecimalPattern" autocomplete="off" /> @L["g"]</span></label>
             }
         </div>
-        <p class="card-source-note" data-source-note>@sourceNote</p>
+        <p class="card-source-note" data-ai-values hidden="@(Model.Source != "ai")">@L["There's no match in USDA or your foods, so these numbers are the AI's estimate. Compare them with the label if you can."]</p>
         <div class="result-notes card-notes">
             @* The full database name under the short one, so it's clear which food the numbers are. *@
             <span data-using @(item.MatchedName is null ? "hidden" : null)>@(item.MatchedName is null ? "" : L["Database: {0}", item.MatchedName])</span>

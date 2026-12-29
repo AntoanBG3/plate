@@ -76,7 +76,7 @@
                     <input type="file" accept="image/*" class="sr-only" data-photo />
                 </label>
                 <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading the photo…"]</span></p>
-                <p class="footnote">@L["You can write a note above first, such as \"half of it\". The photo goes to an AI model through OpenRouter and isn't kept."]</p>
+                <p class="footnote">@L["Sent with any text above to an AI model through OpenRouter, and not kept."]</p>
             </div>
         }
         @if (Model.Error is not null)
@@ -264,11 +264,20 @@
         }
         @* Recipes (SPEC 5.12): logged by weight like any food, edited on their own page. *@
         <section class="section" style="margin-top: @(Model.SavedMeals.Count > 0 ? "var(--s-6)" : "0")" data-recipes>
-            <h2 class="section-header">@L["Recipes"]</h2>
-            @if (Model.Recipes is not { Count: > 0 })
-            {
-                <p class="section-footer" style="margin: 0 0 var(--s-3)">@L["Enter a home-cooked dish's ingredients once, then log it by weight like any food."]</p>
-            }
+            <h2 class="section-header">
+                <span class="section-title-group">
+                    <span>@L["Recipes"]</span>
+                    @if (Model.Recipes is not { Count: > 0 })
+                    {
+                        <span class="info-wrap">
+                            <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About recipes"]">@Ui.Icon("help", "icon-sm")</button>
+                            <div class="info-popover" role="region">
+                                <p>@L["Enter a home-cooked dish's ingredients once, then log it by weight like any food."]</p>
+                            </div>
+                        </span>
+                    }
+                </span>
+            </h2>
             <div class="list in-two">
                 @foreach (var r in Model.Recipes ?? [])
                 {
