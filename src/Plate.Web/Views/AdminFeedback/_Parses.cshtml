@@ -1,0 +1,47 @@
+@model AdminParseList
+@{
+    var open = (ViewData["List"] as AdminList)?.Open;
+}
+<partial name="_AdminFoodLists" model='"Parses"' />
+<form method="get" action="/admin/parses" class="admin-filters" data-autosubmit data-soft-get>
+    <div class="filter-bar">
+        <select class="select" name="since" aria-label="Period">
+            @foreach (var s in new[] { "7d", AdminParseList.DefaultSince, "90d", "365d" })
+            {
+                <option value="@s" selected="@(s == Model.Since)">@AdminWords.Period(s)</option>
+            }
+        </select>
+        <select class="select" name="flagged" aria-label="Which parses">
+            <option value="false">All</option>
+            <option value="true" selected="@Model.Flagged">Corrected or rated down</option>
+        </select>
+    </div>
+</form>
+
+<div class="list">
+    @foreach (var run in Model.Runs)
+    {
+        <a class="row row-link@(open == $"{run.Id}" ? " is-open" : "")" href="/admin/parses/@run.Id@Model.Query" aria-current="@(open == $"{run.Id}" ? "true" : null)">
+            <span class="row-main">
+                <span class="row-title">@run.Text</span>
+                <span class="row-sub" style="display: block">@run.Reporter · @await When.AgoAsync(run.CreatedAt) · @(run.ConfirmedAt is null ? "not saved" : run.Corrections == Plate.Core.Nutrition.ParseCorrection.None ? "saved as suggested" : $"saved: {AdminWords.Of(run.Corrections).ToLowerInvariant()}")@(run.Ratings > 0 ? $" · {run.Ratings} {(run.Ratings == 1 ? "rating" : "ratings")}" : "")</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    }
+    @if (Model.Runs.Count == 0)
+    {
+        <div class="row"><span class="row-main footnote">Nothing here.</span></div>
+    }
+</div>
+
+<section class="section">
+    <h2 class="section-title">Regression cases</h2>
+    <div class="list">
+        <a class="row row-link" href="/admin/parses/export?since=@Model.Since&flagged=@(Model.Flagged ? "true" : "false")" download data-passkey="confirmed">
+            <span class="row-main">Download as JSONL</span>
+            @Ui.Icon("download", "row-chevron")
+        </a>
+    </div>
+    <p class="section-footer">For tests/Plate.Web.Tests/Fixtures. The lines hold what users typed: review them before committing any.</p>
+</section>

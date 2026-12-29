@@ -19,25 +19,33 @@ namespace Plate.Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AdminFeedbackController(FeedbackAdmin admin, FoodAdmin foods, AdminAuditLog audit, TimeProvider time) : Controller
 {
+    /// <summary>The area's first page: the reports that are still open, newest first.</summary>
+    [HttpGet("")]
+    public async Task<IActionResult> Inbox(string? status, string? since, FeedbackArea? area, bool ratings, CancellationToken ct) =>
+        View(await ReportsAsync(status, since, area, ratings, ct));
+
+    /// <summary>The list's earlier address.</summary>
     [HttpGet("feedback")]
-    public async Task<IActionResult> List(string? status, string? since, FeedbackArea? area, bool ratings, CancellationToken ct)
+    public IActionResult OldList() => Redirect("/admin" + Request.QueryString);
+
+    private async Task<AdminFeedbackList> ReportsAsync(string? status, string? since, FeedbackArea? area, bool ratings, CancellationToken ct)
     {
-        var filter = new AdminFeedbackFilter(status ?? "open", since ?? "30d", area, ratings);
+        var filter = new AdminFeedbackFilter(status ?? AdminFeedbackFilter.AnyOpen, since ?? AdminFeedbackFilter.LastYear, area, ratings);
         var statuses = filter.Status switch
         {
             "all" => null,
-            "open" => new List<FeedbackStatus> { FeedbackStatus.New, FeedbackStatus.Seen, FeedbackStatus.Planned, FeedbackStatus.NeedsInfo },
+            AdminFeedbackFilter.AnyOpen => new List<FeedbackStatus> { FeedbackStatus.New, FeedbackStatus.Seen, FeedbackStatus.Planned, FeedbackStatus.NeedsInfo },
             _ => Enum.TryParse<FeedbackStatus>(filter.Status, ignoreCase: true, out var one) ? [one] : throw new NotFoundException(),
         };
-        var rows = await admin.ListAsync(statuses, Since(filter.Since), area, ratings, ct);
-        return View(new AdminFeedbackList(filter, rows));
+        return new AdminFeedbackList(filter, await admin.ListAsync(statuses, Since(filter.Since), area, ratings, ct));
     }
 
     [HttpGet("feedback/{id:int}")]
-    public async Task<IActionResult> Report(int id, CancellationToken ct)
+    public async Task<IActionResult> Report(int id, string? status, string? since, FeedbackArea? area, bool ratings, CancellationToken ct)
     {
         await admin.MarkSeenAsync(id, ct);
         var detail = await admin.ShowAsync(id, ct) ?? throw new NotFoundException();
+        ViewData["List"] = new AdminList("_Reports", await ReportsAsync(status, since, area, ratings, ct), $"{id}");
         ViewData["FoodId"] = await foods.AttachedAsync(detail.Context, ct);
         return View(detail);
     }
@@ -77,11 +85,21 @@ public class AdminFeedbackController(FeedbackAdmin admin, FoodAdmin foods, Admin
 
     [HttpGet("parses")]
     public async Task<IActionResult> Parses(bool flagged, string? since, CancellationToken ct) =>
-        View(new AdminParseList(flagged, since ?? "30d", await admin.ParsesAsync(Since(since ?? "30d"), flagged, 100, ct)));
+        View(await ParsesAsync(flagged, since, ct));
+
+    private async Task<AdminParseList> ParsesAsync(bool flagged, string? since, CancellationToken ct)
+    {
+        since ??= AdminParseList.DefaultSince;
+        return new AdminParseList(flagged, since, await admin.ParseRowsAsync(Since(since), flagged, 100, ct));
+    }
 
     [HttpGet("parses/{id:int}")]
-    public async Task<IActionResult> Parse(int id, CancellationToken ct) =>
-        View(await admin.ParseRunAsync(id, ct) ?? throw new NotFoundException());
+    public async Task<IActionResult> Parse(int id, bool flagged, string? since, CancellationToken ct)
+    {
+        var run = await admin.ParseRunAsync(id, ct) ?? throw new NotFoundException();
+        ViewData["List"] = new AdminList("_Parses", await ParsesAsync(flagged, since, ct), $"{id}");
+        return View(run);
+    }
 
     /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any.</summary>
     [HttpGet("parses/export")]
@@ -101,11 +119,21 @@ public class AdminFeedbackController(FeedbackAdmin admin, FoodAdmin foods, Admin
     }
 
     [HttpGet("errors")]
-    public async Task<IActionResult> Errors(string? since, CancellationToken ct) =>
-        View(new AdminErrorList(since ?? "7d", await admin.ErrorsAsync(Since(since ?? "7d"), ct)));
+    public async Task<IActionResult> Errors(string? since, CancellationToken ct)
+    {
+        ViewData["List"] = await SystemListAsync("errors", ct);
+        return View(new AdminErrorList(since ?? "7d", await admin.ErrorsAsync(Since(since ?? "7d"), ct)));
+    }
 
     [HttpGet("changelog")]
-    public async Task<IActionResult> Changelog(CancellationToken ct) => View(await admin.ChangelogAsync(50, ct));
+    public async Task<IActionResult> Changelog(CancellationToken ct)
+    {
+        ViewData["List"] = await SystemListAsync("changelog", ct);
+        return View(await admin.ChangelogAsync(50, ct));
+    }
+
+    private async Task<AdminList> SystemListAsync(string open, CancellationToken ct) =>
+        new(AdminSystemReport.List, await admin.SystemAsync(HttpContext, time.GetUtcNow(), ct), open);
 
     [HttpPost("changelog")]
     [EnableRateLimiting(RateLimits.Admin)]

@@ -1,0 +1,105 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Plate.Core.Domain;
+
+namespace Plate.E2E.Tests;
+
+/// <summary>The admin area's places on a phone and on a wide screen (SPEC 12).</summary>
+public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
+{
+    private async Task<Phone> UnlockedAsync(string browser, int width)
+    {
+        var phone = await AdminUnlockFlowTests.DevAsync(app, browser, width, () => { });
+        await using (var db = app.Db.CreateContext(null))
+        {
+            if (!await db.Feedback.IgnoreQueryFilters().AnyAsync())
+            {
+                var reporter = await db.Users.Select(u => u.Id).FirstAsync();
+                db.Feedback.AddRange(Enumerable.Range(1, 40).Select(i => new Feedback
+                {
+                    ClientId = Guid.NewGuid(), UserId = reporter, CreatedAt = DateTimeOffset.UtcNow.AddHours(-i), Status = FeedbackStatus.Planned, Area = FeedbackArea.CaloriesAndMaintenance,
+                    Message = $"Report {i}: the calories on Today don't match the ones on Food after I change the portion of a saved meal",
+                }));
+                db.Changelog.Add(new ChangelogEntry { CreatedAt = DateTimeOffset.UtcNow, TextEn = "Copy a meal from any day.", TextBg = "Копирай хранене от всеки ден." });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        await phone.GoAsync("/admin/unlock");
+        await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/admin");
+        return phone;
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 320)]
+    [InlineData(E2EFixture.WebKit, 390)]
+    [InlineData(E2EFixture.Chromium, 768)]
+    [InlineData(E2EFixture.WebKit, 1024)]
+    [InlineData(E2EFixture.Chromium, 1280)]
+    public async Task No_page_runs_off_the_side_and_the_tabs_stay_on_one_line(string browser, int width)
+    {
+        await using var phone = await UnlockedAsync(browser, width);
+        foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/labels", "/admin/people", "/admin/invites", "/admin/ai", "/admin/system" })
+        {
+            await phone.FitsAsync(path, "main .mode-tab, main .row-link");
+            (await phone.Page.EvaluateAsync<int>("() => new Set(Array.from(document.querySelectorAll('.admin > .mode-tabs .mode-tab'), (t) => Math.round(t.getBoundingClientRect().top))).size"))
+                .Should().Be(1, $"the five tabs of {path} are on one line at {width} px");
+        }
+
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        {
+            await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
+        }
+
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task On_a_wide_screen_a_report_opens_beside_the_list_which_stays_where_it_was(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 1280);
+        var list = phone.Page.Locator(".admin-list");
+        (await phone.Page.Locator(".admin-none").IsVisibleAsync()).Should().BeTrue();
+        var row = list.Locator("a.feedback-item", new() { HasText = "Report 12:" });
+        await row.ScrollIntoViewIfNeededAsync();
+        var scrolled = await list.EvaluateAsync<double>("el => el.scrollTop");
+        scrolled.Should().BeGreaterThan(200);
+        await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+
+        (await phone.Page.Locator(".admin-opened h1").InnerTextAsync()).Should().StartWith("Report #");
+        (await phone.Page.Locator(".admin-opened .feedback-message").First.InnerTextAsync()).Should().StartWith("Report 12:");
+        (await list.Locator(".is-open").InnerTextAsync()).Should().Contain("Report 12:");
+        (await list.EvaluateAsync<double>("el => el.scrollTop")).Should().BeApproximately(scrolled, 1);
+        var (left, right) = (await Phone.BoxAsync(list), await Phone.BoxAsync(phone.Page.Locator(".admin-opened")));
+        (left.X + left.Width).Should().BeLessThan(right.X + 1);
+        (left.Y + left.Height).Should().BeLessThanOrEqualTo(await phone.Page.EvaluateAsync<float>("() => innerHeight"), "its last row can be reached");
+
+        // Loaded by its address, the page shows its row in the list too.
+        await phone.GoAsync(new Uri(phone.Page.Url).PathAndQuery);
+        var open = await Phone.BoxAsync(list.Locator(".is-open"));
+        open.Y.Should().BeInRange(left.Y, left.Y + left.Height - open.Height);
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task On_a_phone_a_report_is_a_page_of_its_own_and_Back_leads_to_the_list(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        await phone.Page.Locator("select[name=area]").SelectOptionAsync("CaloriesAndMaintenance");
+        await phone.Page.WaitForURLAsync("**/admin?*area=CaloriesAndMaintenance*");
+        await phone.SettledAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-list a.feedback-item").First.TapAsync());
+
+        (await phone.Page.Locator(".admin-list").IsVisibleAsync()).Should().BeFalse();
+        (await phone.Page.Locator(".mode-tabs").IsVisibleAsync()).Should().BeFalse();
+        (await phone.Page.Locator("main h1").InnerTextAsync()).Should().StartWith("Report #");
+        (await phone.Page.Locator(".topbar.is-compact").CountAsync()).Should().Be(0, "its title is in view, so the bar doesn't repeat it");
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin?area=CaloriesAndMaintenance");
+        phone.ShouldHaveNoErrors();
+    }
+}

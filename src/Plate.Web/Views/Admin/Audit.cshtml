@@ -1,13 +1,13 @@
 @model List<AdminAuditRow>
 @{
     ViewData["Title"] = "Audit";
-    ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
+    ViewData["Place"] = AdminPlace.System;
+    ViewData["BackUrl"] = "/admin/system";
+    ViewData["BackLabel"] = "System";
 }
 <header class="page-head">
     <h1 class="large-title">Audit</h1>
 </header>
-<partial name="_AdminNav" />
 
 <section class="section">
     <div class="list">
@@ -16,8 +16,8 @@
             var e = a.Entry;
             <div class="row">
                 <span class="row-main">
-                    <span class="row-title">@e.Action@(e.Target is null ? "" : $" · {e.Target}")</span>
-                    <span class="row-sub admin-text" style="display: block">@e.At.ToUniversalTime().ToString("d MMM HH:mm") UTC · @(e.Via == Plate.Web.Data.AdminVia.Cli ? "CLI" : a.Email ?? "web")@(e.Ip is null ? "" : $" · {e.Ip}")@(e.Detail is null ? "" : $" · {e.Detail}")</span>
+                    <span class="row-title">@AdminWords.OfAction(e.Action)@(e.Target is null ? "" : $" · {e.Target}")</span>
+                    <span class="row-sub admin-text" style="display: block">@await When.ExactAsync(e.At) · @(e.Via == Plate.Web.Data.AdminVia.Cli ? "CLI" : a.Email ?? "web")@(e.Ip is null ? "" : $" · {e.Ip}")@(e.Detail is null ? "" : $" · {e.Detail}")</span>
                 </span>
             </div>
         }

@@ -21,9 +21,9 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
 
     private static async Task<HttpResponseMessage> PostAdminAsync(HttpClient client, string path)
     {
-        var fields = new Dictionary<string, string> { ["__RequestVerificationToken"] = await AppFactory.TokenAsync(client, "/admin/users") };
+        var fields = new Dictionary<string, string> { ["__RequestVerificationToken"] = await AppFactory.TokenAsync(client, "/admin/people") };
         var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
-        request.Headers.Referrer = new Uri("https://localhost/admin/users");
+        request.Headers.Referrer = new Uri("https://localhost/admin/people");
         return await client.SendAsync(request);
     }
 
@@ -67,7 +67,7 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
         link.Should().StartWith("https://localhost/reset/");
         html.Should().Contain("data-module=\"invite-link\"").And.Contain(email);
 
-        var again = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users"));
+        var again = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/people"));
         var token = link["https://localhost/reset/".Length..];
         again.Should().NotContain(token).And.Contain("reset link until").And.Contain("Revoke");
 
@@ -76,7 +76,7 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
 
         await using var db = fixture.CreateContext(null);
         var resetId = await db.PasswordResets.Where(r => r.UserId == userId).Select(r => r.Id).SingleAsync();
-        AppFactory.IsRedirectTo(await PostAdminAsync(admin, $"/admin/users/reset-links/{resetId}/revoke"), "/admin/users").Should().BeTrue();
+        AppFactory.IsRedirectTo(await PostAdminAsync(admin, $"/admin/users/reset-links/{resetId}/revoke"), "/admin/people").Should().BeTrue();
 
         var afterRevoke = WebUtility.HtmlDecode(await app.NewClient().GetStringAsync(new Uri(link).PathAndQuery));
         afterRevoke.Should().Contain("This reset link is no longer valid.").And.NotContain("name=\"password\"");
@@ -98,12 +98,12 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
             devId = await db.Users.Where(u => u.Email == devEmail).Select(u => u.Id).SingleAsync();
         }
 
-        var usersHtml = await admin.GetStringAsync("/admin/users");
+        var usersHtml = await admin.GetStringAsync("/admin/people");
         usersHtml.Should().NotContain($"/admin/users/{devId}/reset-link");
 
         var refused = await PostAdminAsync(admin, $"/admin/users/{devId}/reset-link");
-        AppFactory.IsRedirectTo(refused, "https://localhost/admin/users").Should().BeTrue();
-        var after = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/users"));
+        AppFactory.IsRedirectTo(refused, "https://localhost/admin/people").Should().BeTrue();
+        var after = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/people"));
         after.Should().Contain("Dev accounts can only be reset over SSH.");
     }
 

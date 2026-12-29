@@ -19,7 +19,9 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index(CancellationToken ct) => View(await StatusAsync(ct));
+
+    private async Task<OpenRouterStatus> StatusAsync(CancellationToken ct)
     {
         var tasks = new List<AiTaskStatus>();
         foreach (var task in Enum.GetValues<AiTask>())
@@ -28,7 +30,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
             tasks.Add(new AiTaskStatus(task, model, await openRouter.FindModelAsync(task, model, ct), await openRouter.GetEffortAsync(task, ct)));
         }
 
-        return View(new OpenRouterStatus(await openRouter.KeyStatusAsync(ct), tasks));
+        return new OpenRouterStatus(await openRouter.KeyStatusAsync(ct), tasks);
     }
 
     [HttpPost("key")]
@@ -60,11 +62,17 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     }
 
     [HttpGet("model/{task}")]
-    public async Task<IActionResult> Model(string task, CancellationToken ct) =>
-        AiTasks.FromSlug(task) is { } t
-            ? View(new ModelPickerViewModel(t, await openRouter.PickerModelsAsync(t, ct), await openRouter.GetModelAsync(t, ct), await accuracy.ForAsync(t, ct),
-                await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct)))
-            : NotFound();
+    public async Task<IActionResult> Model(string task, CancellationToken ct)
+    {
+        if (AiTasks.FromSlug(task) is not { } t)
+        {
+            return NotFound();
+        }
+
+        ViewData["List"] = new AdminList("_Ai", await StatusAsync(ct), AiTasks.Slug(t));
+        return View(new ModelPickerViewModel(t, await openRouter.PickerModelsAsync(t, ct), await openRouter.GetModelAsync(t, ct), await accuracy.ForAsync(t, ct),
+            await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct)));
+    }
 
     /// <summary>Sets the reasoning effort for a chat task's model, then runs that task's check with it.</summary>
     [HttpPost("effort/{task}")]
@@ -122,9 +130,12 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     }
 
     [HttpGet("eval")]
-    public async Task<IActionResult> Eval(CancellationToken ct) =>
-        View(new AdminEvalPage(evals.Current, await openRouter.GetModelAsync(AiTask.Parser, ct), await openRouter.GetModelAsync(AiTask.Matcher, ct),
+    public async Task<IActionResult> Eval(CancellationToken ct)
+    {
+        ViewData["List"] = new AdminList("_Ai", await StatusAsync(ct), "eval");
+        return View(new AdminEvalPage(evals.Current, await openRouter.GetModelAsync(AiTask.Parser, ct), await openRouter.GetModelAsync(AiTask.Matcher, ct),
             await openRouter.GetKeyAsync(ct) is not null, await openRouter.PickerModelsAsync(AiTask.Matcher, ct) ?? []));
+    }
 
     /// <summary>The progress block, polled by the Eval page while a run is going.</summary>
     [HttpGet("eval/status")]

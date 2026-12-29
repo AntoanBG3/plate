@@ -1,47 +1,7 @@
 @model AdminFoodList
-@using Plate.Web.Features.Admin
 @{
-    ViewData["Title"] = "Foods";
-    ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
-    var searched = !string.IsNullOrWhiteSpace(Model.Query);
+    ViewData["Title"] = "Food";
+    ViewData["Place"] = AdminPlace.Food;
+    ViewData["List"] = new AdminList("_Foods", Model);
+    ViewData["Opens"] = "Open a food to correct or remove it.";
 }
-<header class="page-head">
-    <h1 class="large-title">Foods</h1>
-</header>
-<partial name="_AdminNav" />
-
-<form method="get" action="/admin/foods" class="section" role="search">
-    <div class="search-field">
-        @Ui.Icon("search")
-        <input type="search" class="input" name="q" value="@Model.Query" placeholder="Name or barcode" aria-label="Name or barcode" enterkeyhint="search" autocomplete="off" />
-    </div>
-</form>
-
-<section class="section">
-    <h2 class="section-title">@(searched ? "Found" : "Latest typed in by hand")</h2>
-    <div class="list">
-        @foreach (var row in Model.Foods)
-        {
-            var f = row.Food;
-            <a class="row row-link" href="/admin/foods/@f.Id">
-                <span class="row-main">
-                    <span class="row-title" style="display: block">@f.Name</span>
-                    <span class="row-sub admin-text" style="display: block">@string.Join(" · ", new[]
-                    {
-                        f.NameBg == f.Name ? null : f.NameBg, f.Brand, f.Barcode,
-                        $"{Math.Round(f.KcalPer100g)} kcal, {f.ProteinPer100g.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} g protein",
-                        f.Source == FoodSource.Manual ? "by hand" : "Open Food Facts",
-                        row.ChangedAt is { } at ? $"changed {at.ToUniversalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : null,
-                    }.Where(s => !string.IsNullOrEmpty(s)))</span>
-                </span>
-                @Ui.Icon("chevron", "row-chevron")
-            </a>
-        }
-        @if (Model.Foods.Count == 0)
-        {
-            <div class="row"><span class="row-main footnote">Nothing here.</span></div>
-        }
-    </div>
-    <p class="section-footer">@(searched && Model.Foods.Count == FoodAdmin.MaxFound ? $"The first {FoodAdmin.MaxFound}. " : "")Shared foods typed in by hand and products scanned from Open Food Facts. USDA and reference foods, and the products of bg-foods.csv, are corrected in the seed files: the next start could undo a change made here.</p>
-</section>

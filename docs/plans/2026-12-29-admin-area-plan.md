@@ -66,8 +66,8 @@ The components the rest of the app is built from, and nothing made for the admin
 ## Work, in order
 
 Each is a pull request that can be merged by itself.
-1. **Getting in** (section 1): the unlock's length and cookie, unlocking from Settings, asking again. SPEC 12 and README. The change at Cloudflare is Antoan's to approve and is done with this one.
-2. **Tabs, addresses and layout** (2 and 5) with today's pages moved into them, and the two-column view.
+1. Done (#131). **Getting in** (section 1): the unlock's length and cookie, unlocking from Settings, asking again. SPEC 12 and README. The change at Cloudflare is Antoan's to approve and is done with this one.
+2. **Tabs, addresses and layout** (2 and 5) with today's pages moved into them, and the two-column view. Built with one difference: "2 h ago" is in the lists and the full time on the page a row opens, instead of on a tap, since a tap on a row opens it.
 3. **Inbox and report** (3). Needs a migration: when an error was dealt with and in which version.
 4. **Food, People, AI and System** (4), two pages at a time.
 

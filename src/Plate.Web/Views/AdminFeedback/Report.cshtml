@@ -3,22 +3,23 @@
 @{
     var r = Model.Row;
     ViewData["Title"] = $"Report #{r.Id}";
-    ViewData["BackUrl"] = "/admin/feedback";
-    ViewData["BackLabel"] = "Reports";
+    ViewData["Place"] = AdminPlace.Inbox;
+    ViewData["BackUrl"] = "/admin" + ((AdminFeedbackList)((AdminList)ViewData["List"]!).Model).Filter.Query;
+    ViewData["BackLabel"] = "Inbox";
     var language = Model.Context?["language"]?.ToString();
     var justFixed = Context.Request.Query["fixed"] == "1";
 }
 <header class="page-head">
     <h1 class="large-title">Report #@r.Id</h1>
-    <p class="subhead">@r.Reporter · @r.CreatedAt.ToUniversalTime().ToString("d MMM yyyy HH:mm") UTC · @r.Source / @r.Kind / @r.Area@(language is null ? "" : $" · writes in {language}")</p>
+    <p class="subhead">@r.Reporter · @await When.ExactAsync(r.CreatedAt) · @AdminWords.Of(r.Kind) · @AdminWords.Of(r.Area) · from @AdminWords.Of(r.Source).ToLowerInvariant()@(language is null ? "" : $" · writes in {language}")</p>
 </header>
 
 <section class="section">
     <div class="list">
         <div class="feedback-item">
             <div class="feedback-head">
-                <span class="footnote">@(r.Rating is { } rating ? $"Rated {rating.ToString().ToLowerInvariant()}" : "Message")@(r.Reasons != ParseReason.None ? ": " + r.Reasons : "")</span>
-                <span class="chip@(r.Status == FeedbackStatus.Fixed ? " good" : "")">@r.Status</span>
+                <span class="footnote">@(r.Rating is { } rating ? $"Rated {AdminWords.Of(rating).ToLowerInvariant()}" : "Message")@(r.Reasons != ParseReason.None ? ": " + AdminWords.Of(r.Reasons).ToLowerInvariant() : "")</span>
+                <span class="chip@(r.Status == FeedbackStatus.Fixed ? " good" : "")">@AdminWords.Of(r.Status)</span>
             </div>
             <p class="feedback-message admin-text">@(r.Message ?? "(no message)")</p>
         </div>
@@ -32,7 +33,7 @@
     </div>
     @if (Model.FixedInVersion is not null || Model.StatusChangedAt is not null)
     {
-        <p class="section-footer">@(Model.StatusChangedAt is { } changed ? $"Changed {changed.ToUniversalTime():d MMM HH:mm} UTC" : "")@(Model.FixedInVersion is { } v ? $", fixed in {v}" : "")</p>
+        <p class="section-footer">@if (Model.StatusChangedAt is { } changed) {<text>Changed @await When.ExactAsync(changed).</text>}@(Model.FixedInVersion is { } v ? $" Fixed in {v}." : "")</p>
     }
 </section>
 
@@ -55,7 +56,7 @@
             <select id="status" name="status">
                 @foreach (var s in Enum.GetValues<FeedbackStatus>())
                 {
-                    <option value="@s" selected="@(s == r.Status)">@s</option>
+                    <option value="@s" selected="@(s == r.Status)">@AdminWords.Of(s)</option>
                 }
             </select>
         </div>

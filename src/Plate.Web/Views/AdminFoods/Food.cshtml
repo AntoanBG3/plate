@@ -3,8 +3,9 @@
     var food = Model.Food;
     // No ViewData["Page"]: with the list's name the browser would take the list after saving for this page and keep this address (nav.js).
     ViewData["Title"] = food.Name;
-    ViewData["BackUrl"] = "/admin/foods";
-    ViewData["BackLabel"] = "Foods";
+    ViewData["Place"] = AdminPlace.Food;
+    ViewData["BackUrl"] = "/admin/food" + ((AdminFoodList)((AdminList)ViewData["List"]!).Model).Query;
+    ViewData["BackLabel"] = "Food";
     string? Value(decimal? v) => v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     void Amount(string id, string label, decimal? value, int max, string? unit = "g", bool required = true)
@@ -27,7 +28,6 @@
     <h1 class="large-title">@food.Name</h1>
     <p class="subhead">@(food.Source == FoodSource.Manual ? "Typed in by hand" : "From Open Food Facts") · in the log of @Model.Accounts @(Model.Accounts == 1 ? "account" : "accounts"), @Model.Entries @(Model.Entries == 1 ? "entry" : "entries")</p>
 </header>
-<partial name="_AdminNav" />
 
 <form method="post" asp-antiforgery="true" action="/admin/foods/@food.Id">
     <div class="list">

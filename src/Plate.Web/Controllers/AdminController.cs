@@ -4,7 +4,6 @@ using Plate.Web.Features;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Localization;
-using Plate.Web.Integrations;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,14 +13,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>The admin area's dashboard, users and audit pages (SPEC 12). Admin views are English only.</summary>
+/// <summary>The admin area's People and System places and the audit log (SPEC 12). Admin views are English only.</summary>
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AdminController(
     UserManager<AppUser> users,
     FeedbackAdmin feedback,
-    OpenRouterSettings openRouter,
     PasswordResetAdmin resets,
     UserEditor editor,
     UserDeleter deleter,
@@ -29,22 +27,10 @@ public class AdminController(
     AppDbContext db,
     TimeProvider time) : Controller
 {
-    [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
-    {
-        var models = new List<AiTaskStatus>();
-        foreach (var task in Enum.GetValues<AiTask>())
-        {
-            var model = await openRouter.GetModelAsync(task, ct);
-            models.Add(new AiTaskStatus(task, model, null));
-        }
+    private const string PeopleUrl = "/admin/people";
 
-        return View(new AdminDashboard(
-            await feedback.DigestAsync(time.GetUtcNow().AddDays(-7), ct),
-            await openRouter.KeyStatusAsync(ct),
-            models,
-            AdminUnlock.Current(HttpContext)?.Expires));
-    }
+    [HttpGet("system")]
+    public async Task<IActionResult> System(CancellationToken ct) => View(await feedback.SystemAsync(HttpContext, time.GetUtcNow(), ct));
 
     [HttpPost("lock")]
     public async Task<IActionResult> Lock(CancellationToken ct)
@@ -55,8 +41,13 @@ public class AdminController(
         return Redirect("/settings");
     }
 
-    [HttpGet("users")]
+    [HttpGet("people")]
     public async Task<IActionResult> Users(CancellationToken ct) => View(await UsersPageAsync(null, ct));
+
+    /// <summary>The list's earlier address, and the one a reload asks for after a reset link was made.</summary>
+    [HttpGet("users")]
+    [HttpGet("users/{id}/reset-link")]
+    public IActionResult OldUsers() => Redirect(PeopleUrl);
 
     /// <summary>Renders the page with the new reset link instead of redirecting, so the token never passes through TempData.</summary>
     [HttpPost("users/{id}/reset-link")]
@@ -77,11 +68,16 @@ public class AdminController(
     {
         await resets.RevokeAsync(id, ct);
         TempData.Notice(new Core.Text.LocalText("Reset link revoked."));
-        return Redirect("/admin/users");
+        return Redirect(PeopleUrl);
     }
 
     [HttpGet("users/{id}")]
-    public async Task<IActionResult> EditUser(string id, CancellationToken ct) => View("User", await editor.GetAsync(id, ct));
+    public async Task<IActionResult> EditUser(string id, CancellationToken ct)
+    {
+        var user = await editor.GetAsync(id, ct);
+        ViewData["List"] = new AdminList("_Accounts", await UsersPageAsync(null, ct), id);
+        return View("User", user);
+    }
 
     [HttpPost("users/{id}")]
     [Authorize(Policy = AdminPolicy.Confirmed)]
@@ -90,7 +86,7 @@ public class AdminController(
     {
         await editor.UpdateAsync(id, name, email, ct);
         TempData.Notice(new Core.Text.LocalText("Account saved."));
-        return Redirect("/admin/users");
+        return Redirect(PeopleUrl);
     }
 
     /// <summary>Deletes an account and all its data once its email is typed again, as <c>delete-user</c> asks for it.</summary>
@@ -107,7 +103,7 @@ public class AdminController(
 
         await deleter.DeleteAsync(user, ct);
         TempData.Notice(new Core.Text.LocalText("Account deleted."));
-        return Redirect("/admin/users");
+        return Redirect(PeopleUrl);
     }
 
     private async Task<AdminUsersPage> UsersPageAsync(NewPasswordReset? created, CancellationToken ct)
@@ -137,6 +133,7 @@ public class AdminController(
     {
         var entries = await audit.RecentAsync(DateTimeOffset.MinValue, 200, ct);
         var ids = entries.Select(e => e.UserId).OfType<string>().Distinct().ToList();
+        ViewData["List"] = new AdminList(AdminSystemReport.List, await feedback.SystemAsync(HttpContext, time.GetUtcNow(), ct), "audit");
         var emails = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "?", ct);
         return View(entries.Select(e => new AdminAuditRow(e, e.UserId is { } id ? emails.GetValueOrDefault(id) : null)).ToList());
     }

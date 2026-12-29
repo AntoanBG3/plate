@@ -192,6 +192,12 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
         digest.ParseBreakdown.Should().Be(new ParseCorrectionBreakdown(TotalItems: 2, Untouched: 0, GuessedAmountFixed: 1, StatedAmountFixed: 0, FoodErrors: 0, StateChosen: 1));
         (await admin.ParsesAsync(since, flaggedOnly: true, 20, default))
             .Select(r => r.Id).Should().Equal(banana.RunId!.Value);
+        // The admin area's list reads the same runs its own way.
+        (await admin.ParseRowsAsync(since, flaggedOnly: true, 20, default)).Select(r => r.Id).Should().Equal(banana.RunId!.Value);
+        var rows = await admin.ParseRowsAsync(since, flaggedOnly: false, 20, default);
+        rows.Select(r => r.Id).Should().Equal(banana.RunId!.Value, rice.RunId!.Value);
+        rows[0].Text.Should().Be("a banana");
+        rows[0].ConfirmedAt.Should().NotBeNull();
     }
 
     [Fact]

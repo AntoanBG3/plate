@@ -214,6 +214,7 @@ builder.Services.AddHttpClient<IFoodDatabase, OpenFoodFactsClient>(c =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd(string.IsNullOrWhiteSpace(contact) ? "Plate/1.0" : $"Plate/1.0 ({contact})");
 }).CountCalls(ExternalCallCounter.OpenFoodFacts);
 builder.Services.AddScoped<UserTime>();
+builder.Services.AddScoped<Plate.Web.Features.Admin.AdminTime>();
 builder.Services.AddScoped<UserCreator>();
 builder.Services.AddScoped<InviteService>();
 builder.Services.AddScoped<PasswordResetService>();

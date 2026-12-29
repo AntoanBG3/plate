@@ -1,13 +1,13 @@
 @model List<ChangelogEntry>
 @{
     ViewData["Title"] = "What's new";
-    ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
+    ViewData["Place"] = AdminPlace.System;
+    ViewData["BackUrl"] = "/admin/system";
+    ViewData["BackLabel"] = "System";
 }
 <header class="page-head">
     <h1 class="large-title">What's new</h1>
 </header>
-<partial name="_AdminNav" />
 
 <section class="section">
     <h2 class="section-title">Add a line</h2>
@@ -29,7 +29,7 @@
         {
             <div class="feedback-item">
                 <div class="feedback-head">
-                    <span class="footnote">#@c.Id · @c.CreatedAt.ToUniversalTime().ToString("d MMM yyyy")@(c.FeedbackId is { } fid ? $" · report #{fid}" : "")@(c.Version is { } v ? $" · {v}" : "")</span>
+                    <span class="footnote">#@c.Id · @await When.AgoAsync(c.CreatedAt)@(c.FeedbackId is { } fid ? $" · report #{fid}" : "")@(c.Version is { } v ? $" · {v}" : "")</span>
                     <form method="post" asp-antiforgery="true" action="/admin/changelog/@c.Id/remove" data-confirm="Remove this line? Anyone who hasn't seen it yet won't.">
                         <button type="submit" class="btn btn-plain" style="color: var(--destructive)">Remove</button>
                     </form>

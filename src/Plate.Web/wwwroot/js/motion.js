@@ -101,7 +101,8 @@
             titleObserver = null;
         }
         const bar = document.querySelector("[data-topbar]");
-        const title = document.querySelector(".large-title");
+        // In the admin area the title of what is open: the list's own is hidden on a phone.
+        const title = document.querySelector(".admin-opened .large-title") || document.querySelector(".large-title");
         if (!bar) {
             return;
         }

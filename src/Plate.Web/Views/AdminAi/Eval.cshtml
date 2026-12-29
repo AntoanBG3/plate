@@ -1,14 +1,14 @@
 @model AdminEvalPage
 @{
     ViewData["Title"] = "Eval";
-    ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
+    ViewData["Place"] = AdminPlace.AI;
+    ViewData["BackUrl"] = "/admin/ai";
+    ViewData["BackLabel"] = "AI";
 }
 <header class="page-head">
     <h1 class="large-title">Eval</h1>
     <p class="subhead">Re-runs the live parser and matcher on saved parses and compares them with what was saved. Spends OpenRouter credit.</p>
 </header>
-<partial name="_AdminNav" />
 
 <partial name="_EvalStatus" model="Model.Job" />
 

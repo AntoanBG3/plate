@@ -16,7 +16,7 @@
             <div class="row">
                 <span class="row-main">
                     <span class="row-title">@(Model.Running ? $"{Model.Done} of {(Model.Total == 0 ? "?" : Model.Total.ToString())} parses" : Model.Report is { } done ? ParseEvaluation.TotalLine(done) : Model.Error)</span>
-                    <span class="row-sub" style="display: block">Started @Model.StartedAt.ToUniversalTime().ToString("d MMM HH:mm") UTC, latest @Model.Request.Limit@(Model.Request.FlaggedOnly ? " flagged" : "")@(Model.Report is { } r ? $", parser {r.ParserModel}, matcher {r.MatcherModel}" : "")</span>
+                    <span class="row-sub" style="display: block">Started @await When.ExactAsync(Model.StartedAt), latest @Model.Request.Limit@(Model.Request.FlaggedOnly ? " flagged" : "")@(Model.Report is { } r ? $", parser {r.ParserModel}, matcher {r.MatcherModel}" : "")</span>
                 </span>
             </div>
         </div>

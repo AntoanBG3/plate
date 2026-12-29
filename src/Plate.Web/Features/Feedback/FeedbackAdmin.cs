@@ -19,6 +19,9 @@ public record ParseRunDetail(int Id, DateTimeOffset CreatedAt, string Reporter, 
     IReadOnlyList<(int? Item, FeedbackRating? Rating, ParseReason Reasons, string? Message)> Ratings, int? NamerMs = null, int? TotalMs = null, int? EstimateMs = null,
     bool FromPhoto = false);
 
+/// <summary>A parse run in a list.</summary>
+public record ParseRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt, int Ratings);
+
 /// <summary>What the user's actions say about one parsed item.</summary>
 public static class EvalVerdict
 {
@@ -186,12 +189,18 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
 
         if (!includeRatings)
         {
-            // A bare thumbs up says nothing to act on; a thumbs down is worth a look, with or without words.
-            query = query.Where(f => f.Source != FeedbackSource.ParseRating || f.Rating == FeedbackRating.Down);
+            query = WorthALook(query);
         }
 
         return await Rows(query.OrderByDescending(f => f.CreatedAt).Take(200), ct);
     }
+
+    /// <summary>Whether a report hasn't been opened yet: the dot on the admin area's Inbox.</summary>
+    public Task<bool> AnyNewAsync(CancellationToken ct) => WorthALook(AllFeedback).AnyAsync(f => f.Status == FeedbackStatus.New, ct);
+
+    /// <summary>A bare thumbs up says nothing to act on; a thumbs down is worth a look, with or without words.</summary>
+    private static IQueryable<Core.Domain.Feedback> WorthALook(IQueryable<Core.Domain.Feedback> feedback) =>
+        feedback.Where(f => f.Source != FeedbackSource.ParseRating || f.Rating == FeedbackRating.Down);
 
     public async Task<FeedbackDetail?> ShowAsync(int id, CancellationToken ct)
     {
@@ -274,14 +283,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
     /// <summary>Parse runs since a time, newest first; with <paramref name="flaggedOnly"/>, only those corrected or rated down.</summary>
     public async Task<List<ParseRunDetail>> ParsesAsync(DateTimeOffset since, bool flaggedOnly, int limit, CancellationToken ct)
     {
-        var rated = AllFeedback.Where(f => f.ParseRunId != null && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None)).Select(f => f.ParseRunId);
-        var ids = await db.ParseRuns.IgnoreQueryFilters()
-            .Where(r => r.CreatedAt >= since)
-            .Where(r => !flaggedOnly || (r.Corrections != ParseCorrection.None && r.Corrections != ParseCorrection.StateChanged) || rated.Contains(r.Id))
-            .OrderByDescending(r => r.CreatedAt)
-            .Select(r => r.Id)
-            .Take(limit)
-            .ToListAsync(ct);
+        var ids = await Latest(since, flaggedOnly, limit).Select(r => r.Id).ToListAsync(ct);
         var result = new List<ParseRunDetail>();
         foreach (var id in ids)
         {
@@ -289,6 +291,27 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         }
 
         return result;
+    }
+
+    /// <summary>The same runs as <see cref="ParsesAsync"/> with only what a list shows, in one query.</summary>
+    public async Task<List<ParseRow>> ParseRowsAsync(DateTimeOffset since, bool flaggedOnly, int limit, CancellationToken ct)
+    {
+        var names = db.Profiles.IgnoreQueryFilters();
+        var ratings = AllFeedback;
+        return await Latest(since, flaggedOnly, limit)
+            .Select(r => new ParseRow(r.Id, r.CreatedAt, names.Where(p => p.UserId == r.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? "?",
+                r.Text, r.Corrections, r.ConfirmedAt, ratings.Count(f => f.ParseRunId == r.Id)))
+            .ToListAsync(ct);
+    }
+
+    private IQueryable<ParseRun> Latest(DateTimeOffset since, bool flaggedOnly, int limit)
+    {
+        var rated = AllFeedback.Where(f => f.ParseRunId != null && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None)).Select(f => f.ParseRunId);
+        return db.ParseRuns.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.CreatedAt >= since)
+            .Where(r => !flaggedOnly || (r.Corrections != ParseCorrection.None && r.Corrections != ParseCorrection.StateChanged) || rated.Contains(r.Id))
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(limit);
     }
 
     /// <summary>

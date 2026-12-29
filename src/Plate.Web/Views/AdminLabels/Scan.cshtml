@@ -2,18 +2,20 @@
 @{
     var scan = Model.Detail.Scan;
     ViewData["Title"] = $"Label {scan.Id}";
-    ViewData["BackUrl"] = "/admin/labels";
+    var list = (AdminLabelList)((AdminList)ViewData["List"]!).Model;
+    ViewData["Place"] = AdminPlace.Food;
+    ViewData["BackUrl"] = "/admin/labels" + list.Query;
     ViewData["BackLabel"] = "Labels";
 }
 <header class="page-head">
     <h1 class="large-title">Label @scan.Id</h1>
-    <p class="subhead">@scan.Reporter · @scan.CreatedAt.ToUniversalTime().ToString("d MMM yyyy HH:mm") UTC · @scan.Model · @scan.LatencyMs ms</p>
+    <p class="subhead">@scan.Reporter · @await When.ExactAsync(scan.CreatedAt) · @scan.Model · @scan.LatencyMs ms</p>
 </header>
 <section class="section">
     @if (scan.PhotoCount > 0 && !Model.ShowPhotos)
     {
         @* The photos need a passkey used lately: this opens the same page once passkey.js has asked for it. *@
-        <a class="btn btn-tinted btn-block" href="/admin/labels/@scan.Id" data-passkey="confirmed" data-replace>@Ui.Icon("key")Show the @(scan.PhotoCount == 1 ? "photo" : "photos")</a>
+        <a class="btn btn-tinted btn-block" href="/admin/labels/@scan.Id@list.Query" data-passkey="confirmed" data-replace>@Ui.Icon("key")Show the @(scan.PhotoCount == 1 ? "photo" : "photos")</a>
     }
     else if (scan.PhotoCount > 0)
     {
