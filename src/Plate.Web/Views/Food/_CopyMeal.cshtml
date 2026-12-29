@@ -7,8 +7,9 @@
 <div class="list">
     <div class="field-row">
         <label for="copy-from">@L["Day"]</label>
-        <input id="copy-from" type="date" name="from" value="@(Model.From is { } f ? Iso(f) : "")" min="@Iso(Plate.Web.Features.Food.FoodDays.Earliest)" max="@Iso(Model.Today)"
-               hx-get="/food/copy?date=@Iso(Model.Date)&amp;meal=@Model.Meal" hx-trigger="change delay:300ms" hx-target="#copy-meals" hx-select="#copy-meals" hx-swap="outerHTML" hx-sync="this:replace" />
+        @* An iPhone draws an empty date field blank, so the word stands in for it while the field is empty (:invalid). *@
+        <span class="date-choice"><input id="copy-from" type="date" name="from" required value="@(Model.From is { } f ? Iso(f) : "")" min="@Iso(Plate.Web.Features.Food.FoodDays.Earliest)" max="@Iso(Model.Today)"
+               hx-get="/food/copy?date=@Iso(Model.Date)&amp;meal=@Model.Meal" hx-trigger="change delay:300ms" hx-target="#copy-meals" hx-select="#copy-meals" hx-swap="outerHTML" hx-sync="this:replace" /><span aria-hidden="true">@L["Choose"]</span></span>
     </div>
 </div>
 <div id="copy-meals" class="section" style="margin-top: var(--s-4)" aria-live="polite">

@@ -962,6 +962,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .ex-actions button.is-holding { background: var(--accent-soft); }
 .ex-actions .icon { width: 16px; height: 16px; color: var(--accent-text); }
 @keyframes done-pop { from { transform: scale(0.88); } to { transform: scale(1); } }
+/* The hold timer has a line of its own: its word gets shorter when it starts, and Stop must stay under the finger. */
+.ex-actions [data-hold-timer] { flex: 1 0 100%; justify-content: center; }
 
 /* Context menu: grows a little out of its trigger and is there within 180 ms; it leaves faster than it came. Opened
    many times a day, so no more than that: it starts near full size (never from nothing) and its items don't stagger. */
