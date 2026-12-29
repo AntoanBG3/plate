@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Plate.Web.Tests;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.E2E.Tests;
@@ -168,8 +169,10 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await Plate.Web.Cli.RoleCommand.RunAsync(app.App.Services, ["role", "grant", "dev", "--email", phone.Email], new StringWriter())).Should().Be(0);
 
         // Add one in Settings.
-        await phone.GoAsync("/settings/security");
-        await phone.NavigateByAsync(() => phone.Page.Locator("[data-module=passkey-add]").TapAsync());
+        await phone.AddPasskeyAsync("not the password", refused: true);
+        await phone.Page.Locator("#passkey-sheet [role=alert]", new() { HasText = "The current password is wrong." }).WaitForAsync();
+        await phone.AddPasskeyAsync(AppFactory.Password);
+        phone.Errors.RemoveAll(e => e.Contains("400")); // The browser's own line about the refused password.
         await using (var db = app.Db.CreateContext(null))
         {
             var userId = await app.UserIdAsync(phone);

@@ -54,8 +54,7 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await app.PhoneAsync(E2EFixture.Chromium, 390);
         await phone.SignInAsync(devEmail, devPassword);
         await phone.AddVirtualAuthenticatorAsync();
-        await phone.GoAsync("/settings/security");
-        await phone.NavigateByAsync(() => phone.Page.Locator("[data-module=passkey-add]").TapAsync());
+        await phone.AddPasskeyAsync(devPassword);
         await phone.GoAsync("/admin/unlock");
         await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin") && !url.Contains("/unlock"));
 

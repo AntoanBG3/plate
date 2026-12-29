@@ -23,6 +23,15 @@
 
     history.scrollRestoration = "manual";
 
+    // This page loaded again in full after a change on it (below): back to where the user was.
+    if (history.state?.keepY) {
+        window.scrollTo(0, history.state.keepY);
+        history.replaceState(Object.assign({}, history.state, { keepY: undefined }), "");
+    }
+
+    // Links that show the same page with another choice: a range, a way to add food.
+    const PICKERS = ".segmented, .mode-tabs";
+
     // Thrown when the response can't be swapped into this page: a different shell (signed in or out, another
     // language) or no app shell at all. Loads the final URL normally; never re-sends a form.
     class FullLoad extends Error {
@@ -637,6 +646,12 @@
             }
             if (error instanceof FullLoad) {
                 forget();
+                if (keepScroll && error.url === location.href) {
+                    // A new language, say: the same page, whose place is kept in its history entry.
+                    history.replaceState(Object.assign({}, history.state, { keepY: window.scrollY }), "");
+                    location.reload();
+                    return;
+                }
                 location.href = error.url;
             } else if (shownEarly) {
                 window.gymToast?.(t("Couldn't load the page."));
@@ -664,7 +679,7 @@
             markActiveTab(url.pathname.split("/")[1] || "today");
         }
         // data-replace: a choice on the page (a mode tab), not somewhere to go back to.
-        go(url, { push: !a.closest("[data-replace]") });
+        go(url, { push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS) });
     });
 
     // Plain POST forms (no htmx): submit with fetch, follow the redirect, swap the result. The form's buttons stay

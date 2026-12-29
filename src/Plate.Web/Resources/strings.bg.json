@@ -1513,5 +1513,7 @@
   "Fix it for me only": "Поправи я само за мен",
   "You get a copy of your own. Nothing changes for others.": "Получаваш свое копие. За другите нищо не се променя.",
   "Report it": "Съобщи за нея",
-  "So it can be corrected for everyone.": "За да може да се поправи за всички."
+  "So it can be corrected for everyone.": "За да може да се поправи за всички.",
+  "So that nobody else holding your phone can add one.": "За да не може друг, който държи телефона ти, да добави свой.",
+  "Continue": "Продължи"
 }

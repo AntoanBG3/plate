@@ -80,13 +80,15 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
         return (client, await context.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
     }
 
+    /// <summary>The password of every account <see cref="CreateUserAsync"/> makes.</summary>
+    public const string Password = "correct horse battery";
+
     /// <summary>A new account. Unless <paramref name="onboarded"/> is false it has done the setup chat, so pages load directly.</summary>
     public async Task<(string Email, string Password)> CreateUserAsync(bool onboarded = true)
     {
         var email = $"{Guid.NewGuid():N}@test.local";
-        const string password = "correct horse battery";
         using var scope = Services.CreateScope();
-        var errors = await scope.ServiceProvider.GetRequiredService<UserCreator>().CreateAsync(email, "Test", password, default);
+        var errors = await scope.ServiceProvider.GetRequiredService<UserCreator>().CreateAsync(email, "Test", Password, default);
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(string.Join(" ", errors));
@@ -100,7 +102,7 @@ public sealed class AppFactory(PostgresFixture db, int loginLimit = 1000, IDicti
                 .ExecuteUpdateAsync(p => p.SetProperty(x => x.OnboardedAt, DateTimeOffset.UtcNow));
         }
 
-        return (email, password);
+        return (email, Password);
     }
 
     public static async Task<string> TokenAsync(HttpClient client, string path) => Token(await client.GetStringAsync(path), path);
