@@ -779,6 +779,7 @@
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
@@ -1485,6 +1486,9 @@
   ],
   "Fish and seafood": [
     "enum"
+  ],
+  "Fix it for me only": [
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
   "Fix your feet in the machine with your hips on the pad. Lower your upper body with a flat back and raise it until your body is in a straight line.": [
     "exercise"
@@ -3019,6 +3023,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Report it": [
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
+  ],
   "Report this": [
     "src/Plate.Web/Views/Home/Error.cshtml"
   ],
@@ -3439,6 +3446,9 @@
   "Snack": [
     "enum"
   ],
+  "So it can be corrected for everyone.": [
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
+  ],
   "Some foods have no fiber or saturated fat value, so these are at least what is shown.": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -3462,6 +3472,11 @@
   ],
   "Something's wrong": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Something's wrong?": [
+    "src/Plate.Web/Views/Food/Barcode.cshtml",
+    "src/Plate.Web/Views/Food/Entry.cshtml",
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
   "Speed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
@@ -4542,6 +4557,9 @@
   ],
   "You can't log food for a future day.": [
     "src/Plate.Web/Features/Food/FoodDays.cs"
+  ],
+  "You get a copy of your own. Nothing changes for others.": [
+    "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
   "You reach {0} kg if you go on like this.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"

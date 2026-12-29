@@ -44,6 +44,10 @@
 </header>
 
 <form method="post" asp-antiforgery="true" action="@(isNew ? "/settings/foods" : $"/settings/foods/{Model.Id}")">
+    @if (Model.CopyOf is { } copyOf)
+    {
+        <input type="hidden" name="from" value="@copyOf" />
+    }
     <div class="list">
         <div class="field-row stacked"><label for="name" class="sr-only">@L["Name"]</label><input id="name" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" placeholder="@L["Food name, e.g. Кисело мляко 2%"]" /></div>
         @if (Model.Shared)

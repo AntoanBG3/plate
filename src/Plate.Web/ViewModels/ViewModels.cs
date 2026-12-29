@@ -39,7 +39,8 @@ public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<Workou
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Shared">Other accounts use it too: a change counts for all of them, and it is unshared instead of deleted.</param>
-public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food, bool Shared = false);
+/// <param name="CopyOf">The shared food a new one is filled in from ("Fix it for me only").</param>
+public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food, bool Shared = false, int? CopyOf = null);
 
 /// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Todays">For a new one, the measurement today already has, or null.</param>

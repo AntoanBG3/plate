@@ -17,7 +17,7 @@ namespace Plate.Web.Controllers;
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminFeedbackController(FeedbackAdmin admin, AdminAuditLog audit, TimeProvider time) : Controller
+public class AdminFeedbackController(FeedbackAdmin admin, FoodAdmin foods, AdminAuditLog audit, TimeProvider time) : Controller
 {
     [HttpGet("feedback")]
     public async Task<IActionResult> List(string? status, string? since, FeedbackArea? area, bool ratings, CancellationToken ct)
@@ -38,6 +38,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, AdminAuditLog audit, T
     {
         await admin.MarkSeenAsync(id, ct);
         var detail = await admin.ShowAsync(id, ct) ?? throw new NotFoundException();
+        ViewData["FoodId"] = await foods.AttachedAsync(detail.Context, ct);
         return View(detail);
     }
 
