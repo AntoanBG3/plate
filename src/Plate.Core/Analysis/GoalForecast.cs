@@ -17,14 +17,18 @@ public enum ForecastKind
     /// <summary>At this pace the goal is more than <see cref="GoalForecast.MaxDays"/> days away.</summary>
     TooFar,
 
-    /// <summary>There are too few weigh-ins, or they are from too few days.</summary>
+    /// <summary>There are too few weigh-ins.</summary>
     TooFewWeighIns,
+
+    /// <summary>There are enough weigh-ins, but the first and the last are too close together.</summary>
+    TooFewDays,
 }
 
 /// <summary>When the goal weight is reached if the weight keeps changing as it did in the last four weeks (SPEC 5.13).</summary>
-/// <param name="Line">The regression line; null for <see cref="ForecastKind.TooFewWeighIns"/>.</param>
+/// <param name="Line">The regression line; null for <see cref="ForecastKind.TooFewWeighIns"/> and <see cref="ForecastKind.TooFewDays"/>.</param>
 /// <param name="Date">Only for <see cref="ForecastKind.Reaches"/>.</param>
-public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? Date = null)
+/// <param name="SpanDays">Only for <see cref="ForecastKind.TooFewDays"/>: the days from the first weigh-in to the last.</param>
+public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? Date = null, int? SpanDays = null)
 {
     /// <summary>The weigh-ins used: those of today and of this many days before it.</summary>
     public const int WindowDays = 28;
@@ -49,18 +53,22 @@ public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? 
     /// </summary>
     public static TrendLine? RecentLine(IEnumerable<DayValue> weighIns, DateOnly today)
     {
-        var recent = weighIns.Where(w => w.Date >= today.AddDays(-WindowDays) && w.Date <= today).ToList();
-        return recent.Count < MinWeighIns || recent.Max(w => w.Date).DayNumber - recent.Min(w => w.Date).DayNumber < MinSpanDays
-            ? null
-            : LinearRegression.Fit(recent);
+        var recent = Recent(weighIns, today);
+        return recent.Count < MinWeighIns || Span(recent) < MinSpanDays ? null : LinearRegression.Fit(recent);
     }
 
+    private static List<DayValue> Recent(IEnumerable<DayValue> weighIns, DateOnly today) =>
+        weighIns.Where(w => w.Date >= today.AddDays(-WindowDays) && w.Date <= today).ToList();
+
+    private static int Span(List<DayValue> recent) => recent.Max(w => w.Date).DayNumber - recent.Min(w => w.Date).DayNumber;
+
     /// <param name="goal">A cut or a bulk; which way the goal weight has to be reached from.</param>
-    public static GoalForecast For(IEnumerable<DayValue> weighIns, DateOnly today, Goal goal, decimal goalKg)
+    public static GoalForecast For(IReadOnlyCollection<DayValue> weighIns, DateOnly today, Goal goal, decimal goalKg)
     {
         if (RecentLine(weighIns, today) is not { } line)
         {
-            return new GoalForecast(ForecastKind.TooFewWeighIns);
+            var recent = Recent(weighIns, today);
+            return recent.Count < MinWeighIns ? new GoalForecast(ForecastKind.TooFewWeighIns) : new GoalForecast(ForecastKind.TooFewDays, SpanDays: Span(recent));
         }
 
         // Down on a cut, up on a bulk.

@@ -54,7 +54,8 @@ public class GoalForecastTests
         GoalForecast.RecentLine(Enumerable.Range(0, 6).Select(i => new DayValue(Today.AddDays(-4 * i), 80)), Today).Should().BeNull();
         GoalForecast.RecentLine(Steady(80, -0.1m, 14), Today).Should().BeNull("the first and the last are 13 days apart");
         GoalForecast.RecentLine(Steady(80, -0.1m, 15), Today).Should().NotBeNull();
-        GoalForecast.For(Steady(80, -0.1m, 14), Today, Goal.Cut, 78).Kind.Should().Be(ForecastKind.TooFewWeighIns);
+        GoalForecast.For(Steady(80, -0.1m, 6), Today, Goal.Cut, 78).Should().Be(new GoalForecast(ForecastKind.TooFewWeighIns));
+        GoalForecast.For(Steady(80, -0.1m, 14), Today, Goal.Cut, 78).Should().Be(new GoalForecast(ForecastKind.TooFewDays, SpanDays: 13));
     }
 
     [Fact]

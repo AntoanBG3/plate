@@ -66,7 +66,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             CutCheck.OnBreak(profile, today) ? profile.DietBreakUntil : null,
             await summaries.StateAsync(ct),
             doneToday,
-            Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), profile.Goal)));
+            Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), cutChecks, CutCheck.Dismissed(profile, today))));
     }
 
     /// <summary>Writes last week's summary when Today had none to show (SPEC 6.5); empty when it can't.</summary>

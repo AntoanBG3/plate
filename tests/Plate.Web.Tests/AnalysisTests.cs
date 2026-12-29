@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Plate.Core.Analysis;
+using Plate.Core.Analytics;
 using Plate.Core.Domain;
 using Plate.Core.Time;
+using Plate.Core.Training;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
@@ -127,6 +130,74 @@ public class AnalysisTests(AppFixture host) : IClassFixture<AppFixture>
         (await later.Db.Profiles.SingleAsync()).GoalChangedOn = Today.AddDays(-28);
         await later.Db.SaveChangesAsync();
         (await client.GetStringAsync("/progress/analysis")).Should().Contain("data-recommendation=\"GainingTooSlowly\"");
+    }
+
+    [Fact]
+    public async Task Enough_weigh_ins_over_too_few_days_need_only_time()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        // Eight, the first 13 days ago.
+        int[] kept = [13, 12, 9, 7, 5, 3, 1, 0];
+        var dates = kept.Select(d => Today.AddDays(-d)).ToList();
+        await s.Db.Bodyweights.Where(w => !dates.Contains(w.Date)).ExecuteDeleteAsync();
+
+        (await client.GetStringAsync("/today")).Should().NotContain("WeighMoreOften");
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        html.Should().NotContain("WeighMoreOften").And.Contain("Days between the first and the last one: 13. The forecast needs at least 14.");
+    }
+
+    [Fact]
+    public async Task Food_a_goal_weight_and_a_muscle_out_of_range_are_named_with_the_persons_figures()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        (await s.Db.Profiles.SingleAsync()).GoalWeightKg = 55;
+        for (var day = 1; day <= 5; day++)
+        {
+            s.Db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = Today.AddDays(-day), Meal = Meal.Lunch, Description = "Lunch", Grams = 500, Kcal = 2300, ProteinG = 150, CarbsG = 370, FatG = 25, FiberG = 12, SaturatedFatG = 31 });
+        }
+
+        // Only the bench, twice a week, with a warm-up that doesn't count.
+        var bench = await s.Db.Exercises.SingleAsync(e => e.Name == "Bench press");
+        for (var i = 0; i < 8; i++)
+        {
+            var start = DateTimeOffset.UtcNow.AddDays(-3 * i - 1);
+            s.Db.Sessions.Add(new WorkoutSession
+            {
+                UserId = userId, StartedAt = start, EndedAt = start.AddHours(1),
+                Exercises = [new SessionExercise { ExerciseId = bench.Id, RepMin = 8, RepMax = 12, WorkingSets = 3, WeightIncrementKg = 2.5m, Sets = Enumerable.Range(1, 4).Select(n => new SetEntry { SetNumber = n, WeightKg = 60, Reps = 8, IsWarmup = n == 1, CompletedAt = start, ClientId = Guid.NewGuid() }).ToList() }],
+            });
+        }
+
+        await s.Db.SaveChangesAsync();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        Regex.Matches(html, "data-recommendation=\"(\\w+)\"").Select(m => m.Groups[1].Value)
+            .Should().Equal("GoalWeightTooLow", "MuscleNeglected", "FatLow", "FiberLow", "SaturatedFatHigh");
+        html.Should().Contain("At 55 kg your BMI would be 17.").And.Contain("Back: do at least 4 sets a week.")
+            .And.Contain("You average 12 g").And.Contain("You average 31 g");
+        (await client.GetStringAsync("/today")).Should().Contain("data-advice=\"GoalWeightTooLow\"");
+    }
+
+    [Fact]
+    public async Task The_apps_own_plans_train_every_large_muscle_enough()
+    {
+        var (_, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var exercises = await s.Db.Exercises.Where(e => e.OwnerUserId == null).ToDictionaryAsync(e => e.Name);
+
+        foreach (var plan in StarterPlans.All)
+        {
+            // Two workouts a week, the fewest the analysis asks for, in the order of the plan.
+            var sets = Enumerable.Range(0, 8).SelectMany(i => plan.Templates[i % plan.Templates.Count].Exercises
+                .SelectMany(e => Enumerable.Repeat(new VolumeSet(Today.AddDays(-27 + 7 * (i / 2) + 3 * (i % 2)), exercises[e.ExerciseName].PrimaryMuscle, exercises[e.ExerciseName].SecondaryMuscles), e.WorkingSets)));
+
+            var week = WeeklyVolume.PerWeek(sets, Today, Recommendations.Weeks)!;
+            Recommendations.LargeMuscles.Should().OnlyContain(m => week.GetValueOrDefault(m) >= Recommendations.MinSetsPerWeek, plan.Id);
+        }
     }
 
     [Fact]
