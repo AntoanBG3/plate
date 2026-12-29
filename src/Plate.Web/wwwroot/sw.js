@@ -1,7 +1,7 @@
 // Caches static files only (SPEC section 8). Pages and data always come from the server;
 // when a page can't be fetched, the offline page is shown instead. Static files carry ?v=<hash>,
 // so a cached copy of the exact URL is served without revalidating.
-const CACHE = "gym-static-v65";
+const CACHE = "gym-static-v66";
 // The pinned libraries under /lib (the barcode reader's 1.1 MB WASM, Chart.js, htmx, fonts) live in a cache of their
 // own that survives a CACHE bump, so a deploy doesn't download them again: Safari refetched all of them on every bump
 // (P12, docs/perf/2026-11-22-precache-reuse.md). Bump LIB whenever a file under /lib changes; tests/js/sw-lib.test.cjs
@@ -31,6 +31,7 @@ const PRECACHE = [
     "/js/passkey.js",
     "/js/nav.js",
     "/js/install.js",
+    "/js/push.js",
     "/js/offline.js",
     "/js/progress.js",
     "/js/scanner.js",
@@ -159,4 +160,38 @@ self.addEventListener("fetch", (event) => {
     if (request.mode === "navigate" && !url.pathname.endsWith("/export")) {
         event.respondWith(navigateResponse(request));
     }
+});
+
+// Notifications (SPEC 6.9): the server's message is { title, body, url, tag }. Safari takes the permission away from an
+// app that gets a message and shows nothing, so one is always shown, also while the app is open.
+self.addEventListener("push", (event) => {
+    let message = {};
+    try {
+        message = event.data.json();
+    } catch {
+        // Not one of ours; still shown, with the app's name.
+    }
+    event.waitUntil(self.registration.showNotification(message.title || "Plate", {
+        body: message.body || "",
+        tag: message.tag || "plate",
+        renotify: true,
+        icon: "/icons/icon-192.png",
+        data: { url: message.url || "/today" },
+    }));
+});
+
+// A tap goes to the open app when there is one. A page already at the address stays as it is, with what is typed in it.
+self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const url = new URL(event.notification.data?.url || "/today", self.location.origin);
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        const there = windows.find((w) => new URL(w.url).pathname === url.pathname);
+        const open = there || windows[0];
+        if (!open) {
+            return self.clients.openWindow(url.href);
+        }
+        const focused = await open.focus();
+        return there ? focused : (focused || open).navigate(url.href);
+    })());
 });

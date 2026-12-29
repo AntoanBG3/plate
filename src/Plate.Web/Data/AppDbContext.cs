@@ -50,6 +50,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<WeeklySummary> WeeklySummaries => Set<WeeklySummary>();
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -77,6 +78,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(p => p.Theme).HasConversion<string>().HasMaxLength(10);
             e.Property(p => p.Language).HasConversion<string>().HasMaxLength(12);
             e.HasQueryFilter(p => p.UserId == CurrentUserId);
+        });
+
+        builder.Entity<PushSubscription>(e =>
+        {
+            e.Property(x => x.Endpoint).HasMaxLength(PushSubscription.MaxEndpointLength);
+            e.Property(x => x.P256dh).HasMaxLength(100);
+            e.Property(x => x.Auth).HasMaxLength(40);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasQueryFilter(x => x.UserId == CurrentUserId);
         });
 
         builder.Entity<Exercise>(e =>

@@ -29,8 +29,14 @@ public static class ProfileRules
             ?? RestError(p.DefaultRestSeconds)
             ?? TimeZoneError(p.TimeZoneId)
             ?? BarError(p.BarWeightKg)
+            ?? ReminderError(p)
             ?? (p.PlatesKg.Any(w => !UserProfile.PlateChoicesKg.Contains(w)) ? new LocalText("Plate weights must be from the list.") : null);
     }
+
+    public static LocalText? ReminderError(UserProfile p) =>
+        (p.WeighInReminderDays & ~Reminders.WeekDays.All) != 0 || (p.WeighInReminder && p.WeighInReminderDays == Reminders.WeekDays.None)
+            ? new LocalText("Pick at least one day for the reminder.")
+            : null;
 
     public static LocalText? HeightError(int? heightCm) =>
         heightCm is < ProfileLimits.MinHeightCm or > ProfileLimits.MaxHeightCm

@@ -42,6 +42,8 @@
         return "other";
     }
 
+    window.gymPlatform = platform; // push.js: an iPhone has notifications only in the installed app
+
     const dismissKey = () => "gym.installHint.dismissed." + encodeURIComponent(document.documentElement.dataset.userId || "");
 
     function dismissed() {

@@ -19,6 +19,8 @@ public class SettingsController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     Plate.Web.Features.Feedback.FeedbackService feedback,
+    Plate.Web.Features.Push.PushSubscriptions push,
+    Plate.Web.Features.Push.PushKeys pushKeys,
     ILogger<SettingsController> logger) : Controller
 {
     // Settings is a short hub of rows that each open one page (SPEC 7). Each page posts only its own fields, so a
@@ -121,6 +123,28 @@ public class SettingsController(
 
     public record TrainingForm(decimal? DefaultWeightIncrementKg, int? DefaultWorkingSets, int? DefaultRestSeconds, decimal? BarWeightKg, List<decimal>? PlatesKg);
 
+    [HttpGet("notifications")]
+    public async Task<IActionResult> Notifications(CancellationToken ct)
+    {
+        ViewData["PushKey"] = await pushKeys.PublicKeyAsync(ct);
+        return View(await profiles.GetAsync(ct));
+    }
+
+    [HttpPost("notifications")]
+    public async Task<IActionResult> Notifications(NotificationsForm form, bool autosave, CancellationToken ct)
+    {
+        await profiles.UpdateAsync(p =>
+        {
+            p.WeighInReminder = form.WeighInReminder;
+            p.WeighInReminderTime = form.WeighInReminderTime ?? p.WeighInReminderTime;
+            p.WeighInReminderDays = (form.Days ?? []).Aggregate(Plate.Core.Reminders.WeekDays.None, (all, day) => all | day);
+            p.RestAlerts = form.RestAlerts;
+        }, ct);
+        return Saved(autosave, "/settings/notifications");
+    }
+
+    public record NotificationsForm(bool WeighInReminder, TimeOnly? WeighInReminderTime, List<Plate.Core.Reminders.WeekDays>? Days, bool RestAlerts);
+
     [HttpGet("general")]
     public async Task<IActionResult> General(CancellationToken ct) => View(await profiles.GetAsync(ct));
 
@@ -211,9 +235,10 @@ public class SettingsController(
     }
 
     [HttpPost("logout-everywhere")]
-    public async Task<IActionResult> LogoutEverywhere()
+    public async Task<IActionResult> LogoutEverywhere(CancellationToken ct)
     {
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
+        await push.RemoveAllAsync(ct);
         await users.UpdateSecurityStampAsync(user);
         await signIn.SignOutAsync();
         await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);

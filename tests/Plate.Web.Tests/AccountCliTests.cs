@@ -233,6 +233,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             new UserExerciseSettings { UserId = userId, ExerciseId = custom.Id, Note = "Pause at bottom", BarWeightKg = 20, WeightIncrementKg = 1.25m },
             new WeeklySummary { UserId = userId, WeekStart = new DateOnly(2026, 9, 28), Summary = "Good week", CreatedAt = DateTimeOffset.UtcNow },
             new MaintenanceEstimate { UserId = userId, CalculatedOn = new DateOnly(2026, 10, 1), EstimatedTdeeKcal = 2500, DaysOfData = 14, LoggingCompleteness = 0.9m },
+            new PushSubscription { UserId = userId, Endpoint = $"https://web.push.apple.com/{Guid.NewGuid():N}", P256dh = "key", Auth = "secret", CreatedAt = DateTimeOffset.UtcNow },
             new PasswordReset { TokenHash = PasswordResetRules.NewToken().Hash, UserId = userId, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddHours(24) },
             new AiCall { UserId = userId, At = DateTimeOffset.UtcNow, Task = "parser", Model = "test/model", Cost = 0.0001m, DurationMs = 900 },
             new Recipe { FoodItem = recipeFood, UpdatedAt = DateTimeOffset.UtcNow, Ingredients = [new RecipeIngredient { Description = "potatoes", Grams = 800, FoodItemId = privateFood.Id, KcalPer100g = 77 }] });

@@ -252,6 +252,8 @@ public class DailyTotalsTests(PostgresFixture fixture) : IClassFixture<PostgresF
         (await CallsAsync("openrouter", Status(HttpStatusCode.OK), Status(HttpStatusCode.NotFound), Status(HttpStatusCode.BadGateway), dropped)).Should().Be((4, 3));
         (await CallsAsync("openfoodfacts", Status(HttpStatusCode.OK), Status(HttpStatusCode.NotFound), Status(HttpStatusCode.TooManyRequests))).Should().Be((3, 1),
             "a product it doesn't have is an answer");
+        (await CallsAsync("push", Status(HttpStatusCode.Created), Status(HttpStatusCode.Gone), Status(HttpStatusCode.NotFound), Status(HttpStatusCode.Forbidden))).Should().Be((4, 1),
+            "a browser that is gone is an answer");
     }
 
     [Fact]

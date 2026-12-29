@@ -131,6 +131,10 @@ public static class ScriptText
         "Couldn't read that picture. Try another photo.",
         "Too many photos for now. Try again in a few minutes.",
         "Couldn't read the label. Enter the values by hand.",
+        // push.js
+        "Couldn't turn notifications on. Try again.",
+        "Couldn't reach the server. Try again with signal.",
+        "Sent. It should show in a moment.",
         // voice.js
         "Allow the microphone for this site to dictate.",
         "Couldn't start the microphone.",

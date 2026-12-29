@@ -80,6 +80,21 @@ public class Localizer
     /// <summary>"Per 100 g" or "Per 100 ml".</summary>
     public string PerHundred(Plate.Core.Domain.FoodUnit unit) => unit == Plate.Core.Domain.FoodUnit.Millilitres ? this["Per 100 ml"] : this["Per 100 g"];
 
+    /// <summary>Text in one account's language where no request has set it, such as a notification.</summary>
+    public T In<T>(Plate.Core.Domain.Language language, Func<Localizer, T> text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = language == Plate.Core.Domain.Language.Bulgarian ? Bulgarian : CultureInfo.InvariantCulture;
+        try
+        {
+            return text(this);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
     /// <summary>Singular for 1, plural otherwise; the count fills {0}.</summary>
     public string Count(long n, string one, string other) => this[LocalText.Count(n, one, other)];
 

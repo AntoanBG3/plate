@@ -211,6 +211,7 @@ public sealed class ExternalCallCounter(string provider, DailyTotals totals, Tim
     public const string OpenFoodFacts = "openfoodfacts";
     public const string Telegram = "telegram";
     public const string Cloudflare = "cloudflare";
+    public const string Push = "push";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
@@ -231,9 +232,11 @@ public sealed class ExternalCallCounter(string provider, DailyTotals totals, Tim
         }
         finally
         {
-            // Open Food Facts answers 404 for a product it doesn't have: an answer, not a failure.
+            // Open Food Facts answers 404 for a product it doesn't have, and a push service 404 or 410 for a browser that
+            // no longer takes messages: answers, not failures.
             var failed = response is not { IsSuccessStatusCode: true }
-                && !(provider == OpenFoodFacts && response?.StatusCode == System.Net.HttpStatusCode.NotFound);
+                && !(provider is OpenFoodFacts or Push && response?.StatusCode == System.Net.HttpStatusCode.NotFound)
+                && !(provider == Push && response?.StatusCode == System.Net.HttpStatusCode.Gone);
             totals.CountCall(provider, failed, time.GetElapsedTime(started));
         }
     }

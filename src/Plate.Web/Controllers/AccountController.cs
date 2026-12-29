@@ -11,7 +11,8 @@ namespace Plate.Web.Controllers;
 
 [Route("account")]
 public class AccountController(
-    SignInManager<AppUser> signIn, UserManager<AppUser> users, IPasswordHasher<AppUser> hasher, ILogger<AccountController> logger) : Controller
+    SignInManager<AppUser> signIn, UserManager<AppUser> users, IPasswordHasher<AppUser> hasher,
+    Plate.Web.Features.Push.PushSubscriptions push, ILogger<AccountController> logger) : Controller
 {
     // A real hash to check against when the email is unknown, so both paths cost one password hash.
     private static string? dummyHash;
@@ -61,9 +62,14 @@ public class AccountController(
     }
 
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(string? pushEndpoint, CancellationToken ct)
     {
         var userId = users.GetUserId(User);
+        if (!string.IsNullOrEmpty(pushEndpoint))
+        {
+            await push.RemoveAsync(pushEndpoint, ct);
+        }
+
         await signIn.SignOutAsync();
         await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);
         logger.LogInformation("Signed out: user {UserId}", userId);

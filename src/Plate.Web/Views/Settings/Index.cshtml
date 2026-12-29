@@ -57,6 +57,7 @@
 <section class="section">
     <div class="list even">
         @{ Row("/settings/general", "settings", L["General"], general); }
+        @{ Row("/settings/notifications", "bell", L["Notifications"], Model.WeighInReminder ? L["Weigh-in at {0}", Model.WeighInReminderTime.ToString("HH:mm")] : null); }
         @{ Row("/settings/security", "lock", L["Sign-in & security"], passkeys == 0 ? L["Password only"] : L.Count(passkeys, "1 passkey", "{0} passkeys")); }
         @{ Row("/settings/install", "add-home", L["Add to Home Screen"], null); }
     </div>
@@ -102,6 +103,7 @@
 <section class="section @(isAdmin ? "" : "wide")">
     <div class="list even">
         <form method="post" asp-antiforgery="true" action="/account/logout" class="row">
+            <input type="hidden" name="pushEndpoint" />
             <button type="submit" class="btn btn-plain"><span class="row-icon neutral">@Ui.Icon("logout")</span>@L["Log out"]</button>
         </form>
     </div>

@@ -19,7 +19,6 @@ Build in the phases at the end of this document. Each phase must be usable on it
 - Public sign-up, social features, sharing. Accounts come only from the CLI or a single-use invite from the developer (section 9).
 - Native iOS app.
 - Anonymous access. The app is reachable from the internet only through its Cloudflare Tunnel hostname, and every page except login requires an account (see section 9).
-- Rest-timer alerts while the phone is locked (would need Web Push; revisit after Phase 5 if wanted).
 
 ---
 
@@ -102,6 +101,8 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13), `GoalBeforeChange`, `RateBeforeChange`, `GoalChangedOnBefore` and `CutStartedOnBefore` (nullable; the plan before that day's first change, so that going back to it the same day isn't a change)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
 - `WeeklySummaryEnabled` (default true; 6.5)
+- `WeighInReminder` (default false), `WeighInReminderTime` (`TimeOnly` on the user's clock, default 07:30), `WeighInReminderDays` (flags, stored as a number: Monday 1 to Sunday 64, default all) and `WeighInRemindedOn` (nullable `DateOnly`, the last day one was sent); 5.15
+- `RestAlerts` (default true; 6.9)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
 - `DefaultWeightIncrementKg` (default 2.5)
 - `DefaultWorkingSets` (default 3)
@@ -116,6 +117,9 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 **PasswordReset** (not user-owned, no user filter; sections 9 and 12)
 - `Id`, `TokenHash` (SHA-256 of the token, unique; the token itself is never stored)
 - `UserId` (FK to `AspNetUsers`, cascade on delete), `CreatedByUserId` (no foreign key), `CreatedAt`, `ExpiresAt`, `UsedAt`, `RevokedAt`
+
+**PushSubscription** (a browser that shows notifications, 6.9)
+- `Id`, `UserId`, `Endpoint` (unique; the browser's secret address at its push service), `P256dh` and `Auth` (its public key and secret, base64url), `CreatedAt`. At most 10 per user; a new one replaces the oldest.
 
 ### Training
 
@@ -485,6 +489,9 @@ Statistics and charts between two dates (`/progress/report`, opened from Progres
 
 Changing any of these swaps the report under the form without leaving the page, and the address keeps the choice. The data of the charts comes in the page as JSON, as on Progress.
 
+### 5.15 Weigh-in reminder
+`WeighInReminder.IsDue` in Core. A reminder is due from the chosen time on the user's clock, on the chosen days of the week, for two hours (the app may have been down at the minute itself) but never past midnight, and once a day. `WeighInReminders` checks every minute and sends it to each of the user's browsers, unless there is a weigh-in for today. The day is marked before sending, so a crash can't remind twice; when no push service could be reached, the mark is taken back and the next minute tries again.
+
 ## 6. External integrations (Plate.Web/Integrations)
 
 ### 6.1 Food parsing via OpenRouter
@@ -699,6 +706,17 @@ A food has none when it isn't known, or when none fits, such as baby food.
 
 At startup, seeded foods from before the column get their category: USDA foods by English name, products by barcode, generic Bulgarian foods by Bulgarian name. A category already stored is never changed, by the seed or by a later read from Open Food Facts, and users' own foods are left as they are, except recipes, which become dishes. Products scanned before the column get theirs from `admin fill-categories` (section 12), run once after the deploy.
 
+### 6.9 Notifications
+Web Push: the weigh-in reminder (5.15) and "Rest over" on a locked phone. Off until the user turns them on, for each browser by itself, at `/settings/notifications`.
+
+- **Sending.** The server posts to the address the browser gave it, at its maker's push service. The text is encrypted for that browser alone (RFC 8291) and the request signed with the app's own key pair (VAPID, RFC 8292); both are in `WebPushMessage`, on .NET's own cryptography. The key pair is made the first time it is needed and stored in `AppSettings`, encrypted with Data Protection. If it can't be read any more, a new one is made and the subscriptions, which belong to the old one, are deleted.
+- **Only push services are called.** The address comes from the client, so it must be `https` on the usual port at Google's, Mozilla's, Apple's or Microsoft's push host. Redirects aren't followed, and logs name only the host: the address is a secret.
+- An answer of 404 or 410 means the browser is gone, and its subscription is deleted. Nothing is retried except the reminder (5.15).
+- **iPhone.** Safari has notifications only in an app on the Home Screen, so elsewhere on iOS the page leads to the install guide. A message must always show something, or Safari takes the permission away; the service worker therefore shows every one, also while the app is open.
+- **Whose browser it is.** The page keeps the address in `localStorage` (`plate.push.<userId>`) and, once per start of the app, tells the server the current one, which writes only when something changed. A browser belongs to the account that turned notifications on last. Logging out removes this browser, "Log out everywhere" all of them.
+- **Rest over.** A locked phone stops the page's timer. When a rest starts, or changes with +30 s, the page tells the server when it ends (`POST /push/rest`); the server waits in memory and sends the alert to that phone only, if the workout is still open. Skipping the rest calls it off, and so does the page 3 seconds before a rest ends in view, where it beeps itself. Locking the phone asks again if the server doesn't know yet. The push service drops an alert it can't deliver within a minute. There is one per account, and a restart of the app loses those being waited for.
+- Notifications are in the account's language and hold no weights, food or names.
+
 ## 7. Screens
 
 Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today, Train, Food, Progress, Settings.** Dark theme by default. The layout on a tablet and a computer is at the end of this section.
@@ -731,6 +749,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
   - Add warmup set, add extra set, add exercise, reorder, and remove exercise. Added rows are stored on the server at once (the slot counts live on the session exercise), so they survive a reload; an empty added row can be removed by swiping it. Values typed into a row that is not logged yet are kept on the phone until it is logged.
   - The exercise menu shows Move up only when there is an exercise above, and Move down only when there is one below. A Reorder mode lists the exercises with drag handles and up and down buttons.
   - Rest timer pinned to the bottom of the screen: counts down from the exercise's rest time and plays a short sound at zero, with +30 s and skip buttons, the time first and what comes next under it. "Next" is the next unlogged set of the exercise just logged, else the first unlogged set after it: the bar names the set and its values while it stays in the same exercise ("Set 3 · 27.5 × 8"), else the exercise ("Lat pulldown · 55 × 11"); the large timer sheet names the exercise and the values. An Undo toast shown during a rest sits above the timer, never on it. iOS has no `navigator.vibrate`, so there is no vibration. To make the sound reliable on iPhone:
+    - On a phone with notifications turned on, a rest that ends while it is locked sends one (6.9).
     - Hold a Screen Wake Lock while a session is active (works in installed web apps since iOS 18.4), so the phone does not lock between sets. Re-acquire it when the page becomes visible again.
     - Create and resume one `AudioContext` on the check-button tap, so it is unlocked by a user gesture before the timer ends.
     - Always compute the remaining time from the stored end timestamp, never by counting ticks, because iOS suspends timers in the background.
@@ -783,8 +802,8 @@ The history of bodyweight and waist (`/progress/measurements`, opened from Today
 
 ### Settings
 Settings is a short hub, not one long page (progressive disclosure: NN/g, and the iOS Settings pattern). The hub is grouped lists of rows; each row has an icon, a title, a grey line with what is set now (so most questions are answered without opening it) and a chevron, and opens one page with Back to Settings. No page goes deeper than that, except the editors of a custom exercise and of an own food.
-- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · to 78 kg · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises, Your foods; General ("Dark · English"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
-- Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
+- Hub, in groups: Profile ("Name · 180 cm"), Goal & nutrition ("Cut · to 78 kg · 0.5% a week · Low active"), Run the setup chat again; Training ("Bar 20 kg · +2.5 kg at top reps · 3 sets · Rest 2:00"), Custom exercises, Your foods; General ("Dark · English"), Notifications ("Weigh-in at 07:30"), Sign-in & security ("2 passkeys" or "Password only"), Add to Home Screen (section 8); Send feedback, Your feedback, Export all data; Admin, for `Dev` accounts only; Log out, with the account's email under it.
+- Every setting saves when it changes, with a "Saved" mark or an inline error under the card that changed; there is no Save button except for the password. Each page posts only its own fields (`/settings/profile`, `/settings/goal`, `/settings/training`, `/settings/time-zone`, `/settings/appearance`, `/settings/notifications`, `/settings/weekly-summary`), so saving one page never touches another's; the whole profile is still validated on every save.
 - Profile page: email (read-only), name, sex, birth year, height, with the limits in 5.7. Inputs take their `min` and `max` from the same limits.
 - Goal & nutrition page: goal, weekly rate, goal weight, protein, starting maintenance, then activity level.
   - Goal weight: optional. On Maintain the field is hidden and not sent, but the last value is kept for the next cut or bulk. It belongs to its direction: turning from a cut to a bulk, or back, empties it (going back before leaving the page brings it back), and so does choosing a cut or bulk after Maintain when it is on the wrong side of the trend weight or under 1 kg from it (the other choice brings it back if it fits that one). The setup chat follows the same rule. Whether it is under today's weight on a cut, or over it on a bulk, isn't checked: once the goal is reached that changes from day to day, and every other change on the page would be refused with it. The setup chat doesn't ask for it.
@@ -802,6 +821,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
   - What is already logged keeps the name, amount, unit, values and raw or cooked label it was logged with, and so do saved meals and the ingredients of recipes. A change applies from the next time the food is logged; Recent and the typed suggestions offer its values as they are now. Deleting it sets the link to it to null, so past days stay the same, and takes it out of the foods picked on the Search tab. One deleted elsewhere is named when the picks or Check foods are saved, and nothing is saved until it is taken out.
   - Foods shared for a barcode are used by other accounts too and recipes have their own screen (5.12), so neither can be changed from here. Someone else's food answers 404. The ? beside the list's title says that shared foods aren't in it, and the one on a food's page that a change doesn't touch what is already logged.
 - General page: theme and language; the time zone, picked from a list; the weekly AI summary on or off (6.5), with the line "Last week's numbers are sent to an AI model through OpenRouter: calories, macros, weight trend and workouts, without your name."
+- Notifications page (6.9): a switch for this device with a test button, or what to do when the browser can't; the weigh-in reminder with its time and days; the rest alert.
 - Sign-in & security page: passkeys (add, remove), change password, log out everywhere.
 - Settings shows nothing about the AI models or the key. Only the developer manages them, in the admin area (section 12).
 - Export all of the user's data as CSV files in a zip. Include private foods, saved meals and their ordered items, recipes and their ingredients, per-exercise notes, weight increase and bar overrides, profile preferences, the user's parse runs (`parse_runs.csv`) and an unfinished setup chat (`onboarding_chats.csv`). Export their IDs so related rows can be joined. The food log, saved meal items and private foods have a `unit` column, `g` or `ml`, for their amounts and per-100 values, and private foods a `category`.
@@ -858,7 +878,7 @@ The app is made for a phone first, so the phone layout is the base and a wider s
 - Signing in (password, passkey, invite or reset link), signing out, adding or removing a passkey and changing the password each log one Information line with the user id and no email. A passkey sign-in that throws logs the exception's type, not its message.
 - Global EF query filters plus explicit ownership checks on every write; integration tests must verify that user A cannot read or modify user B's sessions, sets, food entries or weigh-ins by ID.
 - Anti-forgery tokens on all POSTs, including htmx requests (send the token via `hx-headers`) and the set queue's `fetch` calls.
-- Secrets only from environment variables, except the OpenRouter key, which the developer may also save from the admin area (encrypted with Data Protection). Provide `.env.example`; `.env` is in `.gitignore`.
+- Secrets only from environment variables, except the OpenRouter key, which the developer may also save from the admin area (encrypted with Data Protection) and the key pair for notifications, which the app makes itself (6.9). Provide `.env.example`; `.env` is in `.gitignore`.
 - Roles: one Identity role, `Dev`, granted and revoked only with the CLI over SSH (section 12). No web page grants a role, and the invite page is the only one that creates an account.
 
 **Exposure.** The app is reachable at `https://plate.peychev.uk` through wizard's Cloudflare Tunnel, with no Cloudflare Access in front of it (decided 2026-10-02). Access would add a second login with an emailed code about monthly, and an expired Access session turns htmx and queue requests into failed cross-origin redirects. The app's own login is therefore the only gate and must be hardened:
@@ -866,7 +886,7 @@ The app is made for a phone first, so the phone layout is the base and a wider s
 - ASP.NET Core rate limiting middleware on the login POST, partitioned by client IP.
 - Forwarded headers: behind cloudflared every request comes from 172.30.0.10, so configure `ForwardedHeadersOptions` with that address as the only known proxy, read the client IP from `CF-Connecting-IP` and the scheme from `X-Forwarded-Proto`. Without this, rate limiting puts every client in one bucket.
 - Passwords: minimum 12 characters, no composition rules. An unknown email costs one password hash like a known one, so timing does not reveal which accounts exist.
-- A second, global login limit across all addresses (30 attempts per 15 minutes). Per-user limits on password and API key changes (5 per 15 minutes), admin unlock requests (10 per 15 minutes, two per unlock), AI food parsing (30 per 10 minutes), food estimates (30 per 10 minutes), setup chat messages (40 per 10 minutes), label reads (20 per 10 minutes), voice input recordings (30 per 10 minutes), weekly summaries (6 per hour) and admin writes (60 per 10 minutes).
+- A second, global login limit across all addresses (30 attempts per 15 minutes). Per-user limits on password and API key changes (5 per 15 minutes), admin unlock requests (10 per 15 minutes, two per unlock), AI food parsing (30 per 10 minutes), food estimates (30 per 10 minutes), setup chat messages (40 per 10 minutes), label reads (20 per 10 minutes), voice input recordings (30 per 10 minutes), notification requests (200 per 10 minutes), weekly summaries (6 per hour) and admin writes (60 per 10 minutes).
 - Passkeys alongside passwords: registered in Settings, usernameless sign-in on the login page (button and autofill), relying party `plate.peychev.uk`.
 - Response headers: Content-Security-Policy (`script-src 'self' 'wasm-unsafe-eval'`, no inline scripts or event handlers; sent report-only with a `/csp-report` log until `CSP_ENFORCE=true`), HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `X-Robots-Tag: noindex`, `Referrer-Policy: same-origin`, `Permissions-Policy` (camera and microphone for the app itself, nothing else), COOP. `AllowedHosts` limited to the public host name. Request bodies over 1 MB are refused, except label photos (`POST /food/label`, 7 MB for up to three photos; section 6.6) and voice input recordings (`POST /food/transcribe`, 2 MB for a minute of WAV; section 6.7).
 - Cookie: `Secure`, `HttpOnly`, `SameSite=Lax`, `__Host-` prefix, sliding 30-day expiration. "Log out everywhere" in Settings updates the security stamp.
@@ -1143,6 +1163,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 25: Targets that adapt sooner
 - The estimate from fewer weigh-ins and logged days, how far it moves, and what is still missing on Today and the Analysis page (5.5).
 - **Done when:** the Core tests for 5.5 pass; an account with 5 weigh-ins over two weeks and food on two days of three gets an adaptive estimate the day it has them, without the targets of the days before changing; and at 320 and 390 px in Bulgarian both pages say what a new account still has to log.
+
+### Phase 26: Notifications
+- Web Push (6.9), the weigh-in reminder (5.15), "Rest over" on a locked phone, and Settings → Notifications.
+- **Done when:** a message is encrypted as in the example of RFC 8291; a browser turned on at 320 px in Bulgarian gets a test, and is off again after logging out; the reminder comes once, at its time in the user's zone, and not on a day with a weigh-in; a rest alert comes for the last rest started and not for a skipped one; and on an iPhone with the app on the Home Screen both show while it is locked.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

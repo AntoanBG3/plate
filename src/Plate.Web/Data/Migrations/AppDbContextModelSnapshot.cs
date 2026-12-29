@@ -1212,6 +1212,46 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("PasswordResets");
                 });
 
+            modelBuilder.Entity("Plate.Core.Domain.PushSubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("Plate.Core.Domain.Recipe", b =>
                 {
                     b.Property<int>("FoodItemId")
@@ -1654,6 +1694,9 @@ namespace Plate.Web.Data.Migrations
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");
 
+                    b.Property<bool>("RestAlerts")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Sex")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
@@ -1674,6 +1717,18 @@ namespace Plate.Web.Data.Migrations
 
                     b.Property<bool>("WeeklySummaryEnabled")
                         .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("WeighInRemindedOn")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("WeighInReminder")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("WeighInReminderDays")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("WeighInReminderTime")
+                        .HasColumnType("time without time zone");
 
                     b.HasKey("UserId");
 
@@ -2257,6 +2312,15 @@ namespace Plate.Web.Data.Migrations
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.PasswordReset", b =>
+                {
+                    b.HasOne("Plate.Web.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.PushSubscription", b =>
                 {
                     b.HasOne("Plate.Web.Data.AppUser", null)
                         .WithMany()
