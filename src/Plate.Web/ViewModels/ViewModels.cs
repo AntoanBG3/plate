@@ -229,6 +229,9 @@ public record ExercisePickerViewModel(
 /// <summary>Reorder mode for a template's or a session's exercises.</summary>
 public record ReorderViewModel(string PostUrl, string BackUrl, IReadOnlyList<(int Id, string Name)> Items);
 
+/// <param name="ReturnUrl">Where the page was opened from; null from the list of exercises.</param>
+public record ExerciseViewModel(Exercise Exercise, string? ReturnUrl);
+
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
 public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false);

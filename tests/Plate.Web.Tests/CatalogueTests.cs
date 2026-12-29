@@ -106,6 +106,7 @@ public partial class CatalogueTests(ITestOutputHelper output)
         foreach (var exercise in ExerciseSeed.All())
         {
             Add(exercise.Name, "exercise");
+            Add(ExerciseDescriptions.All[exercise.Name], "exercise");
         }
 
         foreach (var plan in StarterPlans.All)

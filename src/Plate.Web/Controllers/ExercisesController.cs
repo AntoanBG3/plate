@@ -9,6 +9,16 @@ namespace Plate.Web.Controllers;
 [Route("train/exercises")]
 public class ExercisesController(ExerciseService exercises, ExerciseSettingsService settings, ProfileService profiles) : Controller
 {
+    /// <summary>Every exercise to choose from, the shared library and the user's own; each opens its page.</summary>
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct) => View(await exercises.ListAsync(ct));
+
+    /// <summary>How an exercise is done and which muscles it works.</summary>
+    /// <param name="returnUrl">The workout it was opened from, for Back; an address outside the app is ignored.</param>
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Show(int id, string? returnUrl, CancellationToken ct) =>
+        View(new ExerciseViewModel(await exercises.GetAsync(id, ct), Url.IsLocalUrl(returnUrl) ? returnUrl : null));
+
     /// <summary>The exercise settings form (note, weight increase, bar), loaded into the exercise sheet.</summary>
     [HttpGet("{id:int}/settings")]
     public async Task<IActionResult> Settings(int id, string? returnUrl, CancellationToken ct)

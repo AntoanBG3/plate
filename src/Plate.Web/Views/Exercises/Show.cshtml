@@ -1,0 +1,51 @@
+@model ExerciseViewModel
+@using Plate.Web.Data.Seed
+@{
+    var exercise = Model.Exercise;
+    var isOwn = exercise.OwnerUserId is not null;
+    var name = L.Exercise(exercise);
+    ViewData["Title"] = name;
+    ViewData["BackUrl"] = Model.ReturnUrl ?? "/train/exercises";
+    ViewData["BackLabel"] = Model.ReturnUrl is null ? L["Exercises"] : L["Go back"];
+    // A search and not a chosen video, which can disappear. The English name of a shared exercise finds the most.
+    var video = "https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(isOwn ? exercise.Name : exercise.Name + " exercise technique");
+}
+<header class="page-head">
+    <h1 class="large-title">@name</h1>
+</header>
+
+<div class="columns">
+@if (ExerciseDescriptions.For(exercise) is { } description)
+{
+    <section class="section">
+        <div class="card card-pad">
+            <h2 class="headline">@L["How to do it"]</h2>
+            <p class="subhead" style="margin-top: var(--s-2)" data-description>@L[description]</p>
+        </div>
+    </section>
+}
+
+<section class="section">
+    <div class="list">
+        <div class="row"><span class="row-main">@L["Main muscle"]</span><span class="row-value">@L.Enum(exercise.PrimaryMuscle)</span></div>
+        @if (exercise.SecondaryMuscles.Count > 0)
+        {
+            <div class="row"><span class="row-main">@L["Also works"]</span><span class="row-value">@string.Join(", ", exercise.SecondaryMuscles.Select(m => L.Enum(m)))</span></div>
+        }
+        <div class="row"><span class="row-main">@L["Equipment"]</span><span class="row-value">@L.Enum(exercise.Equipment)</span></div>
+        <a class="row row-link" href="@video" target="_blank" rel="noopener noreferrer" data-video>
+            <span class="row-icon neutral">@Ui.Icon("play")</span>
+            <span class="row-main">@L["Search for a video on YouTube"]</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+        @if (isOwn && !exercise.IsArchived)
+        {
+            <a class="row row-link" href="/settings/exercises/@exercise.Id">
+                <span class="row-icon neutral">@Ui.Icon("pencil")</span>
+                <span class="row-main">@L["Edit"]</span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        }
+    </div>
+</section>
+</div>

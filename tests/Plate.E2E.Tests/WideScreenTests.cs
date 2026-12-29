@@ -6,7 +6,7 @@ namespace Plate.E2E.Tests;
 public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly string[] WithColumns =
-        ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis"];
+        ["/today", "/train", "/food", "/progress", "/settings", "/progress/analysis", "/train/exercises"];
 
     // How many pairs of blocks stand side by side, how many of those don't begin and end on the same lines, where the page
     // begins and ends, whether the navigation is beside it or under it, and how far it scrolls sideways.
@@ -58,9 +58,9 @@ public class WideScreenTests(E2EFixture app) : IClassFixture<E2EFixture>
         {
             await screen.GoAsync(path);
             var found = await screen.Page.EvaluateAsync<int[]>(Measure);
-            if (path is not ("/train" or "/food"))
+            if (path is not ("/train" or "/food" or "/train/exercises"))
             {
-                // Those two have lists across the page, with the rows in two columns.
+                // Those have lists across the page, with the rows in two columns.
                 (found[0] > 0).Should().Be(columns && path != "/progress/analysis", $"{path} at {width} px has cards side by side");
             }
 
