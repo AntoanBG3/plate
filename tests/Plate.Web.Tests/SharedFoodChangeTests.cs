@@ -142,17 +142,52 @@ public class SharedFoodChangeTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
-    public async Task Recent_offers_other_accounts_a_corrected_food_with_its_new_values()
+    public async Task Recent_offers_other_accounts_a_corrected_food_with_its_new_name_unit_and_values()
     {
         await using var s = await UserAsync();
         await using var b = await UserAsync();
-        var food = await ShareAsync(s, "Айран");
-        await b.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, food.Name, 200, food.Per100(), food.Id, EntrySource.Barcode)], default);
+        var food = await s.Foods.CreateManualAsync("Пиле raw", NewEan(), new Per100g(110, 20, 0, 2), 150, share: true, default, FoodUnit.Millilitres);
+        // What b put right on Check foods stays until the food itself is corrected.
+        await b.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Моето пиле", 200, new Per100g(130, 20, 0, 2), food.Id, EntrySource.Ai)], default);
+        async Task<List<RecentFood>> RecentAsync(string? typed = null)
+        {
+            await using var fresh = new UserScope(fixture, b.UserId);
+            return typed is null ? await fresh.FoodLog.RecentsAsync(Today, Meal.Lunch, default) : await fresh.FoodLog.TypedSuggestionsAsync(typed, Today, Meal.Lunch, default);
+        }
 
-        await s.OwnFoods.UpdateAsync(food.Id, Chicken("Айран"), default);
+        var before = (await RecentAsync()).Should().ContainSingle().Subject;
+        (before.Description, before.Per100.Kcal, before.Unit).Should().Be(("Моето пиле", 130m, FoodUnit.Millilitres));
 
-        await using var fresh = new UserScope(fixture, b.UserId);
-        (await fresh.FoodLog.RecentsAsync(Today, Meal.Lunch, default)).Should().ContainSingle().Which.Per100.Kcal.Should().Be(120);
+        await s.OwnFoods.UpdateAsync(food.Id, Chicken("Пиле cooked"), default);
+
+        foreach (var row in new[] { (await RecentAsync()).Single(), (await RecentAsync("пиле 200 г")).Single() })
+        {
+            (row.Description, row.Per100.Kcal, row.Unit, row.LastGrams).Should().Be(("Пиле cooked", 120m, FoodUnit.Grams, 200m), "a corrected value under the old name would be a third food");
+        }
+    }
+
+    /// <summary>
+    /// Saving a recipe takes the row that counts changes of foods, then its ingredients' foods for the foreign keys. A change
+    /// that locked the food against those would wait for the row while the recipe waits for the food.
+    /// </summary>
+    [Fact]
+    public async Task A_change_and_a_recipe_with_the_food_saved_at_the_same_time_both_succeed()
+    {
+        await using var s = await UserAsync();
+        await using var b = await UserAsync();
+        var food = await ShareAsync(s, "Пилешко");
+        await using var open = await b.Db.Database.BeginTransactionAsync();
+        var dish = new FoodItem { Name = "Супа", OwnerUserId = b.UserId, AddedByUserId = b.UserId, Source = FoodSource.Recipe, KcalPer100g = 100 };
+        b.Db.FoodItems.Add(dish);
+        await b.Db.SaveChangesAsync();
+
+        var change = s.OwnFoods.UpdateAsync(food.Id, Chicken("Пилешко"), default);
+        await fixture.WaitForLockAsync();
+        b.Db.Recipes.Add(new Recipe { FoodItem = dish, Ingredients = [new RecipeIngredient { Description = food.Name, Grams = 200, FoodItemId = food.Id, KcalPer100g = 100 }] });
+        await b.Db.SaveChangesAsync();
+        await open.CommitAsync();
+
+        (await change).KcalPer100g.Should().Be(120);
     }
 
     [Fact]

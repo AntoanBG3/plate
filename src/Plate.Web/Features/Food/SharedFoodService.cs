@@ -19,6 +19,24 @@ public class SharedFoodService(AppDbContext db, AdminAuditLog audit)
     /// <summary>The food in the audit log's Target. A shared food's barcode never changes, so it also finds its earlier rows.</summary>
     public static string AuditTarget(FoodItem food) => food.Barcode is null ? $"#{food.Id}" : $"#{food.Id} {food.Barcode}";
 
+    private static readonly string[] Corrections = [AuditActions.SharedFoodChange, AuditActions.BarcodeRefresh];
+
+    /// <summary>When each of these foods was last corrected, by id, as far as the audit log goes back (a year).</summary>
+    public static async Task<Dictionary<int, DateTimeOffset>> CorrectedAsync(AppDbContext db, IReadOnlyCollection<FoodItem> foods, CancellationToken ct)
+    {
+        if (foods.Count == 0)
+        {
+            return [];
+        }
+
+        // `admin refresh-barcode` writes the barcode alone as its target.
+        var targets = foods.Select(AuditTarget).Concat(foods.Select(f => f.Barcode).OfType<string>()).ToList();
+        var at = await db.AdminAudit.Where(a => Corrections.Contains(a.Action) && targets.Contains(a.Target!))
+            .GroupBy(a => a.Target!).Select(g => new { g.Key, At = g.Max(a => a.At) }).ToDictionaryAsync(g => g.Key, g => g.At, ct);
+        return foods.Select(f => (f.Id, At: new[] { AuditTarget(f), f.Barcode ?? "" }.Where(at.ContainsKey).Select(t => (DateTimeOffset?)at[t]).Max()))
+            .Where(f => f.At is not null).ToDictionary(f => f.Id, f => f.At!.Value);
+    }
+
     /// <summary>
     /// Changes the food for everyone's later entries. What is logged keeps its name, amount, values and raw or cooked label.
     /// </summary>
@@ -56,7 +74,7 @@ public class SharedFoodService(AppDbContext db, AdminAuditLog audit)
         var food = await LockAsync(id, f => f.Source == FoodSource.Manual && f.AddedByUserId == addedBy, ct);
         var taken = new ValidationException("You already have a food with that barcode.");
         // The index refuses it too, but as a database error in the log, which is meant for bugs.
-        if (food.Barcode is { } barcode && await db.FoodItems.AnyAsync(f => f.OwnerUserId == addedBy && f.Barcode == barcode, ct))
+        if (food.Barcode is { } barcode && await db.FoodItems.IgnoreQueryFilters().AnyAsync(f => f.OwnerUserId == addedBy && f.Barcode == barcode, ct))
         {
             throw taken;
         }
@@ -95,11 +113,13 @@ public class SharedFoodService(AppDbContext db, AdminAuditLog audit)
 
     /// <summary>
     /// The food as it is now, locked until the transaction ends. Two changes at once then follow each other, so labels are
-    /// kept from the name that is really replaced and the audit log has the values that were.
+    /// kept from the name that is really replaced and the audit log has the values that were. Not the stronger FOR UPDATE:
+    /// whoever saves a recipe holds the row of FoodItemsVersion while its ingredients' foreign keys wait for this lock, and
+    /// the change needs that row too.
     /// </summary>
     private async Task<FoodItem> LockAsync(int id, Expression<Func<FoodItem, bool>> allowed, CancellationToken ct)
     {
-        var food = await db.FoodItems.FromSql($"""SELECT * FROM "FoodItems" WHERE "Id" = {id} FOR UPDATE""")
+        var food = await db.FoodItems.FromSql($"""SELECT * FROM "FoodItems" WHERE "Id" = {id} FOR NO KEY UPDATE""")
             .Where(f => f.OwnerUserId == null).Where(allowed).SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Food not found.");
         // A food this context had already read comes back as it was then.
         await db.Entry(food).ReloadAsync(ct);
@@ -146,14 +166,14 @@ public class SharedFoodService(AppDbContext db, AdminAuditLog audit)
     [
         (nameof(FoodItem.KcalPer100g), "kcal"), (nameof(FoodItem.ProteinPer100g), "protein"), (nameof(FoodItem.CarbsPer100g), "carbs"),
         (nameof(FoodItem.FatPer100g), "fat"), (nameof(FoodItem.SaturatedFatPer100g), "saturated"), (nameof(FoodItem.FiberPer100g), "fiber"),
-        (nameof(FoodItem.DefaultServingGrams), "serving"), (nameof(FoodItem.Unit), "unit"), (nameof(FoodItem.Category), "category"),
+        (nameof(FoodItem.DefaultServingGrams), "serving"), (nameof(FoodItem.PieceGrams), "piece"), (nameof(FoodItem.PackGrams), "pack"), (nameof(FoodItem.Unit), "unit"), (nameof(FoodItem.Category), "category"),
         (nameof(FoodItem.Name), "name"), (nameof(FoodItem.NameBg), "Bulgarian name"), (nameof(FoodItem.Brand), "brand"),
     ];
 
     /// <summary>What the changed values were, for the audit log; null when nothing changed.</summary>
     private string? Changed(FoodItem food) => Was(food, changed: true);
 
-    /// <summary>All of the food's values, for the audit log of a food that goes.</summary>
+    /// <summary>All of the food's values and names, for the audit log of a food that goes.</summary>
     private string Values(FoodItem food) => Was(food, changed: false)!;
 
     private string? Was(FoodItem food, bool changed)

@@ -24,9 +24,6 @@ public class FoodAdmin(AppDbContext db, SharedFoodService shared, IConfiguration
 {
     public const int Recent = 20, MaxFound = 50;
 
-    private static readonly string[] ChangeActions =
-        [AuditActions.SharedFoodChange, AuditActions.BarcodeRefresh];
-
     /// <summary>Foods whose name or barcode has the text, or the latest ones typed in by hand when there is none.</summary>
     public async Task<List<SharedFoodRow>> ListAsync(string? query, CancellationToken ct)
     {
@@ -46,12 +43,8 @@ public class FoodAdmin(AppDbContext db, SharedFoodService shared, IConfiguration
         }
 
         var found = await foods.ToListAsync(ct);
-        // `admin refresh-barcode` writes the barcode alone as its target.
-        var targets = found.Select(SharedFoodService.AuditTarget).Concat(found.Select(f => f.Barcode).OfType<string>()).ToList();
-        var changed = await db.AdminAudit.Where(a => ChangeActions.Contains(a.Action) && targets.Contains(a.Target!))
-            .GroupBy(a => a.Target!).Select(g => new { g.Key, At = g.Max(a => a.At) }).ToDictionaryAsync(g => g.Key, g => g.At, ct);
-        return found.Select(f => new SharedFoodRow(f, new[] { SharedFoodService.AuditTarget(f), f.Barcode ?? "" }
-            .Where(changed.ContainsKey).Select(t => (DateTimeOffset?)changed[t]).Max())).ToList();
+        var corrected = await SharedFoodService.CorrectedAsync(db, found, ct);
+        return found.Select(f => new SharedFoodRow(f, corrected.TryGetValue(f.Id, out var at) ? at : null)).ToList();
     }
 
     public async Task<SharedFoodDetail> GetAsync(int id, CancellationToken ct)
