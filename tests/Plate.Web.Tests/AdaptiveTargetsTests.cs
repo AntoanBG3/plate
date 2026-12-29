@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Food;
@@ -78,11 +79,12 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
 
         var first = await x.Targets.ForTodayAsync(default);
 
-        // Stable weight at 2300 kcal: 0.7 * 2500 + 0.3 * 2300 = 2440.
+        // Stable weight at 2300 kcal. 21 weigh-ins fix the line to 166 kcal, 194 with the food: 400² / (400² + 194²) = 0.81.
         first.Estimate!.Method.Should().Be(MaintenanceMethod.Adaptive);
-        first.Estimate.EstimatedTdeeKcal.Should().Be(2440);
+        first.Unadapted.Should().BeNull();
+        first.Estimate.EstimatedTdeeKcal.Should().Be(2338);
         first.Estimate.DaysOfData.Should().Be(21);
-        first.Kcal.Should().Be(2440);
+        first.Kcal.Should().Be(2338);
         first.ProteinG.Should().Be(145, "Auto protein on Maintain is 1.8 g/kg of 80 kg");
         first.Macros!.ProteinMinG.Should().Be(130);
         first.TrendWeightKg.Should().Be(80m);
@@ -94,9 +96,52 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
         var next = await x.Targets.ForTodayAsync(default);
         next.Estimate!.Id.Should().NotBe(first.Estimate.Id);
         next.Estimate.Method.Should().Be(MaintenanceMethod.Initial, "nothing was logged in the last week");
-        next.Estimate.EstimatedTdeeKcal.Should().Be(2440, "the last adaptive estimate is carried forward");
+        next.Estimate.EstimatedTdeeKcal.Should().Be(2338, "the last adaptive estimate is carried forward");
+        next.Unadapted.Should().Be(new Unadapted(new AdaptiveMissing(1, 0, 0), CarriedForward: true));
 
         (await x.Scope.Db.MaintenanceEstimates.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task An_initial_estimate_is_replaced_as_soon_as_the_logs_are_enough()
+    {
+        await using var x = await SetupAsync(statedMaintenance: 2500);
+        await LogDaysAsync(x.Scope, 13, 80m, 2300m);
+
+        var before = await x.Targets.ForTodayAsync(default);
+        before.Estimate!.Method.Should().Be(MaintenanceMethod.Initial);
+        before.Unadapted.Should().Be(new Unadapted(new AdaptiveMissing(0, 0, 1), CarriedForward: false));
+        var xmin = await EstimateXminAsync(x);
+        await x.Targets.ForTodayAsync(default);
+        (await EstimateXminAsync(x)).Should().Be(xmin, "a page load that changes nothing writes nothing");
+
+        // The next day there are 14 days. It doesn't wait for the week of the initial estimate to end.
+        x.Clock.Day = Today.AddDays(1);
+        var after = await x.Targets.ForTodayAsync(default);
+        after.Estimate!.Method.Should().Be(MaintenanceMethod.Adaptive);
+        after.Estimate.CalculatedOn.Should().Be(Today.AddDays(1));
+        after.Kcal.Should().BeLessThan(2500);
+        (await x.Targets.ForDateAsync(Today, default)).Targets!.Kcal.Should().Be(2500, "yesterday keeps the target it had");
+
+        x.Clock.Day = Today.AddDays(2);
+        (await x.Targets.ForTodayAsync(default)).Estimate!.Id.Should().Be(after.Estimate.Id, "from here it changes once a week");
+    }
+
+    [Fact]
+    public async Task Filling_in_a_missing_day_adapts_the_estimate_stored_today()
+    {
+        await using var x = await SetupAsync(statedMaintenance: 2500);
+        await LogDaysAsync(x.Scope, 13, 80m, 2300m);
+        var before = await x.Targets.ForTodayAsync(default);
+
+        await x.Scope.Bodyweights.SetAsync(Today.AddDays(-14), 80m, default);
+        var after = await x.Targets.ForTodayAsync(default);
+
+        after.Estimate!.Id.Should().Be(before.Estimate!.Id, "there is one estimate a day");
+        after.Estimate.Method.Should().Be(MaintenanceMethod.Adaptive);
+        var stored = await x.Scope.Db.MaintenanceEstimates.AsNoTracking().SingleAsync();
+        stored.Method.Should().Be(MaintenanceMethod.Adaptive);
+        stored.EstimatedTdeeKcal.Should().Be(after.Kcal);
     }
 
     [Fact]
@@ -288,6 +333,10 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
         await x.Targets.ForTodayAsync(default);
         (await XminAsync(x)).Should().NotBe(xmin);
     }
+
+    private static Task<long> EstimateXminAsync(Setup x) => x.Scope.Db.Database
+        .SqlQuery<long>($"""SELECT xmin::text::bigint AS "Value" FROM "MaintenanceEstimates" WHERE "UserId" = {x.Scope.UserId}""")
+        .SingleAsync();
 
     // The row's transaction id changes whenever the row is written, even with the same values.
     private static Task<long> XminAsync(Setup x) => x.Scope.Db.Database

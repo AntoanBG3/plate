@@ -92,11 +92,12 @@ public class FeedbackSnapshots(AppDbContext db, TrainingAnalytics training, Prof
             .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })
             .OrderBy(x => x.Date)
             .ToListAsync(ct);
-        var lastAdaptive = await db.MaintenanceEstimates
+        var adaptive = await db.MaintenanceEstimates
             .Where(e => e.Method == MaintenanceMethod.Adaptive && e.CalculatedOn < day)
             .OrderByDescending(e => e.CalculatedOn)
-            .Select(e => (int?)e.EstimatedTdeeKcal)
-            .FirstOrDefaultAsync(ct);
+            .Select(e => new { e.CalculatedOn, e.EstimatedTdeeKcal })
+            .Take(AdaptiveMaintenance.RecentDays / AdaptiveMaintenance.CadenceDays)
+            .ToListAsync(ct);
 
         // The inputs to AdaptiveMaintenance.Calculate as they were on that day, apart from profile edits made since.
         var snapshot = Node(new
@@ -111,7 +112,8 @@ public class FeedbackSnapshots(AppDbContext db, TrainingAnalytics training, Prof
             {
                 today = day,
                 priorKcal = Maintenance.Prior(profile, TrendWeight.On(weighIns, day), day.Year),
-                lastAdaptiveKcal = lastAdaptive,
+                lastAdaptiveKcal = adaptive.FirstOrDefault()?.EstimatedTdeeKcal,
+                recentAdaptive = adaptive.Count(e => e.CalculatedOn >= day.AddDays(-AdaptiveMaintenance.RecentDays)),
                 weighIns = weighIns.Where(w => w.Date >= from.AddDays(-60)),
                 intakeByDay = intake,
             },
