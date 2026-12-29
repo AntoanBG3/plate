@@ -164,4 +164,56 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.WaitForFunctionAsync("() => document.title !== 'Offline · Plate'");
         new Uri(phone.Page.Url).AbsolutePath.Should().Be("/progress");
     }
+
+    /// <summary>
+    /// A picker that shows the same page with another choice stays under the finger. The links among them scrolled to
+    /// the top, and the language, which loads the page again in full, did too.
+    /// </summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Another_choice_on_the_same_page_keeps_the_place(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.WithTargetsAsync(app);
+        var userId = await app.UserIdAsync(phone);
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+            db.Bodyweights.AddRange(Enumerable.Range(1, 12).Select(week => new Plate.Core.Domain.BodyweightEntry { UserId = userId, Date = today.AddDays(-7 * week), WeightKg = 80 + week }));
+            await db.SaveChangesAsync();
+        }
+
+        // Low enough that every one of these pages is longer than the screen.
+        await phone.Page.SetViewportSizeAsync(390, 420);
+        var moved = new List<string>();
+        foreach (var (path, choice) in new[]
+        {
+            ("/progress", "nav.segmented a:last-child"),
+            ("/progress/report", "#report-ranges a:last-child"),
+            ("/food/add?meal=Lunch&tab=text", ".mode-tabs a[href*='tab=manual']"),
+            // Last, since it changes the language of the rest.
+            ("/settings/general", "label:has(input[value=Bulgarian])"),
+        })
+        {
+            await phone.GoAsync(path);
+            var control = phone.Page.Locator(choice).First;
+            await control.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 90)");
+            (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeGreaterThan(10, $"{path} is scrolled");
+            // A section rises into place the first time it is seen, which would count as having moved.
+            await phone.Page.WaitForFunctionAsync("s => !document.querySelector(s).closest('.is-pending-rise, .is-rising')", choice);
+            const string top = "e => e.getBoundingClientRect().top";
+            var before = await control.EvaluateAsync<double>(top);
+            await phone.NavigateByAsync(() => control.TapAsync());
+            var after = await phone.Page.Locator(choice).First.EvaluateAsync<double>(top);
+            if (Math.Abs(after - before) > 2)
+            {
+                moved.Add($"{path}: from {before:0} to {after:0} px");
+            }
+        }
+
+        moved.Should().BeEmpty();
+        (await phone.Page.EvaluateAsync<string>("() => document.documentElement.lang")).Should().Be("bg", "the last choice was made");
+        phone.ShouldHaveNoErrors();
+    }
 }
