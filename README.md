@@ -6,7 +6,7 @@ Self-hosted training and nutrition tracker built as an installable mobile web ap
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-Plate combines gym tracking and evidence-based nutrition targets in a single self-hosted ASP.NET Core and PostgreSQL stack designed for one-handed use on iPhone. Workouts survive poor gym signal through a write-ahead offline queue, food entries accept plain English or Bulgarian text (typed or dictated), barcodes, nutrition-label photos, recipes and saved meals, and weekly maintenance calories adapt automatically to your real weight trend. Every account is isolated at the database query-filter level, with no public sign-up, no third-party CDNs, and full CSV data export.
+Plate combines gym tracking and evidence-based nutrition targets in a single self-hosted ASP.NET Core and PostgreSQL stack designed for one-handed use on iPhone. Workouts survive poor gym signal through a write-ahead offline queue, food entries accept plain English or Bulgarian text (typed or dictated), meal photos, barcodes, nutrition-label photos, recipes and saved meals, and weekly maintenance calories adapt automatically to your real weight trend. Every account is isolated at the database query-filter level, with no public sign-up, no third-party CDNs, and full CSV data export.
 
 See [SPEC.md](SPEC.md) for the full product and technical specification.
 
@@ -17,7 +17,7 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
 - **Workout logging:** Built-in starter plans (2-, 3-, and 4-day, with an age-aware suggestion), reusable templates, freestyle sessions, 93 seeded exercises plus custom exercises you can edit and delete, a picker that filters by muscle and equipment, in-place set editing, double-progression suggestions with first-time weight hints, last workout's note shown when repeating a template, per-exercise notes and bar-weight overrides, a plate calculator, a wake-locked rest timer with a configurable default in **Settings → Training** (0–1800 s, optional per-template override), and an account-scoped offline queue so sets logged without signal are never lost or duplicated.
 - **Training analytics:** Per-exercise estimated 1RM (Epley) history, session summaries with new records, and weekly working-set volume per muscle group (primary and secondary) with a shaded 10–20 sets reference band.
 - **Food logging:** Five input paths in one tabbed flow:
-  - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving. A microphone in the text box's corner dictates instead of typing, through an OpenRouter speech-to-text model: stop puts the words in the box to check, send reads them at once.
+  - **Type:** Free-form English or Bulgarian text parsed via OpenRouter (or a built-in fallback parser without a key), matched against local food databases and your own usual foods, optionally aided by an OpenRouter decision model and a dedicated estimator for unmatched items, with editable review before saving. A microphone in the text box's corner dictates instead of typing, through an OpenRouter speech-to-text model: stop puts the words in the box to check, send reads them at once. "Photograph the meal" reads a photo of the plate into the same review, with the amounts judged by eye; the photo isn't stored.
   - **Barcode:** Self-hosted WASM barcode scanner (EAN-13, EAN-8, UPC-A, UPC-E) with photo fallback, Open Food Facts API v3 lookup and shared caching, and "Add and scan another" chaining.
   - **Label:** Up to three nutrition-label photos transcribed by a vision model, or the values typed by hand (per 100 g or per 100 ml), with optional barcode sharing.
   - **Search:** Live search across your own foods, shared foods, and USDA FoodData Central, plus on-demand Open Food Facts search, with Bulgarian Latin-to-Cyrillic matching and piece-weight defaults. Results can be narrowed to a category such as drinks or fruit. Several foods can be picked and saved together.
@@ -41,7 +41,7 @@ See [SPEC.md](SPEC.md) for the full product and technical specification.
 | Front end | Plain CSS (`tokens.css`, `app.css`), vanilla JS modules, htmx 2.0.x, Chart.js 4.5, `barcode-detector` (ZXing-C++ WASM), self-hosted Fira Sans font. No CDNs and no Node build pipeline. |
 | Database | PostgreSQL 18 with `pg_trgm`, EF Core + Npgsql |
 | Auth | ASP.NET Core Identity (passwords + WebAuthn passkeys), sliding 30-day `__Host-` cookie, lockout, IP and per-user rate limits |
-| AI (optional) | OpenRouter API (typed `HttpClient`) for food parsing, matching, naming, estimation, setup chat, weekly summary, label reading, and voice input; built-in fallback when no key is configured |
+| AI (optional) | OpenRouter API (typed `HttpClient`) for food parsing, matching, naming, estimation, setup chat, weekly summary, label reading, meal photos, and voice input; built-in fallback when no key is configured |
 | Food data | Local USDA FoodData Central subset, Open Food Facts API v3, curated Bulgarian items, optional local dishes CSV |
 | Tests | xUnit + FluentAssertions, Testcontainers (`postgres:18`), Playwright (Chromium and WebKit), Node.js test runner |
 
@@ -423,6 +423,7 @@ Save an [OpenRouter](https://openrouter.ai/keys) API key in `/admin/ai` (stored 
 - **Food estimator (`estimator`):** Estimates per-100 g values for unmatched items using the closest database rows as reference (default: parser model; `off` keeps the parser's own guesses; `docker logs plate-app | grep "Food estimator"`).
 - **Setup chat (`onboarding`) & Weekly summary (`weekly`):** Chat models for `/welcome` and the Monday summary on Today (default: parser model; `off` leaves the plain form or disables summaries).
 - **Label reader (`label`):** Vision model transcribing up to three nutrition-label photos into the manual food form (default `google/gemini-3.5-flash-lite`; `off` hides the feature). Labels per 100 ml create ml-based foods. Photos are retained for 30 days (inspectable in **Admin → Labels** or `feedback labels --edited`) and scan metadata for 180 days. Re-render the bundled test sample with `tools/labels/make-sample.sh`.
+- **Meal photos (`photo`):** Vision model naming the foods on a photo of a meal and judging their grams, for the same review as typed text (default `google/gemini-3.5-flash-lite`; `off` hides the button). Photos are never stored. `ai test photo` checks that a model takes pictures, not how well it judges a plate.
 - **Voice input (`transcriber`):** Speech-to-text model behind the microphone on the Type tab (`off` by default, which hides the microphone; turn it on with `ai set-model transcriber microsoft/mai-transcribe-2.5`, $0.10 an hour of audio, and set it back to `off` if the check that follows fails). The browser sends up to a minute of 16 kHz mono WAV; recordings are never stored. The picker lists every OpenRouter speech-to-text model with its price per minute of audio (or per million tokens); pick one that lists Bulgarian.
 
 Manage AI settings and audit logs from the CLI:
@@ -435,6 +436,7 @@ ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model label google/
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-effort parser low
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test label
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test photo
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test transcriber
 ssh wizard docker exec plate-app dotnet Plate.Web.dll admin audit --since 30d
 ```
@@ -464,7 +466,7 @@ All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --pr
 | `delete-user --email <email> [--yes]` | Permanently delete an account and all its owned data |
 | `invite create\|list\|revoke` | Create (`--note`, `--expires 7d`), list (`--all`), or revoke single-use invite links |
 | `role grant\|revoke dev --email <email>` / `role list` | Manage the `Dev` admin role |
-| `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|transcriber]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
+| `ai show\|set-model\|set-effort\|set-key\|clear-key\|test [label\|photo\|transcriber]` | Inspect, configure, and test the OpenRouter key, models, and reasoning effort |
 | `admin audit [--since 30d] [--json]` | View the admin audit log |
 | `admin totals [--days 30] [--json]` | Show the anonymous daily totals |
 | `admin fill-categories` | Get the category of products scanned before foods had one |

@@ -91,6 +91,12 @@ public class ParseRun
     public string UserId { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public string Text { get; set; } = "";
+
+    /// <summary>
+    /// The foods were read from a meal photo (SPEC 6.10), so <see cref="Text"/> is the app's description of it and its
+    /// words say nothing about what the user means by them.
+    /// </summary>
+    public bool FromPhoto { get; set; }
     public string? AiModel { get; set; }
     public string? MatchModel { get; set; }
     public int ParserMs { get; set; }

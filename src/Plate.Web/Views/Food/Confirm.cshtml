@@ -22,8 +22,16 @@
 }
 
 <div class="review-typed">
-    <p class="review-label">@L["You wrote"]</p>
+    <p class="review-label">@(Model.FromPhoto ? L["On the photo"] : L["You wrote"])</p>
+    @if (Model.FromPhoto)
+    {
+        <p class="review-quote">@Model.Text</p>
+        <p class="footnote">@L["The amounts are estimated from the photo, and it can't show oil or butter. Fix what's off before saving."]</p>
+    }
+    else
+    {
     <p class="review-quote">@(Plate.Web.Features.Localization.Localizer.IsBulgarian ? "„" : "“")@Model.Text@(Plate.Web.Features.Localization.Localizer.IsBulgarian ? "“" : "”")</p>
+    }
 </div>
 
 <form data-module="@(Model.ParseRunId is null ? null : "parse-rating")" data-run="@Model.ParseRunId" method="post" asp-antiforgery="true" action="/food/confirm">

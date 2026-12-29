@@ -33,7 +33,7 @@ public sealed class HistoryAsOf(AppDbContext db, ICurrentUser currentUser, DateT
     {
         var since = asOf - Retention;
         var runs = await dbContext.ParseRuns.AsNoTracking() // the owner filter keeps this to the account
-            .Where(r => r.ConfirmedAt != null && r.ConfirmedAt < asOf && r.ConfirmedAt >= since && r.Saved != null)
+            .Where(r => !r.FromPhoto && r.ConfirmedAt != null && r.ConfirmedAt < asOf && r.ConfirmedAt >= since && r.Saved != null)
             .OrderBy(r => r.ConfirmedAt)
             .Select(r => new { r.Parsed, r.Resolved, r.Saved })
             .ToListAsync(ct);

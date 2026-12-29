@@ -181,6 +181,8 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
 
     public OpenRouterLabelReader Label() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterLabelReader>());
 
+    public OpenRouterMealPhotoReader MealPhoto() => new(Client(), Catalog(), Logs.CreateLogger<OpenRouterMealPhotoReader>());
+
     public OpenRouterTranscriber Transcriber() => new(Client(), Logs.CreateLogger<OpenRouterTranscriber>());
 
     /// <summary>A chat completion whose content is <paramref name="json"/>.</summary>

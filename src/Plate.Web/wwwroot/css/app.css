@@ -1586,6 +1586,11 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .fa-type-form .fa-cta { order: 3; }
 .fa-type-form .thinking { order: 4; }
 .fa-type .fa-cta-secondary { order: 5; margin-top: var(--s-3); }
+.fa-photo { order: 5; margin-top: var(--s-3); }
+.fa-photo .btn.is-disabled { opacity: 0.4; cursor: default; }
+.fa-photo .footnote { margin: var(--s-2) var(--s-4) 0; }
+.fa-photo.is-busy .thinking { display: flex; }
+.fa-photo.is-busy .footnote { display: none; }
 .fa-suggest { margin-top: var(--s-4); }
 .fa-type-form.is-busy ~ .fa-suggestions { display: none; }
 

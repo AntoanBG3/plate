@@ -437,7 +437,7 @@ public static class FeedbackCommand
 
     private static void WriteRun(TextWriter o, ParseRunDetail run, bool brief, int? item = null)
     {
-        o.WriteLine($"Parse run {run.Id} by {run.Reporter}, {When(run.CreatedAt)}: \"{run.Text}\"");
+        o.WriteLine($"Parse run {run.Id} by {run.Reporter}, {When(run.CreatedAt)}{(run.FromPhoto ? ", from a photo" : "")}: \"{run.Text}\"");
         o.WriteLine($"  parser {run.AiModel ?? "-"} {run.ParserMs} ms, matcher {run.MatchModel ?? "ranking"} {run.MatchMs} ms, "
             + (run.EstimateMs is { } estimate ? $"estimator {estimate} ms, " : "")
             + (run.TotalMs is { } total ? $"namer {run.NamerMs} ms, total {total} ms, " : "total unknown, ")

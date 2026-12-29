@@ -78,12 +78,12 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         """;
 
     // The user reads the assumption on the confirmation list, so it is written in their interface language.
-    private static string AssumptionLanguage() =>
+    internal static string AssumptionLanguage() =>
         Features.Localization.Localizer.IsBulgarian
             ? "Write assumption in natural Bulgarian, as a person would say it (\"приех една средна банана, 120 г\")."
             : "Write assumption in English.";
 
-    private static readonly JsonObject Schema = JsonNode.Parse("""
+    internal static readonly JsonObject Schema = JsonNode.Parse("""
         {
           "type": "object",
           "properties": {
@@ -213,7 +213,7 @@ public class OpenRouterFoodParser(HttpClient http, OpenRouterModels catalog, ILo
         OpenRouterChat.Body(model, await catalog.FindAsync(model, ct), Instructions + AssumptionLanguage(), text, "food_items", Schema, 0.2, effort);
 
     /// <summary>Whether the model answered with a list of items at all, if only an empty one: "no food here" is an answer.</summary>
-    private static bool HasItems(JsonNode? response) =>
+    internal static bool HasItems(JsonNode? response) =>
         OpenRouterChat.ContentJson(response) is JsonObject answer && answer["items"] is JsonArray;
 
     /// <summary>Pulls the JSON text out of the first choice and validates each item.</summary>

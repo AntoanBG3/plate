@@ -1473,5 +1473,13 @@
   "Copy from another day": "Копирай от друг ден",
   "Nothing logged for this meal lately. Choose a day to see all its meals.": "Напоследък няма записано за това хранене. Избери ден, за да видиш всичките му хранения.",
   "Nothing was logged that day.": "Няма записано за този ден.",
-  "That meal has no food to copy any more.": "В това хранене вече няма храни за копиране."
+  "That meal has no food to copy any more.": "В това хранене вече няма храни за копиране.",
+  "That model can't read meal photos.": "Този модел не може да чете снимки на храна.",
+  "Couldn't read the photo. Try again or describe the meal in words.": "Снимката не можа да се разчете. Опитай пак или опиши храната с думи.",
+  "Couldn't find food in that photo. Try another one or describe the meal in words.": "На снимката не се намери храна. Опитай с друга или опиши храната с думи.",
+  "Photograph the meal": "Снимай храната",
+  "Reading the photo…": "Разчитане на снимката…",
+  "You can write a note above first, such as \"half of it\". The photo goes to an AI model through OpenRouter and isn't kept.": "Може първо да напишеш бележка отгоре, например „половината“. Снимката се изпраща на AI модел през OpenRouter и не се пази.",
+  "On the photo": "На снимката",
+  "The amounts are estimated from the photo, and it can't show oil or butter. Fix what's off before saving.": "Количествата са преценени по снимката, а мазнината не се вижда на нея. Поправи каквото не е вярно, преди да запишеш."
 }

@@ -101,15 +101,37 @@ public sealed class EstimateCoordinator
 /// saved and how it differs (SPEC 11). Recording never gets in the way of logging food.
 /// </summary>
 public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodParser parser, FoodMatcher matcher, IFoodNamer namer, TimeProvider time, ILogger<ParseRunService> log,
-    IMemoryCache cache, RepeatLoggingService? repeat = null, IFoodEstimator? estimator = null, EstimateCoordinator? estimates = null)
+    IMemoryCache cache, RepeatLoggingService? repeat = null, IFoodEstimator? estimator = null, EstimateCoordinator? estimates = null, IMealPhotoReader? photos = null)
 {
     public async Task<ConfirmViewModel> CreateReviewAsync(DateOnly date, Meal meal, string text, CancellationToken ct)
     {
         var id = Guid.NewGuid();
-        var (result, items, runId) = await ParseAsync(text, ct, new ReviewDestination(id, date, meal), deferEstimate: true);
+        return await ReviewOfAsync(id, date, meal, text, await ParseAsync(text, ct, new ReviewDestination(id, date, meal), deferEstimate: true), fromPhoto: false, ct);
+    }
+
+    public async Task<bool> PhotosAvailableAsync(CancellationToken ct) => photos is not null && await photos.IsAvailableAsync(ct);
+
+    /// <summary>
+    /// Check foods for a photo of a meal (SPEC 6.10). The photo is only passed to the model, never kept; the run's text
+    /// is what was seen on it, so "Edit text" can correct it in words.
+    /// </summary>
+    public async Task<ConfirmViewModel> CreatePhotoReviewAsync(DateOnly date, Meal meal, LabelImage photo, string? note, CancellationToken ct)
+    {
+        var reader = photos ?? throw new InvalidOperationException("No meal photo reader.");
+        var id = Guid.NewGuid();
+        var total = Stopwatch.StartNew();
+        var result = await reader.ReadAsync(photo, note, ct);
+        var text = MealPhotos.Describe(result.Items, Localization.Localizer.IsBulgarian, Plate.Core.Speech.Dictation.MaxTextLength);
+        var outcome = await ResolveAsync(text, result, (int)total.ElapsedMilliseconds, total, ct, new ReviewDestination(id, date, meal), deferEstimate: true, fromPhoto: true);
+        return await ReviewOfAsync(id, date, meal, text, outcome, fromPhoto: true, ct);
+    }
+
+    private async Task<ConfirmViewModel> ReviewOfAsync(Guid id, DateOnly date, Meal meal, string text, ParseOutcome outcome, bool fromPhoto, CancellationToken ct)
+    {
+        var (result, items, runId) = outcome;
         var pendingEstimate = runId is not null && estimator is not null
             && FoodEstimation.Needed(items, result.Items) && await estimator.IsEnabledAsync(ct);
-        var draft = new ConfirmViewModel(date, meal, text, result.Model, items, result.Error, runId, id, PendingEstimate: pendingEstimate);
+        var draft = new ConfirmViewModel(date, meal, text, result.Model, items, result.Error, runId, id, PendingEstimate: pendingEstimate, FromPhoto: fromPhoto);
         // If best-effort recording failed, the user can still open and save the review.
         if (runId is null && items.Count > 0)
             cache.Set((currentUser.UserId, id), draft, TimeSpan.FromHours(12));
@@ -121,8 +143,13 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         var total = Stopwatch.StartNew();
         var clock = Stopwatch.StartNew();
         var result = await RepeatedAsync(text, ct) ?? await parser.ParseAsync(text, ct);
-        var parserMs = (int)clock.ElapsedMilliseconds;
+        return await ResolveAsync(text, result, (int)clock.ElapsedMilliseconds, total, ct, review, deferEstimate, fromPhoto: false);
+    }
 
+    /// <summary>Matches, names and estimates what was read, and records the run.</summary>
+    private async Task<ParseOutcome> ResolveAsync(string text, FoodParseResult result, int parserMs, Stopwatch total, CancellationToken ct, ReviewDestination? review, bool deferEstimate, bool fromPhoto)
+    {
+        var clock = Stopwatch.StartNew();
         var trace = new List<MatchTrace>();
         IReadOnlyList<ConfirmItem> items = [];
         var matchMs = 0;
@@ -203,6 +230,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             UserId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user."),
             CreatedAt = time.GetUtcNow(),
             Text = text.Length > Plate.Core.Speech.Dictation.MaxTextLength ? text[..Plate.Core.Speech.Dictation.MaxTextLength] : text,
+            FromPhoto = fromPhoto,
             AiModel = Trim(result.Model),
             // The decider that answered, even if the ranking kept every item; null when the ranking alone decided.
             MatchModel = Trim(trace.Select(t => t.DeciderModel).FirstOrDefault(m => m is not null) ?? items.Select(i => i.MatchModel).FirstOrDefault(m => m is not null)),
@@ -271,7 +299,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         // Inspect the newest confirmed or downvoted run for this text so a recent correction or thumbs-down
         // stops reuse instead of reaching back to an older clean run.
         var latest = await db.ParseRuns.AsNoTracking()
-            .Where(r => r.Text.Replace("\r\n", "\n").Trim().ToLower() == normalized
+            .Where(r => !r.FromPhoto && r.Text.Replace("\r\n", "\n").Trim().ToLower() == normalized
                 && (r.ConfirmedAt != null
                     || db.Feedback.Any(f => f.ParseRunId == r.Id && (f.Rating == FeedbackRating.Down || f.Reasons != ParseReason.None))))
             .OrderByDescending(r => r.CreatedAt)
@@ -335,14 +363,14 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
     {
         if (runId is null) return cache.Get<ConfirmViewModel>((currentUser.UserId, id));
         var run = await db.ParseRuns.Where(r => r.Id == runId)
-            .Select(r => new { r.Text, r.AiModel, r.Parsed, r.Resolved, r.EstimateMs, r.ConfirmedAt }).SingleOrDefaultAsync(ct);
+            .Select(r => new { r.Text, r.AiModel, r.Parsed, r.Resolved, r.EstimateMs, r.ConfirmedAt, r.FromPhoto }).SingleOrDefaultAsync(ct);
         var rows = FeedbackJson.Read<List<ResolvedRow>>(run?.Resolved);
         if (rows?.FirstOrDefault()?.Review is not { } destination || destination.Id != id) return null;
         var items = ToConfirmItems(rows);
         var parsed = FeedbackJson.Read<List<ParsedFoodItem>>(run!.Parsed) ?? [];
         var pendingEstimate = run.EstimateMs is null && run.ConfirmedAt is null && estimator is not null
             && FoodEstimation.Needed(items, parsed) && await estimator.IsEnabledAsync(ct);
-        return new(destination.Date, destination.Meal, run.Text, run.AiModel, items, destination.Warning, runId, id, PendingEstimate: pendingEstimate);
+        return new(destination.Date, destination.Meal, run.Text, run.AiModel, items, destination.Warning, runId, id, PendingEstimate: pendingEstimate, FromPhoto: run.FromPhoto);
     }
 
     /// <summary>
@@ -542,9 +570,14 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
         return run.Id;
     }
 
+    /// <summary>How a run's foods were logged, for the daily totals; null when the entries' source says it.</summary>
+    public async Task<string?> FeatureAsync(int? runId, CancellationToken ct) =>
+        runId is { } id && await db.ParseRuns.AnyAsync(r => r.Id == id && r.FromPhoto, ct) ? Counting.FoodFeatures.Photo : null;
+
     /// <summary>
     /// Remembers the food saved for each typed name (SPEC 6.1, usual foods), from the run's parsed names. Without a run
-    /// (missing or someone else's) there are no typed names, so nothing is remembered. It runs after the food is saved,
+    /// (missing or someone else's) there are no typed names, so nothing is remembered; nor for a photo, whose names are the
+    /// model's: turkey it took for chicken would make a typed "chicken" mean turkey. It runs after the food is saved,
     /// so any failure is logged and dropped: an error here would show an error page for food already logged.
     /// </summary>
     public async Task RememberAsync(int? runId, IReadOnlyList<SavedItem> saved, CancellationToken ct)
@@ -558,7 +591,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
 
             // ConfirmAsync has usually just loaded the run (through the owner filter) in this context; reuse it.
             var run = db.ParseRuns.Local.FirstOrDefault(r => r.Id == id) ?? await db.ParseRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
-            if (run is null)
+            if (run is null || run.FromPhoto)
             {
                 return;
             }
@@ -593,7 +626,7 @@ public class ParseRunService(AppDbContext db, ICurrentUser currentUser, IFoodPar
             }
 
             var run = await db.ParseRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
-            if (run is null)
+            if (run is null || run.FromPhoto)
             {
                 return;
             }

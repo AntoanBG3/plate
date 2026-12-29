@@ -173,6 +173,8 @@ AddOpenRouter<OpenRouterFoodEstimator>(20, "estimator");
 AddOpenRouter<OpenRouterOnboardingAssistant>(40, "onboarding");
 AddOpenRouter<OpenRouterWeeklySummaryWriter>(50, "weekly");
 AddOpenRouter<OpenRouterLabelReader>(50, "label");
+// The meal photo reader cancels each attempt after 25 s itself; this is only a backstop.
+AddOpenRouter<OpenRouterMealPhotoReader>(60, "photo");
 // The transcriber cancels each attempt after 25 s itself; this is only a backstop.
 AddOpenRouter<OpenRouterTranscriber>(60, "transcriber");
 builder.Services.AddScoped<OpenRouterSettings>();
@@ -193,6 +195,8 @@ builder.Services.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, SwitchingWee
 builder.Services.AddScoped<Plate.Web.Features.Summary.WeeklySummaryService>();
 // The label model when a key is set and it isn't off; otherwise label photos are hidden (SPEC 6.6).
 builder.Services.AddScoped<ILabelReader, SwitchingLabelReader>();
+// The meal photo model when a key is set and it isn't off; otherwise the Type tab has no photo button (SPEC 6.10).
+builder.Services.AddScoped<IMealPhotoReader, SwitchingMealPhotoReader>();
 // The voice input model when a key is set and it isn't off; otherwise the Type tab has no microphone (SPEC 6.7).
 builder.Services.AddScoped<Plate.Core.Speech.ISpeechTranscriber, SwitchingTranscriber>();
 builder.Services.AddScoped<Plate.Web.Features.Food.LabelScanService>();
@@ -352,6 +356,8 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimits.AiWeekly, http => PerUser(http, config.GetValue("RateLimits:AiWeeklyPerWindow", 6), TimeSpan.FromHours(1)));
     // Each label photo spends the shared OpenRouter balance too (SPEC 6.6).
     o.AddPolicy(RateLimits.AiLabel, http => PerUser(http, config.GetValue("RateLimits:AiLabelPerWindow", 20), TimeSpan.FromMinutes(10)));
+    // And each meal photo (SPEC 6.10).
+    o.AddPolicy(RateLimits.AiPhoto, http => PerUser(http, config.GetValue("RateLimits:AiPhotoPerWindow", 20), TimeSpan.FromMinutes(10)));
     // So does each dictated recording (SPEC 6.7).
     o.AddPolicy(RateLimits.AiTranscribe, http => PerUser(http, config.GetValue("RateLimits:AiTranscribePerWindow", 30), TimeSpan.FromMinutes(10)));
     // The login page asks for passkey options on every view (autofill), so they get their own budget.

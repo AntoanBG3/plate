@@ -902,6 +902,9 @@
   "Couldn't find a nutrition table in that photo.": [
     "src/Plate.Core/Nutrition/LabelReading.cs"
   ],
+  "Couldn't find food in that photo. Try another one or describe the meal in words.": [
+    "src/Plate.Web/Integrations/OpenRouterMealPhotoReader.cs"
+  ],
   "Couldn't load the page.": [
     "wwwroot/js"
   ],
@@ -928,6 +931,11 @@
   "Couldn't read the label. Enter the values by hand.": [
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Integrations/OpenRouterLabelReader.cs",
+    "wwwroot/js"
+  ],
+  "Couldn't read the photo. Try again or describe the meal in words.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Integrations/OpenRouterMealPhotoReader.cs",
     "wwwroot/js"
   ],
   "Couldn't remove the passkey. Try again.": [
@@ -2489,6 +2497,9 @@
   "On a bench set to about 30 degrees, open your arms wide with slightly bent elbows and bring the dumbbells together above your upper chest.": [
     "exercise"
   ],
+  "On the photo": [
+    "src/Plate.Web/Views/Food/Confirm.cshtml"
+  ],
   "On these days": [
     "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
@@ -2638,6 +2649,10 @@
     "src/Plate.Web/Views/Shared/_Plates.cshtml"
   ],
   "Photograph a label": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Photograph the meal": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Pick 1 to {0} foods to save together.": [
@@ -2841,6 +2856,7 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Reading the photo…": [
+    "src/Plate.Web/Views/Food/Add.cshtml",
     "wwwroot/js"
   ],
   "Reading typed food": [
@@ -3636,6 +3652,9 @@
   "That model can't read labels.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
+  "That model can't read meal photos.": [
+    "src/Plate.Web/Integrations/OpenRouterSettings.cs"
+  ],
   "That model can't run the setup chat.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
@@ -3703,6 +3722,9 @@
   ],
   "The amount must be between 0.1 and {0}.": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
+  ],
+  "The amounts are estimated from the photo, and it can't show oil or butter. Fix what's off before saving.": [
+    "src/Plate.Web/Views/Food/Confirm.cshtml"
   ],
   "The assistant is busy. Try again in a minute, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
@@ -4437,6 +4459,9 @@
   ],
   "You average {0} sets a week over the last 4 weeks, counting half for exercises where it only helps.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You can write a note above first, such as \"half of it\". The photo goes to an AI model through OpenRouter and isn't kept.": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "You can't log food for a future day.": [
     "src/Plate.Web/Features/Food/FoodDays.cs"

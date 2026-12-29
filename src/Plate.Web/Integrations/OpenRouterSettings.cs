@@ -62,15 +62,15 @@ public class OpenRouterSettings(
 
     /// <summary>
     /// The model picked for a task in Settings, else its default: the parser's from configuration, the setup chat,
-    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label model
-    /// its own default, the matcher and voice input off.
+    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label and meal
+    /// photo models their own default, the matcher and voice input off.
     /// </summary>
     public async Task<string> GetModelAsync(AiTask task, CancellationToken ct) =>
         await StoredAsync(AiTasks.SettingName(task), ct) ?? task switch
         {
             AiTask.Parser => string.IsNullOrWhiteSpace(options.Value.Model) ? OpenRouterOptions.DefaultModel : options.Value.Model.Trim(),
             AiTask.Onboarding or AiTask.Weekly or AiTask.Estimator => await GetModelAsync(AiTask.Parser, ct),
-            AiTask.Label => AiTasks.DefaultLabelModel,
+            AiTask.Label or AiTask.Photo => AiTasks.DefaultLabelModel,
             _ => AiTasks.Off,
         };
 
@@ -117,7 +117,7 @@ public class OpenRouterSettings(
         {
             AiTask.Matcher => await catalog.ListDecisionsAsync(ct),
             AiTask.Transcriber => await catalog.ListTranscribersAsync(ct),
-            AiTask.Label => (await catalog.ListAsync(ct))?.Where(m => m.AcceptsImages).ToList(),
+            AiTask.Label or AiTask.Photo => (await catalog.ListAsync(ct))?.Where(m => m.AcceptsImages).ToList(),
             _ => await catalog.ListAsync(ct),
         };
         // The parser can't be turned off: food logging needs it.
@@ -153,6 +153,7 @@ public class OpenRouterSettings(
                 AiTask.Matcher => "That model can't match food.",
                 AiTask.Weekly => "That model can't write the weekly summary.",
                 AiTask.Label => "That model can't read labels.",
+                AiTask.Photo => "That model can't read meal photos.",
                 AiTask.Estimator => "That model can't estimate food.",
                 AiTask.Transcriber => "That model can't turn speech into text.",
                 _ => "That model can't run the setup chat.",
