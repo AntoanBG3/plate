@@ -16,6 +16,7 @@ public static class FoodFeatures
 {
     public const string Text = "food.text";
     public const string Voice = "food.voice";
+    public const string Photo = "food.photo";
     public const string Barcode = "food.barcode";
     public const string Label = "food.label";
     public const string Manual = "food.manual";

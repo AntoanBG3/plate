@@ -260,6 +260,15 @@
                     <a class="fd-tile tap" href="@add&amp;tab=manual"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 015.5 7h2.3l1.4-2h5.6l1.4 2h2.3A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5z" /><circle cx="12" cy="13" r="3.25" /></svg>@L["Photograph a label"]</a>
                 </div>
                 <div class="fd-sheet-list">
+                    @if (Model.PhotoAvailable)
+                    {
+                        @* Opens the Type tab, where the photo button is, as for a label above. *@
+                        <a class="fd-sheet-row" href="@add&amp;tab=text">
+                            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /></svg>
+                            <span class="fd-sheet-row-label">@L["Photograph the meal"]</span>
+                            <svg class="fd-row-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                        </a>
+                    }
                     <button type="button" class="fd-sheet-row" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet">
                         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" /></svg>
                         <span class="fd-sheet-row-label">@L["Quick add"]</span>

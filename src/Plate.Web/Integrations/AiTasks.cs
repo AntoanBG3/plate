@@ -23,6 +23,9 @@ public enum AiTask
 
     /// <summary>Turns dictated food into text on the Type tab (OpenRouter speech-to-text models, SPEC 6.7).</summary>
     Transcriber,
+
+    /// <summary>Reads the foods on a photo of a meal (OpenRouter vision models, SPEC 6.10).</summary>
+    Photo,
 }
 
 public static class AiTasks
@@ -61,7 +64,7 @@ public static class AiTasks
         return models.Where(m => m.Id == Off || m.Id == current || kept.Contains(m.Id)).ToList();
     }
 
-    /// <summary>The label model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6).</summary>
+    /// <summary>The label and meal photo model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6, 6.10).</summary>
     public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";
 
     /// <summary>English name of a task, for the admin area and the CLI.</summary>
@@ -73,6 +76,7 @@ public static class AiTasks
         AiTask.Label => "Label reader",
         AiTask.Estimator => "Food estimator",
         AiTask.Transcriber => "Voice input",
+        AiTask.Photo => "Meal photos",
         _ => "Weekly summary",
     };
 
@@ -84,6 +88,7 @@ public static class AiTasks
         AiTask.Label => "Off: no label photos",
         AiTask.Estimator => "Off: the parser's own estimates",
         AiTask.Transcriber => "Off: no voice input",
+        AiTask.Photo => "Off: no meal photos",
         _ => "Off: database ranking only",
     };
 
@@ -97,6 +102,7 @@ public static class AiTasks
         AiTask.Label => "OpenRouter:Model:Label",
         AiTask.Estimator => "OpenRouter:Model:Estimator",
         AiTask.Transcriber => "OpenRouter:Model:Transcriber",
+        AiTask.Photo => "OpenRouter:Model:Photo",
         _ => throw new ArgumentOutOfRangeException(nameof(task)),
     };
 

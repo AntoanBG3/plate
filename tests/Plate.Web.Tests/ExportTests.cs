@@ -251,7 +251,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
         var runs = files["parse_runs.csv"];
-        runs.Should().StartWith("parse_run_id,created_at_utc,text,ai_model,match_model,parser_ms,match_ms,namer_ms,estimate_ms,total_ms,parser_error,parsed,resolved,saved,corrections,confirmed_at_utc\r\n");
+        runs.Should().StartWith("parse_run_id,created_at_utc,text,ai_model,match_model,parser_ms,match_ms,namer_ms,estimate_ms,total_ms,parser_error,parsed,resolved,saved,corrections,confirmed_at_utc,from_photo\r\n");
         // jsonb comes back reformatted, so the JSON columns are checked by content.
         runs.Should().Contain($"{runId},2026-11-22T09:00:00Z,\"two eggs, a banana\",meta/muse-ember,test/match,2398,310,120,,3000,,")
             .And.Contain("egg").And.Contain("\"GramsChanged, MatchChanged\",2026-11-22T09:01:00Z");
@@ -428,11 +428,11 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         // Reload ParseRuns as Postgres formats jsonb canonically.
         var expectedParseRuns = new Csv("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
-            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc");
+            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc", "from_photo");
         foreach (var r in await s.Db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToListAsync())
         {
             expectedParseRuns.Row(r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
-                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt);
+                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt, r.FromPhoto);
         }
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));

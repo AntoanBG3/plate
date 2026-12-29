@@ -1118,6 +1118,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int?>("EstimateMs")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("FromPhoto")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("MatchModel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");

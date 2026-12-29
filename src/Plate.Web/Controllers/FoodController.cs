@@ -61,7 +61,7 @@ public class FoodController(
 
         var week = shown == today && dayTargets is not null ? await log.WeekCardAsync(today, dayTargets, ct) : null;
         var previous = await log.DayAsync(shown.AddDays(-1), ct);
-        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous));
+        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct)));
     }
 
     [HttpGet("add")]
@@ -89,7 +89,7 @@ public class FoodController(
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
-            VoiceAvailable: voiceAvailable, Category: category));
+            VoiceAvailable: voiceAvailable, Category: category, PhotoAvailable: tab == "text" && await parseRuns.PhotosAvailableAsync(ct)));
     }
 
     /// <summary>
@@ -114,14 +114,14 @@ public class FoodController(
         if (text.Length is 0 or > Dictation.MaxTextLength)
         {
             return View("Add", new FoodAddViewModel(date, meal, "text", text, new LocalText("Write what you ate, up to 1000 characters."), null, [], null, [], [],
-                VoiceAvailable: await dictation.IsAvailableAsync(ct)));
+                VoiceAvailable: await dictation.IsAvailableAsync(ct), PhotoAvailable: await parseRuns.PhotosAvailableAsync(ct)));
         }
 
         var draft = await parseRuns.CreateReviewAsync(date, meal, text, ct);
         if (draft.Items.Count == 0)
         {
             return View("Add", new FoodAddViewModel(date, meal, "text", text, draft.Warning ?? new LocalText("Couldn't read that."), null, [], null, [], [],
-                VoiceAvailable: await dictation.IsAvailableAsync(ct)));
+                VoiceAvailable: await dictation.IsAvailableAsync(ct), PhotoAvailable: await parseRuns.PhotosAvailableAsync(ct)));
         }
 
         var url = Url.Action(nameof(Review), new { id = draft.RequestId, run = draft.ParseRunId })!;
@@ -131,6 +131,39 @@ public class FoodController(
             return View("Confirm", await WithUnitsAsync(draft, ct));
         }
         return Redirect(url);
+    }
+
+    /// <summary>Reads the foods on a photo of a meal and answers with the address of Check foods for them (SPEC 6.10).</summary>
+    [HttpPost("photo")]
+    [EnableRateLimiting(RateLimits.AiPhoto)]
+    // Above the 1 MB request limit (SPEC 9): one photo the phone shrank to under 2 MB.
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> Photo(DateOnly date, Meal meal, string? note, IFormFile? photo, CancellationToken ct)
+    {
+        if (!await parseRuns.PhotosAvailableAsync(ct))
+        {
+            return NotFound();
+        }
+
+        if (photo is null || photo.Length == 0)
+        {
+            throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+        }
+
+        if (photo.Length > MealPhotos.MaxBytes)
+        {
+            throw new ValidationException("That photo is too large.");
+        }
+
+        using var buffer = new MemoryStream((int)photo.Length);
+        await photo.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var type = ImageSniffer.ContentType(bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+        note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        var draft = await parseRuns.CreatePhotoReviewAsync(date, meal, new LabelImage(bytes, type), note is { Length: > Dictation.MaxTextLength } ? note[..Dictation.MaxTextLength] : note, ct);
+        return draft.Items.Count == 0
+            ? throw new ValidationException(draft.Warning ?? new LocalText("Couldn't read the photo. Try again or describe the meal in words."))
+            : Json(new { url = Url.Action(nameof(Review), new { id = draft.RequestId, run = draft.ParseRunId }) });
     }
 
     [HttpGet("review/{id:guid}")]
@@ -194,7 +227,7 @@ public class FoodController(
                 aiModel, string.IsNullOrWhiteSpace(x.row.MatchModel) ? null : x.row.MatchModel.Trim(), runId, x.row.Status,
                 Unit: x.row.Unit ?? FoodUnit.Grams, ParseItemIndex: runId is null ? null : x.index))
             .ToList();
-        await log.AddAsync(entries, ct);
+        await log.AddAsync(entries, ct, await parseRuns.FeatureAsync(runId, ct));
         await parseRuns.RememberAsync(runId, saved, ct);
         return this.BackToMeal(date, meal);
     }

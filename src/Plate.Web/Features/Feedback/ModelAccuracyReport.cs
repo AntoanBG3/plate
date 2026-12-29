@@ -17,7 +17,7 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
     public async Task<Dictionary<string, ModelStats>> ForAsync(AiTask task, CancellationToken ct)
     {
         var since = time.GetUtcNow() - Window;
-        if (task is not (AiTask.Parser or AiTask.Matcher or AiTask.Label))
+        if (task is not (AiTask.Parser or AiTask.Matcher or AiTask.Label or AiTask.Photo))
         {
             // Parse runs record the estimator per row, not per run, and nothing is kept about how the others did; no rates yet.
             return [];
@@ -36,6 +36,8 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
         var feedback = db.Feedback.IgnoreQueryFilters();
         var runs = await db.ParseRuns.IgnoreQueryFilters()
             .Where(r => r.CreatedAt >= since && r.ParserError == null)
+            // The matcher works on both; the parser and the photo model each answer for their own.
+            .Where(r => task == AiTask.Matcher || r.FromPhoto == (task == AiTask.Photo))
             .Select(r => new
             {
                 r.AiModel,
@@ -46,6 +48,6 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
             })
             .ToListAsync(ct);
         return ModelAccuracy.Summarize(runs.Select(r => new RunOutcome(
-            task == AiTask.Parser ? r.AiModel ?? "?" : r.MatchModel ?? AiTasks.Off, r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
+            task == AiTask.Matcher ? r.MatchModel ?? AiTasks.Off : r.AiModel ?? "?", r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
     }
 }

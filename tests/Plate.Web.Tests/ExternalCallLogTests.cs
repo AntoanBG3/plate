@@ -44,6 +44,11 @@ public class ExternalCallLogTests
                 reader.AttemptTimeout = timeout ?? reader.AttemptTimeout;
                 await reader.ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "sk-secretkey", "openai/gpt-x", default);
                 break;
+            case "photo":
+                var photos = stub.MealPhoto();
+                photos.AttemptTimeout = timeout ?? photos.AttemptTimeout;
+                await photos.ReadAsync(new LabelImage(Jpeg, "image/jpeg"), Typed, "sk-secretkey", "openai/gpt-x", default);
+                break;
             case "transcriber":
                 var transcriber = stub.Transcriber();
                 transcriber.AttemptTimeout = timeout ?? transcriber.AttemptTimeout;
@@ -75,6 +80,7 @@ public class ExternalCallLogTests
     [InlineData("onboarding")]
     [InlineData("weekly")]
     [InlineData("label")]
+    [InlineData("photo")]
     [InlineData("transcriber")]
     [InlineData("estimator")]
     public async Task A_server_error_logs_the_retry_and_then_the_failure(string task)
@@ -130,6 +136,7 @@ public class ExternalCallLogTests
     [InlineData("onboarding")]
     [InlineData("weekly")]
     [InlineData("label")]
+    [InlineData("photo")]
     [InlineData("transcriber")]
     [InlineData("estimator")]
     [InlineData("namer")]
@@ -150,6 +157,7 @@ public class ExternalCallLogTests
     [InlineData("onboarding")]
     [InlineData("weekly")]
     [InlineData("label")]
+    [InlineData("photo")]
     [InlineData("transcriber")]
     [InlineData("estimator")]
     [InlineData("namer")]

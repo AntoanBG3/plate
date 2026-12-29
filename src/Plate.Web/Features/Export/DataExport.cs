@@ -346,11 +346,11 @@ public class DataExport(AppDbContext db)
     private async Task ParseRunsAsync(Csv csv, CancellationToken ct)
     {
         csv.Row("parse_run_id", "created_at_utc", "text", "ai_model", "match_model", "parser_ms", "match_ms", "namer_ms", "estimate_ms",
-            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc");
+            "total_ms", "parser_error", "parsed", "resolved", "saved", "corrections", "confirmed_at_utc", "from_photo");
         await foreach (var r in db.ParseRuns.AsNoTracking().OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).AsAsyncEnumerable().WithCancellation(ct))
         {
             await csv.RowAsync([r.Id, r.CreatedAt, r.Text, r.AiModel, r.MatchModel, r.ParserMs, r.MatchMs, r.NamerMs, r.EstimateMs,
-                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt], ct);
+                r.TotalMs, r.ParserError, r.Parsed, r.Resolved, r.Saved, r.Corrections == ParseCorrection.None ? null : r.Corrections.ToString(), r.ConfirmedAt, r.FromPhoto], ct);
         }
     }
 

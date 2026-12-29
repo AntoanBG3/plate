@@ -265,7 +265,8 @@ public record FoodDayViewModel(
     Plate.Web.Features.Food.DailyTargets? Targets,
     Plate.Web.Features.Food.WeekCard? Week,
     DateOnly? TargetsStart = null,
-    Plate.Web.Features.Food.DayLog? PreviousDay = null);
+    Plate.Web.Features.Food.DayLog? PreviousDay = null,
+    bool PhotoAvailable = false);
 
 /// <summary>One food to log again (the Recent tab, typed suggestions).</summary>
 public record RecentRowModel(Plate.Web.Features.Food.RecentFood Food, DateOnly Date, Meal Meal);
@@ -289,7 +290,8 @@ public record FoodAddViewModel(
     ManualFoodFormModel? Manual = null,
     IReadOnlyList<Plate.Web.Features.Food.RecipeSummary>? Recipes = null,
     bool VoiceAvailable = false,
-    FoodCategory? Category = null);
+    FoodCategory? Category = null,
+    bool PhotoAvailable = false);
 
 /// <summary>The recipe editor (SPEC 7 Food): a new recipe when the draft has no id.</summary>
 /// <param name="Rows">The draft's ingredients as cards.</param>
@@ -350,7 +352,7 @@ public record ReviewCardModel(Plate.Web.Features.Food.ConfirmItem Item, string K
 /// <param name="Foods">The rows' database foods: their unit (SPEC 4), source and weights. Read when the page is shown.</param>
 /// <param name="PendingEstimate">At least one unmatched row is still waiting for the background estimator.</param>
 public record ConfirmViewModel(DateOnly Date, Meal Meal, string Text, string? AiModel, IReadOnlyList<Plate.Web.Features.Food.ConfirmItem> Items, Plate.Core.Text.LocalText? Warning, int? ParseRunId = null, Guid RequestId = default,
-    IReadOnlyDictionary<int, Plate.Web.Features.Food.ReviewFood>? Foods = null, bool PendingEstimate = false)
+    IReadOnlyDictionary<int, Plate.Web.Features.Food.ReviewFood>? Foods = null, bool PendingEstimate = false, bool FromPhoto = false)
 {
     /// <summary>Ml for a food from a per-100 ml label, and for anything the parser read as a drink (1 ml taken as 1 g).</summary>
     public FoodUnit UnitOf(Plate.Web.Features.Food.ConfirmItem item) =>

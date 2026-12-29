@@ -8,7 +8,7 @@ namespace Plate.Web.Features.Admin;
 /// Changes to the shared OpenRouter key and AI models, for the admin area and the CLI (SPEC 12). Every change is
 /// audited, and a key change also sends a Telegram alert. The key is never returned, logged or audited.
 /// </summary>
-public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, OpenRouterTranscriber transcriber, AdminAuditLog audit, FeedbackNotifier notifier)
+public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, JevFoodMatchDecider matcher, OpenRouterOnboardingAssistant onboarding, OpenRouterWeeklySummaryWriter weekly, OpenRouterLabelReader label, OpenRouterFoodEstimator estimator, OpenRouterTranscriber transcriber, OpenRouterMealPhotoReader photo, AdminAuditLog audit, FeedbackNotifier notifier)
 {
     public async Task SetKeyAsync(string key, CancellationToken ct)
     {
@@ -41,7 +41,7 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
     /// <summary>
     /// Runs the task's own check with the current key and model, as after picking it: parses "1 banana", asks the
     /// matcher about a banana, opens a setup chat, writes a made-up week, reads the bundled label, estimates a sample
-    /// pastry or transcribes the bundled recording. Null when it works or the task is off; otherwise why not.
+    /// pastry, transcribes the bundled recording or sends a photo. Null when it works or the task is off; otherwise why not.
     /// </summary>
     public async Task<LocalText?> TestAsync(AiTask task, CancellationToken ct)
     {
@@ -66,6 +66,7 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
             AiTask.Weekly => await weekly.TestAsync(key, model, ct, effort),
             AiTask.Estimator => await estimator.TestAsync(key, model, ct, effort),
             AiTask.Transcriber => await transcriber.TestAsync(key, model, ct),
+            AiTask.Photo => await photo.TestAsync(key, model, ct, effort),
             _ => await label.TestAsync(key, model, ct, effort),
         };
         await audit.WriteAsync(AuditActions.KeyTest, AiTasks.Slug(task), error is null ? "works" : "fails", ct);

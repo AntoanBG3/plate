@@ -68,6 +68,17 @@
             <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading…"]</span></p>
         </form>
         <div id="type-suggestions" class="fa-suggestions"></div>
+        @if (Model.PhotoAvailable)
+        {
+            @* A meal photo (SPEC 6.10); photo.js shows it, since the photo is shrunk on the phone first. *@
+            <div class="fa-photo" data-module="meal-photo" data-date="@date" data-meal="@Model.Meal" hidden>
+                <label class="btn btn-secondary btn-block" data-photo-button>@Ui.Icon("photo")@L["Photograph the meal"]
+                    <input type="file" accept="image/*" class="sr-only" data-photo />
+                </label>
+                <p class="thinking" role="status"><i></i><i></i><i></i><span>@L["Reading the photo…"]</span></p>
+                <p class="footnote">@L["You can write a note above first, such as \"half of it\". The photo goes to an AI model through OpenRouter and isn't kept."]</p>
+            </div>
+        }
         @if (Model.Error is not null)
         {
             <a class="btn btn-secondary btn-block fa-cta-secondary" href="@(TabUrl("manual") + "&text=" + Uri.EscapeDataString(Model.Text ?? ""))" data-replace>@L["Enter it by hand instead"]</a>
@@ -325,6 +336,10 @@
     @if (Model.LabelAvailable)
     {
         <script src="~/js/label.js" asp-append-version="true"></script>
+    }
+    @if (Model.PhotoAvailable)
+    {
+        <script src="~/js/photo.js" asp-append-version="true"></script>
     }
     @if (Model.VoiceAvailable)
     {

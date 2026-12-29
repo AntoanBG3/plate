@@ -67,6 +67,7 @@ public sealed class E2EFixture : IAsyncLifetime
                 s.AddScoped<Plate.Core.Summary.IWeeklySummaryWriter, StubWeeklySummaryWriter>();
                 s.AddHttpContextAccessor();
                 s.AddScoped<Plate.Core.Nutrition.ILabelReader, StubLabelReader>();
+                s.AddScoped<Plate.Core.Nutrition.IMealPhotoReader, StubMealPhotoReader>();
                 s.AddScoped<Plate.Core.Speech.ISpeechTranscriber, StubTranscriber>();
                 // Barcode misses for label photos; never the real Open Food Facts from a test.
                 s.AddSingleton<Plate.Core.Nutrition.IFoodDatabase, Plate.Web.Tests.FakeFoodDatabase>();

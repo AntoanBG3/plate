@@ -17,11 +17,11 @@ public static class AiCommand
     private const string Usage = """
         Usage: ai <command>
           show
-          set-model parser|matcher|onboarding|weekly|label|estimator|transcriber <model id>
-          set-effort parser|onboarding|weekly|label|estimator <effort>|lowest
+          set-model parser|matcher|onboarding|weekly|label|estimator|transcriber|photo <model id>
+          set-effort parser|onboarding|weekly|label|estimator|photo <effort>|lowest
           set-key                         reads the key from standard input
           clear-key
-          test [label|transcriber]
+          test [label|transcriber|photo]
         """;
 
     public static async Task<int> RunAsync(IServiceProvider services, string[] args, TextWriter? output = null, TextReader? input = null)
@@ -95,7 +95,7 @@ public static class AiCommand
                         : "Key removed.");
                     return 0;
 
-                case ["test", var only] when AiTasks.FromSlug(only) is AiTask.Label or AiTask.Transcriber:
+                case ["test", var only] when AiTasks.FromSlug(only) is AiTask.Label or AiTask.Transcriber or AiTask.Photo:
                     var one = AiTasks.FromSlug(only)!.Value;
                     var oneError = await ai.TestAsync(one, ct);
                     o.WriteLine(oneError is null ? $"{one}: works or off." : $"{one}: {localizer[oneError]}");
