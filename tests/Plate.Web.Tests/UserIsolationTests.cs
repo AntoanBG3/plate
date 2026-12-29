@@ -197,4 +197,27 @@ public class UserIsolationTests(PostgresFixture fixture) : IAsyncLifetime, IClas
         entries.Should().Contain(w => w.UserId == userA && w.WeightKg == 70);
         entries.Should().Contain(w => w.UserId != userA && w.WeightKg == 90);
     }
+
+    /// <summary>A shared food can be logged by everyone, but only the account that added it may change it or stop sharing it (SPEC 7, Your foods).</summary>
+    [Fact]
+    public async Task Cannot_change_unshare_or_delete_a_food_someone_else_shared()
+    {
+        var userB = await fixture.CreateUserAsync();
+        await using var asB = new UserScope(fixture, userB);
+        var per100 = new Plate.Core.Nutrition.Per100g(60, 3, 4, 3);
+        var shared = await asB.Foods.CreateManualAsync("B's yogurt", SharedFoodChangeTests.NewEan(), per100, null, share: true, default);
+        await using (var a = AsA())
+        {
+            (await a.Foods.FindVisibleAsync(shared.Id, default)).Should().NotBeNull();
+            (await a.OwnFoods.ListAsync(default)).Should().BeEmpty();
+            var input = new Plate.Web.Features.Food.OwnFoodInput("Mine now", null, null, FoodUnit.Grams, 1, 0, 0, 0, null, null, null);
+            await a.Invoking(x => x.OwnFoods.GetAsync(shared.Id, default)).Should().ThrowAsync<NotFoundException>();
+            await a.Invoking(x => x.OwnFoods.UpdateAsync(shared.Id, input, default)).Should().ThrowAsync<NotFoundException>();
+            await a.Invoking(x => x.OwnFoods.StopSharingAsync(shared.Id, default)).Should().ThrowAsync<NotFoundException>();
+            await a.Invoking(x => x.OwnFoods.DeleteAsync(shared.Id, default)).Should().ThrowAsync<NotFoundException>();
+        }
+
+        await using var check = fixture.CreateContext(null);
+        (await check.FoodItems.SingleAsync(f => f.Id == shared.Id)).Should().BeEquivalentTo(new { Name = "B's yogurt", KcalPer100g = 60m, OwnerUserId = (string?)null });
+    }
 }

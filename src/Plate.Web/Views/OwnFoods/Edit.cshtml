@@ -46,7 +46,14 @@
 <form method="post" asp-antiforgery="true" action="@(isNew ? "/settings/foods" : $"/settings/foods/{Model.Id}")">
     <div class="list">
         <div class="field-row stacked"><label for="name" class="sr-only">@L["Name"]</label><input id="name" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" placeholder="@L["Food name, e.g. Кисело мляко 2%"]" /></div>
-        <div class="field-row"><label for="barcode">@L["Barcode"]</label><input id="barcode" class="num" type="text" name="barcode" value="@food.Barcode" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" /></div>
+        @if (Model.Shared)
+        {
+            <div class="field-row"><span class="field-label">@L["Barcode"]</span><span class="num">@food.Barcode</span></div>
+        }
+        else
+        {
+            <div class="field-row"><label for="barcode">@L["Barcode"]</label><input id="barcode" class="num" type="text" name="barcode" value="@food.Barcode" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" /></div>
+        }
         <partial name="_FoodCategoryField" model='("category", food.Category)' />
     </div>
     <h2 class="section-header" style="margin-top: var(--s-5)">@L["From the label"]</h2>
@@ -65,10 +72,20 @@
     <div class="list">
         @{ Amount("servingGrams", "servingGrams", L["One serving"], food.ServingGrams, 3000, required: false); }
     </div>
-    <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@L["Save"]</button>
+    @if (Model.Shared)
+    {
+        <p class="section-footer" style="margin-top: var(--s-4)">@L["This changes it for everyone who logs it."]</p>
+    }
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top: @(Model.Shared ? "var(--s-2)" : "var(--s-4)")">@L["Save"]</button>
 </form>
 
-@if (!isNew)
+@if (Model.Shared)
+{
+    <form method="post" asp-antiforgery="true" action="/settings/foods/@Model.Id/stop-sharing" data-confirm="@L["Stop sharing this food? You keep it, and others won't find it any more. It stays on the days they logged it."]" data-confirm-action="@L["Stop sharing"]" style="margin-top: var(--s-3)">
+        <button type="submit" class="btn btn-destructive btn-block">@L["Stop sharing"]</button>
+    </form>
+}
+else if (!isNew)
 {
     <form method="post" asp-antiforgery="true" action="/settings/foods/@Model.Id/delete" data-confirm="@L["Delete this food? Days you logged it on keep it. This can't be undone."]" data-confirm-action="@L["Delete"]" style="margin-top: var(--s-3)">
         <button type="submit" class="btn btn-destructive btn-block">@L["Delete food"]</button>

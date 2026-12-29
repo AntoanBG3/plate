@@ -300,11 +300,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     private async Task<List<RecentFood>> RecentFoodsAsync(List<RecentRow> rows, IReadOnlyList<RecentGroup> groups, CancellationToken ct)
     {
         var byId = rows.ToDictionary(r => r.Use.EntryId);
-        // A recipe and a food typed in by hand can be edited, so Recent offers their values now, not the ones the last entry
-        // was logged with.
+        // A recipe, a food typed in by hand and a scanned product can be changed, so Recent offers their values now, not the
+        // ones the last entry was logged with.
         var foodIds = groups.Select(g => byId[g.LastEntryId].Use.FoodItemId).OfType<int>().Distinct().ToList();
         var editable = await db.FoodItems
-            .Where(f => foodIds.Contains(f.Id) && (f.Source == FoodSource.Recipe || f.Source == FoodSource.Manual && f.OwnerUserId != null))
+            .Where(f => foodIds.Contains(f.Id) && (f.Source == FoodSource.Recipe || f.Source == FoodSource.Manual || f.Source == FoodSource.OpenFoodFacts))
             .ToDictionaryAsync(f => f.Id, ct);
 
         return groups
@@ -312,7 +312,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             {
                 var last = byId[g.LastEntryId];
                 var use = last.Use;
-                if (use.FoodItemId is { } foodId && editable.TryGetValue(foodId, out var food))
+                if (use.FoodItemId is { } foodId && editable.TryGetValue(foodId, out var food) && !FoodItemService.UnusableBarcodeFood(food))
                 {
                     return new RecentFood(use.Description, use.FoodItemId, use.Grams, food.Per100(), g.Times, UnitFor(food.Unit, last.Unit));
                 }

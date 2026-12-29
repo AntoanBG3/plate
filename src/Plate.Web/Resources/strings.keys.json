@@ -1509,9 +1509,6 @@
   "Foods you log in the next 30 days show up here for one-tap logging.": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
-  "Foods you share with other users aren't listed here, because others log them too.": [
-    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
-  ],
   "For a height of {0} cm": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -2552,6 +2549,9 @@
   "Only the first minute was turned into text.": [
     "wwwroot/js"
   ],
+  "Only you see this food now.": [
+    "src/Plate.Web/Controllers/OwnFoodsController.cs"
+  ],
   "Only {0} of {1} sets last time. Hold {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
@@ -2617,6 +2617,9 @@
   ],
   "Other devices signed into this account will be signed out.": [
     "src/Plate.Web/Views/Reset/Index.cshtml"
+  ],
+  "Others get a food marked Shared when they scan its barcode, so a change to it counts for everyone.": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
   "Others who scan this barcode get this food instead of entering it again. Your name isn't shown.": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -3322,6 +3325,9 @@
   "Share with other users": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "Shared": [
+    "src/Plate.Web/Views/OwnFoods/Index.cshtml"
+  ],
   "Should be split or joined": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -3583,6 +3589,12 @@
   ],
   "Stop cutting: choose Bulk and gain a little, slowly.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Stop sharing": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
+  ],
+  "Stop sharing this food? You keep it, and others won't find it any more. It stays on the days they logged it.": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "Straight-arm pulldown": [
     "exercise"
@@ -4004,6 +4016,9 @@
   ],
   "This browser's notifications aren't supported.": [
     "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
+  "This changes it for everyone who logs it.": [
+    "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "This day already has a measurement. Open it from the list to change it.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
@@ -4485,7 +4500,8 @@
   ],
   "You already have a food with that barcode.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs",
-    "src/Plate.Web/Features/Food/OwnFoodService.cs"
+    "src/Plate.Web/Features/Food/OwnFoodService.cs",
+    "src/Plate.Web/Features/Food/SharedFoodService.cs"
   ],
   "You already have a food with this barcode, so this one is saved without it.": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"

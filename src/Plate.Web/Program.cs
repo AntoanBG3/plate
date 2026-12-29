@@ -83,6 +83,7 @@ builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
 builder.Services.AddScoped<FoodItemService>();
 builder.Services.AddSingleton<FoodSearchIndex>();
+builder.Services.AddScoped<SharedFoodService>();
 builder.Services.AddScoped<OwnFoodService>();
 builder.Services.AddScoped<FoodShortNameWarmer>();
 builder.Services.AddScoped<FoodMatcher>();

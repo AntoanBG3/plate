@@ -30,7 +30,7 @@ public sealed class UserScope : IAsyncDisposable
         ExerciseSettings = new ExerciseSettingsService(Db, currentUser);
         FoodDatabase = new FakeFoodDatabase();
         Foods = new Plate.Web.Features.Food.FoodItemService(Db, currentUser, FoodDatabase);
-        OwnFoods = new Plate.Web.Features.Food.OwnFoodService(Db, currentUser, Foods);
+        OwnFoods = new Plate.Web.Features.Food.OwnFoodService(Db, currentUser, Foods, SharedFoodsFor(Db));
         Repeat = new Plate.Web.Features.Food.RepeatLoggingService(Db, currentUser, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Food.RepeatLoggingService>.Instance);
         Matcher = new Plate.Web.Features.Food.FoodMatcher(Foods, MatchDecider, Repeat, cache);
         FoodLog = new Plate.Web.Features.Food.FoodLogService(Db, currentUser, TimeProvider.System, NoTotals);
@@ -39,6 +39,10 @@ public sealed class UserScope : IAsyncDisposable
         ParseRuns = new Plate.Web.Features.Feedback.ParseRunService(Db, currentUser, new Plate.Web.Integrations.FakeFoodParser(), Matcher, Namer, TimeProvider.System,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Plate.Web.Features.Feedback.ParseRunService>.Instance, cache, Repeat, Estimator);
     }
+
+    /// <summary>Changes to shared foods, audited as from the CLI: there is no request to read the account from.</summary>
+    public static Plate.Web.Features.Food.SharedFoodService SharedFoodsFor(AppDbContext db) =>
+        new(db, new Plate.Web.Features.Admin.AdminAuditLog(db, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System));
 
     public Plate.Web.Features.Feedback.ParseRunService ParseRuns { get; }
 

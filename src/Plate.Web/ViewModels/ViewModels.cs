@@ -38,7 +38,8 @@ public record TodayViewModel(
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
-public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food);
+/// <param name="Shared">Other accounts use it too: a change counts for all of them, and it is unshared instead of deleted.</param>
+public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food, bool Shared = false);
 
 /// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Todays">For a new one, the measurement today already has, or null.</param>

@@ -7,7 +7,7 @@ using Plate.Web.ViewModels;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>Your foods in Settings (SPEC 7, Your foods): the foods this account typed in by hand.</summary>
+/// <summary>Your foods in Settings (SPEC 7, Your foods): the foods this account typed in by hand, the ones it shares included.</summary>
 [Route("settings/foods")]
 public class OwnFoodsController(OwnFoodService ownFoods) : Controller
 {
@@ -34,10 +34,13 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Edit(int id, CancellationToken ct) =>
-        View(new OwnFoodViewModel(id, OwnFoodInput.From(await ownFoods.GetAsync(id, ct))));
+    public async Task<IActionResult> Edit(int id, CancellationToken ct)
+    {
+        var food = await ownFoods.GetAsync(id, ct);
+        return View(new OwnFoodViewModel(id, OwnFoodInput.From(food), Shared: food.OwnerUserId is null));
+    }
 
-    /// <summary>Saves the changes; what is already logged stays as it was.</summary>
+    /// <summary>Saves the changes, for everyone when the food is shared; what is already logged stays as it was.</summary>
     [HttpPost("{id:int}")]
     public async Task<IActionResult> Update(int id, OwnFoodInput input, CancellationToken ct)
     {
@@ -47,13 +50,22 @@ public class OwnFoodsController(OwnFoodService ownFoods) : Controller
         return Redirect(ListUrl);
     }
 
-    /// <summary>Deletes the food; what is already logged stays.</summary>
+    /// <summary>Deletes a private food; what is already logged stays.</summary>
     [HttpPost("{id:int}/delete")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await ownFoods.DeleteAsync(id, ct);
         TempData.Notice("Food deleted.");
         TempData[DeletedKey] = id;
+        return Redirect(ListUrl);
+    }
+
+    /// <summary>Keeps a food this account shared for itself; what others have logged stays.</summary>
+    [HttpPost("{id:int}/stop-sharing")]
+    public async Task<IActionResult> StopSharing(int id, CancellationToken ct)
+    {
+        await ownFoods.StopSharingAsync(id, ct);
+        TempData.Notice("Only you see this food now.");
         return Redirect(ListUrl);
     }
 

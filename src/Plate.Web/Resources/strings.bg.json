@@ -1145,7 +1145,6 @@
   "Enter the energy, protein, carbs and fat.": "Въведи енергията, протеина, въглехидратите и мазнините.",
   "Food deleted.": "Храната е изтрита.",
   "Food saved.": "Храната е запазена.",
-  "Foods you share with other users aren't listed here, because others log them too.": "Храните, които споделяш с другите, ги няма тук, защото и те ги записват.",
   "New food": "Нова храна",
   "No food matches.": "Няма такава храна.",
   "No foods of your own yet": "Още нямаш свои храни",
@@ -1504,5 +1503,11 @@
   "Only {0} of {1} sets last time. Hold {2} s on each": "Само {0} от {1} серии миналия път. Задръж по {2} с на всяка",
   "1 more weigh-in, tomorrow or later": "1 измерване, утре или по-късно",
   "1 more weigh-in, in {0} days or later": "1 измерване, след {0} дни или по-късно",
-  "Goes to an AI model through OpenRouter and isn't kept.": "Изпраща се на AI модел през OpenRouter и не се пази."
+  "Goes to an AI model through OpenRouter and isn't kept.": "Изпраща се на AI модел през OpenRouter и не се пази.",
+  "Shared": "Споделена",
+  "Others get a food marked Shared when they scan its barcode, so a change to it counts for everyone.": "Храна с отметка „Споделена“ я получават и другите, когато сканират баркода ѝ, затова промяната ѝ важи за всички.",
+  "This changes it for everyone who logs it.": "Промяната важи за всички, които записват тази храна.",
+  "Stop sharing": "Спри споделянето",
+  "Stop sharing this food? You keep it, and others won't find it any more. It stays on the days they logged it.": "Да спре ли споделянето на храната? Тя остава при теб, но другите вече няма да я намират. Остава в дните, в които са я записали.",
+  "Only you see this food now.": "Вече само ти виждаш тази храна."
 }
