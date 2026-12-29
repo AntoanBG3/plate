@@ -27,6 +27,15 @@ public class PasskeyTests(PostgresFixture db) : IDisposable, IClassFixture<Postg
         return credentialId;
     }
 
+    /// <summary>JSON as passkey.js sends it, so that a refusal comes back as text rather than as a page.</summary>
+    private static Task<HttpResponseMessage> AskAsync(HttpClient client, string path, string token, object body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("RequestVerificationToken", token);
+        request.Headers.Add("HX-Request", "true");
+        return client.SendAsync(request);
+    }
+
     private async Task<IList<UserPasskeyInfo>> PasskeysAsync(string email)
     {
         using var scope = app.Services.CreateScope();
@@ -40,22 +49,42 @@ public class PasskeyTests(PostgresFixture db) : IDisposable, IClassFixture<Postg
         var client = app.NewClient();
         var token = await AppFactory.TokenAsync(client, "/account/login");
 
-        var response = await AppFactory.PostAsync(client, "/account/passkey/creation-options", token);
+        var response = await AskAsync(client, "/account/passkey/creation-options", token, new { password = "x" });
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task Creation_options_carry_a_challenge_for_the_signed_in_user()
+    public async Task Creation_options_carry_a_challenge_for_the_signed_in_user_after_the_password()
     {
-        var (client, email) = await app.SignedInClientAsync();
+        var (email, password) = await app.CreateUserAsync();
+        var client = app.NewClient();
+        await AppFactory.LoginAsync(client, email, password);
         var token = await AppFactory.TokenAsync(client, "/settings");
 
-        var response = await AppFactory.PostAsync(client, "/account/passkey/creation-options", token);
+        var response = await AskAsync(client, "/account/passkey/creation-options", token, new { password });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var json = await response.Content.ReadAsStringAsync();
         json.Should().Contain("\"challenge\"").And.Contain(email);
+    }
+
+    [Fact]
+    public async Task A_passkey_is_not_added_without_the_password()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings");
+        foreach (var body in new object[] { new { password = "not the password" }, new { password = "" }, new { } })
+        {
+            var refused = await AskAsync(client, "/account/passkey/creation-options", token, body);
+            refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await refused.Content.ReadAsStringAsync()).Should().Be("The current password is wrong.");
+            refused.Headers.Contains("Set-Cookie").Should().BeFalse("nothing to register a passkey with is handed out");
+        }
+
+        // Going past the question doesn't help: there is no attestation state.
+        (await AskAsync(client, "/account/passkey/register", token, new { credential = "{}" })).IsSuccessStatusCode.Should().BeFalse();
+        (await PasskeysAsync(email)).Should().BeEmpty();
     }
 
     [Fact]

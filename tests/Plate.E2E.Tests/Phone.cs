@@ -198,6 +198,17 @@ public sealed class Phone : IAsyncDisposable
         });
     }
 
+    /// <summary>Opens Sign-in &amp; security and adds a passkey, or sends a password that will be refused.</summary>
+    public async Task AddPasskeyAsync(string password, bool refused = false)
+    {
+        await GoAsync("/settings/security");
+        await Page.Locator("[data-module=passkey-add]").TapAsync();
+        await AnimationsDoneAsync("#passkey-sheet .sheet-panel");
+        await Page.FillAsync("#passkey-password", password);
+        Task SendAsync() => Page.Locator("#passkey-sheet button[type=submit]").TapAsync();
+        await (refused ? SendAsync() : NavigateByAsync(SendAsync));
+    }
+
     public static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator locator) =>
         await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("Element is not visible.");
 
