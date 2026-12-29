@@ -31,6 +31,12 @@
   "1 item": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
+  "1 more day since the first weigh-in": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
+  "1 more weigh-in": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
   "1 new reply": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -1500,6 +1506,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "From your earlier logs": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "From your history": [
     "src/Plate.Web/Views/Food/_TypeSuggestions.cshtml"
   ],
@@ -1507,6 +1516,9 @@
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "From your weigh-ins and food": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "From your weigh-ins and food, still rough": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Front raise": [
@@ -1771,7 +1783,7 @@
   "Is this the same food?": [
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
   ],
-  "It adapts weekly once you have 2 weeks of weigh-ins on most days and food logged on 80% of days.": [
+  "It adapts every week when the last four weeks have at least {0} weigh-ins, over {1} days or more, and food on two days of every three.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "It holds only if you go on as you have. Weight usually changes more slowly with time.": [
@@ -1977,9 +1989,6 @@
   "Low active": [
     "enum"
   ],
-  "Low confidence: weigh-ins had a gap of 3 or more days.": [
-    "src/Plate.Web/Views/Today/Index.cshtml"
-  ],
   "Lower A": [
     "starter-plan"
   ],
@@ -2035,7 +2044,7 @@
   "Maintenance {0} kcal, adaptive from {1} days of data.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
-  "Maintenance {0} kcal, initial estimate ({1} days of data, food logged on {2}%).": [
+  "Maintenance {0} kcal, from your earlier logs.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Maintenance {0} kcal, initial estimate.": [
@@ -3416,6 +3425,9 @@
   "Stiff-leg deadlift": [
     "exercise"
   ],
+  "Still rough: more weigh-ins make it surer.": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "Stop and check the text": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -3874,6 +3886,9 @@
   ],
   "To": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "To fit your calories to you, the app still needs: {0}.": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
   ],
   "Today": [
     "src/Plate.Web/Views/Food/Index.cshtml",
@@ -4472,6 +4487,12 @@
   "finished": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "food logged on 1 more day": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
+  "food logged on {0} more days": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
   "g": [
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -4706,6 +4727,12 @@
     "src/Plate.Web/Features/Localization/Localizer.cs",
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
+  ],
+  "{0} more days since the first weigh-in": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
+  "{0} more weigh-ins": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
   ],
   "{0} new replies": [
     "src/Plate.Web/Views/Settings/Index.cshtml"

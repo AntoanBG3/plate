@@ -348,15 +348,15 @@ else if (Model.Weekly.CanWrite)
                         @L["Maintenance {0} kcal, adaptive from {1} days of data.", estimate.EstimatedTdeeKcal, estimate.DaysOfData]
                         if (estimate.LowConfidence)
                         {
-                            <span class="warn"> @L["Low confidence: weigh-ins had a gap of 3 or more days."]</span>
+                            <span class="warn"> @L["Still rough: more weigh-ins make it surer."]</span>
                         }
                     }
                     else
                     {
-                        @(estimate.DaysOfData > 0
-                            ? L["Maintenance {0} kcal, initial estimate ({1} days of data, food logged on {2}%).", estimate.EstimatedTdeeKcal, estimate.DaysOfData, (int)Math.Round(estimate.LoggingCompleteness * 100)]
+                        @(t.Unadapted is { CarriedForward: true }
+                            ? L["Maintenance {0} kcal, from your earlier logs.", estimate.EstimatedTdeeKcal]
                             : L["Maintenance {0} kcal, initial estimate.", estimate.EstimatedTdeeKcal])
-                        @(" ")@L["It adapts weekly once you have 2 weeks of weigh-ins on most days and food logged on 80% of days."]
+                        @(" ")@L["It adapts every week when the last four weeks have at least {0} weigh-ins, over {1} days or more, and food on two days of every three.", Plate.Core.Nutrition.AdaptiveMaintenance.MinWeighIns, Plate.Core.Nutrition.AdaptiveMaintenance.MinWeighInSpanDays]
                     }
                 </p>
                 @if (t.FloorApplied)
@@ -367,6 +367,7 @@ else if (Model.Weekly.CanWrite)
             </div>
         </span>
     </div>
+    <partial name="_AdaptiveMissing" model="t.Unadapted" />
 }
 </section>
 </div>

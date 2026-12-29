@@ -1,0 +1,10 @@
+@model Plate.Web.Features.Food.Unadapted
+@* What to log before the maintenance estimate follows the person's own numbers (SPEC 5.5). *@
+@if (Model is { Missing: { Any: true } missing })
+{
+    var parts = new List<string>();
+    if (missing.WeighIns > 0) { parts.Add(L.Count(missing.WeighIns, "1 more weigh-in", "{0} more weigh-ins")); }
+    if (missing.FoodDays > 0) { parts.Add(L.Count(missing.FoodDays, "food logged on 1 more day", "food logged on {0} more days")); }
+    if (missing.Days > 0) { parts.Add(L.Count(missing.Days, "1 more day since the first weigh-in", "{0} more days since the first weigh-in")); }
+    <p class="section-footer" data-adaptive-missing>@L["To fit your calories to you, the app still needs: {0}.", string.Join(", ", parts)]</p>
+}
