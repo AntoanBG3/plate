@@ -15,6 +15,9 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
 {
     public const int MaxSeconds = 3600;
 
+    /// <summary>Two lines on a phone take about 80; the message itself holds 4 KB.</summary>
+    public const int MaxNextLength = 200;
+
     /// <summary>A later "rest over" is of no use, so the push service drops it after this.</summary>
     private static readonly TimeSpan Keep = TimeSpan.FromSeconds(60);
 
@@ -23,7 +26,8 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
     /// <summary>How many rests are being waited for.</summary>
     public int Count => waiting.Count;
 
-    public void Schedule(string userId, string endpoint, int sessionId, int seconds, Language language)
+    /// <param name="next">The next set, as the page says it: it also knows what is typed and not logged yet.</param>
+    public void Schedule(string userId, string endpoint, int sessionId, int seconds, string? next, Language language)
     {
         var cancel = CancellationTokenSource.CreateLinkedTokenSource(app.ApplicationStopping);
         waiting.AddOrUpdate(userId, cancel, (_, old) =>
@@ -34,7 +38,7 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
         // It outlives the request, so it takes none of the request's context with it.
         using (ExecutionContext.SuppressFlow())
         {
-            _ = Task.Run(() => WaitAsync(userId, endpoint, sessionId, TimeSpan.FromSeconds(Math.Clamp(seconds, 1, MaxSeconds)), language, cancel));
+            _ = Task.Run(() => WaitAsync(userId, endpoint, sessionId, TimeSpan.FromSeconds(Math.Clamp(seconds, 1, MaxSeconds)), next, language, cancel));
         }
     }
 
@@ -45,6 +49,8 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
             Stop(old);
         }
     }
+
+    private static string Cut(string? next) => next is null ? "" : next.Length > MaxNextLength ? next[..MaxNextLength] : next;
 
     private static void Stop(CancellationTokenSource rest)
     {
@@ -58,7 +64,7 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
         }
     }
 
-    private async Task WaitAsync(string userId, string endpoint, int sessionId, TimeSpan rest, Language language, CancellationTokenSource cancel)
+    private async Task WaitAsync(string userId, string endpoint, int sessionId, TimeSpan rest, string? next, Language language, CancellationTokenSource cancel)
     {
         try
         {
@@ -75,7 +81,7 @@ public sealed class RestAlerts(IServiceScopeFactory scopes, Localizer localizer,
                 .SingleOrDefaultAsync(s => s.UserId == userId && s.Endpoint == endpoint, cancel.Token);
             if (to is not null)
             {
-                var text = localizer.In(language, L => new PushNotification(L["Rest over"], L["Time for your next set."], $"/train/sessions/{sessionId}", "rest"));
+                var text = localizer.In(language, L => new PushNotification(L["Rest over"], Cut(next), $"/train/sessions/{sessionId}", "rest"));
                 await scope.ServiceProvider.GetRequiredService<PushSender>().SendAsync(to, text, Keep, cancel.Token);
             }
         }

@@ -108,12 +108,14 @@
     window.gymModule("push", (el) => {
         const toggle = el.querySelector("[data-push-switch]");
         const test = el.querySelector("[data-push-test]");
+        const off = el.querySelector("[data-push-off]");
         const show = (state) => el.querySelectorAll("[data-push-state]").forEach((part) => {
             part.hidden = part.dataset.pushState !== state;
         });
         const draw = (on) => {
             toggle.checked = on;
             test.hidden = !on;
+            off.hidden = on;
             show(on || Notification.permission !== "denied" ? "ready" : "denied");
         };
         if (!supported) {
@@ -162,15 +164,17 @@
     // ---- rest over (session.js calls these) ----
     // Only the last wish counts, and requests go one after another, so a skipped rest can't overtake its start.
 
-    let wish = null; // { sessionId, end }, or null for no alert
-    let told; // the end the server knows, null for none; undefined after a load, when that isn't known
+    let wish = null; // { sessionId, end, next }, or null for no alert
+    let told; // the wish the server knows, null for none; undefined after a load, when that isn't known
     let line = Promise.resolve();
 
     function tell() {
         line = line.then(async () => {
-            const { sessionId = 0, end = null } = wish || {};
+            const now = wish;
+            const { sessionId = 0, end = null, next = "" } = now || {};
             const endpoint = get(local, KEY);
-            if (told === end || !endpoint || !supported || Notification.permission !== "granted") {
+            const known = now && told ? told.end === end && told.next === next : told === now;
+            if (known || !endpoint || !supported || Notification.permission !== "granted") {
                 return;
             }
             const seconds = end === null ? 0 : Math.round((end - Date.now()) / 1000);
@@ -178,8 +182,8 @@
                 return;
             }
             // keepalive: locking the phone right after a set must not take the request with it.
-            const response = await post("/push/rest", { endpoint, sessionId, seconds }, { keepalive: true, signal: AbortSignal.timeout(8000) });
-            told = response.ok ? end : undefined;
+            const response = await post("/push/rest", { endpoint, sessionId, seconds, next }, { keepalive: true, signal: AbortSignal.timeout(8000) });
+            told = response.ok ? now : undefined;
         }).catch(() => {
             told = undefined; // no signal: the next change, or locking the phone, tries again
         });
@@ -187,8 +191,9 @@
     }
 
     window.gymRestAlert = {
-        set(sessionId, end) {
-            wish = { sessionId, end };
+        // `next` is what to do then, as the rest sheet says it.
+        set(sessionId, end, next) {
+            wish = { sessionId, end, next };
             return tell();
         },
         clear() {

@@ -1459,8 +1459,7 @@
   "It comes on the device you log the workout with, and needs a connection. With the app in view it only beeps.": "Идва на устройството, с което записваш тренировката, и иска връзка с интернет. Когато приложението е пред теб, само изпиуква.",
   "Pick at least one day for the reminder.": "Избери поне един ден за напомнянето.",
   "Time to weigh in": "Време е за кантара",
-  "Before breakfast is best. Tap to write it down.": "Най-добре е преди закуска. Докосни, за да запишеш теглото си.",
-  "Time for your next set.": "Време е за следващата серия.",
+  "Tap to write down today's weight.": "Докосни, за да запишеш днешното си тегло.",
   "Notifications work": "Известията работят",
   "This is how Plate reaches you.": "Така ще те известява Plate.",
   "This browser's notifications aren't supported.": "Известията на този браузър не се поддържат.",
@@ -1498,5 +1497,7 @@
   "All sets held {0} s. Add weight or pick a harder variation": "Всички серии по {0} с. Добави тегло или избери по-труден вариант",
   "Hold each set {0} s longer": "Задръж всяка серия с {0} с повече",
   "Time must be between 1 and {0} seconds.": "Времето трябва да е между 1 и {0} секунди.",
-  "Fill in both numbers of the set.": "Попълни и двете числа на серията."
+  "Fill in both numbers of the set.": "Попълни и двете числа на серията.",
+  "Choose": "Избери",
+  "Off here: what is turned on below won't reach this device.": "Тук са изключени: включеното по-долу няма да идва на това устройство."
 }

@@ -807,6 +807,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choices { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 .plate-choices-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
+/* When to remind is asked only while the reminder is on. */
+.list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when] { display: none; }
 .day-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
@@ -960,10 +962,10 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .ex-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
 .ex-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s-3) 0 var(--s-3); border-radius: 22px; background: var(--fill); color: var(--label); font-size: var(--text-subhead); white-space: nowrap; }
 .ex-actions button.is-holding { background: var(--accent-soft); }
-.ex-actions .icon { width: 16px; height: 16px; color: var(--accent-text); }
-@keyframes done-pop { from { transform: scale(0.88); } to { transform: scale(1); } }
 /* The hold timer has a line of its own: its word gets shorter when it starts, and Stop must stay under the finger. */
 .ex-actions [data-hold-timer] { flex: 1 0 100%; justify-content: center; }
+.ex-actions .icon { width: 16px; height: 16px; color: var(--accent-text); }
+@keyframes done-pop { from { transform: scale(0.88); } to { transform: scale(1); } }
 
 /* Context menu: grows a little out of its trigger and is there within 180 ms; it leaves faster than it came. Opened
    many times a day, so no more than that: it starts near full size (never from nothing) and its items don't stagger. */

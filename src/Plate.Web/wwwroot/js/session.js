@@ -787,7 +787,7 @@
     function alertAtEnd() {
         const state = read(REST_KEY, null);
         if (restAlerts && state && state.sessionId === sessionId && state.end - Date.now() > 1000) {
-            window.gymRestAlert?.set(sessionId, state.end);
+            window.gymRestAlert?.set(sessionId, state.end, showNext());
         }
     }
 
@@ -1010,7 +1010,8 @@
         return null;
     }
 
-    // What comes after the rest: the next set (above), with its suggested weight and reps.
+    // What comes after the rest: the next set (above), with its suggested weight and reps. Returns the sentence the rest
+    // sheet shows, which the alert on a locked phone says too; empty when every planned set is logged.
     function showNext() {
         const next = nextRow();
         const card = next && next.closest(".exercise");
@@ -1030,12 +1031,14 @@
             const what = !card ? "" : state && state.exercise === card.id ? t("Set {0}", working.indexOf(next) + 1) : name;
             short.textContent = !what ? t("Rest") : kgValue && repsValue ? `${what} · ${shortSet}` : what;
         }
+        const sentence = !name ? "" : kgValue && repsValue
+            ? t("Next: {0}", name) + " · " + (bare ? shortSet : t("{0} kg × {1}", kgValue, repsValue + unit))
+            : t("Next: {0}", name);
         const long = document.querySelector("[data-rest-next]");
         if (long) {
-            long.textContent = !name ? "" : kgValue && repsValue
-                ? t("Next: {0}", name) + " · " + (bare ? shortSet : t("{0} kg × {1}", kgValue, repsValue + unit))
-                : t("Next: {0}", name);
+            long.textContent = sentence;
         }
+        return sentence;
     }
 
     function adjustRest(byMs) {

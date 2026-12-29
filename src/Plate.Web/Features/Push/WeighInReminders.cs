@@ -80,5 +80,5 @@ public sealed class WeighInReminders(IServiceScopeFactory scopes, TimeProvider t
     }
 
     private PushNotification Text(Language language) => localizer.In(language, L =>
-        new PushNotification(L["Time to weigh in"], L["Before breakfast is best. Tap to write it down."], "/today", "weigh-in"));
+        new PushNotification(L["Time to weigh in"], L["Tap to write down today's weight."], "/today#weightKg", "weigh-in"));
 }

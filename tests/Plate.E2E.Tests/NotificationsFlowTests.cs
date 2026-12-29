@@ -44,10 +44,13 @@ public class NotificationsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.TapAsync("main a[href='/settings/notifications']"), "/settings/notifications");
         var toggle = phone.Page.Locator("[data-push-switch]");
         (await toggle.IsCheckedAsync()).Should().BeFalse();
+        (await phone.Page.Locator("[data-push-off]").IsVisibleAsync()).Should().BeTrue("nothing turned on below reaches this phone yet");
         await toggle.TapAsync();
         await phone.Page.Locator("[data-push-test]").WaitForAsync();
+        (await phone.Page.Locator("[data-push-off]").IsVisibleAsync()).Should().BeFalse();
         (await db.PushSubscriptions.CountAsync()).Should().Be(1);
 
+        (await phone.Page.Locator("#reminder-time, .day-choices").Filter(new() { Visible = true }).CountAsync()).Should().Be(0, "the reminder is off");
         await phone.TapAsync("[name=weighInReminder][type=checkbox]");
         await phone.TapAsync(".day-choices label:last-child");
         await phone.Page.FillAsync("#reminder-time", "06:45");
