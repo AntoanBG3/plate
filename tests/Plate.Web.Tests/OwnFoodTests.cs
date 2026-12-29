@@ -81,7 +81,7 @@ public class OwnFoodTests(AppFixture host) : IClassFixture<AppFixture>
         await using var s = await UserAsync();
         await using var other = await UserAsync();
         var theirs = await other.OwnFoods.AddAsync(Lentils, default);
-        var shared = await s.Foods.CreateManualAsync("Споделена", "3800065402033", new Per100g(50, 1, 10, 0), null, share: true, default);
+        var shared = await other.Foods.CreateManualAsync("Споделена", "3800065402033", new Per100g(50, 1, 10, 0), null, share: true, default);
         var recipe = new FoodItem { Name = "Супа", OwnerUserId = s.UserId, Source = FoodSource.Recipe, KcalPer100g = 40 };
         s.Db.FoodItems.Add(recipe);
         await s.Db.SaveChangesAsync();
@@ -291,7 +291,7 @@ public class OwnFoodTests(AppFixture host) : IClassFixture<AppFixture>
         await using (var db = fixture.CreateContext(s.UserId, null, sql))
         {
             var user = new FixedCurrentUser(s.UserId);
-            var ownFoods = new OwnFoodService(db, user, new FoodItemService(db, user, new FakeFoodDatabase()));
+            var ownFoods = new OwnFoodService(db, user, new FoodItemService(db, user, new FakeFoodDatabase()), UserScope.SharedFoodsFor(db));
             await ownFoods.UpdateAsync(renamed.Id, Lentils with { Name = "Chicken cooked" }, default);
             await ownFoods.DeleteAsync(deleted.Id, default);
         }

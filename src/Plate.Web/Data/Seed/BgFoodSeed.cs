@@ -26,6 +26,13 @@ public static class BgFoodSeed
     public static string? DishesPath(IConfiguration config, string contentRoot) =>
         config["Seed:DishesPath"] is { Length: > 0 } path ? Path.GetFullPath(path, contentRoot) : null;
 
+    /// <summary>
+    /// The barcodes of the products in the file. Every start can put back parts of these (a cleared category, fiber or
+    /// serving, a name, a deleted row), so a correction to one belongs in the file.
+    /// </summary>
+    public static IEnumerable<string> ProductBarcodes(string path) =>
+        !File.Exists(path) ? [] : File.ReadLines(path).Skip(1).Select(UsdaSeed.ParseCsvLine).Where(f => f.Count > 1 && f[0] == "product").Select(f => f[1]);
+
     public static async Task SeedAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))
@@ -138,6 +145,7 @@ public static class BgFoodSeed
 
     /// <summary>
     /// Shared foods seeded before the CSV had categories get them: products by barcode, generic foods by Bulgarian name.
+    /// Not one typed in by hand, whose category the account that added it may have cleared.
     /// </summary>
     private static async Task AddCategoriesAsync(AppDbContext db, Dictionary<string, FoodCategory> categories, CancellationToken ct)
     {
@@ -147,7 +155,7 @@ public static class BgFoodSeed
         }
 
         var without = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Category == null && (f.Barcode != null || f.Source == FoodSource.Reference))
+            .Where(f => f.OwnerUserId == null && f.Category == null && f.Source != FoodSource.Manual && (f.Barcode != null || f.Source == FoodSource.Reference))
             .ToListAsync(ct);
         foreach (var item in without)
         {
@@ -188,13 +196,13 @@ public static class BgFoodSeed
 
     /// <summary>
     /// Products seeded before the CSV had fiber and saturated fat get them, by barcode, where both are still unknown.
-    /// Shared foods only: someone's private food is theirs to fill in.
+    /// Shared foods only, and none typed in by hand: those are for the account that added them to fill in.
     /// </summary>
     private static async Task AddFiberAndSaturatedFatAsync(AppDbContext db, Dictionary<string, (decimal? Fiber, decimal? Saturated)> extras, CancellationToken ct)
     {
         var codes = extras.Keys.ToList();
         var missing = await db.FoodItems.IgnoreQueryFilters()
-            .Where(f => f.OwnerUserId == null && f.Barcode != null && codes.Contains(f.Barcode) && f.FiberPer100g == null && f.SaturatedFatPer100g == null)
+            .Where(f => f.OwnerUserId == null && f.Source != FoodSource.Manual && f.Barcode != null && codes.Contains(f.Barcode) && f.FiberPer100g == null && f.SaturatedFatPer100g == null)
             .ToListAsync(ct);
         foreach (var item in missing)
         {

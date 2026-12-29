@@ -1137,7 +1137,6 @@
   "Enter the energy, protein, carbs and fat.": "Въведи енергията, протеина, въглехидратите и мазнините.",
   "Food deleted.": "Храната е изтрита.",
   "Food saved.": "Храната е запазена.",
-  "Foods you share with other users aren't listed here, because others log them too.": "Храните, които споделяш с другите, ги няма тук, защото и те ги записват.",
   "New food": "Нова храна",
   "No food matches.": "Няма такава храна.",
   "No foods of your own yet": "Още нямаш свои храни",
@@ -1503,5 +1502,11 @@
   "About rest alerts": "За известията за почивка",
   "The alert comes on the device you log the workout with, and needs a connection. With the app in view it only beeps.": "Известието идва на устройството, с което записваш тренировката, и иска връзка с интернет. Когато приложението е пред теб, само изпиуква.",
   "About exercises held for time": "За упражненията със задържане",
-  "Sets count seconds instead of reps, like a plank.": "Сериите се броят в секунди вместо в повторения, като при планк."
+  "Sets count seconds instead of reps, like a plank.": "Сериите се броят в секунди вместо в повторения, като при планк.",
+  "Shared": "Споделена",
+  "Others get a food marked Shared when they scan its barcode, so a change to it counts for everyone.": "Храна с отметка „Споделена“ я получават и другите, когато сканират баркода ѝ, затова промяната ѝ важи за всички.",
+  "This changes it for everyone who logs it.": "Промяната важи за всички, които записват тази храна.",
+  "Stop sharing": "Спри споделянето",
+  "Stop sharing this food? You keep it, and others won't find it any more. It stays on the days they logged it.": "Да спре ли споделянето на храната? Тя остава при теб, но другите вече няма да я намират. Остава в дните, в които са я записали.",
+  "Only you see this food now.": "Вече само ти виждаш тази храна."
 }

@@ -69,7 +69,7 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.FitsAsync("/progress/measurements/new", "main .btn");
         await OpensAsync(phone, "За измерването на талията", "Измервай талията");
         await phone.FitsAsync("/settings/foods", "main .btn");
-        await OpensAsync(phone, "За твоите храни", "Храните, които споделяш");
+        await OpensAsync(phone, "За твоите храни", "Храна с отметка „Споделена“");
         await phone.FitsAsync($"/settings/foods/{food.Id}", "main .btn");
         await OpensAsync(phone, "За промяната на храна", "Промяната важи");
         await phone.GoAsync("/settings/foods/new");

@@ -9,7 +9,7 @@
     <span class="info-wrap">
         <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About your foods"]">@Ui.Icon("help", "icon-sm")</button>
         <div class="info-popover" role="region">
-            <p>@L["Foods you share with other users aren't listed here, because others log them too."]</p>
+            <p>@L["Others get a food marked Shared when they scan its barcode, so a change to it counts for everyone."]</p>
         </div>
     </span>
 </header>
@@ -40,7 +40,7 @@ else
                 <a class="row row-link" href="/settings/foods/@food.Id" data-filter-item="@food.Name @food.Barcode">
                     <span class="row-main">
                         <span class="row-title" style="display: block">@food.Name</span>
-                        <span class="row-sub" style="display: block">@(food.Category is { } category ? $"{L.Enum(category)} · " : "")@L.PerHundred(food.Unit)</span>
+                        <span class="row-sub" style="display: block">@(food.Category is { } category ? $"{L.Enum(category)} · " : "")@L.PerHundred(food.Unit)@(food.OwnerUserId is null ? $" · {L["Shared"]}" : "")</span>
                     </span>
                     <span class="row-value num">@Math.Round(food.KcalPer100g) @L["kcal"]</span>
                     @Ui.Icon("chevron", "row-chevron")

@@ -16,20 +16,21 @@ public record OwnFoodInput(string? Name, string? Barcode, FoodCategory? Category
 }
 
 /// <summary>
-/// The account's own foods typed in by hand (SPEC 7, Your foods): adding one without logging it, changing and deleting it. Shared
-/// foods are used by other accounts too and recipes have their own screen, so neither can be reached from here.
+/// The account's own foods typed in by hand (SPEC 7, Your foods): adding one without logging it, changing and deleting it. The
+/// ones it shares are here too, but a change to those goes through <see cref="SharedFoodService"/>, and they are unshared
+/// instead of deleted. Other accounts' foods and recipes, which have their own screen, can't be reached from here.
 /// </summary>
-public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemService foods)
+public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemService foods, SharedFoodService shared)
 {
     /// <summary>All of them by name, in the alphabet of the user's language.</summary>
     public async Task<List<FoodItem>> ListAsync(CancellationToken ct) =>
-        (await Own().AsNoTracking().ToListAsync(ct))
+        (await Added().AsNoTracking().ToListAsync(ct))
             .OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(f => f.Id)
             .ToList();
 
-    /// <summary>One of the account's own foods, or not found.</summary>
+    /// <summary>One of the account's own foods, shared or not, or not found.</summary>
     public async Task<FoodItem> GetAsync(int id, CancellationToken ct) =>
-        await Own().SingleOrDefaultAsync(f => f.Id == id, ct) ?? throw new NotFoundException("Food not found.");
+        await Added().SingleOrDefaultAsync(f => f.Id == id, ct) ?? throw new NotFoundException("Food not found.");
 
     /// <summary>Adds a food only this account sees.</summary>
     public Task<FoodItem> AddAsync(OwnFoodInput input, CancellationToken ct) =>
@@ -37,11 +38,18 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
 
     /// <summary>
     /// Changes the food for later entries. What is already logged keeps the name, amount, totals and raw or cooked label
-    /// it was logged with, and saved meals and recipes that contain it stay as they are too.
+    /// it was logged with, and saved meals and recipes that contain it stay as they are too. A shared food changes for
+    /// everyone and keeps its barcode, which is how the others find it: one sent with the form is ignored.
     /// </summary>
     public async Task<FoodItem> UpdateAsync(int id, OwnFoodInput input, CancellationToken ct)
     {
         var food = await GetAsync(id, ct);
+        if (food.OwnerUserId is null)
+        {
+            var userId = UserId;
+            return await shared.ChangeAsync(id, f => f.Source == FoodSource.Manual && f.AddedByUserId == userId, f => ChangeShared(f, input), ct);
+        }
+
         var per100 = Per100(input);
         var (name, barcode) = FoodItemService.CheckManual(input.Name, input.Barcode, per100, input.ServingGrams, input.Unit, input.Category);
         var freezeStatus = FoodStates.FromName(name, food.NameBg) != FoodStates.FromName(food.Name, food.NameBg);
@@ -54,17 +62,8 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             await KeepLabelsAsync(db, food, ct);
         }
 
-        food.Name = name;
         food.Barcode = barcode;
-        food.Category = input.Category;
-        food.Unit = input.Unit;
-        food.KcalPer100g = per100.Kcal;
-        food.ProteinPer100g = per100.Protein;
-        food.CarbsPer100g = per100.Carbs;
-        food.FatPer100g = per100.Fat;
-        food.FiberPer100g = per100.Fiber;
-        food.SaturatedFatPer100g = per100.SaturatedFat;
-        food.DefaultServingGrams = input.ServingGrams;
+        Apply(food, name, per100, input);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -83,10 +82,40 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
         return food;
     }
 
-    /// <summary>Deletes the food; the foreign keys are set to null, so entries, saved meals and recipes stay as they are.</summary>
+    /// <summary>Checks the form and puts it on a shared food, all but the barcode.</summary>
+    internal static void ChangeShared(FoodItem food, OwnFoodInput input)
+    {
+        var per100 = Per100(input);
+        var (name, _) = FoodItemService.CheckManual(input.Name, null, per100, input.ServingGrams, input.Unit, input.Category);
+        Apply(food, name, per100, input);
+    }
+
+    /// <summary>Checked values on the food, rounded as the columns hold them, so the same form sent again changes nothing.</summary>
+    private static void Apply(FoodItem food, string name, Per100g per100, OwnFoodInput input)
+    {
+        static decimal Round(decimal value, int decimals = 2) => Math.Round(value, decimals, MidpointRounding.AwayFromZero);
+        food.Name = name;
+        food.Category = input.Category;
+        food.Unit = input.Unit;
+        food.KcalPer100g = Round(per100.Kcal);
+        food.ProteinPer100g = Round(per100.Protein);
+        food.CarbsPer100g = Round(per100.Carbs);
+        food.FatPer100g = Round(per100.Fat);
+        food.FiberPer100g = per100.Fiber is { } fiber ? Round(fiber) : null;
+        food.SaturatedFatPer100g = per100.SaturatedFat is { } saturated ? Round(saturated) : null;
+        food.DefaultServingGrams = input.ServingGrams is { } serving ? Round(serving, 1) : null;
+    }
+
+    /// <summary>Stops sharing a food this account added: it stays in Your foods, and the others no longer find it.</summary>
+    public Task StopSharingAsync(int id, CancellationToken ct) => shared.UnshareAsync(id, UserId, ct);
+
+    /// <summary>
+    /// Deletes a private food; the foreign keys are set to null, so entries, saved meals and recipes stay as they are. A
+    /// shared one isn't found here: others may have logged it.
+    /// </summary>
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        var food = await GetAsync(id, ct);
+        var food = await Added().SingleOrDefaultAsync(f => f.Id == id && f.OwnerUserId != null, ct) ?? throw new NotFoundException("Food not found.");
         var freezeStatus = FoodStates.FromName(food.Name, food.NameBg) != FoodState.NotApplicable;
 
         await using var transaction = freezeStatus && db.Database.CurrentTransaction is null
@@ -108,16 +137,12 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
 
     /// <summary>
     /// Entries and saved meals without a status of their own show raw or cooked from the food's name. Before that name changes or goes, they
-    /// get what it says now, so past days don't change. Saved together with the change to the food.
+    /// get what it says now, so past days don't change. Saved together with the change to the food. Only this account's: a
+    /// shared food's go through <see cref="SharedFoodService"/>.
     /// </summary>
     internal static async Task KeepLabelsAsync(AppDbContext db, FoodItem food, CancellationToken ct)
     {
-        var label = FoodStates.FromName(food.Name, food.NameBg) switch
-        {
-            FoodState.Raw => "raw",
-            FoodState.Cooked => "cooked",
-            _ => FoodLogEntry.NoStatus,
-        };
+        var label = KeptLabel(FoodStates.FromName(food.Name, food.NameBg));
         // Deleted entries too: Undo can bring them back. Only SoftDelete is ignored so the owner filter stays active.
         await db.FoodLog
             .IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
@@ -127,10 +152,21 @@ public class OwnFoodService(AppDbContext db, ICurrentUser currentUser, FoodItemS
             .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, label), ct);
     }
 
-    private IQueryable<FoodItem> Own()
+    /// <summary>What an entry stores to go on showing this state, whatever its food is called later.</summary>
+    internal static string KeptLabel(FoodState state) => state switch
     {
-        var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
-        return db.FoodItems.Where(f => f.OwnerUserId == userId && f.Source == FoodSource.Manual);
+        FoodState.Raw => "raw",
+        FoodState.Cooked => "cooked",
+        _ => FoodLogEntry.NoStatus,
+    };
+
+    private string UserId => currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+
+    /// <summary>The account's private foods and the ones it shares.</summary>
+    private IQueryable<FoodItem> Added()
+    {
+        var userId = UserId;
+        return db.FoodItems.Where(f => f.Source == FoodSource.Manual && (f.OwnerUserId == userId || (f.OwnerUserId == null && f.AddedByUserId == userId)));
     }
 
     /// <summary>The values per 100 g or ml. An empty required one is an error, never zero.</summary>

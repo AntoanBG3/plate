@@ -300,12 +300,14 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     private async Task<List<RecentFood>> RecentFoodsAsync(List<RecentRow> rows, IReadOnlyList<RecentGroup> groups, CancellationToken ct)
     {
         var byId = rows.ToDictionary(r => r.Use.EntryId);
-        // A recipe and a food typed in by hand can be edited, so Recent offers their values now, not the ones the last entry
-        // was logged with.
+        // A recipe and an own food typed in by hand can be edited, so Recent offers their values now, not the ones the last
+        // entry was logged with. A shared food corrected since that entry comes with its name and unit too: the entry's may be
+        // what was wrong. One that wasn't keeps the entry's, which the account may have put right itself on Check foods.
         var foodIds = groups.Select(g => byId[g.LastEntryId].Use.FoodItemId).OfType<int>().Distinct().ToList();
         var editable = await db.FoodItems
-            .Where(f => foodIds.Contains(f.Id) && (f.Source == FoodSource.Recipe || f.Source == FoodSource.Manual && f.OwnerUserId != null))
+            .Where(f => foodIds.Contains(f.Id) && (f.Source == FoodSource.Recipe || f.Source == FoodSource.Manual || f.Source == FoodSource.OpenFoodFacts))
             .ToDictionaryAsync(f => f.Id, ct);
+        var corrected = await SharedFoodService.CorrectedAsync(db, editable.Values.Where(f => f.OwnerUserId is null).ToList(), ct);
 
         return groups
             .Select(g =>
@@ -314,7 +316,16 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 var use = last.Use;
                 if (use.FoodItemId is { } foodId && editable.TryGetValue(foodId, out var food))
                 {
-                    return new RecentFood(use.Description, use.FoodItemId, use.Grams, food.Per100(), g.Times, UnitFor(food.Unit, last.Unit));
+                    if (food.OwnerUserId is not null)
+                    {
+                        return new RecentFood(use.Description, foodId, use.Grams, food.Per100(), g.Times, UnitFor(food.Unit, last.Unit));
+                    }
+
+                    if (corrected.TryGetValue(foodId, out var at) && at > use.CreatedAt && !FoodItemService.UnusableBarcodeFood(food))
+                    {
+                        return new RecentFood(CleanDescription(FoodItemService.EntryDescription(Localization.FoodNames.DisplayName(food), food.Brand)),
+                            foodId, use.Grams, food.Per100(), g.Times, food.Unit);
+                    }
                 }
 
                 return new RecentFood(use.Description, use.FoodItemId, use.Grams,

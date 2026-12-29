@@ -38,7 +38,8 @@ public record TodayViewModel(
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
-public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food);
+/// <param name="Shared">Other accounts use it too: a change counts for all of them, and it is unshared instead of deleted.</param>
+public record OwnFoodViewModel(int? Id, Plate.Web.Features.Food.OwnFoodInput Food, bool Shared = false);
 
 /// <summary>The form for a measurement: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Todays">For a new one, the measurement today already has, or null.</param>
@@ -448,6 +449,9 @@ public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web
 public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.ErrorEvent> Errors);
 
 public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans);
+
+/// <param name="Query">What was searched for; null shows the latest foods typed in by hand.</param>
+public record AdminFoodList(string? Query, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods);
 
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
     IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);

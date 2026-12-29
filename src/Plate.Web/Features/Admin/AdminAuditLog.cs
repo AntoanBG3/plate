@@ -67,4 +67,7 @@ public static class AuditActions
     public const string BarcodeRefresh = "barcode-refresh";
     public const string CategoryFill = "category-fill";
     public const string WarmShortNames = "warm-names";
+    public const string SharedFoodChange = "shared-food-change";
+    public const string SharedFoodUnshare = "shared-food-unshare";
+    public const string SharedFoodRemove = "shared-food-remove";
 }

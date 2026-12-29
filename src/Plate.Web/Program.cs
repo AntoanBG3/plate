@@ -83,6 +83,7 @@ builder.Services.AddScoped<ExerciseSettingsService>();
 builder.Services.AddScoped<TrainingAnalytics>();
 builder.Services.AddScoped<FoodItemService>();
 builder.Services.AddSingleton<FoodSearchIndex>();
+builder.Services.AddScoped<SharedFoodService>();
 builder.Services.AddScoped<OwnFoodService>();
 builder.Services.AddScoped<FoodShortNameWarmer>();
 builder.Services.AddScoped<FoodMatcher>();
@@ -129,6 +130,7 @@ builder.Services.AddHttpClient(Plate.Web.Features.Push.PushSender.HttpClientName
 
 // The admin area (SPEC 12).
 builder.Services.AddScoped<AdminAuditLog>();
+builder.Services.AddScoped<FoodAdmin>();
 builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<UserDeleter>();

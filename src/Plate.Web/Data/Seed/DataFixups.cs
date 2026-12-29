@@ -133,6 +133,10 @@ public static class DataFixups
         return await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>The barcodes in retired-products.csv: scanned again, such a product goes at the next start while it has its old energy.</summary>
+    public static IEnumerable<string> RetiredBarcodes() =>
+        !File.Exists(RetiredProductsPath) ? [] : File.ReadLines(RetiredProductsPath).Skip(1).Where(l => l.Trim().Length > 0).Select(l => UsdaSeed.ParseCsvLine(l)[0]);
+
     /// <summary>
     /// Shared Open Food Facts products whose values are wrong for what they are, listed by barcode with the energy they
     /// were cached with: a 134 kcal "Мюсли" stood for every typed muesli, since same-named products go in as one food.
