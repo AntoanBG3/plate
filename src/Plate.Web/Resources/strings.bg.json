@@ -1469,5 +1469,9 @@
   "The notification couldn't be sent. Try again in a moment.": "Известието не можа да се изпрати. Опитай пак след малко.",
   "Couldn't turn notifications on. Try again.": "Известията не можаха да се включат. Опитай пак.",
   "Couldn't reach the server. Try again with signal.": "Няма връзка със сървъра. Опитай пак, когато имаш сигнал.",
-  "Sent. It should show in a moment.": "Изпратено е. Трябва да се появи след малко."
+  "Sent. It should show in a moment.": "Изпратено е. Трябва да се появи след малко.",
+  "Copy from another day": "Копирай от друг ден",
+  "Nothing logged for this meal lately. Choose a day to see all its meals.": "Напоследък няма записано за това хранене. Избери ден, за да видиш всичките му хранения.",
+  "Nothing was logged that day.": "Няма записано за този ден.",
+  "That meal has no food to copy any more.": "В това хранене вече няма храни за копиране."
 }

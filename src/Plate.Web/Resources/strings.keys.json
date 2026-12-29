@@ -743,6 +743,7 @@
   ],
   "Cancel": [
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml",
@@ -866,6 +867,10 @@
   ],
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Copy from another day": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
   "Copy previous day's breakfast": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -1022,7 +1027,8 @@
     "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Day": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
+    "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
   "Days between the first and the last one: {0}. The forecast needs at least {1}.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -2397,6 +2403,9 @@
   "Nothing logged": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
+  "Nothing logged for this meal lately. Choose a day to see all its meals.": [
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
+  ],
   "Nothing matches.": [
     "src/Plate.Web/Views/Food/_Candidates.cshtml",
     "src/Plate.Web/Views/Recipes/_RecipeSearch.cshtml"
@@ -2424,6 +2433,9 @@
   ],
   "Nothing was logged for lunch the day before.": [
     "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Nothing was logged that day.": [
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
   "Notifications": [
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -3609,6 +3621,9 @@
   "That isn't a valid EAN or UPC barcode.": [
     "src/Plate.Web/Features/Food/FoodItemService.cs"
   ],
+  "That meal has no food to copy any more.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
   "That model can't estimate food.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
@@ -3972,6 +3987,7 @@
   ],
   "Today": [
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -4373,7 +4389,8 @@
     "src/Plate.Web/Views/Food/_KnownBarcode.cshtml"
   ],
   "Yesterday": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
+    "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
   "Yesterday {0} kcal": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -4757,6 +4774,7 @@
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Confirm.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Recipes/Recipe.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",

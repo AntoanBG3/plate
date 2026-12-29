@@ -234,6 +234,34 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task A_meal_can_come_from_any_day_and_from_another_meal()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var per100 = new Per100g(100, 10, 10, 1);
+        NewEntry Entry(int daysAgo, Meal meal, string name, decimal grams = 100) => new(Day.AddDays(-daysAgo), meal, name, grams, per100, null, EntrySource.Manual);
+        await s.FoodLog.AddAsync(
+        [
+            Entry(61, Meal.Lunch, "Too long ago"), Entry(9, Meal.Lunch, "Soup"), Entry(9, Meal.Lunch, "Bread", 50),
+            Entry(2, Meal.Lunch, "Salad"), Entry(2, Meal.Dinner, "Moussaka", 350), Entry(0, Meal.Lunch, "Already here"),
+        ], default);
+
+        var latest = await s.FoodLog.MealsToCopyAsync(Day, Meal.Lunch, null, default);
+        latest.Select(m => (m.Date, m.Meal)).Should().Equal((Day.AddDays(-2), Meal.Lunch), (Day.AddDays(-9), Meal.Lunch));
+        latest[1].Foods.Should().Equal("Soup", "Bread");
+        latest[1].Kcal.Should().Be(150);
+        (await s.FoodLog.MealsToCopyAsync(Day, Meal.Lunch, Day.AddDays(-2), default)).Select(m => m.Meal).Should().Equal(Meal.Lunch, Meal.Dinner);
+        (await s.FoodLog.MealsToCopyAsync(Day, Meal.Lunch, Day.AddDays(-61), default)).Should().ContainSingle("a chosen day can be any day");
+        (await s.FoodLog.MealsToCopyAsync(Day, Meal.Lunch, Day, default)).Should().BeEmpty("a meal isn't offered to itself");
+
+        (await s.FoodLog.CopyMealAsync(Day.AddDays(-2), Day, Meal.Lunch, default, Meal.Dinner)).Should().Be(1);
+        (await s.FoodLog.CopyMealAsync(Day, Day, Meal.Lunch, default)).Should().Be(0, "that would double the meal");
+
+        var today = await s.FoodLog.DayAsync(Day, default);
+        today.For(Meal.Lunch).Select(e => (e.Description, e.Kcal)).Should().Equal(("Already here", 100m), ("Moussaka", 350m));
+        today.For(Meal.Dinner).Should().BeEmpty("last night's dinner is today's lunch");
+    }
+
+    [Fact]
     public async Task Recents_rank_by_frequency_and_remember_the_last_amount()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -266,6 +294,7 @@ public class NutritionTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await a.Invoking(x => x.FoodLog.UpdateAsync(entryId, "mine", 1, Meal.Snack, default)).Should().ThrowAsync<NotFoundException>();
         await a.Invoking(x => x.FoodLog.DeleteAsync(entryId, default)).Should().ThrowAsync<NotFoundException>();
         (await a.FoodLog.CopyMealAsync(Day, Day.AddDays(1), Meal.Lunch, default)).Should().Be(0);
+        (await a.FoodLog.MealsToCopyAsync(Day.AddDays(1), Meal.Lunch, Day, default)).Should().BeEmpty();
         (await a.FoodLog.RecentsAsync(Day, Meal.Lunch, default)).Should().BeEmpty();
 
         b.Db.ChangeTracker.Clear();

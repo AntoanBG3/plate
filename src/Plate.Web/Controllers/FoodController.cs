@@ -445,14 +445,25 @@ public class FoodController(
         return this.BackToMeal(date, meal);
     }
 
+    /// <summary>The sheet that lists meals to copy: the latest of the same kind, or all of a chosen day's.</summary>
+    [HttpGet("copy")]
+    public async Task<IActionResult> CopyForm(DateOnly date, Meal meal, DateOnly? from, CancellationToken ct)
+    {
+        var today = await profiles.TodayAsync(ct);
+        from = from is { } day && FoodDays.IsOpenable(day, today) ? day : null;
+        return PartialView("_CopyMeal", new CopyMealViewModel(date, meal, today, from, await log.MealsToCopyAsync(date, meal, from, ct)));
+    }
+
+    /// <param name="from">The day to copy from; without one, the day before.</param>
+    /// <param name="fromMeal">The meal to copy; without one, the same meal.</param>
     [HttpPost("copy")]
     [IdempotentFoodPost]
-    public async Task<IActionResult> Copy(DateOnly date, Meal meal, CancellationToken ct)
+    public async Task<IActionResult> Copy(DateOnly date, Meal meal, DateOnly? from, Meal? fromMeal, CancellationToken ct)
     {
-        var copied = await log.CopyMealAsync(date.AddDays(-1), date, meal, ct);
+        var copied = await log.CopyMealAsync(from ?? date.AddDays(-1), date, meal, ct, fromMeal);
         if (copied == 0)
         {
-            TempData.Info(new LocalText(NothingToCopy[meal]));
+            TempData.Info(from is null ? new LocalText(NothingToCopy[meal]) : new LocalText("That meal has no food to copy any more."));
         }
         else
         {

@@ -605,6 +605,7 @@ body:has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bo
 .fd-tile svg { color: var(--accent); }
 .fd-tile svg.fd-fill { fill: var(--accent); stroke: none; }
 .fd-sheet-list { margin-top: var(--s-2); padding: 0 var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
+.fd-copy-row { width: 100%; text-align: left; }
 .fd-sheet-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--s-3); color: var(--label); text-align: left; }
 .fd-sheet-row:focus-visible, .list :is(.row, .fd-entry):focus-visible { outline-offset: -2px; }
 .fd-sheet-row + .fd-sheet-row { border-top: 1px solid var(--separator); }

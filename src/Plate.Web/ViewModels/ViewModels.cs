@@ -247,6 +247,9 @@ public record ProteinNoteViewModel(UserProfile Profile, Plate.Web.Features.Food.
 
 public record TemplateNameFormViewModel(int TemplateId, string Name);
 
+/// <param name="From">The chosen day, or null for the latest meals of the same kind.</param>
+public record CopyMealViewModel(DateOnly Date, Meal Meal, DateOnly Today, DateOnly? From, IReadOnlyList<Plate.Web.Features.Food.MealToCopy> Meals);
+
 public record QuickAddViewModel(DateOnly Date, Meal Meal);
 
 public record SaveMealFormViewModel(DateOnly Date, Meal Meal, string DefaultName);
