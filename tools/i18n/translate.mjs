@@ -136,8 +136,6 @@ async function main() {
         temperature: 0.3,
     });
 
-    console.log("model:", model);
-
     const translated = {};
     let pending = todo;
     for (let round = 1; round <= 3 && pending.length; round++) {

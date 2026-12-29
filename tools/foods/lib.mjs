@@ -21,7 +21,7 @@ export function openRouterKey() {
     return fs.readFileSync(file, "utf8").trim();
 }
 
-export const defaultModel = process.env.OPENROUTER_MODEL || "google/gemini-3.8-flash";
+export const defaultModel = process.env.OPENROUTER_MODEL || "google/gemini-helium";
 /** Reasoning effort, e.g. "max"; by default the lowest the model accepts. */
 export const defaultEffort = process.env.OPENROUTER_EFFORT || undefined;
 
@@ -36,11 +36,14 @@ async function modelInfo(model) {
 /** What this process's llm calls have used so far, as OpenRouter reports it. */
 export const usage = { calls: 0, input: 0, output: 0, cost: 0 };
 
+const announced = new Set();
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Calls an OpenRouter model with strict structured JSON output and returns the parsed result. Strict schemas need an
- * object at the root, so an array schema is wrapped as { items: [...] } and unwrapped again.
+ * object at the root, so an array schema is wrapped as { items: [...] } and unwrapped again. Prints each model once,
+ * before its first call.
  */
 export async function llm({ model = defaultModel, effort = defaultEffort, system, prompt, schema, temperature = 0.1 }) {
     const key = openRouterKey();
@@ -60,6 +63,11 @@ export async function llm({ model = defaultModel, effort = defaultEffort, system
         throw new Error(`${model} does not accept reasoning effort "${effort}" (it takes: ${efforts?.join(", ") || "none"})`);
     }
     if (supports.has("reasoning") && efforts?.length) body.reasoning = { effort: effort || efforts.at(-1) };
+    const using = `model: ${model}${body.reasoning ? `, effort ${body.reasoning.effort}` : ""}`;
+    if (!announced.has(using)) {
+        announced.add(using);
+        console.log(using);
+    }
 
     let lastError = "";
     for (let attempt = 1; attempt <= 5; attempt++) {
