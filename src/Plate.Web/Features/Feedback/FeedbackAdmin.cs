@@ -380,7 +380,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var runs = db.ParseRuns.IgnoreQueryFilters().Where(r => r.CreatedAt >= since);
         var confirmedRuns = await runs.AsNoTracking()
             .Where(r => r.ConfirmedAt != null)
-            .Select(r => new { r.Corrections, r.Parsed, r.Resolved, r.Saved })
+            .Select(r => new { r.Corrections, r.Parsed, r.Resolved, r.Saved, r.FromPhoto })
             .ToListAsync(ct);
         var itemOutcomes = new List<SavedItemOutcome>();
         var correctedRuns = 0;
@@ -395,7 +395,8 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
                 for (var n = 0; n < saved.Count; n++)
                 {
                     var choseOther = resolved.ElementAtOrDefault(n)?.Choice is { } choice && saved[n].FoodItemId == choice.Other.Id && resolved[n].FoodItemId != choice.Other.Id;
-                    var amountGiven = parsed.ElementAtOrDefault(n)?.AmountGiven ?? false;
+                    // On a photo every amount counts as given (OpenRouterMealPhotoReader); only a note can state one.
+                    var amountGiven = (run.FromPhoto ? parsed.ElementAtOrDefault(n)?.GramsStated : parsed.ElementAtOrDefault(n)?.AmountGiven) ?? false;
                     var outcome = new SavedItemOutcome(saved[n].Corrections, amountGiven, choseOther);
                     itemOutcomes.Add(outcome);
                     if (ParseCorrections.Effective(outcome).Corrections != ParseCorrection.None)

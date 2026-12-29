@@ -290,7 +290,8 @@ public class ProgressionTests
         result.Sets.Select(s => s.Reps).Should().Equal(120, 120, 150);
         result.Reason.ToString().Should().Be("Hold each set 5 s longer");
 
-        Suggest(Hold, Holds((0, 120), (0, 150)))!.Reason.ToString().Should().StartWith("All sets held 120 s");
+        Suggest(Hold, Holds((0, 120), (0, 150)))!.Reason.ToString().Should().Be("Only 2 of 3 sets last time. Hold 120 s on each");
+        Suggest(Hold, Holds((0, 120), (0, 150), (0, 120)))!.Reason.ToString().Should().StartWith("All sets held 120 s");
     }
 
     [Fact]

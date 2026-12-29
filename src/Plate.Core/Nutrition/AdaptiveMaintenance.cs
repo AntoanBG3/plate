@@ -19,7 +19,8 @@ public record MaintenanceInput(
 
 /// <summary>What still has to be logged before the estimate can be calculated from the logs. All zero when nothing is missing.</summary>
 /// <param name="Days">Days that still have to pass since the first weigh-in.</param>
-public record AdaptiveMissing(int WeighIns, int FoodDays, int Days)
+/// <param name="NextWeighInDays">In how many days the last missing weigh-in counts, when those so far are too close together; 0 for at once.</param>
+public record AdaptiveMissing(int WeighIns, int FoodDays, int Days, int NextWeighInDays = 0)
 {
     public bool Any => WeighIns > 0 || FoodDays > 0 || Days > 0;
 }
@@ -122,9 +123,14 @@ public static class AdaptiveMaintenance
             weighInsMissing = 1;
         }
 
+        // One more is enough only when it is far enough from the first. While the window itself is short, Days says that.
+        var next = weighInsMissing == 1 && days >= MinWindowDays
+            ? Math.Max(0, weighIns[0].Date.DayNumber + MinWeighInSpanDays - (end.DayNumber + 1))
+            : 0;
+
         // On two days of every three, rounded up.
         var foodNeeded = (Math.Max(days, MinWindowDays) * 2 + 2) / 3;
-        return new AdaptiveMissing(weighInsMissing, Math.Max(0, foodNeeded - foodDays), Math.Max(0, MinWindowDays - days));
+        return new AdaptiveMissing(weighInsMissing, Math.Max(0, foodNeeded - foodDays), Math.Max(0, MinWindowDays - days), next);
     }
 
     /// <summary>The standard error of the line's slope, in kg a day.</summary>

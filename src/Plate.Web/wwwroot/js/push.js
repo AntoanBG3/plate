@@ -51,10 +51,23 @@
         return post("/push/subscribe", { endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth });
     }
 
+    // Signed out, here or by "Log out everywhere" on another device: whoever signs in next is told of again.
+    function forgetChecks() {
+        try {
+            Object.keys(sessionStorage).filter((key) => key.startsWith("plate.push.checked.")).forEach((key) => sessionStorage.removeItem(key));
+        } catch {
+            // No storage, nothing to forget.
+        }
+    }
+
     // Browsers now and then give a subscription a new address, and the server forgets one after "Log out everywhere".
     // Once per start of the app the server is told the current one; it writes only when something changed.
     async function refresh() {
-        if (!owner || !get(local, KEY) || get(session, CHECKED)) {
+        if (!owner) {
+            forgetChecks();
+            return;
+        }
+        if (!get(local, KEY) || get(session, CHECKED)) {
             return;
         }
         const sub = await subscription();
@@ -214,10 +227,17 @@
 
     // Logging out stops the notifications of this account here; the server takes the address from the form.
     document.addEventListener("submit", (event) => {
-        const field = event.target.matches?.('form[action="/account/logout"]') && event.target.elements.pushEndpoint;
+        if (!event.target.matches?.('form[action="/account/logout"], form[action="/settings/logout-everywhere"]')) {
+            return;
+        }
+        // "Log out everywhere" gets here only once it is confirmed (site.js stops the first submit).
+        const field = event.target.elements.pushEndpoint;
         if (field) {
             field.value = get(local, KEY) || "";
         }
+        // Forgotten here too, or the switch would look on after signing in again, with nothing arriving.
+        set(local, KEY, null);
+        set(session, CHECKED, null);
     }, true);
 
     refresh().catch(() => {});

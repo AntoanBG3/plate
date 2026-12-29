@@ -57,10 +57,32 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
         (await client.GetStringAsync($"/progress?exercise={plank}")).Should().NotContain("1 to 12 reps");
 
         await s.Sessions.FinishAsync(slot.SessionId, default);
+        (await client.GetStringAsync($"/train/sessions/{slot.SessionId}/summary")).Should().Contain("45 s").And.NotContain("0 × 0");
         var next = await StartWithAsync(s, plank);
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{next.SessionId}"));
         page.Should().Contain("Hold each set 5 s longer").And.Contain("data-suggested=\"50\"").And.Contain("Last time: 45 s").And.NotContain("8–12 reps");
         (await client.GetStringAsync($"/train/exercises/{plank}/settings")).Should().Contain("ex-note").And.NotContain("ex-increment");
+    }
+
+    [Fact]
+    public async Task An_exercise_switched_back_to_time_goes_on_from_its_last_timed_session()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        var plank = await IdAsync(s, "Plank");
+        bool[] kinds = [true, false, false];
+        foreach (var timed in kinds)
+        {
+            var slot = await StartWithAsync(s, plank);
+            slot.IsTimed = timed;
+            await s.Db.SaveChangesAsync();
+            await s.Sessions.LogSetAsync(new LogSetInput(Guid.NewGuid(), slot.Id, 0, 40, null, false, null), default);
+            await s.Sessions.FinishAsync(slot.SessionId, default);
+        }
+
+        var next = await StartWithAsync(s, plank);
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{next.SessionId}"));
+        page.Should().Contain("data-suggested=\"45\"").And.Contain("Hold each set 5 s longer").And.Contain("Last time: 0 × 40");
     }
 
     [Fact]

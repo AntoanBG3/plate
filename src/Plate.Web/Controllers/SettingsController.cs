@@ -32,7 +32,9 @@ public class SettingsController(
         ViewData["Email"] = user?.Email;
         ViewData["PasskeyCount"] = user is null ? 0 : (await users.GetPasskeysAsync(user)).Count;
         ViewData["UnreadFeedback"] = await feedback.UnreadRepliesAsync(ct);
-        return View(await profiles.GetAsync(ct));
+        var profile = await profiles.GetAsync(ct);
+        ViewData["ReminderReaches"] = profile.WeighInReminder && await push.AnyAsync(ct);
+        return View(profile);
     }
 
     [HttpGet("profile")]

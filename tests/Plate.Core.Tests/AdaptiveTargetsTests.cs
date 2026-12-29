@@ -253,6 +253,17 @@ public class AdaptiveMaintenanceTests
     }
 
     [Fact]
+    public void A_weigh_in_too_close_to_the_others_says_when_the_next_one_counts()
+    {
+        // The first one is out of the window by now: the others are from its last five days.
+        MaintenanceResult On(int day) => new History().Days(0, day, d => d is 0 or (>= 26 and <= 30) ? 80m : null, _ => 2400m).On(day, prior: 2400)!;
+
+        On(31).Missing.Should().Be(new AdaptiveMissing(1, 0, 0, NextWeighInDays: 5));
+        On(35).Missing.Should().Be(new AdaptiveMissing(1, 0, 0, NextWeighInDays: 1));
+        On(36).Missing.Should().Be(new AdaptiveMissing(1, 0, 0), "one today is 10 days after the first");
+    }
+
+    [Fact]
     public void It_says_what_is_missing_from_the_first_day()
     {
         new History().On(0, prior: 2500).Should().Be(new MaintenanceResult(2500, MaintenanceMethod.Initial, 0, 0, false, new AdaptiveMissing(5, 10, 14)));

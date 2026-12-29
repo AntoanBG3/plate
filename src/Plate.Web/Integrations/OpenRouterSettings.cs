@@ -228,7 +228,7 @@ public class SwitchingFoodNamer(OpenRouterSettings settings, IServiceProvider se
 public class SwitchingMatchDecider(OpenRouterSettings settings, IServiceProvider services) : Plate.Core.Nutrition.IFoodMatchDecider
 {
     public async Task<bool> IsEnabledAsync(CancellationToken ct) =>
-        await settings.GetModelAsync(AiTask.Matcher, ct) != AiTasks.Off;
+        await settings.GetModelAsync(AiTask.Matcher, ct) != AiTasks.Off && await settings.GetKeyAsync(ct) is not null;
 
     public async Task<Plate.Core.Nutrition.MatchDecisions?> DecideAsync(string text, IReadOnlyList<Plate.Core.Nutrition.MatchQuestion> questions, CancellationToken ct)
     {

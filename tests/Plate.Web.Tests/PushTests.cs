@@ -332,6 +332,20 @@ public class PushTests : IClassFixture<PostgresFixture>, IDisposable
     }
 
     [Fact]
+    public async Task Settings_say_when_a_reminder_has_no_device_to_come_to()
+    {
+        var (client, userId, browser) = await SubscribedAsync();
+        (await client.GetStringAsync("/settings")).Should().NotContain("Weigh-in at").And.NotContain("Off on every device");
+        await using var db = fixture.CreateContext(userId);
+        await db.Profiles.ExecuteUpdateAsync(s => s.SetProperty(p => p.WeighInReminder, true));
+        (await client.GetStringAsync("/settings")).Should().Contain("Weigh-in at 07:30");
+
+        await db.PushSubscriptions.Where(s => s.Endpoint == browser.Endpoint).ExecuteDeleteAsync();
+        await SubscribedAsync(); // someone else's browser
+        (await client.GetStringAsync("/settings")).Should().Contain("Off on every device").And.NotContain("Weigh-in at");
+    }
+
+    [Fact]
     public async Task A_reminder_needs_a_day()
     {
         var (client, userId) = await app.SignedInUserAsync();
