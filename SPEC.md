@@ -363,8 +363,8 @@ Test: unlogged and under-200 kcal days are skipped; averages over logged days on
 Only when the goal is Cut, shown on Today, each hidden for a week with "Dismiss for a week" (`CutCheckDismissedUntil`):
 
 - **Too fast:** trend weight fell more than 1% of bodyweight a week over the last 14 days, and more than 1.5 times the target rate. "You're losing about {0}% of your weight a week, faster than planned. Fast cuts cost more muscle; your target will adjust, or lower the rate in Settings." Helms et al. 2014 recommend 0.5 to 1% a week to keep lean mass. The adaptive estimate already corrects calories, so this only informs.
-- **Protein low:** the 5.8 weekly average protein is under the minimum. "Protein averaged {0} g this week, under your minimum of {1} g."
-- **Diet break:** 12 weeks or more after `CutStartedOn`, offer "Take a 2-week break". Accepting sets `DietBreakUntil` to today plus 13 days. During the break the target is maintenance (5.6) and Today shows "Diet break until {date}"; the day after it ends, `CutStartedOn` is set to that day, so the next offer comes 12 weeks later. "End the break now" ends it early the same way. Evidence is modest: in MATADOR (Byrne 2018, men with obesity) two weeks on and two off lost more fat than a continuous diet, and in ICECAP (Campbell 2020, 27 resistance-trained adults over 7 weeks) two refeed days a week kept more fat-free mass. So the break is offered, never imposed.
+- **Protein low:** the 5.8 weekly average protein is under the minimum, with food logged on at least 5 of the 7 days (with fewer, 5.13 says on the same page that the averages can't be trusted). "Protein averaged {0} g this week, under your minimum of {1} g."
+- **Diet break:** 12 weeks or more after `CutStartedOn`, say for how many weeks the cut has lasted and offer "Take a 2-week break". Accepting sets `DietBreakUntil` to today plus 13 days. During the break the target is maintenance (5.6) and Today shows "Diet break until {date}"; the day after it ends, `CutStartedOn` is set to that day, so the next offer comes 12 weeks later. "End the break now" ends it early the same way. Evidence is modest: in MATADOR (Byrne 2018, men with obesity) two weeks on and two off lost more fat than a continuous diet, and in ICECAP (Campbell 2020, 27 resistance-trained adults over 7 weeks) two refeed days a week kept more fat-free mass. So the break is offered, never imposed.
 
 Test: the rate check at 1% and just over, and at 1.5 times the target; protein average just under and at the minimum; the break offer at 83 and 84 days; target kcal during and after a break; the reset of `CutStartedOn`; a dismissal hides check-ins through its day only.
 
@@ -417,17 +417,19 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 - A line `y = a + b * x` goes through the weigh-ins by least squares, where x is the day's number (the first is 1). R² shows how much of the changes the line explains.
 - The date is the day by whose end the line has reached the goal: `ceil(|line today - goal| / pace per day)` days after today.
 - It needs at least 7 weigh-ins, the first and last at least 14 days apart, because water alone moves the weight by about a kilogram in a few days.
-- Instead of a date it says why there is none: too few weigh-ins, the goal is reached, the weight stays or moves the other way, or the goal is over two years (730 days) away. With R² under 0.5 the date is marked as a rough guess; otherwise the share explained is behind the ? beside the heading.
+- Instead of a date it says why there is none: too few weigh-ins, enough of them but over too few days (with how many there are between the first and the last), no weigh-in for over 7 days, the goal is reached, the weight stays or moves the other way, or the goal is over two years (730 days) away. With R² under 0.5 the date is marked as a rough guess; otherwise the share explained is behind the ? beside the heading.
 - On Maintain and without a goal weight there is no forecast, only a link to the goal.
 
 **Recommendations** (`Recommendations`): each rule compares one figure with a limit and shows both as its reason, in order of importance. A rule whose data is missing says nothing.
 
 | Rule | When | Advice |
 |---|---|---|
-| Underweight | BMI under 18.5 on Cut or Maintain | stop cutting; gain a little |
+| Underweight | BMI under 18.5 on Cut or Maintain | bulk, slowly |
 | Obesity on a bulk | BMI 30 or more on Bulk | cut or maintain first |
-| Few weigh-ins | not enough for a forecast | at least 3 times a week, in the morning |
-| Gaps in the food log | food logged on fewer than 5 of the last 7 days | log everything |
+| Goal weight too low | on Cut, the goal weight would be a BMI under 18.5 | the lowest weight of the normal range |
+| Few weigh-ins | under 7 in the last 4 weeks and under 3 in the last 7 days, or none for over 7 days | at least 3 times a week, in the morning |
+| Gaps in the food log | food logged on fewer than 5 of the last 7 days, and not on each of the last 3 | log everything |
+| Eating too little | the average is over 5% under the minimum target in 5.6 (1,800 or 1,500 kcal) | at least the minimum, or log all of it |
 | Goal reached | the line is at the goal weight or past it | Maintain |
 | Losing too fast | over 1% a week and over 1.5 times the plan, from day 14 of the plan | as many more kcal as the pace is off |
 | Target raised | under half the plan, but the target is the minimum in 5.6 and the pace is what it allows, from day 28 of the plan | a slower rate: the one the target comes to, rounded down to 0.05%; Maintain when that is 0 |
@@ -437,17 +439,27 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 | Not steady | over 0.25% a week on Maintain, from day 28 of the plan | a little more or less |
 | On track | the weight changes as planned | go on |
 | Low protein | the average is under the minimum in 5.6 | how many grams more |
-| Few workouts | under 2 a week over the last 4 weeks | at least 2 a week (World Health Organization, 2020) |
+| Few workouts | under 2 a week over the last 4 weeks and under 2 in the last 7 days | at least 2 a week (World Health Organization, 2020) |
+| Neglected muscle | with enough workouts, under 4 sets a week (5.3) for the back, chest, quads, hamstrings, glutes or shoulders | at least 4 sets a week for the one with the fewest (Iversen et al. 2021) |
+| Low fat | the average is over 10% under the floor in 5.6 | how many grams more |
+| Low fiber | the average is over 10% under the minimum in 5.6 | which foods have it |
+| High saturated fat | the average is over 10% above the maximum in 5.6 | which foods to eat less of |
 
+- Advice to weigh in, log or train more isn't given to someone who did so in the last week, however little there is from before: a new account that does everything right would otherwise be told to start. Enough weigh-ins over too few days need only time, so nothing is said about them; the forecast explains it.
+- After more than 7 days without a weigh-in the line shows where the weight was going, not where it is, so nothing is said about the pace and there is no forecast.
+- Eating too little is said instead of "on track", and beside "goal reached" and "target raised", which say nothing about the food. The other verdicts on the pace already say to eat more or to look for what isn't logged, so it isn't said with them. Whoever gains while the log is under the minimum is told to check the log, not to eat less. Low fat and fiber are left out then too, since they follow from it.
+- With a goal weight that is too low, "on track" is left out.
+- The sets are averaged over the last 4 weeks, or over the weeks since the first workout in them, up to yesterday. Arms, calves and abs are left out.
+- Fiber and saturated fat need 5 days on which they are known well enough (5.8).
 - There is at most one recommendation about the weight. When the goal itself is wrong (the first two rules), nothing is said about the pace, so the advice doesn't contradict itself. Nor is it during a diet break (5.9).
 - The days of the plan count from the last change of the goal or rate (`GoalChangedOn`) or from the end of the last diet break. The weight before that followed another plan and the line covers 28 days, so a new plan isn't judged by it at once, even when the pace looks right. Only losing too fast is said from day 14, because it matters for health. A plan left and taken up again on the same day (every tap on the Goal page saves at once) keeps its days.
 - An account's first plan starts on the day its setup is finished or skipped, also when it keeps Maintain, which the profile holds until then.
 - On Maintain and Bulk, profiles from before `GoalChangedOn` count from the day it was added.
 - When the target was raised to the minimum, `(need - target) * 7 / 7700` kg a week is what eating to it gives. Losing is then too slow only under half of that, and by more than 0.25% a week or with more eaten than the target.
-- With fewer than 5 logged days there is no advice from the average calories and protein, since they don't yet show how the person eats.
+- With fewer than 5 logged days there is no advice from the averages of the food, since they don't yet show how the person eats.
 - The kcal to add or take away come from the difference in pace, `kg a week * 7700 / 7`, rounded to 50.
 - Under the list: "These are general rules, not medical advice. Talk to a doctor before a big change."
-- Progress shows the first three, with "All recommendations" under them when there are more. Today shows only the first that asks for a change (`Recommendations.ForToday`) and nothing when all is well; it opens the analysis. On a cut, Today leaves the pace and the protein to the check-ins in 5.9, which say the same and can be dismissed.
+- Progress shows the first three, with "All recommendations" under them when there are more. Today shows only the first that asks for a change (`Recommendations.ForToday`) and nothing when all is well; it opens the analysis. On a cut, Today leaves losing too fast and low protein to the check-ins in 5.9 when those say the same or were dismissed for the week; a check-in's pace comes from the trend weight, which follows later than the line. Fat, fiber and saturated fat stay in the analysis and on Progress, since Today has meters for the first two and most people would see nothing else there.
 
 ### 5.14 Report for a period
 Statistics and charts between two dates (`/progress/report`, opened from Progress). `ReportService` reads the weigh-ins, the food and the workouts; the calculations are in `Plate.Core` (`Statistics`, `TargetDeviation`, `MacroShares`, `Tonnage`, `WorkoutTime`).

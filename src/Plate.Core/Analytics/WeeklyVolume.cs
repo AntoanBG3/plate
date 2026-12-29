@@ -41,6 +41,23 @@ public static class WeeklyVolume
         return result;
     }
 
+    /// <summary>
+    /// The average a week for each muscle over the last <paramref name="weeks"/> weeks, today included. Someone who began
+    /// later in them is averaged over the weeks since. Null without a working set.
+    /// </summary>
+    public static IReadOnlyDictionary<Muscle, decimal>? PerWeek(IEnumerable<VolumeSet> sets, DateOnly today, int weeks)
+    {
+        var recent = sets.Where(s => !s.IsWarmup && s.Date > today.AddDays(-7 * weeks) && s.Date <= today).ToList();
+        if (recent.Count == 0)
+        {
+            return null;
+        }
+
+        // The weeks up to yesterday, a begun one counted whole: today isn't over, so two weeks after the first workout are two.
+        var trained = Math.Max(1, (today.DayNumber - recent.Min(s => s.Date).DayNumber + 6) / 7);
+        return Calculate(recent).Values.SelectMany(week => week).GroupBy(m => m.Key).ToDictionary(g => g.Key, g => g.Sum(m => m.Value) / trained);
+    }
+
     private static void Add(Dictionary<Muscle, decimal> muscles, Muscle muscle, decimal amount) =>
         muscles[muscle] = muscles.GetValueOrDefault(muscle) + amount;
 }

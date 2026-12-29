@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Plate.Core.Analysis;
+using Plate.Core.Analytics;
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 
 namespace Plate.Core.Tests;
 
@@ -173,6 +175,149 @@ public class RecommendationsTests
         list.Should().OnlyContain(r => r.Reason.ToString().Contains('0'));
     }
 
+    /// <summary>The targets of a man of 80 kg and 180 cm eating 2500 kcal: fat from 55 g, fiber from 35 g and saturated fat to 28 g.</summary>
+    private static readonly MacroTarget Macros = MacroTargets.Calculate(2500, new UserProfile { HeightCm = 180, BirthYear = 1996 }, 80m, Today)!;
+
+    [Theory]
+    [InlineData(8, 4, 0, false)] // enough of them, though over 13 days there is no line yet: only time is missing
+    [InlineData(3, 3, 0, false)] // began this week and already does what the advice asks for
+    [InlineData(6, 2, 0, true)]
+    [InlineData(7, 0, 7, false)] // once a week
+    [InlineData(7, 0, 8, true)]
+    public void Weighing_more_often_is_said_only_to_someone_who_does_not(int weighIns, int lastWeek, int daysSince, bool told)
+    {
+        var person = Person(Goal.Cut, 0.5m, -0.5m) with { Line = null, WeighIns = weighIns, WeighInsLastWeek = lastWeek, DaysSinceWeighIn = daysSince };
+        Kinds(person).Contains(RecommendationKind.WeighMoreOften).Should().Be(told);
+    }
+
+    [Fact]
+    public void A_line_that_ended_over_a_week_ago_says_nothing_about_the_pace()
+    {
+        var list = Recommendations.For(Person(Goal.Cut, 0.5m, -1.5m) with { DaysSinceWeighIn = 12 });
+
+        list.Should().ContainSingle().Which.Kind.Should().Be(RecommendationKind.WeighMoreOften);
+        list[0].Advice.ToString().Should().Be("Weigh yourself at least 3 times a week, in the morning.");
+        list[0].Reason.ToString().Should().StartWith("Days since your last weigh-in: 12.");
+        Kinds(Person(Goal.Cut, 0.5m, -1.5m) with { DaysSinceWeighIn = 7 }).Should().Equal(RecommendationKind.LosingTooFast);
+    }
+
+    [Fact]
+    public void Someone_who_has_just_begun_to_log_and_train_is_not_told_to()
+    {
+        var person = Person(Goal.Maintain, 0, 0) with { LoggedDays = 3, LoggedInARow = 3, ProteinG = 50, Workouts = 2, WorkoutsLastWeek = 2 };
+        Kinds(person).Should().Equal([RecommendationKind.OnTrack], "and three days are still too few to judge the protein by");
+
+        Kinds(person with { LoggedInARow = 2 }).Should().Contain(RecommendationKind.LogMoreDays);
+        Kinds(person with { WorkoutsLastWeek = 1 }).Should().Contain(RecommendationKind.TrainMoreOften);
+    }
+
+    [Fact]
+    public void Days_in_a_row_are_counted_back_from_yesterday()
+    {
+        int Row(params int[] daysAgo) => Recommendations.DaysInARow(daysAgo.Select(d => Today.AddDays(-d)), Today);
+
+        Row(1, 2, 3, 5).Should().Be(3);
+        Row(0, 2, 3).Should().Be(0, "nothing was logged yesterday");
+        Row().Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(Goal.Cut, 59.7, true)] // 180 cm: 59.7 kg is 18.4
+    [InlineData(Goal.Cut, 59.9, false)] // and what the advice names is 18.5
+    [InlineData(Goal.Bulk, 59.7, false)]
+    public void A_goal_weight_that_would_be_underweight_is_named(Goal goal, double goalKg, bool told)
+    {
+        var list = Recommendations.For(Person(goal, 0.5m, goal == Goal.Cut ? -0.5m : 0.5m) with { GoalKg = (decimal)goalKg, AdultHeightCm = 180 });
+
+        list.Any(r => r.Kind == RecommendationKind.GoalWeightTooLow).Should().Be(told);
+        if (told)
+        {
+            list.Should().ContainSingle("it isn't told to keep going as well");
+            list[0].Advice.ToString().Should().Be("Choose a goal weight of at least 59.9 kg.");
+            list[0].Reason.ToString().Should().Be("At 59.7 kg your BMI would be 18.4. Under 18.5 is underweight.");
+        }
+    }
+
+    [Fact]
+    public void An_underweight_person_is_told_about_the_goal_itself_and_not_the_goal_weight() =>
+        Kinds(Person(Goal.Cut, 0.5m, -0.5m) with { Bmi = 18.4m, GoalKg = 55, AdultHeightCm = 180 }).Should().Equal(RecommendationKind.Underweight);
+
+    [Fact]
+    public void Eating_under_the_minimum_is_not_called_on_track()
+    {
+        var person = Person(Goal.Cut, 0.5m, -0.5m) with { Kcal = 1420, TargetKcal = 1500, MinKcal = 1500 };
+        var r = Recommendations.For(person).Should().ContainSingle().Subject;
+        (r.Kind, r.Advice.ToString()).Should().Be((RecommendationKind.EatingTooLittle, "Eat at least 1500 kcal a day."));
+        r.Reason.ToString().Should().StartWith("You average 1420 kcal.");
+
+        Kinds(person with { Kcal = 1425 }).Should().Equal([RecommendationKind.OnTrack], "within 5% counts as eating it");
+        Kinds(person with { LoggedDays = 4, LoggedInARow = 3 }).Should().Equal([RecommendationKind.OnTrack], "four days are too few to tell");
+        Kinds(person with { Line = Changing(-1.5m) }).Should().Equal([RecommendationKind.LosingTooFast], "which already says to eat more");
+        Kinds(person with { Line = Changing(0) }).Should().Equal([RecommendationKind.LosingTooSlowly], "which already says to look for what isn't logged");
+        Kinds(person with { Bmi = 18m }).Should().Equal(RecommendationKind.Underweight, RecommendationKind.EatingTooLittle);
+        // Choosing Maintain or a slower rate says nothing about the food.
+        Kinds(person with { GoalKg = 80 }).Should().Equal(RecommendationKind.EatingTooLittle, RecommendationKind.GoalReached);
+        Kinds(AtTheMinimum(1750, -0.28m) with { Kcal = 1100, MinKcal = 1500 }).Should().Equal(RecommendationKind.EatingTooLittle, RecommendationKind.TargetRaised);
+        Recommendations.For(person with { Kcal = 1400.5m })[0].Reason.ToString().Should().StartWith("You average 1401 kcal.", "as the This week card rounds it");
+    }
+
+    [Theory]
+    [InlineData(Goal.Maintain, 0, 0.5)]
+    [InlineData(Goal.Bulk, 0.25, 0.75)]
+    public void Someone_who_gains_on_less_than_the_minimum_is_not_told_to_eat_even_less(Goal goal, double rate, double change) =>
+        Recommendations.For(Person(goal, (decimal)rate, (decimal)change) with { Kcal = 1499, MinKcal = 1500 }).Single().Advice.ToString().Should().StartWith("Check what isn't logged");
+
+    [Fact]
+    public void Fat_fiber_and_saturated_fat_are_compared_with_their_targets()
+    {
+        var person = Person(Goal.Maintain, 0, 0) with { Macros = Macros, FatG = 49.5m, FiberG = 31.5m, SaturatedFatG = 30.8m };
+        Kinds(person).Should().Equal([RecommendationKind.OnTrack], "within 10% they are as good as on the limit");
+
+        var list = Recommendations.For(person with { FatG = 40, FiberG = 18, SaturatedFatG = 41 });
+        list.Select(r => r.Kind).Should().Equal(RecommendationKind.OnTrack, RecommendationKind.FatLow, RecommendationKind.FiberLow, RecommendationKind.SaturatedFatHigh);
+        list[1].Advice.ToString().Should().Be("Eat about 15 g more fat a day.");
+        list.Skip(1).Select(r => r.Reason.ToString()).Should().SatisfyRespectively(
+            fat => fat.Should().StartWith("You average 40 g and your minimum is 55 g."),
+            fiber => fiber.Should().StartWith("You average 18 g and your minimum is 35 g."),
+            saturated => saturated.Should().StartWith("You average 41 g and your maximum is 28 g."));
+        Kinds(person with { FatG = 49.4m, FiberG = 31.4m, SaturatedFatG = 30.9m }).Should().Equal(RecommendationKind.OnTrack, RecommendationKind.FatLow, RecommendationKind.FiberLow, RecommendationKind.SaturatedFatHigh);
+        Kinds(person with { FatG = 20, FiberG = 8, Kcal = 1000, MinKcal = 1800 }).Should().Equal([RecommendationKind.EatingTooLittle], "too little of everything");
+        Kinds(person with { FatG = 40, FiberG = 18, SaturatedFatG = 41, LoggedDays = 4, LoggedInARow = 4 }).Should().Equal(RecommendationKind.OnTrack);
+    }
+
+    [Fact]
+    public void The_large_muscle_trained_least_is_named()
+    {
+        var sets = Recommendations.LargeMuscles.ToDictionary(m => m, _ => 4m);
+        var person = Person(Goal.Maintain, 0, 0) with { Workouts = 8, SetsPerWeek = sets };
+        Kinds(person).Should().Equal([RecommendationKind.OnTrack], "calves, arms and abs don't have to be trained on their own");
+
+        var legs = person with { SetsPerWeek = new Dictionary<Muscle, decimal>(sets) { [Muscle.Hamstrings] = 1.25m, [Muscle.Glutes] = 3.99m } };
+        var r = Recommendations.For(legs)[1];
+        (r.Kind, r.Advice.ToString()).Should().Be((RecommendationKind.MuscleNeglected, "Hamstrings: do at least 4 sets a week."));
+        r.Reason.ToString().Should().StartWith("You average 1.2 sets a week");
+        Recommendations.For(person with { SetsPerWeek = new Dictionary<Muscle, decimal>(sets) { [Muscle.Glutes] = 3.99m } })[1].Reason.ToString()
+            .Should().StartWith("You average 3.9 sets a week", "4 would contradict the advice");
+
+        Kinds(legs with { Workouts = 7 }).Should().Equal([RecommendationKind.OnTrack, RecommendationKind.TrainMoreOften], "training more often comes first");
+        Kinds(legs with { Workouts = 7, WorkoutsLastWeek = 2 }).Should().Equal([RecommendationKind.OnTrack], "too few workouts to tell");
+    }
+
+    [Fact]
+    public void Sets_a_week_are_averaged_over_the_weeks_of_training()
+    {
+        VolumeSet Set(int daysAgo, bool warmup = false) => new(Today.AddDays(-daysAgo), Muscle.Chest, [Muscle.Triceps], warmup);
+
+        WeeklyVolume.PerWeek([Set(27), Set(20), Set(13), Set(0), Set(28), Set(1, warmup: true)], Today, 4)
+            .Should().BeEquivalentTo(new Dictionary<Muscle, decimal> { [Muscle.Chest] = 1m, [Muscle.Triceps] = 0.5m });
+        WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(13), 6), .. Enumerable.Repeat(Set(2), 6)], Today, 4)![Muscle.Chest].Should().Be(6m, "training began two weeks ago");
+        // Exactly two or three weeks after the first workout, before today's: today isn't another week.
+        WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(14), 6), .. Enumerable.Repeat(Set(7), 6)], Today, 4)![Muscle.Chest].Should().Be(6m);
+        WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(21), 6), .. Enumerable.Repeat(Set(14), 6), .. Enumerable.Repeat(Set(7), 6)], Today, 4)![Muscle.Chest].Should().Be(6m);
+        WeeklyVolume.PerWeek([Set(0)], Today, 4)![Muscle.Chest].Should().Be(1m);
+        WeeklyVolume.PerWeek([Set(28), Set(1, warmup: true)], Today, 4).Should().BeNull();
+    }
+
     /// <summary>On a 0.8% cut whose target was raised to the 1500 kcal minimum and is eaten.</summary>
     private static RecommendationInput AtTheMinimum(int needKcal, decimal changePercent) =>
         Person(Goal.Cut, 0.8m, changePercent) with { Kcal = 1500, TargetKcal = 1500, NeedKcal = needKcal, FloorApplied = true };
@@ -202,14 +347,20 @@ public class RecommendationsTests
     [Fact]
     public void Today_shows_the_first_that_asks_for_a_change()
     {
-        RecommendationKind? First(RecommendationInput x) => Recommendations.ForToday(Recommendations.For(x), x.Goal)?.Kind;
+        static RecommendationKind? First(RecommendationInput x, bool dismissed = false, params CutCheckKind[] checks) =>
+            Recommendations.ForToday(Recommendations.For(x), checks.Select(c => new CutCheckIn(c)).ToList(), dismissed)?.Kind;
 
         First(Person(Goal.Cut, 0.5m, -0.5m)).Should().BeNull("keeping on is not a change");
         First(Person(Goal.Cut, 0.5m, -0.5m) with { Workouts = 2 }).Should().Be(RecommendationKind.TrainMoreOften, "the pace that is right comes first in the list");
         // Losing 2% a week with little protein: on a cut, Today's check-ins say both.
         var fast = Person(Goal.Cut, 0.5m, -2m) with { ProteinG = 100, Workouts = 2 };
         Kinds(fast).Should().Equal(RecommendationKind.LosingTooFast, RecommendationKind.ProteinLow, RecommendationKind.TrainMoreOften);
-        First(fast).Should().Be(RecommendationKind.TrainMoreOften);
+        First(fast, checks: [CutCheckKind.TooFast, CutCheckKind.ProteinLow]).Should().Be(RecommendationKind.TrainMoreOften);
+        First(fast, dismissed: true).Should().Be(RecommendationKind.TrainMoreOften);
+        // Their pace is that of the trend weight, which follows late: until they say it, the recommendation does.
+        First(fast).Should().Be(RecommendationKind.LosingTooFast);
+        First(fast, checks: CutCheckKind.TooFast).Should().Be(RecommendationKind.ProteinLow);
+        First(Person(Goal.Cut, 0.5m, -0.5m) with { Macros = Macros, FatG = 20, FiberG = 5, SaturatedFatG = 60 }).Should().BeNull("Today has the meters for these");
         First(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 100 }).Should().Be(RecommendationKind.ProteinLow, "there are no check-ins while bulking");
     }
 }

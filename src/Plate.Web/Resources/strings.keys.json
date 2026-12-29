@@ -491,6 +491,9 @@
   "At this pace the goal is more than two years away.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "At {0} kg your BMI would be {1}. Under 18.5 is underweight.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Attach a photo (JPEG, PNG or WebP).": [
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/LabelScanService.cs"
@@ -814,6 +817,9 @@
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
+  "Choose a goal weight of at least {0} kg.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Choose a period of a year or less.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
   ],
@@ -999,6 +1005,12 @@
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
+  "Days between the first and the last one: {0}. The forecast needs at least {1}.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
+  "Days since your last weigh-in: {0}. Without new ones there is no telling where your weight is going.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Days with food logged in the last week: {0} of 7. With fewer than {1} the averages don't show how you really eat.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
@@ -1164,6 +1176,9 @@
     "src/Plate.Core/Nutrition/RecipeMath.cs",
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "Eat about {0} g more fat a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "Eat about {0} g more protein a day.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
@@ -1171,6 +1186,15 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Eat about {0} kcal more a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat at least {0} kcal a day.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat less saturated fat: fatty meat, butter, cheese and sweets.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Eat more fiber: beans, whole grains, vegetables and fruit.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Eat to your target: about {0} kcal less a day.": [
@@ -2270,6 +2294,9 @@
   "No templates yet": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "No weigh-in for over a week": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "No weigh-ins yet": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -2300,6 +2327,9 @@
   ],
   "Not all of what you said fit in the text box.": [
     "wwwroot/js"
+  ],
+  "Not enough days between your weigh-ins yet": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Not enough known yet": [
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -3392,7 +3422,7 @@
   "Stop and read it": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
-  "Stop cutting and choose Maintain or Bulk.": [
+  "Stop cutting: choose Bulk and gain a little, slowly.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Straight-arm pulldown": [
@@ -4074,8 +4104,11 @@
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
-  "Weigh yourself at least 3 times a week, in the morning.": [
+  "Weigh yourself at least {0} times a week, in the morning.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Weigh yourself to see the forecast again.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Weigh-in": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -4085,7 +4118,7 @@
   "Weigh-ins and trend weight": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
-  "Weigh-ins in the last 4 weeks: {0}. The forecast needs at least {1}, over 2 weeks or more.": [
+  "Weigh-ins in the last 4 weeks: {0}. It takes at least {1} to see where your weight is going.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Weigh-ins, their 7-day average and the regression line": [
@@ -4267,7 +4300,22 @@
   "You ate": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
+  "You average {0} g and your maximum is {1} g. More than that raises cholesterol.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You average {0} g and your minimum is {1} g. Fiber is good for the heart and keeps you full for longer.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
   "You average {0} g and your minimum is {1} g. Protein keeps the muscle you have and builds new.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You average {0} g and your minimum is {1} g. The body needs fat for its hormones and to take in some vitamins.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You average {0} kcal. Under {1} kcal it is hard to get everything the body needs. If you do eat more, log all of it.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "You average {0} sets a week over the last 4 weeks, counting half for exercises where it only helps.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "You can't log food for a future day.": [
@@ -4291,7 +4339,7 @@
   "You're losing about {0}% of your weight a week, faster than planned. Fast cuts cost more muscle; your target will adjust, or lower the rate in Settings.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
-  "You've been cutting for 12 weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": [
+  "You've been cutting for {0} weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Your BMI is {0}. From 30 up, more weight raises the risk of heart disease and diabetes.": [
@@ -4727,6 +4775,9 @@
   ],
   "{0}% a week": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "{0}: do at least {1} sets a week.": [
+    "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "{0}–{1} g": [
     "src/Plate.Web/Views/Today/Index.cshtml"

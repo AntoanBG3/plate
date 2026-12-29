@@ -140,12 +140,22 @@
                 {
                     ForecastKind.AlreadyThere => L["You are at your goal weight."],
                     ForecastKind.WrongWay => L["Your weight isn't moving towards your goal."],
+                    ForecastKind.TooFewDays => L["Not enough days between your weigh-ins yet"],
+                    ForecastKind.NoRecentWeighIn => L["No weigh-in for over a week"],
                     ForecastKind.TooFar => L["At this pace the goal is more than two years away."],
                     _ => L["Not enough weigh-ins yet"],
                 })</p>
                 @if (forecast.Kind == ForecastKind.TooFewWeighIns)
                 {
                     <p class="subhead">@L["The forecast needs at least {0} weigh-ins in the last four weeks, over {1} days or more.", GoalForecast.MinWeighIns, GoalForecast.MinSpanDays]</p>
+                }
+                else if (forecast.Kind == ForecastKind.NoRecentWeighIn)
+                {
+                    <p class="subhead">@L["Weigh yourself to see the forecast again."]</p>
+                }
+                else if (forecast is { Kind: ForecastKind.TooFewDays, SpanDays: { } span })
+                {
+                    <p class="subhead">@L["Days between the first and the last one: {0}. The forecast needs at least {1}.", span, GoalForecast.MinSpanDays]</p>
                 }
             }
             @if (forecast is { Line: { } line, KgPerWeek: { } pace })
