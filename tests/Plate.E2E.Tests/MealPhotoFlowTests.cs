@@ -29,4 +29,53 @@ public class MealPhotoFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("#meal-lunch").InnerTextAsync()).Should().Contain("Банани").And.Contain("120 г");
         phone.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_photo_is_taken_from_the_add_menu_itself(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width: 320, ai: true);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await phone.GoAsync("/food");
+        await phone.TapAsync("#meal-dinner .fd-add");
+        var tile = phone.Page.Locator("#add-sheet-dinner [data-photo-button]");
+        await tile.WaitForAsync();
+        (await Phone.BoxAsync(tile)).Height.Should().BeGreaterThanOrEqualTo(44);
+        (await tile.InnerTextAsync()).Should().Contain("Снимай храната").And.Contain("не се пази", "it is said before the photo is taken");
+
+        await phone.Page.Locator("#add-sheet-dinner [data-photo]").SetInputFilesAsync(Fixture("label.jpg"));
+        await phone.Page.WaitForURLAsync("**/food/review/**");
+        await phone.NavigateByAsync(() => phone.Page.Locator("[data-review-save]").TapAsync());
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain("Банани").And.Contain("120 г");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_photo_without_food_says_so_over_the_open_menu(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width: 320, ai: true);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await phone.GoAsync("/food");
+        await phone.TapAsync("#meal-snack .fd-add");
+        var tile = phone.Page.Locator("#add-sheet-snack [data-photo-button]");
+        await tile.WaitForAsync();
+        var height = (await Phone.BoxAsync(tile)).Height;
+
+        await phone.Page.Locator("#add-sheet-snack [data-photo]").SetInputFilesAsync(Fixture("label.jpg"));
+        await phone.Page.Locator("#add-sheet-snack .fd-photo.is-busy").WaitForAsync();
+        (await Phone.BoxAsync(tile)).Height.Should().BeApproximately(height, 0.5f, "nothing below the tile moves while the photo is read");
+
+        await phone.Page.Locator("#toast").WaitForAsync();
+        await phone.Page.WaitForFunctionAsync("""
+            () => {
+                const toast = document.getElementById("toast"), box = toast.getBoundingClientRect();
+                return toast.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            }
+            """, null, new() { Timeout = 5000 });
+        (await phone.Page.Locator("#toast").InnerTextAsync()).Should().Contain("Снимката не можа да се разчете");
+        (await phone.Page.Locator("#add-sheet-snack .fd-photo.is-busy").CountAsync()).Should().Be(0, "another photo can be taken");
+    }
 }

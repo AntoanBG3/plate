@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../src/Plate.Web/wwwroot
 const settle = () => new Promise(setImmediate);
 
 // Mounts photo.js on a fake photo button. pick() is what choosing a file does.
-function load({ answer = { status: 200, body: JSON.stringify({ url: "/food/review/1?run=2" }) }, fetching = null, note = "", shrinkFails = false } = {}) {
+function load({ answer = { status: 200, body: JSON.stringify({ url: "/food/review/1?run=2" }) }, fetching = null, note = "", shrinkFails = false, inSheet = false } = {}) {
     const element = (extra = {}) => {
         const classes = new Set();
         const listeners = {};
@@ -21,11 +21,13 @@ function load({ answer = { status: 200, body: JSON.stringify({ url: "/food/revie
             ...extra,
         };
     };
+    const sheet = element();
     const input = element({ value: "", files: [], disabled: false });
     const button = element();
     const root = element({
         hidden: true, dataset: { date: "2026-10-05", meal: "Lunch" },
         querySelector: (selector) => (selector === "[data-photo]" ? input : button),
+        closest: (selector) => (selector === ".sheet" && inSheet ? sheet : null),
     });
     const sent = [];
     const toasts = [];
@@ -46,7 +48,7 @@ function load({ answer = { status: 200, body: JSON.stringify({ url: "/food/revie
     };
     vm.runInNewContext(source, { window, document: { getElementById: () => ({ value: note }) }, navigator, FormData, AbortController, fetch, t: (s) => s, encodeURIComponent, JSON });
     return {
-        root, input, button, sent, toasts, location, navigator, window,
+        root, input, button, sheet, sent, toasts, location, navigator, window,
         pick() { input.files = ["file"]; input.listeners.change(); },
     };
 }
@@ -73,6 +75,20 @@ test("a second pick while a photo is read sends nothing", async () => {
     finish();
     await settle();
     assert.equal(page.sent.length, 1);
+});
+
+test("closing the add sheet gives the photo up", async () => {
+    let finish;
+    const page = load({ inSheet: true, fetching: new Promise((resolve) => { finish = resolve; }) });
+    page.pick();
+    await settle();
+    page.sheet.listeners["sheet:close"]();
+    assert.equal(page.input.disabled, false);
+    finish();
+    await settle();
+    await settle();
+    assert.equal(page.location.href, "", "the review doesn't open any more");
+    assert.deepEqual(page.toasts, []);
 });
 
 test("an error is shown and the button works again", async () => {

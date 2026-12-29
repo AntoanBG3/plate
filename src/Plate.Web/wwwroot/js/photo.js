@@ -1,4 +1,4 @@
-// Meal photos on the Type tab (SPEC 6.10): shrink the photo on the phone, send it with whatever is in the text box as a
+// Meal photos in a meal's add sheet and on the Type tab (SPEC 6.10): shrink the photo on the phone, send it with whatever is in the text box as a
 // note, and open the Check foods page the server made from it. Nothing is logged until that page is saved.
 window.gymModule("meal-photo", (root) => {
     "use strict";
@@ -94,7 +94,11 @@ window.gymModule("meal-photo", (root) => {
         show();
     };
 
+    // Closing the add sheet gives the photo up, or its review would open on whoever went on to something else.
+    const sheet = root.closest(".sheet");
+
     input.addEventListener("change", onChange);
+    sheet?.addEventListener("sheet:close", onLeave);
     window.addEventListener("online", show);
     window.addEventListener("offline", show);
     window.addEventListener("pagehide", onLeave);
@@ -103,6 +107,7 @@ window.gymModule("meal-photo", (root) => {
     return () => {
         onLeave();
         input.removeEventListener("change", onChange);
+        sheet?.removeEventListener("sheet:close", onLeave);
         window.removeEventListener("online", show);
         window.removeEventListener("offline", show);
         window.removeEventListener("pagehide", onLeave);
