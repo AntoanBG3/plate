@@ -61,18 +61,11 @@ public class OpenRouterSettings(
     }
 
     /// <summary>
-    /// The model picked for a task in Settings, else its default: the parser's from configuration, the setup chat,
-    /// weekly summary and estimator the parser's model (any chat model with structured output will do), the label and meal
-    /// photo models their own default, the matcher and voice input off.
+    /// The model picked for a task in Settings, else its default (<see cref="AiTasks.DefaultModel"/>); the parser's can
+    /// come from configuration.
     /// </summary>
     public async Task<string> GetModelAsync(AiTask task, CancellationToken ct) =>
-        await StoredAsync(AiTasks.SettingName(task), ct) ?? task switch
-        {
-            AiTask.Parser => string.IsNullOrWhiteSpace(options.Value.Model) ? OpenRouterOptions.DefaultModel : options.Value.Model.Trim(),
-            AiTask.Onboarding or AiTask.Weekly or AiTask.Estimator => await GetModelAsync(AiTask.Parser, ct),
-            AiTask.Label or AiTask.Photo => AiTasks.DefaultLabelModel,
-            _ => AiTasks.Off,
-        };
+        await StoredAsync(AiTasks.SettingName(task), ct) ?? (task == AiTask.Parser && !string.IsNullOrWhiteSpace(options.Value.Model) ? options.Value.Model.Trim() : AiTasks.DefaultModel(task));
 
     /// <summary>
     /// The reasoning effort picked for a chat task, or null for the model's lowest, the default (SPEC 12). The food

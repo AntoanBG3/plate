@@ -39,8 +39,8 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await using var db = fixture.CreateContext(null);
         var calls = await db.AiCalls.IgnoreQueryFilters().Where(c => c.UserId == userId).ToListAsync();
         var call = calls.Single(c => c.Task == "parser");
-        // The namer's client isn't stubbed, so its call fails: recorded as failed, with no cost.
-        calls.Where(c => c.Task != "parser").Should().OnlyContain(c => c.Task == "namer" && c.Failed && c.Cost == null);
+        // The other clients aren't stubbed, so a call of theirs fails: recorded as failed, with no cost.
+        calls.Where(c => c.Task != "parser").Should().OnlyContain(c => (c.Task == "namer" || c.Task == "matcher") && c.Failed && c.Cost == null);
         call.Model.Should().Be("openai/gpt-x-20261101", "the model OpenRouter answered with");
         (call.InputTokens, call.OutputTokens, call.Cost, call.Failed).Should().Be((812, 95, 0.0004211m, false));
     }

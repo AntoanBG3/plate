@@ -557,13 +557,22 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
         (await Store(s).ListModelsAsync(AiTask.Label, default))!.Select(m => m.Id).Should().Equal(AiTasks.Off, "google/gemini-3.5-flash-lite");
     }
 
-    [Fact]
-    public async Task The_label_model_defaults_to_gemini_flash_lite_and_not_the_parser()
+    [Theory]
+    [InlineData(AiTask.Parser, "meta/muse-ember")]
+    [InlineData(AiTask.Matcher, "google/gemini-decision-2")]
+    [InlineData(AiTask.Onboarding, "google/gemini-helium")]
+    [InlineData(AiTask.Weekly, "openai/gpt-6-luna")]
+    [InlineData(AiTask.Label, "google/gemini-helium")]
+    [InlineData(AiTask.Estimator, "google/gemini-helium")]
+    [InlineData(AiTask.Transcriber, "microsoft/mai-transcribe-2.5")]
+    [InlineData(AiTask.Photo, "google/gemini-helium")]
+    public async Task Each_task_has_a_default_model_and_configuration_changes_only_the_parsers(AiTask task, string model)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await ClearAsync(s);
 
-        (await Store(s, model: "openai/gpt-x").GetModelAsync(AiTask.Label, default)).Should().Be("google/gemini-3.5-flash-lite");
+        (await Store(s).GetModelAsync(task, default)).Should().Be(model);
+        (await Store(s, model: "openai/gpt-x").GetModelAsync(task, default)).Should().Be(task == AiTask.Parser ? "openai/gpt-x" : model);
     }
 
     [Fact]
@@ -592,7 +601,7 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
         {
             (await Store(s).GetModelAsync(AiTask.Parser, default)).Should().Be(OpenRouterOptions.DefaultModel);
             (await Store(s, model: "openai/gpt-x").GetModelAsync(AiTask.Parser, default)).Should().Be("openai/gpt-x");
-            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(AiTasks.Off);
+            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(AiTasks.DefaultModel(AiTask.Matcher));
 
             await Store(s).SetModelAsync(AiTask.Matcher, JevFoodMatchDecider.Jev113, default);
             (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(JevFoodMatchDecider.Jev113);

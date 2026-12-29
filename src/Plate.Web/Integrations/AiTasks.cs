@@ -64,8 +64,19 @@ public static class AiTasks
         return models.Where(m => m.Id == Off || m.Id == current || kept.Contains(m.Id)).ToList();
     }
 
-    /// <summary>The label and meal photo model until one is picked: a cheap vision model that reads Cyrillic well (SPEC 6.6, 6.10).</summary>
-    public const string DefaultLabelModel = "google/gemini-3.5-flash-lite";
+    /// <summary>
+    /// A task's model until one is picked: the ones in use on the live app (SPEC 6.1). The parser's can also come from
+    /// configuration. Nothing is called without a key, and every task but the parser can be turned off.
+    /// </summary>
+    public static string DefaultModel(AiTask task) => task switch
+    {
+        AiTask.Parser => OpenRouterOptions.DefaultModel,
+        AiTask.Matcher => "google/gemini-decision-2",
+        AiTask.Weekly => "openai/gpt-6-luna",
+        AiTask.Transcriber => "microsoft/mai-transcribe-2.5",
+        AiTask.Onboarding or AiTask.Label or AiTask.Estimator or AiTask.Photo => "google/gemini-helium",
+        _ => throw new ArgumentOutOfRangeException(nameof(task)),
+    };
 
     /// <summary>English name of a task, for the admin area and the CLI.</summary>
     public static string Title(AiTask task) => task switch

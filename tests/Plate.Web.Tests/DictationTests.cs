@@ -169,7 +169,6 @@ public class DictationTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             });
         var (client, userId) = await app.SignedInUserAsync();
         await using var db = fixture.CreateContext(null);
-        // Voice input is off until a model is picked.
         db.AppSettings.Add(new AppSetting { Name = AiTasks.SettingName(AiTask.Transcriber), Value = model, UpdatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
         try

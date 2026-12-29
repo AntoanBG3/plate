@@ -140,7 +140,7 @@ Production configuration comes from environment variables in `docker/.env` (see 
 | `POSTGRES_USER` | Yes | `gym` | PostgreSQL role name |
 | `POSTGRES_PASSWORD` | Yes | — | Database password (`openssl rand -base64 32 \| tr -d '/+='`) |
 | `OPENROUTER_API_KEY` | No | — | OpenRouter API key for AI tasks; a key saved in `/admin/ai` overrides this. Without a key, food parsing uses a built-in fallback parser and optional AI features stay off. |
-| `OPENROUTER_MODEL` | No | `openai/gpt-6-luna` | Default parser model until a model is chosen in `/admin/ai` or the CLI |
+| `OPENROUTER_MODEL` | No | `meta/muse-ember` | Default parser model until a model is chosen in `/admin/ai` or the CLI |
 | `OFF_CONTACT_EMAIL` | Recommended | — | Contact address included in the `User-Agent` header for Open Food Facts API v3 |
 | `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
 | `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
@@ -418,13 +418,13 @@ CF_ACCESS_AUD=<aud-tag>
 
 Save an [OpenRouter](https://openrouter.ai/keys) API key in `/admin/ai` (stored encrypted via Data Protection, shared across accounts) or set `OPENROUTER_API_KEY` in `docker/.env`. Each AI task has its own model (and reasoning effort for chat tasks):
 
-- **Food parser (`parser`):** Extracts foods, amounts, and preparation from text (default `openai/gpt-6-luna` or `OPENROUTER_MODEL`). Also used for shortening matched food names.
-- **Food matcher (`matcher`):** `off` by default (deterministic database ranking), or an OpenRouter decision model choosing among shortlisted database foods (`docker logs plate-app | grep "Jev "`).
-- **Food estimator (`estimator`):** Estimates per-100 g values for unmatched items using the closest database rows as reference (default: parser model; `off` keeps the parser's own guesses; `docker logs plate-app | grep "Food estimator"`).
-- **Setup chat (`onboarding`) & Weekly summary (`weekly`):** Chat models for `/welcome` and the Monday summary on Today (default: parser model; `off` leaves the plain form or disables summaries).
-- **Label reader (`label`):** Vision model transcribing up to three nutrition-label photos into the manual food form (default `google/gemini-3.5-flash-lite`; `off` hides the feature). Labels per 100 ml create ml-based foods. Photos are retained for 30 days (inspectable in **Admin → Labels** or `feedback labels --edited`) and scan metadata for 180 days. Re-render the bundled test sample with `tools/labels/make-sample.sh`.
-- **Meal photos (`photo`):** Vision model naming the foods on a photo of a meal and judging their grams, for the same review as typed text (default `google/gemini-3.5-flash-lite`; `off` hides the button). Photos are never stored. `ai test photo` checks that a model takes pictures, not how well it judges a plate.
-- **Voice input (`transcriber`):** Speech-to-text model behind the microphone on the Type tab (`off` by default, which hides the microphone; turn it on with `ai set-model transcriber microsoft/mai-transcribe-2.5`, $0.10 an hour of audio, and set it back to `off` if the check that follows fails). The browser sends up to a minute of 16 kHz mono WAV; recordings are never stored. The picker lists every OpenRouter speech-to-text model with its price per minute of audio (or per million tokens); pick one that lists Bulgarian.
+- **Food parser (`parser`):** Extracts foods, amounts, and preparation from text (default `meta/muse-ember` or `OPENROUTER_MODEL`). Also used for shortening matched food names.
+- **Food matcher (`matcher`):** OpenRouter decision model choosing among shortlisted database foods (default `google/gemini-decision-2`; `off` leaves the deterministic database ranking; `docker logs plate-app | grep "Jev "`).
+- **Food estimator (`estimator`):** Estimates per-100 g values for unmatched items using the closest database rows as reference (default `google/gemini-helium`; `off` keeps the parser's own guesses; `docker logs plate-app | grep "Food estimator"`).
+- **Setup chat (`onboarding`) & Weekly summary (`weekly`):** Chat models for `/welcome` and the Monday summary on Today (defaults `google/gemini-helium` and `openai/gpt-6-luna`; `off` leaves the plain form or disables summaries).
+- **Label reader (`label`):** Vision model transcribing up to three nutrition-label photos into the manual food form (default `google/gemini-helium`; `off` hides the feature). Labels per 100 ml create ml-based foods. Photos are retained for 30 days (inspectable in **Admin → Labels** or `feedback labels --edited`) and scan metadata for 180 days. Re-render the bundled test sample with `tools/labels/make-sample.sh`.
+- **Meal photos (`photo`):** Vision model naming the foods on a photo of a meal and judging their grams, for the same review as typed text (default `google/gemini-helium`; `off` hides the button). Photos are never stored. `ai test photo` checks that a model takes pictures, not how well it judges a plate.
+- **Voice input (`transcriber`):** Speech-to-text model behind the microphone on the Type tab (default `microsoft/mai-transcribe-2.5`, $0.10 an hour of audio; `off` hides the microphone). The browser sends up to a minute of 16 kHz mono WAV; recordings are never stored. The picker lists every OpenRouter speech-to-text model with its price per minute of audio (or per million tokens); pick one that lists Bulgarian.
 
 Manage AI settings and audit logs from the CLI:
 
@@ -432,7 +432,7 @@ Manage AI settings and audit logs from the CLI:
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai show
 ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll ai set-key
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model matcher off
-ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model label google/gemini-3.5-flash-lite
+ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-model label google/gemini-helium
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai set-effort parser low
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test
 ssh wizard docker exec plate-app dotnet Plate.Web.dll ai test label
