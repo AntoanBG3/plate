@@ -15,6 +15,9 @@ public record RecentFood(string Description, int? FoodItemId, decimal LastGrams,
 /// <summary>The This week card: averages and the targets they are judged against.</summary>
 public record WeekCard(WeekSummary Week, MacroTarget Targets, int? TargetKcal);
 
+/// <summary>A logged meal that can be copied to another day.</summary>
+public record MealToCopy(DateOnly Date, Meal Meal, IReadOnlyList<string> Foods, decimal Kcal);
+
 public record DayLog(DateOnly Date, IReadOnlyList<FoodLogEntry> Entries, Totals Totals)
 {
     public IEnumerable<FoodLogEntry> For(Meal meal) => Entries.Where(e => e.Meal == meal);
@@ -327,11 +330,48 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     private static FoodUnit UnitFor(FoodUnit food, FoodUnit entry) =>
         food == FoodUnit.Grams && entry == FoodUnit.Millilitres ? FoodUnit.Millilitres : food;
 
-    /// <summary>Copies one meal's entries from one day to another. Returns how many were copied.</summary>
-    public async Task<int> CopyMealAsync(DateOnly from, DateOnly to, Meal meal, CancellationToken ct)
+    /// <summary>How many days before the one being filled "Copy from another day" looks for meals to list, and how many it lists.</summary>
+    public const int CopyDays = 60, CopyMeals = 10;
+
+    /// <summary>
+    /// Meals to copy into <paramref name="meal"/> on <paramref name="to"/>: the latest ones of the same kind, or, for a
+    /// chosen day, every meal it has, so last night's dinner can be today's lunch. Never the meal being filled.
+    /// </summary>
+    public async Task<List<MealToCopy>> MealsToCopyAsync(DateOnly to, Meal meal, DateOnly? from, CancellationToken ct)
+    {
+        var entries = db.FoodLog.AsNoTracking().Where(e => e.Date != to || e.Meal != meal);
+        if (from is { } day)
+        {
+            entries = entries.Where(e => e.Date == day);
+        }
+        else
+        {
+            var since = to.AddDays(-CopyDays);
+            entries = entries.Where(e => e.Date >= since && e.Date <= to && e.Meal == meal);
+        }
+
+        return (await entries.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct))
+            .GroupBy(e => (e.Date, e.Meal))
+            .OrderByDescending(g => g.Key.Date).ThenBy(g => g.Key.Meal)
+            .Take(CopyMeals)
+            .Select(g => new MealToCopy(g.Key.Date, g.Key.Meal, g.Select(e => e.Description).ToList(), g.Sum(e => e.Kcal)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Copies one meal's entries from one day to another, into the same meal unless <paramref name="fromMeal"/> names
+    /// another. Returns how many were copied; a meal is never copied into itself.
+    /// </summary>
+    public async Task<int> CopyMealAsync(DateOnly from, DateOnly to, Meal meal, CancellationToken ct, Meal? fromMeal = null)
     {
         await FoodDays.EnsureNotFutureAsync(db, time, to, ct);
-        var source = await db.FoodLog.Where(e => e.Date == from && e.Meal == meal).ToListAsync(ct);
+        var sourceMeal = fromMeal ?? meal;
+        if (from == to && sourceMeal == meal)
+        {
+            return 0;
+        }
+
+        var source = await db.FoodLog.Where(e => e.Date == from && e.Meal == sourceMeal).OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
         var now = time.GetUtcNow();
         foreach (var e in source)
         {

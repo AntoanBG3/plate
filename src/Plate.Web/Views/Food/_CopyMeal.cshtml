@@ -1,0 +1,41 @@
+@model CopyMealViewModel
+@{
+    string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    string Day(DateOnly d) => d == Model.Today ? L["Today"] : d == Model.Today.AddDays(-1) ? L["Yesterday"] : Ui.ShortDate(d);
+}
+<div class="sheet-head"><span></span><span class="sheet-title" id="food-sheet-title">@L["Copy from another day"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
+<div class="list">
+    <div class="field-row">
+        <label for="copy-from">@L["Day"]</label>
+        <input id="copy-from" type="date" name="from" value="@(Model.From is { } f ? Iso(f) : "")" min="@Iso(Plate.Web.Features.Food.FoodDays.Earliest)" max="@Iso(Model.Today)"
+               hx-get="/food/copy?date=@Iso(Model.Date)&amp;meal=@Model.Meal" hx-trigger="change delay:300ms" hx-target="#copy-meals" hx-select="#copy-meals" hx-swap="outerHTML" hx-sync="this:replace" />
+    </div>
+</div>
+<div id="copy-meals" class="section" style="margin-top: var(--s-4)" aria-live="polite">
+    <h3 class="section-header">@(Model.From is { } day ? Day(day) : L.Enum(Model.Meal))</h3>
+    @if (Model.Meals.Count == 0)
+    {
+        <p class="footnote">@(Model.From is null ? L["Nothing logged for this meal lately. Choose a day to see all its meals."] : L["Nothing was logged that day."])</p>
+    }
+    else
+    {
+        <div class="list">
+            @foreach (var m in Model.Meals)
+            {
+                <form asp-food-request="true" method="post" asp-antiforgery="true" action="/food/copy">
+                    <input type="hidden" name="date" value="@Iso(Model.Date)" />
+                    <input type="hidden" name="meal" value="@Model.Meal" />
+                    <input type="hidden" name="from" value="@Iso(m.Date)" />
+                    <input type="hidden" name="fromMeal" value="@m.Meal" />
+                    <button type="submit" class="row row-link fd-copy-row">
+                        <span class="row-main">
+                            <span class="row-title" style="display: block">@(Model.From is null ? Day(m.Date) : L.Enum(m.Meal))</span>
+                            <span class="row-sub fd-copy-sub">@string.Join(", ", m.Foods.Select(d => L.Entry(d)))</span>
+                        </span>
+                        <span class="row-value num">@L["{0} kcal", Math.Round(m.Kcal)]</span>
+                    </button>
+                </form>
+            }
+        </div>
+    }
+</div>

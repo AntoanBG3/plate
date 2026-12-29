@@ -270,6 +270,10 @@
                         <span class="fd-sheet-row-label">@L["Saved meals and recipes"]</span>
                         <svg class="fd-row-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                     </a>
+                    <button type="button" class="fd-sheet-row" hx-get="/food/copy?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8" /></svg>
+                        <span class="fd-sheet-row-label">@L["Copy from another day"]</span>
+                    </button>
                     @if (filled)
                     {
                         <button type="button" class="fd-sheet-row" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">

@@ -120,6 +120,17 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
         var copy = phone.Page.Locator("#add-sheet-snack .fd-copy");
         (await copy.InnerTextAsync()).Should().Contain("Копирай вчерашните междинни хранения").And.Contain("Apple · 78\u00a0ккал");
         (await phone.Page.Locator("#add-sheet-lunch .fd-copy").CountAsync()).Should().Be(0, "lunch has food today");
+
+        // Copying from another day: the latest snacks first, and a chosen day lists all its meals.
+        await phone.Page.Locator("#add-sheet-snack").GetByText("Копирай от друг ден").TapAsync();
+        var meals = phone.Page.Locator("#copy-meals .fd-copy-row");
+        await meals.First.WaitForAsync();
+        (await meals.InnerTextAsync()).Should().Contain("Вчера").And.Contain("Apple");
+        (await Phone.BoxAsync(meals.First)).Height.Should().BeGreaterThanOrEqualTo(44);
+        var isoToday = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
+        await phone.Page.Locator("#copy-from").FillAsync(isoToday);
+        await phone.Page.Locator("#copy-meals .fd-copy-row", new() { HasText = "Обяд" }).TapAsync();
+        await phone.Page.Locator("#meal-snack .fd-entry", new() { HasText = "Rice" }).WaitForAsync();
         phone.ShouldHaveNoErrors();
     }
 }

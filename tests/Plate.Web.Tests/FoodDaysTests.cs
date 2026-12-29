@@ -99,6 +99,32 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
+    public async Task Any_day_s_meal_is_copied_from_the_sheet()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, userId);
+        await s.FoodLog.AddQuickAsync(Today.AddDays(-4), Meal.Dinner, "Stew", 640, 30, 50, 15, null, null, default);
+        var (today, from) = (Today.ToString("yyyy-MM-dd"), Today.AddDays(-4).ToString("yyyy-MM-dd"));
+
+        (await client.GetStringAsync("/food")).Should().Contain($"/food/copy?date={today}&amp;meal=Lunch");
+        (await client.GetStringAsync($"/food/copy?date={today}&meal=Lunch")).Should().NotContain("Stew");
+        var sheet = await client.GetStringAsync($"/food/copy?date={today}&meal=Lunch&from={from}");
+        sheet.Should().Contain("Stew").And.Contain("name=\"fromMeal\" value=\"Dinner\"");
+
+        var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, "/food/copy")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["date"] = today, ["meal"] = "Lunch", ["from"] = from, ["fromMeal"] = "Dinner",
+                ["__RequestVerificationToken"] = await AppFactory.TokenAsync(client, "/food"), ["requestId"] = Guid.NewGuid().ToString(),
+            }),
+        });
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.Redirect);
+        (await s.FoodLog.DayAsync(Today, default)).For(Meal.Lunch).Should().ContainSingle(e => e.Description == "Stew" && e.Kcal == 640);
+    }
+
+    [Fact]
     public async Task A_wrong_barcode_keeps_the_digits_and_says_why_next_to_them()
     {
         var (client, _) = await app.SignedInClientAsync();
