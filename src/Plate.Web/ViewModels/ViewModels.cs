@@ -450,6 +450,9 @@ public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.Error
 
 public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans);
 
+/// <param name="Query">What was searched for; null shows the latest foods typed in by hand.</param>
+public record AdminFoodList(string? Query, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods);
+
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
     IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);
 

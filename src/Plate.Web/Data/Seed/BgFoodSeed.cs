@@ -26,6 +26,13 @@ public static class BgFoodSeed
     public static string? DishesPath(IConfiguration config, string contentRoot) =>
         config["Seed:DishesPath"] is { Length: > 0 } path ? Path.GetFullPath(path, contentRoot) : null;
 
+    /// <summary>
+    /// The barcodes of the products in the file. Every start can put back parts of these (a cleared category, fiber or
+    /// serving, a name, a deleted row), so a correction to one belongs in the file.
+    /// </summary>
+    public static IEnumerable<string> ProductBarcodes(string path) =>
+        !File.Exists(path) ? [] : File.ReadLines(path).Skip(1).Select(UsdaSeed.ParseCsvLine).Where(f => f.Count > 1 && f[0] == "product").Select(f => f[1]);
+
     public static async Task SeedAsync(AppDbContext db, string path, CancellationToken ct)
     {
         if (!File.Exists(path))

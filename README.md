@@ -390,7 +390,7 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, invites, the user list (with one-time password reset links for non-`Dev` accounts), and the audit log. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) provides feedback triage, parse runs, error groups, What's new entries, AI key/model/effort controls, evaluation runs, label scans, corrections to shared foods, invites, the user list (with one-time password reset links for non-`Dev` accounts), and the audit log. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 
