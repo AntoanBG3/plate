@@ -66,7 +66,8 @@ public class TrainController(
             profile.BarWeightKg,
             guidance.LastTime,
             session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null,
-            profile.RestAlerts));
+            profile.RestAlerts,
+            profile.TrackRpe));
     }
 
     [HttpGet("sessions/{id:int}/summary")]
@@ -217,8 +218,8 @@ public class TrainController(
 
         // An extra working set starts from the last one logged.
         var last = warmup ? null : exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
-        var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Reps);
-        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target) with { Carried = target is not null });
+        var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Amount);
+        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed) with { Carried = target is not null });
     }
 
     /// <summary>Removes an empty row (swiped away). An empty response takes the row off the page; 400 when it can't go.</summary>
@@ -274,7 +275,7 @@ public class TrainController(
     {
         if (weightKg is null || reps is null)
         {
-            throw new ValidationException("Enter a weight and reps.");
+            throw new ValidationException("Fill in both numbers of the set.");
         }
 
         await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct);
@@ -291,7 +292,7 @@ public class TrainController(
         {
             ["gym:undo"] = new { text = "Set deleted.", url = $"/undo/set/{id}" },
         });
-        return PartialView("_SetRow", SetRowViewModel.Blank(set.SessionExerciseId, set.IsWarmup));
+        return PartialView("_SetRow", SetRowViewModel.Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null));
     }
 
     public record LogSetForm(Guid ClientId, int SessionExerciseId, decimal? WeightKg, int? Reps, decimal? Rpe, bool IsWarmup, DateTimeOffset? CompletedAt);

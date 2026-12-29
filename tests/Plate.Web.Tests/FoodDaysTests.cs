@@ -185,7 +185,7 @@ public class FoodDaysTests(AppFixture host) : IClassFixture<AppFixture>
         await system.Profiles.IgnoreQueryFilters().Where(p => p.UserId == userId).ExecuteUpdateAsync(p => p
             .SetProperty(x => x.Language, Language.Bulgarian));
         await using var s = new UserScope(fixture, userId);
-        var custom = await s.Exercises.CreateAsync("Warm-up", Muscle.Chest, Equipment.Other, [], default);
+        var custom = await s.Exercises.CreateAsync("Warm-up", Muscle.Chest, Equipment.Other, [], false, default);
         var session = await s.Sessions.StartAsync(null, default);
         var item = await s.Sessions.AddExerciseAsync(session.Id, custom.Id, default);
         await s.Sessions.LogSetAsync(new(Guid.NewGuid(), item, 20, 10, null, false, null), default);

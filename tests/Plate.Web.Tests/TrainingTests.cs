@@ -271,7 +271,7 @@ public class TrainingTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var template = await s.Templates.CreateAsync("Partial pick", default);
-        var stale = await s.Exercises.CreateAsync("Audit old movement", Plate.Core.Domain.Muscle.Chest, Plate.Core.Domain.Equipment.Other, [], default);
+        var stale = await s.Exercises.CreateAsync("Audit old movement", Plate.Core.Domain.Muscle.Chest, Plate.Core.Domain.Equipment.Other, [], false, default);
         var good = (await s.Db.Exercises.FirstAsync(e => e.Name == "Bench press")).Id;
         await s.Exercises.ArchiveAsync(stale.Id, default);
 

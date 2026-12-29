@@ -42,7 +42,7 @@ public class ExercisePagesTests(AppFixture host) : IClassFixture<AppFixture>
     {
         var (client, userId) = await app.SignedInUserAsync();
         await using var s = new UserScope(fixture, userId);
-        var own = await s.Exercises.CreateAsync("Landmine press", Muscle.Shoulders, Equipment.Barbell, [], default);
+        var own = await s.Exercises.CreateAsync("Landmine press", Muscle.Shoulders, Equipment.Barbell, [], false, default);
         // The library can get an exercise with the same name later.
         await s.Db.Exercises.Where(e => e.Id == own.Id).ExecuteUpdateAsync(e => e.SetProperty(x => x.Name, "Squat"));
 
@@ -54,7 +54,7 @@ public class ExercisePagesTests(AppFixture host) : IClassFixture<AppFixture>
     public async Task Someone_elses_exercise_is_not_found()
     {
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
-        var theirs = await other.Exercises.CreateAsync("Secret press", Muscle.Shoulders, Equipment.Barbell, [], default);
+        var theirs = await other.Exercises.CreateAsync("Secret press", Muscle.Shoulders, Equipment.Barbell, [], false, default);
         var (client, _) = await app.SignedInUserAsync();
 
         (await client.GetAsync($"/train/exercises/{theirs.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);

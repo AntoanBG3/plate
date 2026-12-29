@@ -2,11 +2,13 @@ using Plate.Core.Text;
 
 namespace Plate.Core.Training;
 
-public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false);
+/// <param name="Seconds">How long a timed set was held (Reps is then 0); null for repetitions.</param>
+public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false, int? Seconds = null, decimal? Rpe = null);
 
 /// <summary>The rules for one exercise as snapshotted on the session.</summary>
-public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight);
+public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight, bool IsTimed = false);
 
+/// <param name="Reps">Repetitions, or seconds in a timed exercise.</param>
 public record SetTarget(decimal WeightKg, int Reps);
 
 public enum ProgressionKind
@@ -24,12 +26,16 @@ public record ProgressionSuggestion(ProgressionKind Kind, IReadOnlyList<SetTarge
 /// </summary>
 public static class Progression
 {
+    /// <summary>What a timed set grows by, and where the suggestion stops growing: longer holds train little more.</summary>
+    public const int TimedStepSeconds = 5;
+    public const int TimedMaxSeconds = 120;
+
     /// <param name="recentSessions">This exercise's sets from the most recent previous sessions, newest first. Only the first two are used.</param>
     /// <returns>Null when there is no usable history.</returns>
     public static ProgressionSuggestion? Suggest(ProgressionRules rules, IReadOnlyList<IReadOnlyList<LoggedSet>> recentSessions)
     {
         var workingSets = recentSessions
-            .Select(s => s.Where(x => !x.IsWarmup).ToList())
+            .Select(s => s.Where(x => !x.IsWarmup && x.Seconds is not null == rules.IsTimed).ToList())
             .Where(s => s.Count > 0)
             .Take(2)
             .ToList();
@@ -37,6 +43,11 @@ public static class Progression
         if (workingSets.Count == 0)
         {
             return null;
+        }
+
+        if (rules.IsTimed)
+        {
+            return SuggestTimed(rules, workingSets[0]);
         }
 
         var sessions = workingSets.Select(TopWeightSets).ToList();
@@ -95,6 +106,18 @@ public static class Progression
                 ? new LocalText("Top weight: hold {0} kg, add a rep", Kg(held))
                 : new LocalText("Hold {0} kg, add a rep", Kg(held));
         return new ProgressionSuggestion(ProgressionKind.Hold, WithLighter(lighter, targets), reason);
+    }
+
+    /// <summary>Every set at its own weight, held a little longer, up to <see cref="TimedMaxSeconds"/>.</summary>
+    private static ProgressionSuggestion SuggestTimed(ProgressionRules rules, List<LoggedSet> last)
+    {
+        var targets = Enumerable.Range(0, Math.Max(1, rules.WorkingSets))
+            .Select(i => last[Math.Min(i, last.Count - 1)])
+            .Select(s => new SetTarget(s.WeightKg, Math.Max(s.Seconds!.Value, Math.Min(TimedMaxSeconds, s.Seconds.Value + TimedStepSeconds))))
+            .ToList();
+        return new ProgressionSuggestion(ProgressionKind.Hold, targets, last.All(s => s.Seconds >= TimedMaxSeconds)
+            ? new LocalText("All sets held {0} s. Add weight or pick a harder variation", TimedMaxSeconds)
+            : new LocalText("Hold each set {0} s longer", TimedStepSeconds));
     }
 
     /// <summary>The sets at the heaviest weight used, in logged order.</summary>

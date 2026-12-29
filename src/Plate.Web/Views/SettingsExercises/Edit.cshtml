@@ -37,6 +37,10 @@
                 }
             </select>
         </div>
+        <label class="field-row switch-row">
+            <span>@L["Held for time"]</span>
+            <input type="checkbox" class="switch" name="timed" value="true" checked="@Model.IsTimed" />
+        </label>
         <fieldset class="field-row stacked" style="border: 0; margin: 0">
             <legend class="sr-only">@L["Also works"]</legend>
             <span aria-hidden="true">@L["Also works"]</span>
@@ -48,6 +52,7 @@
             </div>
         </fieldset>
     </div>
+    <p class="section-footer">@L["Held for time: sets count seconds instead of reps, like a plank."]</p>
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">@(!isNew ? L["Save"] : Model.AddTo is null ? L["Create exercise"] : L["Create and add"])</button>
 </form>
 

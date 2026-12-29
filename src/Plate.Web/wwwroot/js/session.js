@@ -110,7 +110,11 @@
         form.querySelector('input[name="clientId"]').value = item.clientId;
         form.querySelector('input[name="weightKg"]').value = item.weightKg;
         form.querySelector('input[name="reps"]').value = item.reps;
-        form.querySelectorAll("input, button").forEach((el) => { el.disabled = true; });
+        const rpe = form.querySelector('select[name="rpe"]');
+        if (rpe && item.rpe) {
+            rpe.value = item.rpe;
+        }
+        form.querySelectorAll("input, select, button").forEach((el) => { el.disabled = true; });
     }
 
     // A set that is sent straight away is in the queue only for the round trip. The banner is for sets that are really
@@ -312,6 +316,7 @@
                 body.set(`sets[${i}].${k}`, String(item[k]));
             }
             body.set(`sets[${i}].isWarmup`, item.isWarmup ? "true" : "false");
+            if (item.rpe) body.set(`sets[${i}].rpe`, item.rpe);
         });
         const answer = await post("/train/sets/batch", body);
         if (!answer) return "stop";
@@ -395,6 +400,7 @@
             isWarmup: item.isWarmup ? "true" : "false",
             completedAt: item.completedAt,
         });
+        if (item.rpe) body.set("rpe", item.rpe);
 
         const answer = await post("/train/sets", body);
         if (!answer) return "stop";
@@ -439,7 +445,7 @@
                 row.remove();
             } else if (row) {
                 row.classList.remove("pending");
-                row.querySelectorAll("input, button").forEach((el) => { el.disabled = false; });
+                row.querySelectorAll("input, select, button").forEach((el) => { el.disabled = false; });
             }
             row?.classList.remove("is-waiting");
             toast(status === 400 ? html || t("That set was not valid.") : t("That set's exercise no longer exists."));
@@ -463,6 +469,7 @@
     document.addEventListener("click", (event) => {
         const button = event.target.closest("form[data-log-set] button[type=submit]");
         if (button) {
+            if (hold && hold.row === button.form) stopHold();
             fillSuggestions(button.form);
         }
     }, true);
@@ -481,7 +488,9 @@
             sessionExerciseId: Number(form.querySelector('input[name="sessionExerciseId"]').value),
             // A comma typed on the Bulgarian keypad is stored with a dot, like every number in the app.
             weightKg: form.querySelector('input[name="weightKg"]').value.trim().replace(",", "."),
+            // Seconds in a timed exercise; the server knows which it is.
             reps: form.querySelector('input[name="reps"]').value,
+            rpe: form.querySelector('select[name="rpe"]')?.value || undefined,
             isWarmup: form.querySelector('input[name="isWarmup"]').value === "true",
             completedAt: new Date().toISOString(),
         };
@@ -604,12 +613,12 @@
             }
             const cell = row.querySelector("[data-set-last]");
             if (cell && last) {
-                cell.textContent = last[i] ? `${last[i][0]} × ${last[i][1]}` : "";
+                cell.textContent = !last[i] ? "" : last[i][0] ? `${last[i][0]} × ${last[i][1]}` : last[i][1];
             }
         });
     }
 
-    // The same exercise's working sets last time, [kg, reps] each, for the Last column (rows sent alone come without it).
+    // The same exercise's working sets last time, [kg, reps] each (no kg for a hold without weight), for the Last column (rows sent alone come without it).
     function lastSets(card) {
         try {
             return card && card.dataset.last ? JSON.parse(card.dataset.last) : null;
@@ -636,8 +645,9 @@
             }
             const kg = row.querySelector('input[name="weightKg"]').value;
             const reps = row.querySelector('input[name="reps"]').value;
-            if (kg !== "" || reps !== "") {
-                drafts[draftKey(rows, i)] = { kg, reps, at: Date.now() };
+            const rpe = row.querySelector('select[name="rpe"]')?.value || undefined;
+            if (kg !== "" || reps !== "" || rpe) {
+                drafts[draftKey(rows, i)] = { kg, reps, rpe, at: Date.now() };
             }
         });
         write(DRAFTS_KEY, Object.keys(drafts).length ? drafts : null);
@@ -658,12 +668,15 @@
                 const reps = row.querySelector('input[name="reps"]');
                 kg.value = kg.value || draft.kg;
                 reps.value = reps.value || draft.reps;
+                const rpe = row.querySelector('select[name="rpe"]');
+                if (rpe && draft.rpe) rpe.value = draft.rpe;
             });
         });
     }
 
     document.addEventListener("input", (event) => {
         const row = event.target.closest("form[data-log-set]");
+        if (hold && hold.input === event.target) endHold(); // typed over: what was typed stays
         if (row && row.parentElement) {
             saveDrafts(row.parentElement);
             if (document.getElementById("rest-timer")?.hidden === false) showNext();
@@ -1006,18 +1019,21 @@
         const reps = next ? next.querySelector('input[name="reps"]') : null;
         const kgValue = kg && (kg.value || kg.dataset.suggested);
         const repsValue = reps && (reps.value || reps.dataset.suggested);
+        const unit = card?.dataset.unit || ""; // " s" in a timed exercise
+        const bare = unit && Number(String(kgValue).replace(",", ".")) === 0; // a hold without weight
+        const shortSet = bare ? repsValue + unit : `${kgValue} × ${repsValue}${unit}`;
         // The bar is short: the set's number while it stays in the same exercise, else the exercise's name (SPEC 7).
         const short = document.querySelector("[data-rest-next-short]");
         if (short) {
             const state = read(REST_KEY, null);
             const working = next ? Array.from(next.parentElement.children) : [];
             const what = !card ? "" : state && state.exercise === card.id ? t("Set {0}", working.indexOf(next) + 1) : name;
-            short.textContent = !what ? t("Rest") : kgValue && repsValue ? `${what} · ${kgValue} × ${repsValue}` : what;
+            short.textContent = !what ? t("Rest") : kgValue && repsValue ? `${what} · ${shortSet}` : what;
         }
         const long = document.querySelector("[data-rest-next]");
         if (long) {
             long.textContent = !name ? "" : kgValue && repsValue
-                ? t("Next: {0}", name) + " · " + t("{0} kg × {1}", kgValue, repsValue)
+                ? t("Next: {0}", name) + " · " + (bare ? shortSet : t("{0} kg × {1}", kgValue, repsValue + unit))
                 : t("Next: {0}", name);
         }
     }
@@ -1042,6 +1058,62 @@
         } else if (event.target.closest("#rest-skip, [data-rest-skip]")) {
             clearRest();
         }
+    });
+
+    // ---- holding a timed set (SPEC 7) ----
+    // Counts into the next set's seconds from the time it was started, so a locked phone doesn't lose any. It beeps at
+    // the suggested time and goes on. The ✓ stops it too; the set is logged only by the ✓.
+
+    let hold = null; // { row, input, button, start, goal, timer }
+
+    function endHold() {
+        clearInterval(hold.timer);
+        hold.button.classList.remove("is-holding");
+        hold.button.querySelector("[data-hold-label]").textContent = t("Start timer");
+        hold = null;
+    }
+
+    const heldSeconds = () => Math.max(1, Math.floor((Date.now() - hold.start) / 1000));
+
+    function tickHold() {
+        if (!hold.row.isConnected || hold.row.matches(".pending")) {
+            endHold();
+            return;
+        }
+        const seconds = heldSeconds();
+        hold.input.value = seconds;
+        if (hold.goal && seconds >= hold.goal) {
+            hold.goal = 0;
+            beep();
+        }
+    }
+
+    function stopHold() {
+        const { row, input } = hold;
+        input.value = heldSeconds();
+        endHold();
+        if (row.parentElement) saveDrafts(row.parentElement);
+    }
+
+    function startHold(button) {
+        const row = button.closest(".exercise").querySelector(".rows.working form[data-log-set]:not(.pending)");
+        if (!row) return;
+        const input = row.querySelector('input[name="reps"]');
+        unlockAudio();
+        keepAwake();
+        clearRest(); // the next set has begun
+        hold = { row, input, button, start: Date.now(), goal: Number(input.dataset.suggested) || 0, timer: setInterval(tickHold, 250) };
+        button.classList.add("is-holding");
+        button.querySelector("[data-hold-label]").textContent = t("Stop");
+        tickHold();
+    }
+
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-hold-timer]");
+        if (!button) return;
+        const same = hold?.button === button;
+        if (hold) stopHold();
+        if (!same) startHold(button);
     });
 
     // ---- one exercise open at a time, progress and the next set (SPEC 7) ----
@@ -1123,8 +1195,11 @@
                     summary.textContent = t("{0} · {1}", t("Superset"), count);
                 } else {
                     const same = sets.every((s) => s[0] === sets[0]?.[0]);
-                    const values = same && sets.length ? t("{0} kg × {1}", sets[0][0], sets.map((s) => s[1]).join(", "))
-                        : sets.map((s) => `${s[0]} × ${s[1]}`).join(", ");
+                    const unit = card.dataset.unit || "";
+                    const amounts = sets.map((s) => s[1]).join(", ") + unit;
+                    const values = same && unit && Number(sets[0][0]) === 0 ? amounts
+                        : same ? t("{0} kg × {1}", sets[0][0], amounts)
+                        : sets.map((s) => `${s[0]} × ${s[1]}${unit}`).join(", ");
                     const count = warmupOnly ? t("Warm-up")
                         : complete ? (rows.length === 1 ? t("1 set") : t("{0} sets", rows.length)) : t("{0} of {1} sets", sets.length, rows.length);
                     summary.textContent = count + " · " + values;
@@ -1194,6 +1269,7 @@
         ensureTicking();
         alertAtEnd();
         return () => {
+            if (hold) endHold();
             clearInterval(clockTimer);
             clockTimer = null;
             if (rowsObserver) {

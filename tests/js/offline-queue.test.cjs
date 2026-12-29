@@ -433,3 +433,24 @@ test("an in-memory feedback queue says once, not on every retry, that the accoun
     }
     assert.equal(toasts.filter((m) => /Sign back into this account/.test(m)).length, 1);
 });
+
+test("a rating goes with its set, alone or in a batch, and a set queued before ratings existed sends as it was", async () => {
+    const at = new Date().toISOString();
+    const old = { clientId: "old", sessionExerciseId: 1, weightKg: "60", reps: "10", isWarmup: false, completedAt: at };
+    const rated = { ...old, clientId: "rated", rpe: "8.5" };
+    const single = browser("A", new Map([["gym.pendingSets.v2.A", JSON.stringify([rated])]]));
+    single.run("session.js");
+    await settle();
+    assert.equal(single.requests[0].body.get("rpe"), "8.5");
+
+    const both = browser("A", new Map([["gym.pendingSets.v2.A", JSON.stringify([old, rated])]]));
+    both.context.fetch = async (url, options) => {
+        both.requests.push({ url, ...options });
+        return { ok: false, status: 503, text: async () => "" };
+    };
+    both.run("session.js");
+    await settle();
+    assert.equal(both.requests[0].url, "/train/sets/batch");
+    assert.equal(both.requests[0].body.has("sets[0].rpe"), false);
+    assert.equal(both.requests[0].body.get("sets[1].rpe"), "8.5");
+});

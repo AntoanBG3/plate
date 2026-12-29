@@ -142,6 +142,9 @@
   "A template is the list of exercises for one workout, like Upper A or Legs.": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "A timed exercise has no strength estimate.": [
+    "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
   "A workout or template uses this exercise. Archive it instead.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
@@ -384,6 +387,9 @@
   "Added: {0}": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Adds an optional field to every set for how hard it was, from 5 to 10. 10 means you couldn't do another rep, 8 that you had two left. It doesn't change the suggested weights.": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Admin": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -414,6 +420,9 @@
   ],
   "All recommendations ({0})": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "All sets held {0} s. Add weight or pick a harder variation": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -1258,6 +1267,9 @@
   "Edit workout": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
+  "Effort": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
     "src/Plate.Web/Views/Join/Index.cshtml",
@@ -1294,9 +1306,6 @@
     "src/Plate.Core/Domain/ProfileRules.cs",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
-  ],
-  "Enter a weight and reps.": [
-    "src/Plate.Web/Controllers/TrainController.cs"
   ],
   "Enter a weight.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs",
@@ -1417,6 +1426,9 @@
   "Fiber must be between 0 and 200 g, and saturated fat between 0 and the fat.": [
     "src/Plate.Core/Nutrition/FoodMath.cs"
   ],
+  "Fill in both numbers of the set.": [
+    "src/Plate.Web/Controllers/TrainController.cs"
+  ],
   "Fill in every field to finish, or skip for now.": [
     "src/Plate.Web/Features/Onboarding/OnboardingService.cs"
   ],
@@ -1440,6 +1452,9 @@
   ],
   "First time": [
     "src/Plate.Web/Views/Train/Summary.cshtml"
+  ],
+  "First time: hold it until your form starts to slip.": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "First time: pick a weight you could lift 2 or 3 more times.": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
@@ -1662,6 +1677,12 @@
   "Height must be between {0} and {1} cm.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
+  "Held for time": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Held for time: sets count seconds instead of reps, like a plank.": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "Hip abduction machine": [
     "exercise"
   ],
@@ -1681,6 +1702,9 @@
   ],
   "Hold a dumbbell at each side with straight arms. Lift your shoulders straight up towards your ears, pause and lower them.": [
     "exercise"
+  ],
+  "Hold each set {0} s longer": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Hold one dumbbell above your head with both hands. Lower it behind your head by bending your elbows and straighten your arms again.": [
     "exercise"
@@ -2820,6 +2844,10 @@
   "Quick add, typed in": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "RPE": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
+  ],
   "RPE must be between 5 and 10 in steps of 0.5.": [
     "src/Plate.Core/Training/SetRules.cs"
   ],
@@ -2839,6 +2867,9 @@
   "Rate per week": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
+  ],
+  "Rate sets (RPE)": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Read from the photo": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -3171,6 +3202,12 @@
   "Secondary muscles count as half a set.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Seconds": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Seconds, suggested {0}": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
   "Seems off?": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -3484,6 +3521,10 @@
   "Start an empty workout": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "Start timer": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "wwwroot/js"
+  ],
   "Start with the dumbbells in front of your shoulders and your palms facing you. Turn your palms forward while you press up, and turn them back on the way down.": [
     "exercise"
   ],
@@ -3511,6 +3552,9 @@
   ],
   "Still rough: more weigh-ins make it surer.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Stop": [
+    "wwwroot/js"
   ],
   "Stop and check the text": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3994,6 +4038,9 @@
   ],
   "Time for your next set.": [
     "src/Plate.Web/Features/Push/RestAlerts.cs"
+  ],
+  "Time must be between 1 and {0} seconds.": [
+    "src/Plate.Core/Training/SetRules.cs"
   ],
   "Time to weigh in": [
     "src/Plate.Web/Features/Push/WeighInReminders.cs"
@@ -4731,6 +4778,9 @@
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "seconds": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "srvs": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
@@ -4921,6 +4971,9 @@
   "{0} was deleted from your foods. Take it out or choose another food.": [
     "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
+  "{0} · rest {1}": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "{0} × a pack of {1} g": [
     "extra"

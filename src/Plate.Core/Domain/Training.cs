@@ -8,6 +8,9 @@ public class Exercise
     public List<Muscle> SecondaryMuscles { get; set; } = [];
     public Equipment Equipment { get; set; }
 
+    /// <summary>Its sets are held for a time (a plank) instead of counted in repetitions.</summary>
+    public bool IsTimed { get; set; }
+
     /// <summary>Null for the shared seed library; set for a user's custom exercise.</summary>
     public string? OwnerUserId { get; set; }
 
@@ -101,6 +104,10 @@ public class SessionExercise : ISupersetItem
     public int WarmupSlots { get; set; }
 
     public decimal WeightIncrementKg { get; set; }
+
+    /// <summary>Copied from the exercise too, so a workout keeps what its sets were counted in.</summary>
+    public bool IsTimed { get; set; }
+
     public int RestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
 
     /// <summary>Contiguous exercises in a session sharing a non-null group id form one superset (SPEC section 7).</summary>
@@ -119,7 +126,14 @@ public class SetEntry
     public SessionExercise SessionExercise { get; set; } = null!;
     public int SetNumber { get; set; }
     public decimal WeightKg { get; set; }
+    /// <summary>0 in a timed set.</summary>
     public int Reps { get; set; }
+
+    /// <summary>How long a timed set was held; null for a set counted in repetitions.</summary>
+    public int? Seconds { get; set; }
+
+    /// <summary>What the row's second field holds: seconds in a timed set, else repetitions.</summary>
+    public int Amount => Seconds ?? Reps;
 
     /// <summary>5 to 10 in 0.5 steps, or null.</summary>
     public decimal? Rpe { get; set; }

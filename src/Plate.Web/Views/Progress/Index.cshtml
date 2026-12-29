@@ -173,7 +173,7 @@
         <div class="card chart-card">
             @if (Model.E1rm.Count == 0)
             {
-                <p class="chart-sparse subhead">@L["Log a set with added weight and 1 to 12 reps to see an estimate."]</p>
+                <p class="chart-sparse subhead">@(Model.Selected.IsTimed ? L["A timed exercise has no strength estimate."] : L["Log a set with added weight and 1 to 12 reps to see an estimate."])</p>
             }
             else
             {
