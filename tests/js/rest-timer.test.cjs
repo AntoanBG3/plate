@@ -58,6 +58,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     let nextTimerId = 1;
     let nextRafId = 1;
     const hiddenSheets = [];
+    const alerts = [];
     let beepOscStarts = 0;
 
     const restTime = makeTrackedText("0:00");
@@ -130,6 +131,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
         addEventListener() {},
         gymModule(name, fn) { modules[name] = fn; },
         gymToken: () => "tok",
+        gymRestAlert: { set(id, end) { alerts.push([id, end - now]); }, clear() { alerts.push("clear"); } },
         gymSheet: {
             hide(sheet) {
                 hiddenSheets.push(sheet);
@@ -194,8 +196,8 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     const activeTimeouts = () => timeouts.filter((t) => !t.cleared && !t.ran);
     const activeRafs = () => rafs.filter((r) => !r.cancelled && !r.ran);
 
-    function mountSession(id = 7, active = true) {
-        return modules.session({ dataset: { sessionId: String(id), active: String(active) } });
+    function mountSession(id = 7, active = true, restAlerts = false) {
+        return modules.session({ dataset: { sessionId: String(id), active: String(active), restAlerts: String(restAlerts) } });
     }
 
     function seedRest(seconds, { sessionId = 7, total = seconds, beeped = false } = {}) {
@@ -241,7 +243,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
 
     return {
         store, document, timerEl, restSheetEl, restSheetPanel, restTime, bigTime, barRing, bigRing, restLive,
-        timeouts, rafs, hiddenSheets,
+        timeouts, rafs, hiddenSheets, alerts,
         activeTimeouts, activeRafs,
         dispatch, mountSession, seedRest, advanceBy, runFrame, resetWriteCounts,
         getBeepOscStarts() { return beepOscStarts; },
@@ -466,4 +468,51 @@ test("+30 s reschedules to the new boundary, Skip stops immediately, and unmount
     h.dispatch("sheet:open");
     assert.equal(h.activeRafs().length, 0, "sheet events on another page do not restart the timer");
     assert.equal(h.activeTimeouts().length, 0);
+});
+
+test("the server is asked for the alert while a rest runs, and called off when it ends in view", () => {
+    const h = harness();
+    h.seedRest(60);
+    const unmount = h.mountSession(7, true, true);
+    assert.deepEqual(h.alerts, [[7, 60_000]]);
+
+    h.dispatch("click", { target: { closest: (s) => s.includes("rest-add") ? {} : null } });
+    assert.deepEqual(h.alerts.at(-1), [7, 90_000], "+30 s moves the alert");
+    h.advanceBy(86_000);
+    assert.equal(h.alerts.length, 2);
+    h.advanceBy(2_000);
+    assert.equal(h.alerts.at(-1), "clear");
+    unmount();
+});
+
+test("a rest that ends with the phone locked keeps its alert", () => {
+    const h = harness();
+    h.seedRest(60);
+    const unmount = h.mountSession(7, true, true);
+    h.document.visibilityState = "hidden";
+    h.dispatch("visibilitychange");
+    h.advanceBy(61_000);
+    assert.ok(h.alerts.length > 0 && !h.alerts.includes("clear"));
+    unmount();
+});
+
+test("locking the phone in the last seconds asks for the alert again", () => {
+    const h = harness();
+    h.seedRest(10);
+    const unmount = h.mountSession(7, true, true);
+    h.advanceBy(8_000);
+    assert.equal(h.alerts.at(-1), "clear");
+    h.document.visibilityState = "hidden";
+    h.dispatch("visibilitychange");
+    assert.deepEqual(h.alerts.at(-1), [7, 2_000]);
+    unmount();
+});
+
+test("with rest alerts off nothing is asked", () => {
+    const h = harness();
+    h.seedRest(5);
+    const unmount = h.mountSession(7, true, false);
+    h.advanceBy(6_000);
+    assert.deepEqual(h.alerts, []);
+    unmount();
 });
