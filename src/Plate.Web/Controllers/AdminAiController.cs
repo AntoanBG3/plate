@@ -111,6 +111,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
                 AiTask.Weekly => "Model saved: the weekly summary works.",
                 AiTask.Estimator => "Model saved: food estimates work.",
                 AiTask.Transcriber => "Model saved: voice input works.",
+                AiTask.Photo => "Model saved: meal photos work.",
                 _ => "Model saved: label reading works.",
             }, "Model saved, but it doesn't work yet: {0}");
         }

@@ -644,6 +644,8 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
         {
             await Store(s).SetModelAsync(AiTask.Matcher, JevFoodMatchDecider.Jev113, default);
             (await new SwitchingMatchDecider(Store(s), services).DecideAsync("a banana", banana, default)).Should().BeNull("there is no key");
+            (await new SwitchingMatchDecider(Store(s), services).IsEnabledAsync(default)).Should().BeFalse("a run without a key isn't put down to the matcher");
+            (await new SwitchingMatchDecider(Store(s, EnvironmentKey), services).IsEnabledAsync(default)).Should().BeTrue();
             jev.Calls.Should().Be(0);
 
             await Store(s).SetModelAsync(AiTask.Matcher, AiTasks.Off, default);
