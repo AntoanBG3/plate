@@ -16,11 +16,15 @@ namespace Plate.E2E.Tests;
 public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     // Playwright's virtual authenticator is Chromium's only, so in both browsers a passkey kept by the test answers.
-    // window.__passkey says how: "ok", or "cancel" for a person who closes the sheet; sessionStorage sets it for the next page.
+    // window.__passkey says how: "ok", "cancel" for a person who closes the sheet, or "refuse" for a browser that wants a
+    // tap right before it. sessionStorage sets it for the next page.
     private const string Authenticator = """
         window.__passkey = sessionStorage.passkey || "ok";
         window.PublicKeyCredential = class { static parseRequestOptionsFromJSON(json) { return json; } };
         Object.defineProperty(navigator, "credentials", { value: { get: async ({ publicKey }) => {
+            if (window.__passkey === "refuse") {
+                throw new DOMException("no user activation", "NotAllowedError");
+            }
             if (window.__passkey === "cancel") {
                 await new Promise((resolve) => setTimeout(resolve, 600));
                 throw new DOMException("closed", "NotAllowedError");
@@ -128,6 +132,57 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_browser_that_wants_another_tap_after_a_slow_request_gets_the_button_and_comes_back(string browser)
+    {
+        await using var phone = await DevAsync(browser, 390);
+        await phone.GoAsync("/admin/unlock?returnUrl=%2Fadmin%2Finvites");
+        await phone.Page.WaitForURLAsync("**/admin/invites");
+        await PasskeyWasUsedAsync(phone, TimeSpan.FromMinutes(20));
+        await phone.GoAsync("/admin/invites");
+        await SlowOptionsAsync(phone);
+        await phone.Page.EvaluateAsync("sessionStorage.passkey = window.__passkey = 'refuse'");
+
+        await phone.TapAsync("form[action='/admin/invites'] button");
+        await phone.Page.WaitForURLAsync("**/admin/unlock?returnUrl=%2Fadmin%2Finvites");
+        await phone.SettledAsync();
+        await phone.Page.EvaluateAsync("window.__passkey = 'ok'");
+        await phone.Page.Locator("[data-module=passkey-unlock]:enabled").TapAsync();
+        await phone.Page.WaitForURLAsync("**/admin/invites");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Leaving_the_page_before_the_question_ends_it(string browser)
+    {
+        await using var phone = await DevAsync(browser, 390);
+        await phone.GoAsync("/settings");
+        await SlowOptionsAsync(phone);
+        await phone.Page.Locator("a[href='/admin']").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator(".tabbar a[href='/train']").TapAsync(), "/train");
+        await phone.Page.WaitForTimeoutAsync(1500);
+        asked.Should().Be(0);
+        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/train");
+        phone.ShouldHaveNoErrors();
+    }
+
+    /// <summary>Holds back the answer to "is a passkey needed?" for longer than a refusal by the browser takes.</summary>
+    private static Task SlowOptionsAsync(Phone phone) => phone.Page.EvaluateAsync("""
+        () => {
+            const real = window.fetch;
+            window.fetch = async (url, ...rest) => {
+                if (String(url).startsWith("/admin/unlock/options")) {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                }
+                return real(url, ...rest);
+            };
+        }
+        """);
+
     private async Task<Phone> DevAsync(string browser, int width)
     {
         var (email, password) = await app.App.CreateUserAsync();
@@ -152,7 +207,7 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var cookie = (await phone.Context.CookiesAsync()).Single(c => c.Name == options.Cookie.Name);
         var ticket = options.TicketDataFormat.Unprotect(cookie.Value)!;
         var identity = new ClaimsIdentity(ticket.Principal.Claims.Where(c => c.Type != "unlocked_at"), AdminUnlock.Scheme);
-        identity.AddClaim(new("unlocked_at", (DateTimeOffset.UtcNow - ago).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+        identity.AddClaim(new("unlocked_at", (DateTimeOffset.UtcNow - ago).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)));
         var older = options.TicketDataFormat.Protect(new AuthenticationTicket(new ClaimsPrincipal(identity), ticket.Properties, AdminUnlock.Scheme));
         await phone.Context.AddCookiesAsync([new() { Name = cookie.Name, Value = older, Domain = cookie.Domain, Path = cookie.Path, Expires = cookie.Expires, HttpOnly = true, SameSite = SameSiteAttribute.Lax }]);
     }

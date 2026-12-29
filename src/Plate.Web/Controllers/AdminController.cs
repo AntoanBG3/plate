@@ -49,7 +49,8 @@ public class AdminController(
     [HttpPost("lock")]
     public async Task<IActionResult> Lock(CancellationToken ct)
     {
-        await AdminUnlock.LockAsync(HttpContext);
+        var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
+        await AdminUnlock.LockAsync(HttpContext, users, user, time.GetUtcNow());
         await audit.WriteAsync(AuditActions.Lock, null, null, ct);
         return Redirect("/settings");
     }

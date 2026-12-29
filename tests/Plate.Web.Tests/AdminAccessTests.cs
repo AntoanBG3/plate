@@ -64,7 +64,7 @@ public class AdminAccessTests(PostgresFixture fixture) : IDisposable, IClassFixt
         [
             new(ClaimTypes.NameIdentifier, "u1"),
             new("stamp", "s1"),
-            new("unlocked_at", at.ToUnixTimeSeconds().ToString()),
+            new("unlocked_at", at.ToUnixTimeMilliseconds().ToString()),
         ], AdminUnlock.Scheme));
 
         AdminUnlock.Read(principal, at.AddHours(12), "u1", "s1", at.AddHours(1)).Should().Be(new AdminUnlockState(at.AddHours(12), at));
@@ -123,6 +123,59 @@ public class AdminAccessTests(PostgresFixture fixture) : IDisposable, IClassFixt
 
         AppFactory.IsRedirectTo(await client.GetAsync("/admin"), "/admin/unlock").Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("/admin/lock", "/admin")]
+    [InlineData("/account/logout", "/settings")]
+    public async Task Locking_and_logging_out_end_the_unlock_for_good_on_every_device(string path, string from)
+    {
+        var (email, password) = await App.CreateUserAsync();
+        (await Cli.RoleCommand.RunAsync(App.Services, ["role", "grant", "dev", "--email", email], new StringWriter())).Should().Be(0);
+        using var passkey = await SoftPasskey.RegisterAsync(App.Services, email);
+        async Task<HttpClient> DeviceAsync()
+        {
+            var device = App.NewClient();
+            await AppFactory.LoginAsync(device, email, password);
+            return device;
+        }
+
+        var (phone, computer) = (await DeviceAsync(), await DeviceAsync());
+        var unlocked = await AdminTests.UnlockAsync(phone, passkey);
+        (await AdminTests.UnlockAsync(computer, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await computer.GetAsync("/admin")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var cookie = unlocked.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-gym.admin=")).Split(';')[0];
+        Task<HttpResponseMessage> WithCookieAsync(HttpClient device)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "/admin");
+            request.Headers.Add("Cookie", cookie);
+            return device.SendAsync(request);
+        }
+
+        var signedInElsewhere = await DeviceAsync();
+        (await WithCookieAsync(signedInElsewhere)).StatusCode.Should().Be(HttpStatusCode.OK, "the cookie works until the lock");
+
+        clock.Offset += TimeSpan.FromMinutes(1);
+        await AppFactory.PostAsync(phone, path, await AppFactory.TokenAsync(phone, from));
+
+        // As when a request under way at the lock brings the cookie back.
+        AppFactory.IsRedirectTo(await WithCookieAsync(await DeviceAsync()), "/admin/unlock").Should().BeTrue("the cookie is from before the lock");
+        AppFactory.IsRedirectTo(await computer.GetAsync("/admin"), "/admin/unlock").Should().BeTrue();
+        clock.Offset += TimeSpan.FromSeconds(1);
+        (await AdminTests.UnlockAsync(computer, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await computer.GetAsync("/admin")).StatusCode.Should().Be(HttpStatusCode.OK, "a new unlock counts");
+    }
+
+    [Theory]
+    [InlineData("/admin", true)]
+    [InlineData("/admin?x=1", true)]
+    [InlineData("/admin/labels/3?a=b", true)]
+    [InlineData("/admin/unlock", false)]
+    [InlineData("/admin/Unlock/?returnUrl=%2Fadmin", false)]
+    [InlineData("/admin-foods", false)]
+    [InlineData("/settings", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void The_unlock_goes_on_only_to_another_admin_page(string? url, bool expected) => AdminUnlock.IsPage(url).Should().Be(expected);
 
     [Fact]
     public void Every_admin_route_is_guarded_and_every_one_that_writes_is_in_a_list_above()

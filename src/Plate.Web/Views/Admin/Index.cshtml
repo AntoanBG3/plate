@@ -56,7 +56,7 @@
     <h2 class="section-title">Unlock</h2>
     <form method="post" asp-antiforgery="true" action="/admin/lock" class="list">
         <div class="row">
-            <span class="row-main">@(Model.UnlockEnds is { } ends ? $"Open until {ends.ToUniversalTime():HH:mm} UTC, or 30 minutes after the last admin page" : "Open")</span>
+            <span class="row-main">@(Model.UnlockEnds is { } ends ? $"Closes {ends.ToUniversalTime().ToString("d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture)} UTC unless you open a page here before. 7 days after the passkey at most." : "Open")</span>
         </div>
         <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Lock now</button></div>
     </form>

@@ -244,7 +244,7 @@ public class SettingsController(
         await push.RemoveAllAsync(ct);
         await users.UpdateSecurityStampAsync(user);
         await signIn.SignOutAsync();
-        await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);
+        await Plate.Web.Features.Admin.AdminUnlock.ForgetAsync(HttpContext);
         logger.LogInformation("Signed out everywhere: user {UserId}", user.Id);
         return Redirect("/account/login");
     }

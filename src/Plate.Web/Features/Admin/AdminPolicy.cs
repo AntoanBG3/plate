@@ -79,7 +79,7 @@ public sealed class AdminHandler(UserManager<AppUser> users, CloudflareAccess ac
         if (requirement.Gate != AdminGate.Role)
         {
             var now = time.GetUtcNow();
-            var unlock = await AdminUnlock.ReadAsync(http, user.Id, await users.GetSecurityStampAsync(user), now);
+            var unlock = await AdminUnlock.ReadAsync(http, users, user, now);
             if (unlock is null || (requirement.Gate == AdminGate.Confirmed && !unlock.IsConfirmed(now)))
             {
                 context.Fail(new AuthorizationFailureReason(this, Locked));
@@ -133,8 +133,7 @@ public sealed class AdminResultHandler : IAuthorizationMiddlewareResultHandler
     private static string AskedFrom(HttpRequest request) =>
         Uri.TryCreate(request.Headers.Referer, UriKind.Absolute, out var from)
         && string.Equals(from.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase)
-        && from.AbsolutePath.StartsWith("/admin/", StringComparison.Ordinal)
-        && from.AbsolutePath != "/admin/unlock"
+        && AdminUnlock.IsPage(from.AbsolutePath)
             ? from.PathAndQuery
             : "/admin";
 }

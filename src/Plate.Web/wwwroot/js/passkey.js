@@ -138,20 +138,26 @@
             return null;
         }
         const options = requestOptions(await asked.json());
-        const credential = await navigator.credentials.get({ publicKey: options, signal });
+        const shown = performance.now();
+        const credential = await navigator.credentials.get({ publicKey: options, signal }).catch((e) => {
+            // Sooner than anyone could close the sheet: the browser wants a tap right before it.
+            throw e.name === "NotAllowedError" && performance.now() - shown < 400 ? new Error("refused") : e;
+        });
         return (await post("/admin/unlock", { credential: credentialJson(credential), returnUrl }, signal)).json();
     }
 
     function unlockFailed(e) {
         if (!cancelled(e) && e.message !== "401") {
-            window.gymToast(e.message === "429" ? t("Too many requests. Try again shortly.") : t("That passkey didn't work. Try again."));
+            window.gymToast(e.message === "429" ? t("Too many requests. Try again shortly.")
+                : e instanceof TypeError ? t("Couldn't reach the server. Try again with signal.")
+                : t("That passkey didn't work. Try again."));
         }
     }
 
-    // The unlock page asks as it opens. A browser that wants a tap first refuses that quietly, and the button is there.
+    // The unlock page asks as it opens. Where the browser wants a tap first, nothing is said and the button is there.
     window.gymModule("passkey-unlock", (button) => {
         const abort = new AbortController();
-        const unlock = async () => {
+        const unlock = async (tapped) => {
             button.disabled = true;
             try {
                 const returnUrl = new URLSearchParams(location.search).get("returnUrl");
@@ -159,14 +165,16 @@
                 // Back leads to the page before the unlock page, not to it.
                 location.replace(result.redirect);
             } catch (e) {
-                unlockFailed(e);
+                if (tapped || e.message !== "refused") {
+                    unlockFailed(e);
+                }
                 button.disabled = false;
             }
         };
         button.hidden = false;
-        button.addEventListener("click", unlock);
+        button.addEventListener("click", () => unlock(true));
         if (!document.hidden) {
-            unlock();
+            unlock(false);
         }
         return () => abort.abort();
     });
@@ -188,28 +196,40 @@
         }
         asking = true;
         const entering = el.dataset.passkey === "unlocked";
-        const started = performance.now();
+        // Leaving the page ends the question: its answer belongs to nothing on the next one.
+        const abort = new AbortController();
+        const leave = () => abort.abort();
+        document.addEventListener("gym:beforeswap", leave);
         try {
-            await askAdmin(el.dataset.passkey);
+            await askAdmin(el.dataset.passkey, null, abort.signal);
         } catch (e) {
-            if (e.message === "409" || (e.name === "NotAllowedError" && performance.now() - started < 400)) {
-                // No passkey on the account, or a refusal nobody had time to make: the page explains, or has a button.
-                location.href = "/admin/unlock";
+            if (abort.signal.aborted) {
+                return;
+            }
+            if (e.message === "409" || e.message === "refused") {
+                // No passkey on the account, or a browser that wants another tap: the page explains, or has a button.
+                const here = entering ? new URL(el.href) : location;
+                location.href = "/admin/unlock?returnUrl=" + encodeURIComponent(here.pathname + here.search);
             } else if (entering && !cancelled(e) && !["400", "401", "429"].includes(e.message)) {
                 // Cloudflare's session is over (its redirect fails the fetch), or the area is closed: only a page shows which.
                 location.href = el.href;
-            } else if (e instanceof TypeError) {
-                window.gymToast(t("Couldn't reach the server. Try again with signal."));
+            } else if (e instanceof TypeError && el.tagName === "A") {
+                // The same on a page with nothing typed: loading it again brings Cloudflare's login, and then it back.
+                location.reload();
             } else {
                 unlockFailed(e);
             }
             return;
         } finally {
+            document.removeEventListener("gym:beforeswap", leave);
             asking = false;
         }
         if (el.isConnected) {
             el.dataset.passkeyDone = "true";
             again();
+            // Both are read as the event is sent. A form with a field that became invalid sends none.
+            delete el.dataset.passkeyDone;
+            delete el.dataset.confirmed;
         }
     }
 

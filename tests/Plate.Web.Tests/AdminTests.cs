@@ -443,6 +443,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var (client, email, passkey) = await DevAsync(alerting);
         (await UnlockAsync(client, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await telegram.NextAsync()).Should().Contain($"admin unlocked by {email}").And.Contain("role revoke dev");
+        // Asked again while open: no second message, so the next one is the key's.
+        (await UnlockAsync(client, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         try
         {

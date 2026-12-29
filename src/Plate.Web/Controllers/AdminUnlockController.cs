@@ -46,7 +46,7 @@ public class AdminUnlockController(
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
         var now = time.GetUtcNow();
         if (unless is not null
-            && await AdminUnlock.ReadAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), now) is { } unlock
+            && await AdminUnlock.ReadAsync(HttpContext, users, user, now) is { } unlock
             && (unless == "unlocked" || (unless == "confirmed" && unlock.IsConfirmed(now, TimeSpan.FromMinutes(1)))))
         {
             return NoContent();
@@ -84,9 +84,8 @@ public class AdminUnlockController(
 
         // Keeps the passkey's signature counter current, as a sign-in does.
         await users.AddOrUpdatePasskeyAsync(user, result.Passkey);
-        var stamp = await users.GetSecurityStampAsync(user);
-        var wasOpen = await AdminUnlock.ReadAsync(HttpContext, user.Id, stamp, time.GetUtcNow()) is not null;
-        await AdminUnlock.SignInAsync(HttpContext, user.Id, stamp, time.GetUtcNow());
+        var wasOpen = await AdminUnlock.ReadAsync(HttpContext, users, user, time.GetUtcNow()) is not null;
+        await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
         var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
         await audit.WriteAsync(AuditActions.Unlock, null, wasOpen ? $"{device}, asked again" : device, ct);
         // Asked again while open: the area was already announced, and what it was asked for has its own audit row.
@@ -95,5 +94,5 @@ public class AdminUnlockController(
     }
 
     private string SafeAdminUrl(string? returnUrl) =>
-        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/admin", StringComparison.Ordinal) ? returnUrl : "/admin";
+        Url.IsLocalUrl(returnUrl) && AdminUnlock.IsPage(returnUrl) ? returnUrl! : "/admin";
 }

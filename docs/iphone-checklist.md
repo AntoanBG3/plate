@@ -33,5 +33,5 @@ What no browser engine in the tests covers. Run it on an iPhone from the install
 
 - [ ] Add a passkey in Settings with Face ID, log out, sign in with it.
 - [ ] Tap Admin in Settings: Face ID appears at once and the admin area opens. Close the app, open it again: Admin opens without Face ID.
-- [ ] Make an invite over 10 minutes later: Face ID appears first, and the note typed is on the invite.
+- [ ] Make an invite over 10 minutes later: Face ID appears first, and the note typed is on the invite. The same for Download as JSONL under Parses: the file downloads after Face ID.
 - [ ] With the Cloudflare login expired, tap Admin: the login appears, and after it the unlock page, in the account's language.
