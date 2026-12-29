@@ -1631,6 +1631,9 @@
   "Goblet squat": [
     "exercise"
   ],
+  "Goes to an AI model through OpenRouter and isn't kept.": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Good morning": [
     "exercise"
   ],
@@ -2903,6 +2906,7 @@
   ],
   "Reading the photo…": [
     "src/Plate.Web/Views/Food/Add.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "wwwroot/js"
   ],
   "Reading typed food": [

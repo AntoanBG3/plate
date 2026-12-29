@@ -1503,5 +1503,6 @@
   "Off on every device": "Изключени на всички устройства",
   "Only {0} of {1} sets last time. Hold {2} s on each": "Само {0} от {1} серии миналия път. Задръж по {2} с на всяка",
   "1 more weigh-in, tomorrow or later": "1 измерване, утре или по-късно",
-  "1 more weigh-in, in {0} days or later": "1 измерване, след {0} дни или по-късно"
+  "1 more weigh-in, in {0} days or later": "1 измерване, след {0} дни или по-късно",
+  "Goes to an AI model through OpenRouter and isn't kept.": "Изпраща се на AI модел през OpenRouter и не се пази."
 }

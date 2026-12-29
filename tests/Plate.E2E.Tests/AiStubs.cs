@@ -91,11 +91,19 @@ public sealed class StubTranscriber : Plate.Core.Speech.ISpeechTranscriber
             $"200 g chicken breast ({clip.Duration.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} s)", null, "test/transcriber"));
 }
 
-/// <summary>Sees a banana on every photo.</summary>
-public sealed class StubMealPhotoReader : IMealPhotoReader
+/// <summary>Sees a banana on every photo, except on one for the snacks: that one takes a while and has no food on it.</summary>
+public sealed class StubMealPhotoReader(Microsoft.AspNetCore.Http.IHttpContextAccessor http) : IMealPhotoReader
 {
     public Task<bool> IsAvailableAsync(CancellationToken ct) => Task.FromResult(true);
 
-    public Task<FoodParseResult> ReadAsync(LabelImage photo, string? note, CancellationToken ct) => Task.FromResult(new FoodParseResult(
-        [new ParsedFoodItem("Banana", "банан", 120, FoodState.Raw, null, null, new Per100g(89, 1.1m, 23, 0.3m))], null, "test/photo"));
+    public async Task<FoodParseResult> ReadAsync(LabelImage photo, string? note, CancellationToken ct)
+    {
+        if (http.HttpContext?.Request.Form["meal"].ToString() == "Snack")
+        {
+            await Task.Delay(1500, ct);
+            return new FoodParseResult([], null, "test/photo");
+        }
+
+        return new FoodParseResult([new ParsedFoodItem("Banana", "банан", 120, FoodState.Raw, null, null, new Per100g(89, 1.1m, 23, 0.3m))], null, "test/photo");
+    }
 }
