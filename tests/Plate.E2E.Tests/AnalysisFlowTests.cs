@@ -43,8 +43,12 @@ public class AnalysisFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("[data-bmi] .row-value").TextContentAsync()).Should().MatchRegex(@"^\d+\.\d$");
         (await phone.Page.Locator("[data-forecast-date]").IsVisibleAsync()).Should().BeTrue("the weigh-ins go down towards the goal");
         (await phone.Page.Locator("[data-recommendation]").CountAsync()).Should().BeGreaterThan(0);
+        // No food is logged, so the calories don't follow the logs yet (SPEC 5.5).
+        (await phone.Page.Locator("[data-adaptive-missing]").TextContentAsync()).Should().Contain("дни със записана храна");
 
         await phone.FitsAsync("/progress/analysis", "main .row");
+        await phone.FitsAsync("/today", "main .row");
+        (await phone.Page.Locator("[data-adaptive-missing]").TextContentAsync()).Should().Contain("дни със записана храна");
         phone.ShouldHaveNoErrors();
     }
 }

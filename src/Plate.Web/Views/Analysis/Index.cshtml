@@ -89,7 +89,9 @@
                 <span class="row-title" style="display: block">@L["Daily need"]</span>
                 @if (Model.Targets.Estimate is { } estimate)
                 {
-                    <span class="row-sub" style="display: block">@(estimate.Method == MaintenanceMethod.Adaptive ? L["From your weigh-ins and food"] : L["From your profile"])</span>
+                    <span class="row-sub" style="display: block">@(estimate.Method == MaintenanceMethod.Adaptive
+                        ? estimate.LowConfidence ? L["From your weigh-ins and food, still rough"] : L["From your weigh-ins and food"]
+                        : Model.Targets.Unadapted is { CarriedForward: true } ? L["From your earlier logs"] : L["From your profile"])</span>
                 }
             </span>
             <span class="row-value num">@(Model.Targets.Estimate is { } need ? L["{0} kcal", need.EstimatedTdeeKcal] : "–")</span>
@@ -107,6 +109,7 @@
     {
         <p class="section-footer">@L["For {0} kg, measured on {1}.", weight.Value.Kg(), Ui.DayMonthLong(weight.Date, Model.Today.Year)]</p>
     }
+    <partial name="_AdaptiveMissing" model="Model.Targets.Unadapted" />
 </section>
 
 <section class="section" data-forecast>

@@ -62,6 +62,28 @@ public class AnalysisTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
+    public async Task Until_the_estimate_adapts_both_pages_say_what_is_still_missing()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+
+        // 14 days before today, all weighed and none with food: ten of them need it.
+        foreach (var page in (string[])["/today", "/progress/analysis"])
+        {
+            (await client.GetStringAsync(page)).Should().Contain("To fit your calories to you, the app still needs: food logged on 10 more days.");
+        }
+
+        for (var day = 1; day <= 10; day++)
+        {
+            s.Db.FoodLog.Add(new FoodLogEntry { UserId = userId, Date = Today.AddDays(-day), Meal = Meal.Lunch, Description = "Lunch", Grams = 500, Kcal = 2200, ProteinG = 90, CarbsG = 200, FatG = 80 });
+        }
+
+        await s.Db.SaveChangesAsync();
+        (await client.GetStringAsync("/today")).Should().NotContain("data-adaptive-missing").And.Contain("adaptive from 14 days of data");
+        Section(await client.GetStringAsync("/progress/analysis"), "data-need").Should().Contain("From your weigh-ins and food").And.NotContain("data-adaptive-missing");
+    }
+
+    [Fact]
     public async Task Workouts_and_logged_days_of_the_last_weeks_answer_the_recommendations_about_them()
     {
         var (client, userId) = await app.SignedInUserAsync();

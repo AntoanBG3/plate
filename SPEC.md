@@ -282,7 +282,7 @@ Exponential moving average with smoothing factor 0.1, seeded with the first weig
 
 ### 5.5 Adaptive maintenance estimate
 
-Checked when the Today page loads. The estimate is updated **once per week**: if the latest stored `MaintenanceEstimate` for the user is less than 7 days old, it is reused as is; otherwise a new one is calculated and stored. (A daily update with the weekly clamp and 0.7/0.3 smoothing below would compound seven times a week, so the cadence is fixed at weekly.)
+Checked when the Today page loads. An estimate from the logs is updated **once per week**: if the latest stored `MaintenanceEstimate` for the user is `Adaptive` and less than 7 days old, it is reused as is; otherwise a new one is calculated and stored. (Every update moves part of the way to what the logs say, so daily updates would compound seven times a week.) An `Initial` one doesn't hold the first real one back: while it is the latest, the data requirements are checked on every load, and the day they are met the adaptive estimate is stored, in the same row if the initial one is from that day. A load that changes nothing writes nothing.
 
 1. **Prior:** `InitialMaintenanceKcal` if set, else the NASEM 2023 estimated energy requirement for adults (Dietary Reference Intakes for Energy, 2023) using the latest trend weight, height, age (`currentYear - BirthYear`) and activity level. These equations were fitted to total energy expenditure measured with doubly labeled water, one equation per sex and activity category, so there is no separate BMR or multiplier. Age in years, height in cm, weight in kg:
 
@@ -296,16 +296,21 @@ Checked when the Today page loads. The estimate is updated **once per week**: if
    The equations can cross for very small bodies (a very active man of 150 cm and 45 kg computes below an active one), so the result is the highest value among the chosen category and every lower one. A null activity level counts as Inactive. The adult equations are published for 19 and over and are used from 18 (the minimum age, 5.7). Round to the nearest kcal. Test: a 30-year-old man of 180 cm and 80 kg gives 2,726 / 2,946 / 3,126 / 3,496 kcal; a 30-year-old woman of 165 cm and 60 kg gives 2,021 / 2,183 / 2,319 / 2,552.
 
    Why this equation: it predicts total expenditure directly rather than resting rate times a guessed factor, and BMR-times-multiplier calculators overestimate for most gym-goers with desk jobs. All equations still miss individuals by more than 10% about half the time (a 2024 doubly labeled water comparison), which is why the adaptive estimate below replaces the prior as soon as there is data. Lean-mass equations (Katch-McArdle, Cunningham) were no more accurate in a 2023 meta-analysis of athletes and need a body fat figure that home scales measure poorly, so body fat is not asked.
-2. **Window:** the most recent 21 days ending yesterday (today's log is incomplete).
-3. **Data requirements:** at least 14 days in the window (the window starts no earlier than the trend does: at the first weigh-in, or at the one that started it again, 5.4), food logged on at least 80% of days, and weigh-ins on at least 50% of days. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`.
+2. **Window:** the most recent 28 days ending yesterday (today's log is incomplete), starting no earlier than the trend does: at the first weigh-in, or at the one that started it again (5.4).
+3. **Data requirements:** at least 14 days in the window, at least 5 weigh-ins, the first and last at least 10 days apart and the last in the 7 days before today, and food logged on two days of every three. A day with under 200 kcal logged counts as not logged. If not met, carry forward the last `Adaptive` estimate (or the prior if there is none) and mark `Method = Initial`. What is missing (weigh-ins, days with food, days still to pass) is shown under the estimate on Today and on the Analysis page: "To fit your calories to you, the app still needs: 2 more weigh-ins, food logged on 3 more days."
 4. **Calculation:**
    - `avgIntake` = mean daily kcal over days that have food logged. Unlogged days are assumed to equal this average.
-   - `deltaTrend` = trend weight at window end minus trend weight at window start.
-   - `rawTdee = avgIntake - (deltaTrend * 7700 / (windowDays - 1))`. The trend moves over `windowDays - 1` days between the first and last day of the window; dividing by `windowDays` would settle about 5% short (2,524 instead of 2,550 in the loss test below).
-5. **Smoothing:** `newTdee = 0.7 * previousEstimate + 0.3 * rawTdee`, then clamp so it moves at most 100 kcal from the previous estimate (one weekly update). Store `Method = Adaptive`.
-6. **Confidence note:** if the window contains a gap of 3 or more consecutive days without a weigh-in, show "low confidence" next to the estimate on the Today page. The calculation is unchanged.
+   - `slope` = kg per day of the least-squares line (5.13) through the window's weigh-ins. Not the trend weight: it moves a tenth of the way at each weigh-in, so with two or three a week it shows only part of the change.
+   - `fromLogs = avgIntake - slope * 7700`.
+5. **How far it moves:** by how sure the logs are next to the estimate so far. `newTdee = previous + P² / (P² + L²) * (fromLogs - previous)`, moving at most 250 kcal.
+   - `L² = (7700 * slopeError)² + 100²`: the line's standard error, `sqrt(scatter² / Σ(day - meanDay)²)`, and 100 kcal for the food log. `scatter` is the weigh-ins' standard deviation from the line (`n - 2`), and at least 0.6 kg. 28 daily weigh-ins give 147 kcal, 5 over two weeks about 500.
+   - `P` = 400 kcal while the previous estimate is the prior, else `400 / (n + 1)` but at least 100, where n is the number of adaptive estimates in the last 56 days. So the first ones correct a wrong prior quickly, later ones hardly follow noise, and after a long break it is quick again.
+   Store `Method = Adaptive`.
+6. **Confidence note:** when `L` is over 300 kcal, "Still rough: more weigh-ins make it surer." is shown with the estimate. The calculation is unchanged.
 
-Test with synthetic data: stable weight at known intake returns that intake; steady loss of 0.5 kg per week at 2,000 kcal converges near 2,550 over successive weekly updates; missing logging days below the threshold carries the last estimate forward; days under 200 kcal count as unlogged; noisy daily weights do not cause jumps beyond the clamp; a second call within 7 days returns the stored estimate.
+   The constants come from a simulation of 700 people a case with random starting errors (median 250 kcal), day-to-day weight swings and gaps in the logs, against the rule before (21 days, half of them weighed and 80% logged, the change in trend weight, 30% of the way and at most 100 kcal). Median error after 8 weeks, before and now: weighed and logged daily 51 and 44 kcal; weighed 3 times a week and food on 75% of days 194 and 76; weighed twice a week 227 and 84. After 13 weeks the daily case is at 34 and 42.
+
+Test with synthetic data: stable weight at known intake returns that intake; steady loss of 0.5 kg per week at 2,000 kcal converges near 2,550 over successive weekly updates, also with three weigh-ins a week; too few logged days carry the last estimate forward and say how many are missing; days under 200 kcal count as unlogged; fewer weigh-ins move it less, and so do more estimates before it; ±6 kg of noise moves a right estimate by no more than 100 kcal; no update moves it over 250 kcal; a second call within 7 days returns the stored adaptive estimate, and an initial one is replaced the day the logs are enough.
 
 ### 5.6 Daily targets
 
@@ -1134,6 +1139,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 - The report for a period (5.14).
 - Changing and deleting accounts in the admin area (section 12).
 - **Done when:** in Bulgarian at 320 and 390 px the recommendation on Today opens the analysis, an exercise is found in the list and opened from a workout and back, and the report changes with its dates, grouping and muscle without leaving the page. Every seeded exercise has a description in both languages; someone else's exercise is not found. The statistics match values worked out by hand (`StatisticsTests`), and only the user's own days in the period take part (`ReportTests`). An account's name and email are changed and the account is deleted from `/admin/users`, never a `Dev` one, with both in the audit log.
+
+### Phase 25: Targets that adapt sooner
+- The estimate from fewer weigh-ins and logged days, how far it moves, and what is still missing on Today and the Analysis page (5.5).
+- **Done when:** the Core tests for 5.5 pass; an account with 5 weigh-ins over two weeks and food on two days of three gets an adaptive estimate the day it has them, without the targets of the days before changing; and at 320 and 390 px in Bulgarian both pages say what a new account still has to log.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

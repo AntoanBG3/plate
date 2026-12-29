@@ -88,6 +88,7 @@ public class TrendWeightTests
 public class AdaptiveMaintenanceTests
 {
     private static readonly DateOnly Start = new(2026, 1, 1);
+    private static readonly AdaptiveMissing Nothing = new(0, 0, 0);
 
     /// <summary>Builds daily weigh-ins and intake from day 0 up to (not including) <paramref name="days"/>.</summary>
     private sealed class History
@@ -114,22 +115,16 @@ public class AdaptiveMaintenanceTests
             return this;
         }
 
-        public MaintenanceResult? On(int day, int? prior, int? lastAdaptive = null) =>
-            AdaptiveMaintenance.Calculate(new MaintenanceInput(Start.AddDays(day), prior, lastAdaptive, WeighIns, Intake));
+        public MaintenanceResult? On(int day, int? prior, int? lastAdaptive = null, int recent = 1) =>
+            AdaptiveMaintenance.Calculate(new MaintenanceInput(Start.AddDays(day), prior, lastAdaptive, WeighIns, Intake, lastAdaptive is null ? 0 : recent));
     }
 
     [Fact]
     public void Stable_weight_at_a_known_intake_returns_that_intake()
     {
-        var history = new History().Days(0, 21, _ => 80m, _ => 2400m);
+        var history = new History().Days(0, 28, _ => 80m, _ => 2400m);
 
-        var result = history.On(21, prior: 2400)!;
-
-        result.TdeeKcal.Should().Be(2400);
-        result.Method.Should().Be(MaintenanceMethod.Adaptive);
-        result.DaysOfData.Should().Be(21);
-        result.LoggingCompleteness.Should().Be(1m);
-        result.LowConfidence.Should().BeFalse();
+        history.On(28, prior: 2400).Should().Be(new MaintenanceResult(2400, MaintenanceMethod.Adaptive, 28, 1m, false, Nothing));
     }
 
     [Fact]
@@ -140,132 +135,146 @@ public class AdaptiveMaintenanceTests
 
         var result = history.On(116, prior: 2400)!;
 
-        result.Should().Be(new MaintenanceResult(2400, MaintenanceMethod.Adaptive, 16, 1m, false));
+        result.TdeeKcal.Should().Be(2400);
+        result.Method.Should().Be(MaintenanceMethod.Adaptive);
+        result.DaysOfData.Should().Be(16);
     }
 
     [Fact]
-    public void Stable_weight_converges_on_the_intake_from_a_wrong_prior()
+    public void The_first_estimate_goes_most_of_the_way_from_a_wrong_prior()
     {
-        var history = new History().Days(0, 21 + 7 * 12, _ => 80m, _ => 2400m);
+        // 28 daily weigh-ins: the line is off by 0.6 / sqrt(28 * (28² - 1) / 12) kg a day, 108 kcal, and with 100 kcal for
+        // the food 147 kcal. 400² / (400² + 147²) = 0.88 of the 200 kcal.
+        var history = new History().Days(0, 28, _ => 80m, _ => 2400m);
 
-        var estimates = WeeklyUpdates(history, prior: 2900, weeks: 12);
-
-        estimates[0].Should().Be(2800, "the first update is clamped to 100 kcal");
-        estimates[^1].Should().BeInRange(2390, 2410);
+        history.On(28, prior: 2600)!.TdeeKcal.Should().Be(2424);
     }
 
     [Fact]
-    public void Steady_loss_of_half_a_kilo_a_week_at_2000_kcal_converges_near_2550()
+    public void One_update_never_moves_it_more_than_250_kcal()
     {
-        var history = new History().Days(0, 21 + 7 * 16, d => 90m - 0.5m * d / 7m, _ => 2000m);
+        var history = new History().Days(0, 28, _ => 80m, _ => 2400m);
 
-        var estimates = WeeklyUpdates(history, prior: 2000, weeks: 16);
-
-        estimates.Should().BeInAscendingOrder();
-        estimates[^1].Should().BeInRange(2530, 2570);
+        history.On(28, prior: 3400)!.TdeeKcal.Should().Be(3150);
+        history.On(28, prior: 1400)!.TdeeKcal.Should().Be(1650);
     }
 
     [Fact]
-    public void Noisy_daily_weights_never_move_the_estimate_more_than_the_clamp()
+    public void Fewer_weigh_ins_move_it_less()
+    {
+        var daily = new History().Days(0, 28, _ => 80m, _ => 2400m).On(28, prior: 2600)!;
+        var twiceAWeek = new History().Days(0, 28, d => d % 7 is 0 or 3 ? 80m : null, _ => 2400m).On(28, prior: 2600)!;
+
+        twiceAWeek.Method.Should().Be(MaintenanceMethod.Adaptive);
+        twiceAWeek.TdeeKcal.Should().BeInRange(daily.TdeeKcal + 1, 2599);
+    }
+
+    [Fact]
+    public void An_estimate_confirmed_by_earlier_ones_moves_less()
+    {
+        var history = new History().Days(0, 28, _ => 80m, _ => 2400m);
+
+        var moves = new[] { 1, 2, 3, 8 }.Select(recent => 2600 - history.On(28, prior: null, lastAdaptive: 2600, recent)!.TdeeKcal).ToList();
+
+        moves.Should().BeInDescendingOrder();
+        moves[2].Should().Be(moves[3], "it never counts as surer than 100 kcal, so a real change still gets through");
+        moves[3].Should().BeGreaterThan(50);
+    }
+
+    [Fact]
+    public void Steady_loss_of_half_a_kilo_a_week_at_2000_kcal_converges_near_2550_also_with_three_weigh_ins_a_week()
+    {
+        foreach (var daily in new[] { true, false })
+        {
+            var history = new History().Days(0, 28 + 7 * 12, d => daily || d % 7 is 0 or 2 or 4 ? 90m - 0.5m * d / 7m : null, _ => 2000m);
+
+            var estimates = WeeklyUpdates(history, prior: 2000, weeks: 12);
+
+            estimates.Should().BeInAscendingOrder();
+            estimates[3].Should().BeGreaterThan(2385, "five weeks after the first weigh-in it is over 70% of the way");
+            estimates[^1].Should().BeInRange(2530, 2552);
+        }
+    }
+
+    [Fact]
+    public void Noisy_weights_hardly_move_a_right_estimate()
     {
         var random = new Random(42);
-        var history = new History().Days(0, 21 + 7 * 10, _ => 80m + (decimal)(random.NextDouble() * 12 - 6), _ => 2500m);
+        var history = new History().Days(0, 14 + 7 * 10, _ => 80m + (decimal)(random.NextDouble() * 12 - 6), _ => 2500m);
 
-        var estimates = WeeklyUpdates(history, prior: 2500, weeks: 10);
-
-        var changes = estimates.Prepend(2500).Zip(estimates, (a, b) => Math.Abs(b - a)).ToList();
-        changes.Should().OnlyContain(change => change <= AdaptiveMaintenance.MaxWeeklyChangeKcal);
-        changes.Should().Contain(AdaptiveMaintenance.MaxWeeklyChangeKcal, "the noise is enough to reach the clamp");
+        // ±6 kg from day to day: the line through it says little, so little of it counts.
+        WeeklyUpdates(history, prior: 2500, weeks: 10).Should().OnlyContain(kcal => kcal >= 2400 && kcal <= 2600);
     }
 
     [Fact]
-    public void Logging_below_80_percent_carries_the_last_adaptive_estimate_forward()
+    public void Food_on_fewer_than_two_days_of_three_carries_the_last_adaptive_estimate_forward()
     {
-        // Food on 16 of 21 days is 76%.
-        var history = new History().Days(0, 21, _ => 80m, d => d % 4 == 0 && d < 20 ? null : 2400m);
+        // 18 of 28 days; 19 are needed.
+        var history = new History().Days(0, 28, _ => 80m, d => d < 18 ? 2400m : null);
 
-        var withAdaptive = history.On(21, prior: 2200, lastAdaptive: 2600)!;
+        var withAdaptive = history.On(28, prior: 2200, lastAdaptive: 2600)!;
         withAdaptive.Method.Should().Be(MaintenanceMethod.Initial);
         withAdaptive.TdeeKcal.Should().Be(2600);
-        withAdaptive.LoggingCompleteness.Should().BeApproximately(16m / 21m, 0.0001m);
+        withAdaptive.LoggingCompleteness.Should().BeApproximately(18m / 28m, 0.0001m);
+        withAdaptive.Missing.Should().Be(new AdaptiveMissing(0, 1, 0));
 
-        history.On(21, prior: 2200)!.TdeeKcal.Should().Be(2200, "with no adaptive estimate yet, the prior is carried");
+        history.On(28, prior: 2200)!.TdeeKcal.Should().Be(2200, "with no adaptive estimate yet, the prior is carried");
+        new History().Days(0, 28, _ => 80m, d => d < 19 ? 2400m : null).On(28, prior: 2400)!.Method.Should().Be(MaintenanceMethod.Adaptive);
     }
 
-    [Fact]
-    public void Days_under_200_kcal_count_as_unlogged()
+    [Theory]
+    [InlineData(21, 14)]
+    [InlineData(22, 15)]
+    public void Two_days_of_three_is_rounded_up(int days, int needed)
     {
-        // 17 of 21 days is 81%, which passes; one of them at 150 kcal leaves 16 (76%), which fails.
-        var passing = new History().Days(0, 21, _ => 80m, d => d is 2 or 7 or 12 or 17 ? null : 2400m);
-        passing.On(21, prior: 2400)!.Method.Should().Be(MaintenanceMethod.Adaptive);
-
-        var failing = new History().Days(0, 21, _ => 80m, d => d is 2 or 7 or 12 or 17 ? null : d == 5 ? 150m : 2400m);
-        failing.On(21, prior: 2400)!.Method.Should().Be(MaintenanceMethod.Initial);
+        new History().Days(0, days, _ => 80m, d => d < needed ? 2400m : null).On(days, prior: 2400)!.Missing.Should().Be(Nothing);
+        new History().Days(0, days, _ => 80m, d => d < needed - 1 ? 2400m : null).On(days, prior: 2400)!.Missing.FoodDays.Should().Be(1);
     }
 
     [Fact]
-    public void Days_under_200_kcal_are_left_out_of_the_average_intake()
+    public void Days_under_200_kcal_count_as_unlogged_and_are_left_out_of_the_average()
     {
-        // Three near-empty days among 21: if they were averaged in, intake would look 300 kcal lower.
-        var history = new History().Days(0, 21, _ => 80m, d => d is 3 or 10 or 16 ? 100m : 2400m);
-
-        history.On(21, prior: 2400)!.TdeeKcal.Should().Be(2400);
+        new History().Days(0, 28, _ => 80m, d => d < 18 ? 2400m : 150m).On(28, prior: 2400)!.Missing.FoodDays.Should().Be(1);
+        new History().Days(0, 28, _ => 80m, d => d is 3 or 10 or 16 ? 100m : 2400m).On(28, prior: 2400)!.TdeeKcal.Should().Be(2400);
     }
 
     [Fact]
-    public void Weigh_ins_on_fewer_than_half_the_days_fail_the_check()
+    public void Five_weigh_ins_over_ten_days_are_enough()
     {
-        // Weigh-ins every third day: 7 of 21.
-        var history = new History().Days(0, 21, d => d % 3 == 0 ? 80m : null, _ => 2400m);
+        // Three weeks of food, weighed on some days.
+        AdaptiveMissing Missing(params int[] weighed) =>
+            new History().Days(0, 21, d => weighed.Contains(d) ? 80m : null, _ => 2400m).On(21, prior: 2400)!.Missing;
 
-        var result = history.On(21, prior: 2500)!;
-
-        result.Method.Should().Be(MaintenanceMethod.Initial);
-        result.TdeeKcal.Should().Be(2500);
-        result.LowConfidence.Should().BeFalse("the gaps are only 2 days long");
+        Missing(0, 5, 10, 15, 20).Should().Be(Nothing);
+        Missing(0, 5, 10, 20).Should().Be(new AdaptiveMissing(1, 0, 0));
+        Missing(0, 20).Should().Be(new AdaptiveMissing(3, 0, 0));
+        Missing(4, 5, 6, 7, 13).Should().Be(new AdaptiveMissing(1, 0, 0), "the first and the last are 9 days apart, and it was a week ago");
+        Missing(4, 5, 6, 7, 14).Should().Be(Nothing);
     }
 
     [Fact]
-    public void Fewer_than_14_days_since_the_first_weigh_in_is_not_enough()
+    public void It_says_what_is_missing_from_the_first_day()
     {
-        var history = new History().Days(0, 13, _ => 80m, _ => 2400m);
-
-        var result = history.On(13, prior: 2500)!;
-
-        result.Method.Should().Be(MaintenanceMethod.Initial);
-        result.DaysOfData.Should().Be(13, "the window ends yesterday and starts at the first weigh-in");
+        new History().On(0, prior: 2500).Should().Be(new MaintenanceResult(2500, MaintenanceMethod.Initial, 0, 0, false, new AdaptiveMissing(5, 10, 14)));
+        new History().Days(0, 4, _ => 80m, _ => 2400m).On(4, prior: 2500)!.Missing.Should().Be(new AdaptiveMissing(1, 6, 10));
     }
 
     [Fact]
-    public void Fourteen_days_is_enough_and_the_window_starts_at_the_first_weigh_in()
+    public void Fourteen_days_since_the_first_weigh_in_are_enough_and_rough()
     {
         var history = new History().Days(0, 14, _ => 80m, _ => 2400m);
 
-        var result = history.On(14, prior: 2400)!;
-
-        result.Method.Should().Be(MaintenanceMethod.Adaptive);
-        result.DaysOfData.Should().Be(14);
+        history.On(13, prior: 2500)!.Missing.Should().Be(new AdaptiveMissing(0, 0, 1), "the window ends yesterday");
+        history.On(14, prior: 2400).Should().Be(new MaintenanceResult(2400, MaintenanceMethod.Adaptive, 14, 1m, true, Nothing));
     }
 
     [Fact]
-    public void The_window_is_the_21_days_ending_yesterday()
+    public void The_window_is_the_28_days_ending_yesterday()
     {
-        // Days 0 to 9 at a very different intake fall outside the window and must not count; today (day 31) is ignored too.
-        var history = new History().Days(0, 32, _ => 80m, d => d < 10 || d == 31 ? 5000m : 2400m);
+        // Days 0 to 9 at a very different intake fall outside the window and must not count; today (day 38) is ignored too.
+        var history = new History().Days(0, 39, _ => 80m, d => d < 10 || d == 38 ? 5000m : 2400m);
 
-        history.On(31, prior: 2400)!.TdeeKcal.Should().Be(2400);
-    }
-
-    [Fact]
-    public void A_gap_of_three_days_without_a_weigh_in_is_low_confidence_but_still_calculated()
-    {
-        var history = new History().Days(0, 21, d => d is 8 or 9 or 10 ? null : 80m, _ => 2400m);
-
-        var result = history.On(21, prior: 2400)!;
-
-        result.LowConfidence.Should().BeTrue();
-        result.Method.Should().Be(MaintenanceMethod.Adaptive);
-        result.TdeeKcal.Should().Be(2400);
+        history.On(38, prior: 2400)!.TdeeKcal.Should().Be(2400);
     }
 
     [Fact]
@@ -275,16 +284,6 @@ public class AdaptiveMaintenanceTests
 
         history.On(21, prior: null).Should().BeNull();
         history.On(21, prior: null, lastAdaptive: 2450)!.Method.Should().Be(MaintenanceMethod.Adaptive);
-    }
-
-    [Fact]
-    public void Without_weigh_ins_the_prior_is_carried()
-    {
-        var history = new History().Days(0, 21, _ => null, _ => 2400m);
-
-        var result = history.On(21, prior: 2300)!;
-
-        result.Should().Be(new MaintenanceResult(2300, MaintenanceMethod.Initial, 0, 0, false));
     }
 
     [Theory]
@@ -301,14 +300,14 @@ public class AdaptiveMaintenanceTests
         AdaptiveMaintenance.IsDue(last, today).Should().Be(due);
     }
 
-    /// <summary>Runs one update a week from day 21, feeding each estimate into the next, as the app does.</summary>
+    /// <summary>Runs one update a week from day 14, feeding each estimate into the next, as the app does.</summary>
     private static List<int> WeeklyUpdates(History history, int prior, int weeks)
     {
         var estimates = new List<int>();
         int? last = null;
         for (var week = 0; week < weeks; week++)
         {
-            var result = history.On(21 + week * 7, prior, last)!;
+            var result = history.On(14 + week * 7, prior, last, Math.Min(week, 8))!;
             result.Method.Should().Be(MaintenanceMethod.Adaptive);
             last = result.TdeeKcal;
             estimates.Add(result.TdeeKcal);

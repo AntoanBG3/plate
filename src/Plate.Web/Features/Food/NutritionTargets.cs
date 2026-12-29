@@ -11,6 +11,7 @@ namespace Plate.Web.Features.Food;
 /// <summary>Today's targets and the maintenance estimate behind them.</summary>
 /// <param name="Missing">What the user still needs to enter before a target can be shown.</param>
 /// <param name="FloorKcal">The minimum target for the user's sex, shown when <paramref name="FloorApplied"/>.</param>
+/// <param name="Unadapted">Only for today, while the estimate isn't calculated from the logs: what is missing.</param>
 public record DailyTargets(
     int? Kcal,
     int? ProteinG,
@@ -19,7 +20,11 @@ public record DailyTargets(
     decimal? TrendWeightKg = null,
     bool FloorApplied = false,
     int FloorKcal = 0,
-    MacroTarget? Macros = null);
+    MacroTarget? Macros = null,
+    Unadapted? Unadapted = null);
+
+/// <param name="CarriedForward">An earlier estimate from the logs is still used; otherwise the one from the profile is.</param>
+public record Unadapted(AdaptiveMissing Missing, bool CarriedForward);
 
 /// <summary>
 /// Keeps the weekly maintenance estimate (SPEC 5.5) and turns it into today's targets (SPEC 5.6).
@@ -34,7 +39,7 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
         var weighIns = await bodyweights.WeighInsAsync(ct);
         var trend = TrendWeight.On(weighIns, today);
 
-        var estimate = await CurrentEstimateAsync(profile, today, weighIns, trend, ct);
+        var (estimate, unadapted) = await CurrentEstimateAsync(profile, today, weighIns, trend, ct);
         if (estimate is null)
         {
             var missing = trend is null
@@ -81,7 +86,8 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
             trend,
             target.FloorApplied,
             GoalTargets.MinKcal(profile.Sex),
-            target.Macros);
+            target.Macros,
+            unadapted);
     }
 
     /// <summary>
@@ -181,22 +187,47 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
         Method = estimate.Method, LowConfidence = estimate.LowConfidence,
     };
 
-    /// <summary>The latest estimate if it is less than a week old, otherwise a new one, stored. Null when no estimate is possible.</summary>
-    private async Task<MaintenanceEstimate?> CurrentEstimateAsync(
+    /// <summary>
+    /// The latest estimate if it is less than a week old, otherwise a new one, stored. One that isn't from the logs is
+    /// replaced as soon as they are enough. Null when no estimate is possible.
+    /// </summary>
+    private async Task<(MaintenanceEstimate? Estimate, Unadapted? Unadapted)> CurrentEstimateAsync(
         UserProfile profile, DateOnly today, IReadOnlyList<WeighIn> weighIns, decimal? trend, CancellationToken ct)
     {
-        var prior = Maintenance.Prior(profile, trend, today.Year);
         var latest = await db.MaintenanceEstimates.OrderByDescending(e => e.CalculatedOn).FirstOrDefaultAsync(ct);
-        var lastAdaptive = await db.MaintenanceEstimates
+        var due = AdaptiveMaintenance.IsDue(latest?.CalculatedOn, today);
+        if (latest is { Method: MaintenanceMethod.Adaptive } && !due)
+        {
+            return (latest, null);
+        }
+
+        var prior = Maintenance.Prior(profile, trend, today.Year);
+        var recentFrom = today.AddDays(-AdaptiveMaintenance.RecentDays);
+        var adaptive = await db.MaintenanceEstimates
             .Where(e => e.Method == MaintenanceMethod.Adaptive)
             .OrderByDescending(e => e.CalculatedOn)
-            .Select(e => (int?)e.EstimatedTdeeKcal)
-            .FirstOrDefaultAsync(ct);
+            .Select(e => new { e.CalculatedOn, e.EstimatedTdeeKcal })
+            .Take(AdaptiveMaintenance.RecentDays / AdaptiveMaintenance.CadenceDays)
+            .ToListAsync(ct);
+        var from = today.AddDays(-AdaptiveMaintenance.WindowDays);
+        var intake = await db.FoodLog
+            .Where(e => e.Date >= from && e.Date < today)
+            .GroupBy(e => e.Date)
+            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })
+            .ToDictionaryAsync(x => x.Date, x => x.Kcal, ct);
 
-        if (latest is not null && !AdaptiveMaintenance.IsDue(latest.CalculatedOn, today))
+        var result = AdaptiveMaintenance.Calculate(new MaintenanceInput(
+            today, prior, adaptive.FirstOrDefault()?.EstimatedTdeeKcal, weighIns, intake, adaptive.Count(e => e.CalculatedOn >= recentFrom)));
+        if (result is null)
+        {
+            return (due ? null : latest, null);
+        }
+
+        var unadapted = result.Method == MaintenanceMethod.Adaptive ? null : new Unadapted(result.Missing, adaptive.Count > 0);
+        if (latest is not null && !due && unadapted is not null)
         {
             // Until the first adaptive estimate, the stored value is only the prior: follow profile edits right away.
-            if (lastAdaptive is null && prior is { } p && latest.EstimatedTdeeKcal != p)
+            if (adaptive.Count == 0 && prior is { } p && latest.EstimatedTdeeKcal != p)
             {
                 if (latest.CalculatedOn == today)
                 {
@@ -206,54 +237,41 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
                 else
                 {
                     // Use the new prior today without changing the estimate older days relied on or its cadence.
-                    return WithTargetValues(latest, new TargetDayValues(p,
-                        GoalTargets.Calculate(p, profile, trend, today), trend, GoalTargets.MinKcal(profile.Sex)));
+                    return (WithTargetValues(latest, new TargetDayValues(p,
+                        GoalTargets.Calculate(p, profile, trend, today), trend, GoalTargets.MinKcal(profile.Sex))), unadapted);
                 }
             }
 
-            return latest;
+            return (latest, unadapted);
         }
 
-        var from = today.AddDays(-AdaptiveMaintenance.WindowDays);
-        var intake = await db.FoodLog
-            .Where(e => e.Date >= from && e.Date < today)
-            .GroupBy(e => e.Date)
-            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })
-            .ToDictionaryAsync(x => x.Date, x => x.Kcal, ct);
-
-        var result = AdaptiveMaintenance.Calculate(new MaintenanceInput(today, prior, lastAdaptive, weighIns, intake));
-        if (result is null)
-        {
-            return null;
-        }
-
-        var target = GoalTargets.Calculate(result.TdeeKcal, profile, trend, today);
-        var estimate = new MaintenanceEstimate
+        // Today's row is reused when the logs became enough after it was stored, such as by filling in yesterday.
+        var estimate = latest?.CalculatedOn == today ? latest : db.MaintenanceEstimates.Add(new MaintenanceEstimate
         {
             UserId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user."),
             CalculatedOn = today,
-            EstimatedTdeeKcal = result.TdeeKcal,
-            TargetKcal = target.Kcal,
-            TargetProteinG = target.ProteinG,
-            TrendWeightKg = trend is { } t ? decimal.Round(t, 2) : null,
-            DaysOfData = result.DaysOfData,
-            LoggingCompleteness = decimal.Round(result.LoggingCompleteness, 3),
-            Method = result.Method,
-            LowConfidence = result.LowConfidence,
-        };
-        db.MaintenanceEstimates.Add(estimate);
+        }).Entity;
+        var target = GoalTargets.Calculate(result.TdeeKcal, profile, trend, today);
+        estimate.EstimatedTdeeKcal = result.TdeeKcal;
+        estimate.TargetKcal = target.Kcal;
+        estimate.TargetProteinG = target.ProteinG;
+        estimate.TrendWeightKg = trend is { } t ? decimal.Round(t, 2) : null;
+        estimate.DaysOfData = result.DaysOfData;
+        estimate.LoggingCompleteness = decimal.Round(result.LoggingCompleteness, 3);
+        estimate.Method = result.Method;
+        estimate.LowConfidence = result.LowConfidence;
 
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException) when (db.Entry(estimate).State == EntityState.Added)
         {
             // Two page loads raced on the same day and the other one stored today's estimate first.
             db.Entry(estimate).State = EntityState.Detached;
-            return await db.MaintenanceEstimates.SingleAsync(e => e.CalculatedOn == today, ct);
+            estimate = await db.MaintenanceEstimates.SingleAsync(e => e.CalculatedOn == today, ct);
         }
 
-        return estimate;
+        return (estimate, estimate.Method == MaintenanceMethod.Adaptive ? null : unadapted);
     }
 }
