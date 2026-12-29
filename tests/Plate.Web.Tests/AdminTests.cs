@@ -288,7 +288,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             var stubToken = await AppFactory.TokenAsync(stubAdmin, "/admin/ai");
             AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, "/admin/ai/model/matcher", stubToken, new() { ["modelId"] = JevFoodMatchDecider.Jev113 }), "/admin/ai")
                 .Should().BeTrue();
-            (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"off -> {JevFoodMatchDecider.Jev113}");
+            (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {JevFoodMatchDecider.Jev113}");
 
             var (other, _) = await app.SignedInClientAsync();
             (await other.GetStringAsync("/settings")).Should().NotContain("Food matcher").And.NotContain("/admin");
@@ -312,7 +312,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
             var show = new StringWriter();
             await AiCommand.RunAsync(app.Services, ["ai", "show"], show);
-            show.ToString().Should().Contain("saved in the database, ending abcd").And.Contain("Parser:").And.Contain("Matcher: off");
+            show.ToString().Should().Contain("saved in the database, ending abcd").And.Contain("Parser:").And.Contain($"Matcher: {AiTasks.DefaultModel(AiTask.Matcher)}");
 
             (await AiCommand.RunAsync(app.Services, ["ai", "set-key"], new StringWriter(), new StringReader("short\n"))).Should().Be(1);
             (await AiCommand.RunAsync(app.Services, ["ai", "clear-key"], new StringWriter())).Should().Be(0);

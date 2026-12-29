@@ -152,14 +152,14 @@ public class FoodEstimatorTests(PostgresFixture fixture) : IClassFixture<Postgre
     }
 
     [Fact]
-    public async Task The_estimator_defaults_to_the_parsers_model_and_off_makes_no_call()
+    public async Task The_estimator_has_its_own_model_and_off_makes_no_call()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await s.Db.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
         try
         {
             var store = Store(s, "sk-or-v1-estimator-test-0123456789", "openai/gpt-x");
-            (await store.GetModelAsync(AiTask.Estimator, default)).Should().Be("openai/gpt-x");
+            (await store.GetModelAsync(AiTask.Estimator, default)).Should().Be(AiTasks.DefaultModel(AiTask.Estimator), "not the parser's");
             (await store.ListModelsAsync(AiTask.Estimator, default))!.First().Id.Should().Be(AiTasks.Off);
 
             await store.SetModelAsync(AiTask.Estimator, AiTasks.Off, default);

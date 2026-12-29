@@ -10,11 +10,11 @@ namespace Plate.Web.Integrations;
 
 public class OpenRouterOptions
 {
-    public const string DefaultModel = "openai/gpt-6-luna";
+    public const string DefaultModel = "meta/muse-ember";
 
     public string ApiKey { get; set; } = "";
 
-    /// <summary>Used until a model is picked in Settings.</summary>
+    /// <summary>The parser's model until one is picked in Settings; the other tasks have <see cref="AiTasks.DefaultModel"/>.</summary>
     public string Model { get; set; } = DefaultModel;
 
     public string BaseUrl { get; set; } = "https://openrouter.ai/api/v1/";

@@ -57,13 +57,11 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
         s.Db.AppSettings.Where(x => x.Name.StartsWith("OpenRouter:")).ExecuteDeleteAsync();
 
     [Fact]
-    public async Task Voice_input_is_off_until_a_model_is_picked_and_its_picker_lists_every_model_after_off()
+    public async Task The_voice_picker_lists_every_model_after_off()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await ClearAsync(s);
 
-        // Off by default, so voice input comes on only once a model was picked and its check heard the sample.
-        (await Store(s).GetModelAsync(AiTask.Transcriber, default)).Should().Be(AiTasks.Off);
         (await Store(s).PickerModelsAsync(AiTask.Transcriber, default))!.Select(m => m.Id).Should().Equal(
             AiTasks.Off, "elevenlabs/scribe-v2", "fish-audio/transcribe-2-pro:free", "microsoft/mai-transcribe-2.5", "openai/gpt-4o-mini-transcribe");
     }
@@ -96,7 +94,7 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
     }
 
     [Fact]
-    public async Task The_microphone_shows_only_with_a_key_and_a_model()
+    public async Task The_microphone_shows_with_a_key_until_voice_input_is_turned_off()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         try
@@ -106,10 +104,7 @@ public class TranscriberSettingsTests(PostgresFixture fixture) : IClassFixture<P
             (await transcriber.IsAvailableAsync(default)).Should().BeFalse("there is no key");
 
             await store.SetKeyAsync("sk-or-v1-test-key-0123456789abcdefWXYZ", default);
-            (await transcriber.IsAvailableAsync(default)).Should().BeFalse("no model is picked");
-
-            await store.SetModelAsync(AiTask.Transcriber, "microsoft/mai-transcribe-2.5", default);
-            (await transcriber.IsAvailableAsync(default)).Should().BeTrue();
+            (await transcriber.IsAvailableAsync(default)).Should().BeTrue("it has a default model");
 
             await store.SetModelAsync(AiTask.Transcriber, AiTasks.Off, default);
             (await transcriber.IsAvailableAsync(default)).Should().BeFalse("voice input is off");
