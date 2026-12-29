@@ -140,11 +140,15 @@ public class SignInLogTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var logs = new LogCapture();
         var plan = new FakePasskeys.Plan();
         await using var app = App(logs, plan);
-        var (client, email) = await app.SignedInClientAsync();
+        var (email, password) = await app.CreateUserAsync();
+        var client = app.NewClient();
+        await AppFactory.LoginAsync(client, email, password);
         var id = plan.UserId = await UserIdAsync(email);
         var token = await AppFactory.TokenAsync(client, "/settings");
 
-        await AppFactory.PostAsync(client, "/account/passkey/creation-options", token);
+        var options = new HttpRequestMessage(HttpMethod.Post, "/account/passkey/creation-options") { Content = JsonContent.Create(new { password }) };
+        options.Headers.Add("RequestVerificationToken", token);
+        (await client.SendAsync(options)).StatusCode.Should().Be(HttpStatusCode.OK);
         var register = new HttpRequestMessage(HttpMethod.Post, "/account/passkey/register") { Content = JsonContent.Create(new { credential = "{}" }) };
         register.Headers.Add("RequestVerificationToken", token);
         (await client.SendAsync(register)).StatusCode.Should().Be(HttpStatusCode.NoContent);

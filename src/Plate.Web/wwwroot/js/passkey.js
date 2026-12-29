@@ -75,27 +75,40 @@
             if (response.status === 401) {
                 location.href = "/account/login?returnUrl=" + encodeURIComponent(location.pathname + location.search);
             }
-            throw new Error(String(response.status));
+            const error = new Error(String(response.status));
+            // The server's own words for what was wrong with the form (a wrong password).
+            error.text = response.status === 400 ? await response.text() : "";
+            throw error;
         }
         return response;
     }
 
     const cancelled = (e) => e && (e.name === "AbortError" || e.name === "NotAllowedError");
 
-    async function register(button) {
+    // Asks for the password first (Security.cshtml). The sheet stays open after a wrong one or a closed Face ID.
+    async function register(form) {
+        const button = form.querySelector("[type=submit]");
+        const password = form.querySelector("[name=password]").value;
+        const wrong = form.querySelector("[data-passkey-error]");
+        wrong.hidden = true;
         button.disabled = true;
         try {
-            const options = await (await post("/account/passkey/creation-options")).json();
+            const options = await (await post("/account/passkey/creation-options", { password })).json();
             const credential = await navigator.credentials.create({ publicKey: creationOptions(options) });
             await post("/account/passkey/register", { credential: credentialJson(credential) });
+            window.gymSheet.hide();
             if (window.gymNav) {
                 window.gymNav("/settings/security", { push: false });
             } else {
                 location.reload();
             }
         } catch (e) {
-            if (!cancelled(e) && e.message !== "401") {
-                window.gymToast(t("Couldn't add the passkey. Try again."));
+            if (e.text) {
+                // In the sheet, not a toast, which would cover the button.
+                wrong.textContent = e.text;
+                wrong.hidden = false;
+            } else if (!cancelled(e) && e.message !== "401") {
+                window.gymToast(e.message === "429" ? t("Too many requests. Try again shortly.") : t("Couldn't add the passkey. Try again."));
             }
         } finally {
             button.disabled = false;
@@ -156,7 +169,17 @@
         button.hidden = false;
         const row = button.closest("[data-passkey-row]");
         if (row) row.hidden = false;
-        button.addEventListener("click", () => register(button));
+    });
+
+    window.gymModule("passkey-form", (form) => {
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            register(form);
+        });
+        form.closest(".sheet").addEventListener("sheet:close", () => {
+            form.reset();
+            form.querySelector("[data-passkey-error]").hidden = true;
+        });
     });
 
     window.gymModule("passkey-login", (button) => {

@@ -11,17 +11,30 @@ namespace Plate.Web.Controllers;
 
 public record PasskeyCredential(string? Credential, string? ReturnUrl);
 
+public record PasskeyPassword(string? Password);
+
 /// <summary>
 /// Passkey (Face ID / Touch ID) registration and sign-in through ASP.NET Core Identity. The browser side is
 /// wwwroot/js/passkey.js. Sign-in is usernameless, so the request options never name an account.
 /// </summary>
 public class PasskeyController(SignInManager<AppUser> signIn, UserManager<AppUser> users, ILogger<PasskeyController> logger) : Controller
 {
+    /// <summary>
+    /// The start of adding a passkey, which needs the account's password: a passkey signs in and opens the admin area
+    /// by itself, so someone with a signed-in phone in their hand must not be able to add one of their own. The
+    /// protected state this answers with is what <see cref="Register"/> can't do without.
+    /// </summary>
     [HttpPost("account/passkey/creation-options")]
     [EnableRateLimiting(RateLimits.PasskeyCreationOptions)]
-    public async Task<IActionResult> CreationOptions()
+    public async Task<IActionResult> CreationOptions([FromBody] PasskeyPassword? body)
     {
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
+        if (!await users.CheckPasswordAsync(user, body?.Password ?? ""))
+        {
+            logger.LogWarning("Passkey not added, wrong password: user {UserId} from {Ip}", user.Id, HttpContext.Connection.RemoteIpAddress);
+            throw new ValidationException("The current password is wrong.");
+        }
+
         var name = await users.GetUserNameAsync(user) ?? "Gym";
         var options = await signIn.MakePasskeyCreationOptionsAsync(new PasskeyUserEntity
         {

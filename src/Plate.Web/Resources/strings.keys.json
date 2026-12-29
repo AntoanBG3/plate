@@ -780,6 +780,7 @@
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
     "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml",
+    "src/Plate.Web/Views/Settings/Security.cshtml",
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
@@ -894,6 +895,9 @@
   ],
   "Confirm, then open Plate from the new icon.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
+  ],
+  "Continue": [
+    "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
   "Copied 1 item.": [
     "src/Plate.Web/Controllers/FoodController.cs"
@@ -3449,6 +3453,9 @@
   "So it can be corrected for everyone.": [
     "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
+  "So that nobody else holding your phone can add one.": [
+    "src/Plate.Web/Views/Settings/Security.cshtml"
+  ],
   "Some foods have no fiber or saturated fat value, so these are at least what is shown.": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -3856,6 +3863,7 @@
     "src/Plate.Core/Nutrition/RecipeMath.cs"
   ],
   "The current password is wrong.": [
+    "src/Plate.Web/Controllers/PasskeyController.cs",
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "The detailed estimate didn't come back, so these are rough numbers. Check them.": [
