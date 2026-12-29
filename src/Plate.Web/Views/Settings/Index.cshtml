@@ -57,7 +57,7 @@
 <section class="section">
     <div class="list even">
         @{ Row("/settings/general", "settings", L["General"], general); }
-        @{ Row("/settings/notifications", "bell", L["Notifications"], Model.WeighInReminder ? L["Weigh-in at {0}", Model.WeighInReminderTime.ToString("HH:mm")] : null); }
+        @{ Row("/settings/notifications", "bell", L["Notifications"], !Model.WeighInReminder ? null : ViewData["ReminderReaches"] is true ? L["Weigh-in at {0}", Model.WeighInReminderTime.ToString("HH:mm")] : L["Off on every device"]); }
         @{ Row("/settings/security", "lock", L["Sign-in & security"], passkeys == 0 ? L["Password only"] : L.Count(passkeys, "1 passkey", "{0} passkeys")); }
         @{ Row("/settings/install", "add-home", L["Add to Home Screen"], null); }
     </div>

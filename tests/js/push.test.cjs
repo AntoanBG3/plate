@@ -76,10 +76,13 @@ function browser({ owner = "A", stored = {}, permission = "granted", subscribed 
     const listeners = {};
     const modules = {};
     const toasts = [];
-    const storage = (map) => ({
+    const storage = (map) => new Proxy({
         getItem: (k) => map.get(k) ?? null,
         setItem: (k, v) => map.set(k, String(v)),
         removeItem: (k) => map.delete(k),
+    }, {
+        ownKeys: () => [...map.keys()], // Object.keys() of a real storage lists what is stored
+        getOwnPropertyDescriptor: (_, k) => map.has(k) ? { value: map.get(k), enumerable: true, configurable: true } : undefined,
     });
     const sub = {
         endpoint: "https://web.push.apple.com/new",
@@ -160,6 +163,29 @@ test("logging out sends the address of this browser with the form", () => {
     const form = { matches: (s) => s.includes("/account/logout"), elements: { pushEndpoint: { value: "" } } };
     b.listeners.submit.forEach((fn) => fn({ target: form }));
     assert.equal(form.elements.pushEndpoint.value, "https://web.push.apple.com/new");
+});
+
+test("logging out, here or everywhere, leaves the switch off for the next sign-in", async () => {
+    for (const action of ["/account/logout", "/settings/logout-everywhere"]) {
+        const b = browser({ stored: on });
+        await settle();
+        b.listeners.submit.forEach((fn) => fn({ target: { matches: () => false, elements: {} } }));
+        assert.equal(b.local.has("plate.push.A"), true, "any other form changes nothing");
+        b.listeners.submit.forEach((fn) => fn({ target: { matches: (s) => s.includes(action), elements: {} } }));
+        assert.deepEqual([b.local.has("plate.push.A"), b.session.has("plate.push.checked.A")], [false, false], action);
+    }
+});
+
+test("signed out by another device, this one is told of again after signing in", async () => {
+    const before = browser({ stored: on });
+    await settle();
+    const stores = { local: before.local, session: before.session };
+    const signedOut = browser({ owner: "", stores });
+    await settle();
+    assert.equal(signedOut.requests.length, 0);
+    const back = browser({ stores });
+    await settle();
+    assert.deepEqual(back.requests.map((r) => r.url), ["/push/subscribe"]);
 });
 
 test("a rest is announced with the seconds left, survives locking the phone, and is called off once", async () => {

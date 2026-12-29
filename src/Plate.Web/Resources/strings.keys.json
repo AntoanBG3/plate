@@ -2518,6 +2518,9 @@
   "Off here: what is turned on below won't reach this device.": [
     "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
+  "Off on every device": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "Off the target": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],

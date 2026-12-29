@@ -32,6 +32,8 @@ public class PushSubscriptions(AppDbContext db, ICurrentUser currentUser, PushSe
         await db.PushSubscriptions.Where(s => !kept.Contains(s.Id)).ExecuteDeleteAsync(ct);
     }
 
+    public Task<bool> AnyAsync(CancellationToken ct) => db.PushSubscriptions.AnyAsync(ct);
+
     public Task RemoveAsync(string endpoint, CancellationToken ct) =>
         db.PushSubscriptions.Where(s => s.Endpoint == endpoint).ExecuteDeleteAsync(ct);
 
