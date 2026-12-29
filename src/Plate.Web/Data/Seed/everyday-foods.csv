@@ -14,6 +14,9 @@ cheese,kashkaval|kashkaval cheese|yellow cheese,кашкавал|краве ка
 cheese,curd|curd cheese|quark|izvara,извара,reference:Извара,,"usda:Cheese, cottage, creamed, large or small curd"
 cheese,cottage cheese,котидж|котидж сирене|зърнесто сирене,"usda:Cheese, cottage, creamed, large or small curd",,
 eggs,egg|chicken egg|hen egg,яйце|кокоше яйце,"usda:Egg, whole, raw, fresh","usda:Egg, whole, cooked, hard-boiled",
+eggs,boiled egg|hard-boiled egg|hard boiled egg|soft-boiled egg,варено яйце|варени яйца|твърдо сварено яйце|твърдо сварени яйца|рохко яйце|рохки яйца,"usda:Egg, whole, cooked, hard-boiled",,
+eggs,fried egg,пържено яйце|пържени яйца|яйце на очи|яйца на очи,"usda:Egg, whole, cooked, fried",,
+eggs,poached egg,поширано яйце|поширани яйца|забулено яйце|забулени яйца,"usda:Egg, whole, cooked, poached",,
 meat,chicken|chicken meat,пиле|пилешко|пилешко месо,"usda:Chicken, broilers or fryers, meat only, raw","usda:Chicken, broilers or fryers, meat only, cooked, roasted",
 meat,chicken breast|chicken fillet,пилешки гърди|пилешка гърда|пилешко филе|пилешки филета,"usda:Chicken, breast, boneless, skinless, raw","usda:Chicken, broilers or fryers, breast, meat only, cooked, roasted",
 meat,grilled chicken breast|grilled chicken fillet|grilled chicken breast fillet,пилешко филе на скара|пилешки гърди на скара|пилешки гърди на грил|пилешко филе на грил,"usda:Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",,

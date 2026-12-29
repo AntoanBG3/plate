@@ -115,6 +115,20 @@ public class PortionTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         unknown.Notes.Select(n => n.Format).Should().Contain(Portions.NoPackNote);
     }
 
+    [Theory]
+    [InlineData("boiled eggs", "варени яйца", 3, 150)] // matched an egg yolk before everyday-foods.csv named them
+    [InlineData("fried eggs", "яйца на очи", 2, 92)]
+    [InlineData("apple", "ябълка", 1, 182)]
+    [InlineData("tomatoes", "домати", 2, 246)]
+    public async Task Common_foods_are_counted_in_pieces(string en, string bg, int count, int grams)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        var row = (await s.Matcher.ResolveAsync($"{count} {bg}", [Live(en, bg, 77, true, false, count, "piece")], default)).Single();
+
+        row.Grams.Should().Be(grams, "the count times the piece weight in portion-weights.csv, not the parser's guess");
+    }
+
     [Fact]
     public async Task Without_an_amount_the_usual_amount_still_wins()
     {
