@@ -161,7 +161,7 @@ else if (Model.CutChecks.Count > 0)
             {
                 CutCheckKind.TooFast => L["You're losing about {0}% of your weight a week, faster than planned. Fast cuts cost more muscle; your target will adjust, or lower the rate in Settings.", check.LossPercentPerWeek?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)],
                 CutCheckKind.ProteinLow => L["Protein averaged {0} g this week, under your minimum of {1} g.", check.ProteinG, check.ProteinMinG],
-                _ => L["You've been cutting for 12 weeks. A 2-week break at maintenance can help you keep muscle and stick with it."],
+                _ => L["You've been cutting for {0} weeks. A 2-week break at maintenance can help you keep muscle and stick with it.", check.Weeks],
             })</p>
         }
         <div class="check-in-actions">

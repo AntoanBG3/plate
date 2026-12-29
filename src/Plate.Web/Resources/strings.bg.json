@@ -694,7 +694,7 @@
   "End the break now": "Прекрати почивката сега",
   "You're losing about {0}% of your weight a week, faster than planned. Fast cuts cost more muscle; your target will adjust, or lower the rate in Settings.": "Сваляш около {0}% от теглото си на седмица, по-бързо от планираното. При бързо отслабване се губи повече мускулна маса; целта ти ще се коригира, или намали темпото в Настройки.",
   "Protein averaged {0} g this week, under your minimum of {1} g.": "Протеинът е средно {0} г тази седмица, под минимума ти от {1} г.",
-  "You've been cutting for 12 weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": "Отслабваш от 12 седмици. Двуседмична почивка на поддържащи калории може да ти помогне да запазиш мускулите и да издържиш.",
+  "You've been cutting for {0} weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": "Отслабваш от {0} седмици. Двуседмична почивка на поддържащи калории може да ти помогне да запазиш мускулите и да издържиш.",
   "Take a 2-week break": "Вземи 2 седмици почивка",
   "Dismiss for a week": "Скрий за седмица",
   "A diet break pauses a cut.": "Почивката от диетата е пауза в отслабването.",

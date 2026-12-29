@@ -4291,7 +4291,7 @@
   "You're losing about {0}% of your weight a week, faster than planned. Fast cuts cost more muscle; your target will adjust, or lower the rate in Settings.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
-  "You've been cutting for 12 weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": [
+  "You've been cutting for {0} weeks. A 2-week break at maintenance can help you keep muscle and stick with it.": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Your BMI is {0}. From 30 up, more weight raises the risk of heart disease and diabetes.": [

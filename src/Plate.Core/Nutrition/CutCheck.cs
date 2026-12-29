@@ -1,3 +1,4 @@
+using Plate.Core.Analysis;
 using Plate.Core.Domain;
 
 namespace Plate.Core.Nutrition;
@@ -10,14 +11,15 @@ public enum CutCheckKind
     /// <summary>The weekly protein average is under the minimum.</summary>
     ProteinLow,
 
-    /// <summary>12 weeks into a cut: offer a diet break.</summary>
+    /// <summary>12 weeks or more into a cut: offer a diet break.</summary>
     BreakOffer,
 }
 
 /// <param name="LossPercentPerWeek">For <see cref="CutCheckKind.TooFast"/>.</param>
 /// <param name="ProteinG">For <see cref="CutCheckKind.ProteinLow"/>: the weekly average.</param>
 /// <param name="ProteinMinG">For <see cref="CutCheckKind.ProteinLow"/>: the minimum it is under.</param>
-public record CutCheckIn(CutCheckKind Kind, decimal? LossPercentPerWeek = null, decimal? ProteinG = null, int? ProteinMinG = null);
+/// <param name="Weeks">For <see cref="CutCheckKind.BreakOffer"/>: the full weeks since the cut began.</param>
+public record CutCheckIn(CutCheckKind Kind, decimal? LossPercentPerWeek = null, decimal? ProteinG = null, int? ProteinMinG = null, int? Weeks = null);
 
 /// <summary>Check-ins during a cut and the diet break that pauses it (SPEC 5.9).</summary>
 public static class CutCheck
@@ -32,6 +34,10 @@ public static class CutCheck
     /// <summary>A goal weight nearer than this is as good as reached.</summary>
     public const decimal MinToGoalKg = 1m;
 
+    /// <summary>The check-ins of this cut are hidden today.</summary>
+    public static bool Dismissed(UserProfile p, DateOnly today) =>
+        p.Goal == Goal.Cut && p.CutCheckDismissedUntil is { } hidden && today <= hidden;
+
     public static bool OnBreak(UserProfile p, DateOnly today) =>
         p.Goal == Goal.Cut && p.DietBreakUntil is { } until && today <= until;
 
@@ -43,7 +49,7 @@ public static class CutCheck
 
     public static IReadOnlyList<CutCheckIn> For(UserProfile p, DateOnly today, IReadOnlyList<WeighIn> weighIns, WeekSummary? week, MacroTarget? targets)
     {
-        if (p.Goal != Goal.Cut || OnBreak(p, today) || p.CutCheckDismissedUntil is { } hidden && today <= hidden)
+        if (p.Goal != Goal.Cut || OnBreak(p, today) || Dismissed(p, today))
         {
             return [];
         }
@@ -58,14 +64,15 @@ public static class CutCheck
             }
         }
 
-        if (week is not null && targets is not null && week.ProteinG < targets.ProteinMinG)
+        // With fewer days the recommendation on the same page says the averages don't show how the person eats.
+        if (week is { LoggedDays: >= Recommendations.MinLoggedDays } && targets is not null && week.ProteinG < targets.ProteinMinG)
         {
             checks.Add(new CutCheckIn(CutCheckKind.ProteinLow, ProteinG: week.ProteinG, ProteinMinG: targets.ProteinMinG));
         }
 
         if (p.CutStartedOn is { } started && today.DayNumber - started.DayNumber >= BreakAfterDays)
         {
-            checks.Add(new CutCheckIn(CutCheckKind.BreakOffer));
+            checks.Add(new CutCheckIn(CutCheckKind.BreakOffer, Weeks: (today.DayNumber - started.DayNumber) / 7));
         }
 
         return checks;

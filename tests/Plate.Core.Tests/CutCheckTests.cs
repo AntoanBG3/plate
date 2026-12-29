@@ -17,7 +17,7 @@ public class CutCheckTests
     private static List<WeighIn> Losing(decimal lossKgPerWeek) =>
         Enumerable.Range(0, 60).Select(i => new WeighIn(Today.AddDays(i - 59), 90m - lossKgPerWeek / 7 * i)).ToList();
 
-    private static WeekSummary Week(decimal protein) => new(7, 2000, protein, 60, 200, 3, 7, null, 0, null, 0);
+    private static WeekSummary Week(decimal protein, int days = 7) => new(days, 2000, protein, 60, 200, 3, 7, null, 0, null, 0);
 
     private static IReadOnlyList<CutCheckIn> Checks(UserProfile p, List<WeighIn> weighIns, WeekSummary? week = null) =>
         CutCheck.For(p, Today, weighIns, week, MacroTargets.Calculate(2000, p, TrendWeight.On(weighIns, Today), Today));
@@ -69,6 +69,7 @@ public class CutCheckTests
         // 1.6 * 80-ish kg trend gives a 130 g minimum here.
         var weighIns = Losing(0.4m).Select(w => w with { WeightKg = 81m }).ToList();
         Checks(Cut(), weighIns, Week(protein)).Any(c => c.Kind == CutCheckKind.ProteinLow).Should().Be(flagged);
+        Checks(Cut(), weighIns, Week(protein, days: 4)).Should().NotContain(c => c.Kind == CutCheckKind.ProteinLow, "the average of 4 days is called unreliable on the same page");
     }
 
     [Theory]
@@ -76,6 +77,10 @@ public class CutCheckTests
     [InlineData(84, true)]
     public void A_break_is_offered_after_12_weeks(int days, bool offered) =>
         Checks(Cut(startedDaysAgo: days), Losing(0.4m)).Any(c => c.Kind == CutCheckKind.BreakOffer).Should().Be(offered);
+
+    [Fact]
+    public void The_break_offer_says_how_long_the_cut_has_really_been() =>
+        Checks(Cut(startedDaysAgo: 146), Losing(0.4m)).Single(c => c.Kind == CutCheckKind.BreakOffer).Weeks.Should().Be(20);
 
     [Fact]
     public void Nothing_shows_when_not_cutting_during_a_break_or_while_dismissed()
