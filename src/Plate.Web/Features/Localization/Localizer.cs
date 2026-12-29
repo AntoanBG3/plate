@@ -24,25 +24,37 @@ public class Localizer
     public const string CatalogueFile = "Resources/strings.bg.json";
     public static readonly CultureInfo Bulgarian = CultureInfo.GetCultureInfo("bg-BG");
 
-    private readonly IReadOnlyDictionary<string, string> bg;
+    private readonly Func<IReadOnlyDictionary<string, string>> bg;
 
-    public Localizer(IReadOnlyDictionary<string, string> catalogue) => bg = catalogue;
+    public Localizer(IReadOnlyDictionary<string, string> catalogue) : this(() => catalogue) { }
 
-    public static Localizer Load(string contentRoot)
+    private Localizer(Func<IReadOnlyDictionary<string, string>> catalogue) => bg = catalogue;
+
+    /// <summary>With <paramref name="reload"/> (development) an edited catalogue shows on the next page load, without a restart.</summary>
+    public static Localizer Load(string contentRoot, bool reload = false)
     {
         var path = Path.Combine(contentRoot, CatalogueFile);
-        var catalogue = File.Exists(path)
-            ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? []
-            : [];
-        return new Localizer(catalogue);
+        var (read, catalogue) = (File.GetLastWriteTimeUtc(path), Read(path));
+        return reload ? new Localizer(Current) : new Localizer(catalogue);
+
+        IReadOnlyDictionary<string, string> Current()
+        {
+            var written = File.GetLastWriteTimeUtc(path);
+            if (written != read) (catalogue, read) = (Read(path), written);
+            return catalogue;
+        }
     }
+
+    private static Dictionary<string, string> Read(string path) => File.Exists(path)
+        ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? []
+        : [];
 
     public static bool IsBulgarian => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "bg";
 
     /// <summary>The culture for month and day names: Bulgarian, or the invariant (English) names.</summary>
     public static CultureInfo DateCulture => IsBulgarian ? Bulgarian : CultureInfo.InvariantCulture;
 
-    public string this[string key] => IsBulgarian && bg.TryGetValue(key, out var text) ? text : key;
+    public string this[string key] => IsBulgarian && bg().TryGetValue(key, out var text) ? text : key;
 
     public string this[string format, params object?[] args] =>
         string.Format(CultureInfo.InvariantCulture, this[format], args);
@@ -122,12 +134,12 @@ public class Localizer
 
     /// <summary>A seeded exercise's name in the language the interface isn't in; null for a user's own exercise.</summary>
     public string? ExerciseInOtherLanguage(Plate.Core.Domain.Exercise exercise) =>
-        exercise.OwnerUserId is not null ? null : IsBulgarian ? exercise.Name : bg.GetValueOrDefault(exercise.Name);
+        exercise.OwnerUserId is not null ? null : IsBulgarian ? exercise.Name : bg().GetValueOrDefault(exercise.Name);
 
     /// <summary>"45 min" or "1 h 5 min" in the user's language.</summary>
     public string Duration(TimeSpan span) => span.TotalHours >= 1
         ? this["{0} h {1} min", (int)span.TotalHours, span.Minutes]
         : this["{0} min", Math.Max(0, span.Minutes)];
 
-    public IReadOnlyDictionary<string, string> Catalogue => bg;
+    public IReadOnlyDictionary<string, string> Catalogue => bg();
 }
