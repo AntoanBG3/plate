@@ -1,4 +1,6 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
+using Plate.Core.Domain;
 
 namespace Plate.E2E.Tests;
 
@@ -138,6 +140,44 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await choose.IsVisibleAsync()).Should().BeFalse();
         await phone.Page.Locator("#copy-meals .fd-copy-row", new() { HasText = "Обяд" }).TapAsync();
         await phone.Page.Locator("#meal-snack .fd-entry", new() { HasText = "Rice" }).WaitForAsync();
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task At_320_px_a_foods_name_leaves_its_label_free_and_a_barcode_shows_whole(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, 320, "bg-BG");
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        var userId = await app.UserIdAsync(phone);
+        var food = new FoodItem
+        {
+            Name = "Кисело мляко с дълго име от млекарницата в квартала", Barcode = "3800012345678", OwnerUserId = userId, AddedByUserId = userId,
+            Source = FoodSource.Manual, KcalPer100g = 62, ProteinPer100g = 3, CarbsPer100g = 4, FatPer100g = 4,
+        };
+        var entry = new FoodLogEntry
+        {
+            UserId = userId, Date = DateOnly.FromDateTime(DateTime.UtcNow), Meal = Meal.Lunch, Description = "Кисело мляко", FoodItem = food,
+            Grams = 100, Kcal = 62, ProteinG = 3, CarbsG = 4, FatG = 4, Source = EntrySource.Search, CreatedAt = DateTimeOffset.UtcNow,
+        };
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            db.FoodLog.Add(entry);
+            await db.SaveChangesAsync();
+        }
+
+        // Both are measured before either fails the test.
+        using var both = new AssertionScope();
+        const string cut = "e => e.scrollWidth - e.clientWidth";
+        await phone.GoAsync($"/food/entries/{entry.Id}");
+        (await phone.Page.Locator("[data-change-food] .row-main").EvaluateAsync<int>(cut)).Should().BeLessThanOrEqualTo(0, "the label isn't squeezed under the name");
+        (await phone.Page.Locator("[data-change-food] .row-value").InnerTextAsync()).Should().Contain("Кисело");
+
+        await phone.GoAsync($"/settings/foods/{food.Id}");
+        (await phone.Page.InputValueAsync("#barcode")).Should().Be("3800012345678");
+        (await phone.Page.Locator("#barcode").EvaluateAsync<int>(cut)).Should().BeLessThanOrEqualTo(0, "all 13 digits show");
+        (await phone.Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - window.innerWidth")).Should().BeLessThanOrEqualTo(0);
         phone.ShouldHaveNoErrors();
     }
 }
