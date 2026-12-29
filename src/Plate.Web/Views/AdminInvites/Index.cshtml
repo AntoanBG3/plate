@@ -27,7 +27,7 @@
 
 <section class="section">
     <h2 class="section-title">New invite</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/invites" class="list">
+    <form method="post" asp-antiforgery="true" action="/admin/invites" class="list" data-passkey="confirmed">
         <div class="field-row">
             <label for="note">Note</label>
             <input id="note" name="note" type="text" maxlength="@InviteRules.MaxNoteLength" placeholder="Ivan from the gym" />

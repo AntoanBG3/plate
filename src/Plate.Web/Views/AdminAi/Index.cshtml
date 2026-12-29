@@ -22,7 +22,7 @@
                 }
             </span>
         </div>
-        <form method="post" asp-antiforgery="true" action="/admin/ai/key">
+        <form method="post" asp-antiforgery="true" action="/admin/ai/key" data-passkey="confirmed">
             <div class="field-row stacked">
                 <label for="apiKey" class="sr-only">New key</label>
                 <input id="apiKey" type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="@OpenRouterSettings.MaxLength" required placeholder="Paste a new key" />
@@ -37,7 +37,7 @@
         }
         @if (Model.Key.Source == KeySource.Settings)
         {
-            <form method="post" asp-antiforgery="true" action="/admin/ai/key/remove" class="row" style="padding-top: 0; padding-bottom: 0" data-confirm="Remove the saved key? Food parsing falls back to the server's key, or the simple parser.">
+            <form method="post" asp-antiforgery="true" action="/admin/ai/key/remove" data-passkey="confirmed" class="row" style="padding-top: 0; padding-bottom: 0" data-confirm="Remove the saved key? Food parsing falls back to the server's key, or the simple parser.">
                 <button type="submit" class="btn btn-plain" style="padding: 0; color: var(--destructive)">Remove key</button>
             </form>
         }

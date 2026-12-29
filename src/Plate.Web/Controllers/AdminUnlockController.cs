@@ -34,11 +34,25 @@ public class AdminUnlockController(
         return View(new AdminUnlockViewModel(SafeAdminUrl(returnUrl), hasPasskey));
     }
 
+    /// <summary>
+    /// What the browser asks the passkey with. 204 when none is needed: with <paramref name="unless"/> "unlocked" while
+    /// the area is open, with "confirmed" while a passkey used lately still counts, with a minute left to send what it
+    /// was asked for. 409 for an account without a passkey; the unlock page says what to do then.
+    /// </summary>
     [HttpPost("unlock/options")]
     [EnableRateLimiting(RateLimits.AdminUnlock)]
-    public async Task<IActionResult> UnlockOptions()
+    public async Task<IActionResult> UnlockOptions(string? unless)
     {
         var user = await users.GetUserAsync(User) ?? throw new NotFoundException();
+        var now = time.GetUtcNow();
+        if (unless is not null
+            && await AdminUnlock.ReadAsync(HttpContext, users, user, now) is { } unlock
+            && (unless == "unlocked" || (unless == "confirmed" && unlock.IsConfirmed(now, TimeSpan.FromMinutes(1)))))
+        {
+            return NoContent();
+        }
+
+        if ((await users.GetPasskeysAsync(user)).Count == 0) return Conflict();
         // Scoped to this account's own passkeys, so another account's passkey can't even be offered.
         return Content(await signIn.MakePasskeyRequestOptionsAsync(user), "application/json");
     }
@@ -70,13 +84,15 @@ public class AdminUnlockController(
 
         // Keeps the passkey's signature counter current, as a sign-in does.
         await users.AddOrUpdatePasskeyAsync(user, result.Passkey);
+        var wasOpen = await AdminUnlock.ReadAsync(HttpContext, users, user, time.GetUtcNow()) is not null;
         await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
         var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
-        await audit.WriteAsync(AuditActions.Unlock, null, device, ct);
-        notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {device} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
+        await audit.WriteAsync(AuditActions.Unlock, null, wasOpen ? $"{device}, asked again" : device, ct);
+        // Asked again while open: the area was already announced, and what it was asked for has its own audit row.
+        if (!wasOpen) notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {device} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
         return Json(new { redirect = SafeAdminUrl(body.ReturnUrl) });
     }
 
     private string SafeAdminUrl(string? returnUrl) =>
-        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/admin", StringComparison.Ordinal) ? returnUrl : "/admin";
+        Url.IsLocalUrl(returnUrl) && AdminUnlock.IsPage(returnUrl) ? returnUrl! : "/admin";
 }

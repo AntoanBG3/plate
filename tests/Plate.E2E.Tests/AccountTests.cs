@@ -188,9 +188,8 @@ public class AccountTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("[data-module=passkey-login]").TapAsync();
         await phone.Page.WaitForURLAsync(url => !url.Contains("/account/login"));
 
-        // And unlock the admin area.
+        // And unlock the admin area, whose page asks for it by itself.
         await phone.GoAsync("/admin/unlock");
-        await phone.Page.Locator("[data-module=passkey-unlock]").TapAsync();
         await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin") && !url.Contains("/unlock"));
         (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("Lock now");
         phone.ShouldHaveNoErrors();

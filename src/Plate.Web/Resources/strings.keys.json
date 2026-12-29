@@ -890,7 +890,7 @@
   "Concentration curl": [
     "exercise"
   ],
-  "Confirm it's you with one of this account's passkeys. The admin area stays open for 30 minutes after the last page, and 4 hours at most.": [
+  "Confirm it's you with one of this account's passkeys. The admin area stays open for 12 hours after the last page, and 7 days at most.": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml"
   ],
   "Confirm, then open Plate from the new icon.": [

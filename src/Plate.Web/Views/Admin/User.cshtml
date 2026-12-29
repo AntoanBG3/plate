@@ -10,7 +10,7 @@
 </header>
 <partial name="_AdminNav" />
 
-<form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id">
+<form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id" data-passkey="confirmed">
     <div class="list">
         <div class="field-row is-wide"><label for="name">Name</label><input id="name" type="text" name="name" value="@Model.Name" maxlength="@Plate.Core.Domain.ProfileLimits.MaxNameLength" required autocomplete="off" /></div>
         <div class="field-row is-wide"><label for="email">Email</label><input id="email" type="email" name="email" value="@Model.Email" maxlength="@Plate.Web.Features.Users.UserCreator.MaxEmailLength" required autocomplete="off" /></div>
@@ -21,7 +21,7 @@
 
 <section class="section">
     <h2 class="section-title">Delete account</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id/delete" data-confirm="Delete @Model.Email and all their data? This can't be undone." data-confirm-action="Delete">
+    <form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id/delete" data-passkey="confirmed" data-confirm="Delete @Model.Email and all their data? This can't be undone." data-confirm-action="Delete">
         <div class="list">
             <div class="field-row is-wide"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" placeholder="@Model.Email" required autocomplete="off" /></div>
         </div>

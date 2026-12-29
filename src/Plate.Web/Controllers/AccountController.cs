@@ -1,5 +1,6 @@
 using Plate.Web.Data;
 using Plate.Web.Features;
+using Plate.Web.Features.Admin;
 using Plate.Web.Features.Localization;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -12,7 +13,7 @@ namespace Plate.Web.Controllers;
 [Route("account")]
 public class AccountController(
     SignInManager<AppUser> signIn, UserManager<AppUser> users, IPasswordHasher<AppUser> hasher,
-    Plate.Web.Features.Push.PushSubscriptions push, ILogger<AccountController> logger) : Controller
+    Plate.Web.Features.Push.PushSubscriptions push, TimeProvider time, ILogger<AccountController> logger) : Controller
 {
     // A real hash to check against when the email is unknown, so both paths cost one password hash.
     private static string? dummyHash;
@@ -70,8 +71,13 @@ public class AccountController(
             await push.RemoveAsync(pushEndpoint, ct);
         }
 
+        if (User.IsInRole(AdminPolicy.Role) && await users.GetUserAsync(User) is { } dev)
+        {
+            await AdminUnlock.LockAsync(HttpContext, users, dev, time.GetUtcNow());
+        }
+
         await signIn.SignOutAsync();
-        await Plate.Web.Features.Admin.AdminUnlock.LockAsync(HttpContext);
+        await AdminUnlock.ForgetAsync(HttpContext);
         logger.LogInformation("Signed out: user {UserId}", userId);
         return Redirect("/account/login");
     }

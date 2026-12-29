@@ -143,27 +143,129 @@
         }
     }
 
-    // The admin area's unlock (SPEC 12): one of this account's own passkeys, with Face ID or Touch ID.
-    async function unlock(button) {
-        button.disabled = true;
-        try {
-            const options = await (await post("/admin/unlock/options")).json();
-            const credential = await navigator.credentials.get({ publicKey: requestOptions(options) });
-            const returnUrl = new URLSearchParams(location.search).get("returnUrl");
-            const result = await (await post("/admin/unlock", { credential: credentialJson(credential), returnUrl })).json();
-            location.href = result.redirect;
-        } catch (e) {
-            if (!cancelled(e) && e.message !== "401") {
-                window.gymToast(t("That passkey didn't work. Try again."));
-            }
-            button.disabled = false;
+    // The admin area's unlock (SPEC 12): one of this account's own passkeys, with Face ID or Touch ID. `unless` says
+    // when the server needs none: "unlocked" while the area is open, "confirmed" while one was used minutes ago.
+    async function askAdmin(unless, returnUrl, signal) {
+        const asked = await post("/admin/unlock/options" + (unless ? "?unless=" + unless : ""), null, signal);
+        if (asked.status === 204) {
+            return null;
+        }
+        const options = requestOptions(await asked.json());
+        const shown = performance.now();
+        const credential = await navigator.credentials.get({ publicKey: options, signal }).catch((e) => {
+            // Sooner than anyone could close the sheet: the browser wants a tap right before it.
+            throw e.name === "NotAllowedError" && performance.now() - shown < 400 ? new Error("refused") : e;
+        });
+        return (await post("/admin/unlock", { credential: credentialJson(credential), returnUrl }, signal)).json();
+    }
+
+    function unlockFailed(e) {
+        if (!cancelled(e) && e.message !== "401") {
+            window.gymToast(e.message === "429" ? t("Too many requests. Try again shortly.")
+                : e instanceof TypeError ? t("Couldn't reach the server. Try again with signal.")
+                : t("That passkey didn't work. Try again."));
         }
     }
 
+    // The unlock page asks as it opens. Where the browser wants a tap first, nothing is said and the button is there.
     window.gymModule("passkey-unlock", (button) => {
+        const abort = new AbortController();
+        const unlock = async (tapped) => {
+            button.disabled = true;
+            try {
+                const returnUrl = new URLSearchParams(location.search).get("returnUrl");
+                const result = await askAdmin(null, returnUrl, abort.signal);
+                // Back leads to the page before the unlock page, not to it.
+                location.replace(result.redirect);
+            } catch (e) {
+                if (tapped || e.message !== "refused") {
+                    unlockFailed(e);
+                }
+                button.disabled = false;
+            }
+        };
         button.hidden = false;
-        button.addEventListener("click", () => unlock(button));
+        button.addEventListener("click", () => unlock(true));
+        if (!document.hidden) {
+            unlock(false);
+        }
+        return () => abort.abort();
     });
+
+    // Links and forms marked data-passkey ask at the tap and then go on, so nothing typed is lost: "unlocked" on the
+    // way into the admin area, "confirmed" before what could do harm. The server checks both by itself; without this
+    // script (or without passkeys in the browser) it answers with the unlock page.
+    let asking = false;
+
+    async function askFirst(el, event, again) {
+        if (el.dataset.passkeyDone === "true") {
+            delete el.dataset.passkeyDone;
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (asking) {
+            return;
+        }
+        asking = true;
+        const entering = el.dataset.passkey === "unlocked";
+        // Leaving the page ends the question: its answer belongs to nothing on the next one.
+        const abort = new AbortController();
+        const leave = () => abort.abort();
+        document.addEventListener("gym:beforeswap", leave);
+        try {
+            await askAdmin(el.dataset.passkey, null, abort.signal);
+        } catch (e) {
+            if (abort.signal.aborted) {
+                return;
+            }
+            if (e.message === "409" || e.message === "refused") {
+                // No passkey on the account, or a browser that wants another tap: the page explains, or has a button.
+                const here = entering ? new URL(el.href) : location;
+                location.href = "/admin/unlock?returnUrl=" + encodeURIComponent(here.pathname + here.search);
+            } else if (entering && !cancelled(e) && !["400", "401", "429"].includes(e.message)) {
+                // Cloudflare's session is over (its redirect fails the fetch), or the area is closed: only a page shows which.
+                location.href = el.href;
+            } else if (e instanceof TypeError && el.tagName === "A") {
+                // The same on a page with nothing typed: loading it again brings Cloudflare's login, and then it back.
+                location.reload();
+            } else {
+                unlockFailed(e);
+            }
+            return;
+        } finally {
+            document.removeEventListener("gym:beforeswap", leave);
+            asking = false;
+        }
+        if (el.isConnected) {
+            el.dataset.passkeyDone = "true";
+            again();
+            // Both are read as the event is sent. A form with a field that became invalid sends none.
+            delete el.dataset.passkeyDone;
+            delete el.dataset.confirmed;
+        }
+    }
+
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[data-passkey]");
+        if (link && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            askFirst(link, event, () => link.click());
+        }
+    }, true);
+
+    // After site.js's confirmation, which is also a capture listener and comes first: the sheet's answer stands.
+    document.addEventListener("submit", (event) => {
+        const form = event.target.closest("form[data-passkey]");
+        if (form) {
+            const submitter = event.submitter;
+            askFirst(form, event, () => {
+                if (form.dataset.confirm) {
+                    form.dataset.confirmed = "true";
+                }
+                form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+            });
+        }
+    }, true);
 
     window.gymModule("passkey-add", (button) => {
         button.hidden = false;

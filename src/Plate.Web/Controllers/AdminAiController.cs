@@ -32,6 +32,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     }
 
     [HttpPost("key")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Sensitive)]
     public async Task<IActionResult> SetKey(string? apiKey, CancellationToken ct)
     {
@@ -49,6 +50,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     }
 
     [HttpPost("key/remove")]
+    [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Sensitive)]
     public async Task<IActionResult> RemoveKey(CancellationToken ct)
     {
