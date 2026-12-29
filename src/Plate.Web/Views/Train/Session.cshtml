@@ -51,7 +51,7 @@
     var exerciseIndex = 0;
 }
 @* A finished workout is read rather than filled in, so on a wide screen its cards stand two by two. *@
-<div class="@(session.IsActive ? null : "pairs")">
+<div class="@(session.IsActive ? null : "pairs")@(Model.ShowRpe ? " has-rpe" : null)">
 @for (var b = 0; b < blocks.Count; b++)
 {
     var block = blocks[b];

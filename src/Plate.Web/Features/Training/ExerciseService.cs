@@ -25,19 +25,20 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
             .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-    public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    public async Task<Exercise> CreateAsync(string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, bool timed, CancellationToken ct)
     {
         var exercise = new Exercise { OwnerUserId = UserId };
-        await SetAsync(exercise, name, primary, equipment, secondary, ct);
+        await SetAsync(exercise, name, primary, equipment, secondary, timed, ct);
         db.Exercises.Add(exercise);
         await db.SaveChangesAsync(ct);
         return exercise;
     }
 
-    /// <summary>Changes the user's own exercise; past workouts and templates that use it show it as it is now.</summary>
-    public async Task UpdateAsync(int id, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    /// <summary>Changes the user's own exercise; past workouts and templates that use it show it as it is now,
+    /// except that a workout already started keeps counting its sets in repetitions or seconds as before.</summary>
+    public async Task UpdateAsync(int id, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, bool timed, CancellationToken ct)
     {
-        await SetAsync(await OwnAsync(id, ct), name, primary, equipment, secondary, ct);
+        await SetAsync(await OwnAsync(id, ct), name, primary, equipment, secondary, timed, ct);
         await db.SaveChangesAsync(ct);
     }
 
@@ -86,7 +87,7 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         await db.Exercises.SingleOrDefaultAsync(e => e.Id == id && e.OwnerUserId == UserId && !e.IsArchived, ct)
         ?? throw new NotFoundException("Exercise not found.");
 
-    private async Task SetAsync(Exercise exercise, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, CancellationToken ct)
+    private async Task SetAsync(Exercise exercise, string name, Muscle primary, Equipment equipment, IReadOnlyList<Muscle> secondary, bool timed, CancellationToken ct)
     {
         if (!Enum.IsDefined(primary) || !Enum.IsDefined(equipment) || secondary.Any(m => !Enum.IsDefined(m)))
         {
@@ -96,6 +97,7 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         exercise.Name = await CheckNameAsync(name, exercise.Id, ct);
         exercise.PrimaryMuscle = primary;
         exercise.Equipment = equipment;
+        exercise.IsTimed = timed;
         exercise.SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList();
     }
 

@@ -68,6 +68,8 @@ public static class ScriptText
         "Some sets are still waiting to send. Try swapping again when you have signal.",
         "That set's exercise no longer exists.",
         "Rest over",
+        "Start timer",
+        "Stop",
         "Waiting for signal",
         "Rest",
         "Next: {0}",

@@ -266,4 +266,49 @@ public class ProgressionTests
 
         s.Sets.Select(t => t.Reps).Should().Equal(11, 10, 10, 10);
     }
+
+    private static readonly ProgressionRules Hold = Rules with { IsBodyweight = true, IsTimed = true };
+
+    private static IReadOnlyList<LoggedSet> Holds(params (decimal Kg, int Seconds)[] sets) =>
+        sets.Select(s => new LoggedSet(s.Kg, 0, Seconds: s.Seconds)).ToList();
+
+    [Fact]
+    public void A_timed_set_is_held_a_little_longer_at_its_own_weight()
+    {
+        var result = Suggest(Hold, Holds((0, 60), (0, 45)))!;
+
+        result.Kind.Should().Be(ProgressionKind.Hold);
+        result.Sets.Should().Equal(new SetTarget(0, 65), new SetTarget(0, 50), new SetTarget(0, 50));
+        result.Reason.ToString().Should().Be("Hold each set 5 s longer");
+        Suggest(Hold, Holds((10, 40)))!.Sets.Should().OnlyContain(s => s == new SetTarget(10, 45));
+    }
+
+    [Fact]
+    public void Holds_stop_growing_at_two_minutes_and_a_longer_one_is_not_cut()
+    {
+        var result = Suggest(Hold, Holds((0, 118), (0, 120), (0, 150)))!;
+        result.Sets.Select(s => s.Reps).Should().Equal(120, 120, 150);
+        result.Reason.ToString().Should().Be("Hold each set 5 s longer");
+
+        Suggest(Hold, Holds((0, 120), (0, 150)))!.Reason.ToString().Should().StartWith("All sets held 120 s");
+    }
+
+    [Fact]
+    public void Repetitions_say_nothing_about_a_hold_nor_the_other_way_round()
+    {
+        Suggest(Hold, Sets((0, 45))).Should().BeNull();
+        Suggest(Rules, Holds((20, 45))).Should().BeNull();
+        Suggest(Hold, [new LoggedSet(0, 0, IsWarmup: true, Seconds: 20)]).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3600, true)]
+    [InlineData(0, false)]
+    [InlineData(3601, false)]
+    public void A_timed_set_is_one_second_to_an_hour(int seconds, bool valid) =>
+        (SetRules.Validate(0, seconds, null, timed: true) is null).Should().Be(valid);
+
+    [Fact]
+    public void Repetitions_keep_their_own_limit() => SetRules.Validate(0, 201, null).Should().NotBeNull();
 }

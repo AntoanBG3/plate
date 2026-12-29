@@ -7,6 +7,7 @@ using Npgsql;
 
 namespace Plate.Web.Features.Training;
 
+/// <param name="Reps">Repetitions, or seconds in a timed exercise: the phone sends one number and the session exercise says which.</param>
 public record LogSetInput(
     Guid ClientId,
     int SessionExerciseId,
@@ -96,6 +97,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                     RepMax = e.RepMax,
                     WorkingSets = e.WorkingSets ?? defaultSets,
                     WeightIncrementKg = increments.GetValueOrDefault(e.ExerciseId) ?? defaultIncrement,
+                    IsTimed = e.Exercise.IsTimed,
                     RestSeconds = e.RestSeconds ?? defaultRest,
                     SupersetGroup = normalizedGroups[i].SupersetGroup,
                 })
@@ -129,10 +131,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             return existing;
         }
 
-        Validate(input.WeightKg, input.Reps, input.Rpe);
-
         var exercise = await db.SessionExercises.Include(e => e.Session).SingleOrDefaultAsync(e => e.Id == input.SessionExerciseId, ct)
             ?? throw new NotFoundException();
+        Validate(input.WeightKg, input.Reps, input.Rpe, exercise.IsTimed);
 
         // Numbered in the order sets are logged, separately for warmups and working sets.
         var lastNumber = await db.Sets
@@ -145,7 +146,8 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             SessionExerciseId = exercise.Id,
             SetNumber = lastNumber + 1,
             WeightKg = input.WeightKg,
-            Reps = input.Reps,
+            Reps = exercise.IsTimed ? 0 : input.Reps,
+            Seconds = exercise.IsTimed ? input.Reps : null,
             Rpe = input.Rpe,
             IsWarmup = input.IsWarmup,
             CompletedAt = CompletedAt(input.CompletedAt, exercise.Session.StartedAt),
@@ -178,12 +180,15 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         return set;
     }
 
-    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int reps, decimal? rpe, CancellationToken ct)
+    /// <param name="amount">Seconds if the set was logged as a timed one, else repetitions.</param>
+    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int amount, decimal? rpe, CancellationToken ct)
     {
-        Validate(weightKg, reps, rpe);
         var set = await db.Sets.SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
+        var timed = set.Seconds is not null;
+        Validate(weightKg, amount, rpe, timed);
         set.WeightKg = weightKg;
-        set.Reps = reps;
+        set.Reps = timed ? 0 : amount;
+        set.Seconds = timed ? amount : null;
         set.Rpe = rpe;
         await db.SaveChangesAsync(ct);
         return set;
@@ -293,6 +298,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 WorkingSets = workingSets,
                 WeightIncrementKg = increments.GetValueOrDefault(id) ?? increment,
                 RestSeconds = rest,
+                IsTimed = live[id].IsTimed,
             };
             session.Exercises.Add(item);
             first ??= item;
@@ -326,6 +332,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .ExecuteDeleteAsync(ct);
             item.ExerciseId = exercise.Id;
             item.WeightIncrementKg = increment;
+            item.IsTimed = exercise.IsTimed;
             await db.SaveChangesAsync(ct);
             return (item.SessionId, item.Id);
         }
@@ -342,6 +349,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             WorkingSets = Math.Max(1, item.WorkingSets - working),
             WeightIncrementKg = increment,
             RestSeconds = item.RestSeconds,
+            IsTimed = exercise.IsTimed,
         };
         item.WorkingSets = working;
         item.WarmupSlots = item.Sets.Count(s => s.IsWarmup);
@@ -547,9 +555,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         return now;
     }
 
-    private static void Validate(decimal weightKg, int reps, decimal? rpe)
+    private static void Validate(decimal weightKg, int amount, decimal? rpe, bool timed)
     {
-        if (SetRules.Validate(weightKg, reps, rpe) is { } error)
+        if (SetRules.Validate(weightKg, amount, rpe, timed) is { } error)
         {
             throw new ValidationException(error);
         }

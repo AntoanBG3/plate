@@ -107,6 +107,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `DefaultWeightIncrementKg` (default 2.5)
 - `DefaultWorkingSets` (default 3)
 - `DefaultRestSeconds` (default 120)
+- `TrackRpe` (default false): shows the RPE field on every set
 - `BarWeightKg` (default 20) and `PlatesKg` (the plates the gym has; default 25, 20, 15, 10, 5, 2.5, 1.25), used by the plate calculator
 
 **Invite** (not user-owned, no user filter; section 9)
@@ -126,6 +127,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 **Exercise**
 - `Id`, `Name`, `PrimaryMuscle` (enum), `SecondaryMuscles` (list of enum, stored as an array column), `Equipment` (Barbell, Dumbbell, Machine, Cable, Bodyweight, Other)
 - `OwnerUserId` (nullable; null means shared seed library, non-null means a user's custom exercise)
+- `IsTimed`: its sets are held for a time instead of counted in repetitions. In the library only Plank and Side plank; a custom exercise chooses.
 - `IsArchived`
 
 Muscle enum: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quads, Hamstrings, Glutes, Calves, Abs.
@@ -153,11 +155,12 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 
 **SessionExercise**
 - `Id`, `SessionId`, `ExerciseId`, `SortOrder`
-- Snapshot of `RepMin`, `RepMax`, `WorkingSets`, `WeightIncrementKg` (from `UserExerciseSettings`, falling back to the profile default), `RestSeconds` and `SupersetGroup` at session start, so editing a template or exercise setting later does not rewrite history.
+- Snapshot of `RepMin`, `RepMax`, `WorkingSets`, `WeightIncrementKg` (from `UserExerciseSettings`, falling back to the profile default), `RestSeconds`, `SupersetGroup` and the exercise's `IsTimed` at session start, so editing a template, an exercise or its settings later does not rewrite history.
 
 **SetEntry**
 - `Id`, `SessionExerciseId`, `SetNumber`
 - `WeightKg`, `Reps`, `Rpe` (nullable, 5 to 10 in 0.5 steps)
+- `Seconds` (nullable, 1 to 3600): how long a timed set was held; `Reps` is then 0. Which of the two a new set gets follows the session exercise's `IsTimed`. The phone sends one number either way, in the `reps` field. Planks logged before timed sets existed keep the repetitions they were entered as.
 - `IsWarmup` (warmups are excluded from progression, volume and e1RM)
 - `CompletedAt` (sent by the client, so a set retried later keeps the time it was actually done)
 - `ClientId` (Guid generated in the browser, unique index) so retried requests are idempotent.
@@ -269,6 +272,8 @@ When sets in the last session used different weights, use the weight of the heav
 **Rising weights:** when the weight in the last session went up from set to set and never down (40, 50, 60, 70), the lighter sets were planned, so only the sets at the top weight follow the rules above. Each lighter set is suggested with its own last weight and reps, capped at the suggested top weight after a deload, and all the working sets count towards the planned number, for Progress and for the reason. Fewer sets than planned are filled with the top weight; with more than planned, the last ones are used, so the top weight is always among them. The reasons name the top weight ("Hit 12 at the top weight, +2.5 kg"; "Top weight: hold 70 kg, add a rep"). When the weight dropped at any point (80, 80, 70), every set is suggested at the heaviest weight.
 
 Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
+
+**Timed exercises** have no rep range: each set keeps its last weight and is suggested 5 s longer, up to 120 s ("Hold each set 5 s longer"). A set already held longer than that keeps its time, and once every set reached 120 s the reason says to add weight or pick a harder variation. Only timed sets count as history for a timed exercise, and only repetitions for another one. RPE changes no suggestion.
 
 Edge cases to test: no history, one prior session only (deload cannot trigger), mixed weights, rising weights (held, progressed, deloaded, more and fewer sets than planned), increment of 1.25 and 5, partial sets logged, warmups present.
 
@@ -752,7 +757,9 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
   - One card per exercise (or one combined card per superset) in order (2026-12 redesign). In an active session one card is open and the others fold to one line: a badge (sets logged of planned, a check once all are), the name (or joined names for a superset), and the plan before any set ("3 sets · 8–12 reps · 55 kg"), then the sets logged ("2 of 3 sets · 80 kg × 10, 10", "3 sets · 28 × 10, 27.5 × 8, 27.5 × 8"). The open card is the one a move, swap or add just focused, else the first with a planned set or warm-up not logged; tapping a folded card opens it and folds the open one, unless that one has a change not saved yet or typed values not logged. Logging a card's (or superset's) last planned set folds it and opens the next card with a set left, wrapping round. A finished session shows every card open. A folded card keeps its rows in the page, so the offline queue and the drafts work on it as on an open one.
   - **Supersets** (`SupersetRules` in Core): contiguous exercises sharing a `SupersetGroup` render as one combined card with a left accent stripe, a "Superset" badge and `A`, `B`, … labels so every member stays visible together without folding between sets. "Next" alternates round-robin across working sets (fewest logged working sets first, breaking ties by order, finishing uneven set counts cleanly; warm-ups stay on their own exercise). Logging a mid-round set skips the rest timer (and clears any earlier timer) so you move straight to the next exercise; finishing a round starts the timer using the longest rest among the round's participants, with Next naming the exercise starting the next round. Both templates and active sessions offer "Superset with next" and "Remove from superset" in each exercise's menu; Move up / Move down reorders within a superset or moves the whole superset block across boundaries, and Reorder normalizes any broken groups. Swapping a superset exercise with sets already logged leaves the partial exercise outside the superset just above it and puts the replacement in its superset slot.
   - An open card shows the name, the plan line ("8–12 reps · 3 sets · rest 2:00"), the progression suggestion as a tinted line, or "First time: pick a weight you could lift 2 or 3 more times." when the exercise has no history and no working set logged yet. Then a table: set number, Last time (that set in the previous session, "26 × 12"), kg and reps inputs pre-filled from the suggestion, and a check button. Below 360 px the Last column is hidden and a "Last time" line with the previous session's working sets shows under the plan instead. Without a suggestion, rows after a logged set are pre-filled from the last set logged in that card. The set next in line (as the rest timer's Next) is lifted, its check ringed in the accent. Add set, Warm-up and Plates are chips under the table.
-  - A logged set's weight and reps can be changed in place; the change saves on its own (no second tap) and the row shows whether it is saving, saved, or not saved yet.
+  - **Timed exercises** have seconds in place of reps, in the rows, the Last column and the folded card ("45 s", or "10 × 45 s" with weight); an empty weight means 0, and the plan line has no rep range. "Start timer" under the table counts into the next set's seconds, beeps at the suggested time and goes on; a second tap stops it, and ✓ stops it and logs the set. It counts from its start time, so a locked phone loses nothing, but leaving the page ends it. Template rows hide the rep range.
+  - **RPE** is off until "Rate sets (RPE)" is turned on under Settings → Training. Then every working set has an optional field between reps and ✓, a list from 10 down to 5 in steps of 0.5; the Last column makes room and the previous session's sets show under the plan, with their ratings ("80 × 8 @8.5"). A finished workout with ratings shows them also while it is off. A rating waits in the offline queue and the drafts with its set.
+  - A logged set's weight, reps (or seconds) and RPE can be changed in place; the change saves on its own (no second tap) and the row shows whether it is saving, saved, or not saved yet.
   - Set rows are numbered by the server, so the numbers stay right after a set is deleted or added.
   - Each exercise's menu has Exercise settings (a note shown under the exercise name, an optional per-exercise weight increase when all sets hit the top reps, and an optional bar weight); the same item is on the template edit page.
   - Barbell exercises (or any with a bar weight set) have a Plates button: the plates per side for a weight, from the bar and plates in Settings. It finds the closest load at or below the weight with the fewest plates, starting from the last working set or the suggestion.
@@ -826,8 +833,8 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
     - Active: everyday life plus about two hours of activity a day, some of it hard (cycling, a sport), or a job on your feet with lifting and carrying.
     - Very active: more than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.
     Under it: "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate." (An hour of lifting is about 3.5 to 5 MET, so 200 to 320 kcal above rest for 80 kg; four a week is 115 to 185 kcal a day against about 220 kcal between inactive and low active.)
-- Training page: weight increase (added when all sets hit the top reps); default working sets (1 to 20, default 3) and default rest timer (0 to 1800 s, default 120 s; both used for new exercises and templates whose own field is left empty; 0 rest turns the timer off); bar and plates (the profile bar weight and which plates the gym has).
-- Custom exercises: create the user's own exercises (name, primary muscle, equipment, optional secondary muscles) and change any of those fields; past workouts and templates show an exercise as it is now. One that no workout or template has can be deleted. A used one can only be archived, which hides it from the picker. They appear in the picker with the shared library and are never visible to other accounts.
+- Training page: weight increase (added when all sets hit the top reps); default working sets (1 to 20, default 3) and default rest timer (0 to 1800 s, default 120 s; both used for new exercises and templates whose own field is left empty; 0 rest turns the timer off); rating sets (RPE), off by default; bar and plates (the profile bar weight and which plates the gym has).
+- Custom exercises: create the user's own exercises (name, primary muscle, equipment, optional secondary muscles, held for time or not) and change any of those fields; past workouts and templates show an exercise as it is now, except that a workout already started keeps counting in repetitions or seconds as it began. One that no workout or template has can be deleted. A used one can only be archived, which hides it from the picker. They appear in the picker with the shared library and are never visible to other accounts.
 - Your foods (`/settings/foods`): the foods the user typed in by hand, by name, with a search by name and barcode. A food can be added without logging it, changed in every field and deleted.
   - The checks are the same as on the Label tab (`FoodItemService.CheckManual`), and an empty energy, protein, carbs or fat is refused instead of being read as zero.
   - What is already logged keeps the name, amount, unit, values and raw or cooked label it was logged with, and so do saved meals and the ingredients of recipes. A change applies from the next time the food is logged; Recent and the typed suggestions offer its values as they are now. Deleting it sets the link to it to null, so past days stay the same, and takes it out of the foods picked on the Search tab. One deleted elsewhere is named when the picks or Check foods are saved, and nothing is saved until it is taken out.
@@ -1187,6 +1194,10 @@ Admin responses are `Cache-Control: no-store`. When the Access session has expir
 ### Phase 28: Meal photos
 - Photograph a meal on the Type tab and check it like typed food (6.10): the `photo` AI task with its picker, effort, test and accuracy, and `ParseRun.FromPhoto`.
 - **Done when:** at 320 px in Bulgarian a photo opens Check foods and saves to the meal; correcting a photo's food changes nothing about later typed text; with the model off the button is gone; and on an iPhone a plate of three foods is recognized with a real model.
+
+### Phase 29: RPE and timed sets
+- The optional RPE field with its setting, and exercises held for time: `IsTimed`, `Seconds`, the suggestion (5.1), the timer and the custom exercise choice (sections 4 and 7).
+- **Done when:** at 320 px in Bulgarian a plank is timed, rated and logged with one tap on ✓, and the next set starts from its time; a plank logged as repetitions before still shows them; a set queued on the phone before the update is saved as it was; and an edit to a rated set keeps its rating.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

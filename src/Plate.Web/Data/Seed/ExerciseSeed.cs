@@ -10,6 +10,12 @@ public static class ExerciseSeed
     private static Exercise E(string name, Equipment equipment, Muscle primary, params Muscle[] secondary) =>
         new() { Name = name, Equipment = equipment, PrimaryMuscle = primary, SecondaryMuscles = [.. secondary] };
 
+    private static Exercise Timed(Exercise exercise)
+    {
+        exercise.IsTimed = true;
+        return exercise;
+    }
+
     public static IReadOnlyList<Exercise> All() =>
     [
         // Chest
@@ -109,12 +115,12 @@ public static class ExerciseSeed
         // Abs
         E("Hanging leg raise", Bodyweight, Abs),
         E("Cable crunch", Cable, Abs),
-        E("Plank", Bodyweight, Abs),
+        Timed(E("Plank", Bodyweight, Abs)),
         E("Crunch", Bodyweight, Abs),
         E("Hanging knee raise", Bodyweight, Abs),
         E("Lying leg raise", Bodyweight, Abs),
         E("Russian twist", Bodyweight, Abs),
-        E("Side plank", Bodyweight, Abs),
+        Timed(E("Side plank", Bodyweight, Abs)),
         E("Ab wheel rollout", Other, Abs, Shoulders),
     ];
 

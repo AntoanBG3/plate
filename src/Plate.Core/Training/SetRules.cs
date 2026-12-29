@@ -6,9 +6,11 @@ public static class SetRules
 {
     public const decimal MaxWeightKg = 9999.99m;
     public const int MaxReps = 200;
+    public const int MaxSeconds = 3600;
 
     /// <summary>Returns an error message, or null if the set is valid.</summary>
-    public static LocalText? Validate(decimal weightKg, int reps, decimal? rpe)
+    /// <param name="amount">Repetitions, or seconds when the set is timed.</param>
+    public static LocalText? Validate(decimal weightKg, int amount, decimal? rpe, bool timed = false)
     {
         if (weightKg < 0 || weightKg > MaxWeightKg)
         {
@@ -20,7 +22,12 @@ public static class SetRules
             return "Weight can have at most two decimal places.";
         }
 
-        if (reps < 0 || reps > MaxReps)
+        if (timed && (amount < 1 || amount > MaxSeconds))
+        {
+            return new LocalText("Time must be between 1 and {0} seconds.", MaxSeconds);
+        }
+
+        if (!timed && (amount < 0 || amount > MaxReps))
         {
             return new LocalText("Reps must be between 0 and {0}.", MaxReps);
         }

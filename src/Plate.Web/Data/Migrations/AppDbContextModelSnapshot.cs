@@ -430,6 +430,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1445,6 +1448,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("RepMax")
                         .HasColumnType("integer");
 
@@ -1508,6 +1514,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<decimal?>("Rpe")
                         .HasPrecision(3, 1)
                         .HasColumnType("numeric(3,1)");
+
+                    b.Property<int?>("Seconds")
+                        .HasColumnType("integer");
 
                     b.Property<int>("SessionExerciseId")
                         .HasColumnType("integer");
@@ -1717,6 +1726,9 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("TrackRpe")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("WeeklySummaryEnabled")
                         .HasColumnType("boolean");

@@ -69,6 +69,10 @@ public class UserProfile
     public decimal DefaultWeightIncrementKg { get; set; } = DefaultIncrementKg;
     public int DefaultWorkingSets { get; set; } = TemplateExercise.DefaultWorkingSets;
     public int DefaultRestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
+
+    /// <summary>Shows a field for how hard each set was (RPE) while training.</summary>
+    public bool TrackRpe { get; set; }
+
     public Theme Theme { get; set; } = Theme.Dark;
     public Language Language { get; set; } = Language.English;
 

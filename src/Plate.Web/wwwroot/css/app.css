@@ -832,7 +832,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .suggestion { display: flex; align-items: center; gap: var(--s-2); margin: calc(-1 * var(--s-1)) var(--s-4) var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--text-footnote); line-height: 1.38; color: var(--label); }
 .suggestion.deload { background: var(--fill); }
 .set-head { display: grid; grid-template-columns: var(--set-cols); gap: var(--s-2); align-items: center; min-height: 24px; padding: 0 var(--s-2) 0 var(--s-4); font-size: var(--text-footnote); color: var(--label-2); }
-.set-head span:nth-child(3), .set-head span:nth-child(4) { text-align: center; }
+.set-head span:nth-child(n + 3) { text-align: center; }
 .set-last { font-size: var(--text-subhead); color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .suggestion .icon { width: 18px; height: 18px; color: var(--accent); }
 .suggestion.deload .icon { color: var(--warning); }
@@ -865,6 +865,19 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
     .set-content, .set-head { padding-left: var(--s-3); }
     .set-last, .set-last-head { display: none; }
     .ex-last-line { display: block; }
+}
+/* RPE is a column of its own once it is on in Settings; the Last column makes room and moves to the line under the plan. */
+.set-rpe, .set-field.set-rpe { display: none; }
+.has-rpe .set-head > .set-rpe { display: block; }
+.has-rpe .set-field { padding: 0 2px; }
+.has-rpe .set-field.set-rpe { display: flex; }
+.has-rpe .ex-card { --set-cols: 1.4rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 44px; }
+.has-rpe :is(.set-last, .set-last-head) { display: none; }
+.has-rpe .ex-last-line { display: block; }
+.has-rpe .set-row.warmup .set-rpe { visibility: hidden; }
+.set-rpe select {
+    width: 100%; height: 44px; border: 0; background: none; outline: none; padding: 0; appearance: none; color: inherit; text-align: center; text-align-last: center;
+    font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: var(--text-title-3); font-weight: var(--weight-semibold); opacity: 1;
 }
 .set-field input::placeholder { color: var(--suggested); font-weight: var(--weight-regular); }
 .set-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface); }
@@ -939,6 +952,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 /* Add set, Warm-up and Plates as chips under the rows; they wrap to a second line rather than squeeze a label. */
 .ex-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
 .ex-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s-3) 0 var(--s-3); border-radius: 22px; background: var(--fill); color: var(--label); font-size: var(--text-subhead); white-space: nowrap; }
+.ex-actions button.is-holding { background: var(--accent-soft); }
 .ex-actions .icon { width: 16px; height: 16px; color: var(--accent-text); }
 @keyframes done-pop { from { transform: scale(0.88); } to { transform: scale(1); } }
 

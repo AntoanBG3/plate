@@ -10,7 +10,7 @@ public record PersonalRecord(string ExerciseName, decimal E1rmKg, decimal? Previ
 
 public record E1rmPoint(DateOnly Date, decimal E1rmKg);
 
-public record ExerciseOption(int Id, string Name, bool IsCustom = false, bool HasE1rm = false);
+public record ExerciseOption(int Id, string Name, bool IsCustom = false, bool HasE1rm = false, bool IsTimed = false);
 
 public record VolumeComparison(IsoWeek ThisWeek, IReadOnlyList<(Muscle Muscle, decimal ThisWeek, decimal LastWeek)> Muscles);
 
@@ -37,7 +37,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
     private static ProgressionRules Rules(SessionExercise exercise) =>
         new(exercise.RepMin, exercise.RepMax, exercise.WorkingSets, exercise.WeightIncrementKg,
-            exercise.Exercise.Equipment == Equipment.Bodyweight);
+            exercise.Exercise.Equipment == Equipment.Bodyweight, exercise.IsTimed);
 
     /// <summary>
     /// The inputs the progression rules received for one session exercise, and what they suggested; a feedback
@@ -120,7 +120,8 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         await db.Exercises
             .Where(e => db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id))
             .Select(e => new ExerciseOption(e.Id, e.Name, e.OwnerUserId != null,
-                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps)))
+                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps),
+                e.IsTimed))
             .ToListAsync(ct);
 
     /// <summary>Best e1RM per session for one exercise, oldest first.</summary>
@@ -177,11 +178,11 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                 .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id).Take(2)
             from set in db.Sets.Where(s => s.SessionExercise.SessionId == previous.Id && s.SessionExercise.ExerciseId == exercise.Id)
             orderby previous.StartedAt descending, previous.Id descending, set.CompletedAt, set.SetNumber, set.Id
-            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup }
+            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.Seconds, set.Rpe }
         ).ToListAsync(ct);
 
         return rows.GroupBy(r => r.ExerciseId).ToDictionary(g => g.Key, g => g.GroupBy(r => r.SessionId)
-            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup)).ToList())
+            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup, r.Seconds, r.Rpe)).ToList())
             .ToList());
     }
 

@@ -50,19 +50,19 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
 /// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null)
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false)
 {
-    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null) =>
-        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target);
+    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, bool timed = false) =>
+        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Timed: timed);
 
-    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId);
+    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId, Timed: set.Seconds is not null);
 
     /// <summary>
     /// The row for a set the phone sent. Blank when that set was deleted meanwhile, or its exercise removed, so a retry
     /// from the offline queue doesn't put it back on screen.
     /// </summary>
     public static SetRowViewModel AfterLog(SetEntry set) =>
-        set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup);
+        set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null);
 }
 
 /// <summary>One result inside a batched set log response (<c>POST /train/sets/batch</c>).</summary>
@@ -76,8 +76,12 @@ public record SessionViewModel(
     decimal ProfileBarKg,
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
     string? LastWorkoutNote = null,
-    bool RestAlerts = false)
+    bool RestAlerts = false,
+    bool TrackRpe = false)
 {
+    /// <summary>The RPE column: while it is on in Settings, and in a finished workout that has ratings.</summary>
+    public bool ShowRpe => TrackRpe || (!Session.IsActive && Session.Exercises.Any(e => e.Sets.Any(s => s.Rpe is not null)));
+
     /// <summary>Contiguous superset blocks and standalone exercises in session order (SPEC section 7).</summary>
     public IReadOnlyList<SupersetBlock<SessionExercise>> Blocks() =>
         SupersetRules.Group(Session.Exercises.OrderBy(e => e.SortOrder).ToList(), e => e.SupersetGroup);
@@ -128,7 +132,8 @@ public record SessionViewModel(
             Folded: folded ?? (Session.IsActive && exercise.Id != openId),
             InSuperset: inSuperset,
             CanLinkNext: canLinkNext,
-            SupersetLetter: supersetLetter);
+            SupersetLetter: supersetLetter,
+            ShowRpe: ShowRpe);
     }
 
     public SupersetCardViewModel SupersetCardFor(SupersetBlock<SessionExercise> block, int startIndex, bool folded)
@@ -166,11 +171,12 @@ public record ExerciseCardViewModel(
     bool Folded = false,
     bool InSuperset = false,
     bool CanLinkNext = false,
-    string? SupersetLetter = null)
+    string? SupersetLetter = null,
+    bool ShowRpe = false)
 {
     /// <summary>The n-th working set (0-based) of the last session, as the Last column shows it.</summary>
     public string? LastFor(int index) =>
-        LastTime is { } last && index < last.Count ? $"{Plate.Web.Features.Format.Kg(last[index].WeightKg)} × {last[index].Reps}" : null;
+        LastTime is { } last && index < last.Count ? Plate.Web.Features.Format.Set(last[index]) : null;
 
     /// <summary>Targets come from the last set logged in this session rather than a progression suggestion.</summary>
     public bool Carried => Suggestion is not { Sets.Count: > 0 };
@@ -187,7 +193,7 @@ public record ExerciseCardViewModel(
         }
 
         var last = Exercise.Sets.Where(x => !x.IsWarmup).MaxBy(x => x.SetNumber);
-        return last is null ? null : new SetTarget(last.WeightKg, last.Reps);
+        return last is null ? null : new SetTarget(last.WeightKg, last.Amount);
     }
 }
 
@@ -235,7 +241,7 @@ public record ExerciseViewModel(Exercise Exercise, string? ReturnUrl);
 
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
-public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false);
+public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false, bool IsTimed = false);
 
 /// <summary>One exercise's fields in the template editor.</summary>
 public record TemplateExerciseFormViewModel(TemplateExercise Item, int DefaultWorkingSets, int DefaultRestSeconds);
