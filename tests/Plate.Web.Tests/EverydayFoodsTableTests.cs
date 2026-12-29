@@ -92,8 +92,12 @@ public class EverydayFoodsTableTests
     [InlineData("milk", "мляко верея", null)]
     [InlineData("milk", "прясно мляко 1.5%", null)]
     [InlineData("chicken", "пилешко с кожа", null)]
-    [InlineData("boiled eggs", "варени яйца", null)]
+    [InlineData("scrambled eggs", "бъркани яйца", null)]
     [InlineData("smoked ham", "smoked ham", null)]
+    // Unless the table has that state as a food of its own.
+    [InlineData("boiled eggs", "варени яйца", "boiled egg")]
+    [InlineData("fried eggs", "пържени яйца", "fried egg")]
+    [InlineData("poached egg", "поширано яйце", "poached egg")]
     // A word more in the English: the parser knows something the word alone doesn't say.
     [InlineData("soy milk", "мляко", null)]
     [InlineData("milk, 2% fat", "мляко", null)]
