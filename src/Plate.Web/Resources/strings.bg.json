@@ -1261,5 +1261,7 @@
   "Pages": "Страници",
   "Previous": "Предишна",
   "No connection. Saving as soon as it's back…": "Няма връзка. Ще се запази, щом се върне…",
-  "No connection. Trying again…": "Няма връзка. Нов опит…"
+  "No connection. Trying again…": "Няма връзка. Нов опит…",
+  "Recommendation": "Препоръка",
+  "All recommendations ({0})": "Всички препоръки ({0})"
 }

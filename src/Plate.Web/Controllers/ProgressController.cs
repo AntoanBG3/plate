@@ -1,3 +1,4 @@
+using Plate.Web.Features.Analysis;
 using Plate.Web.Features.Analytics;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Food;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Plate.Web.Controllers;
 
 [Route("progress")]
-public class ProgressController(TrainingAnalytics analytics, BodyAnalytics body, ProfileService profiles, FoodLogService food, NutritionTargets targets, Localizer localizer) : Controller
+public class ProgressController(TrainingAnalytics analytics, BodyAnalytics body, ProfileService profiles, FoodLogService food, NutritionTargets targets, AnalysisService analysis, Localizer localizer) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(int? exerciseId, string? range, CancellationToken ct)
@@ -29,6 +30,7 @@ public class ProgressController(TrainingAnalytics analytics, BodyAnalytics body,
             await analytics.VolumeAsync(ct),
             await body.WeightAsync(range, today, ct),
             await body.CaloriesAsync(today, ct),
-            await food.WeekCardAsync(today, daily, ct)));
+            await food.WeekCardAsync(today, daily, ct),
+            await analysis.RecommendationsAsync(daily, ct)));
     }
 }

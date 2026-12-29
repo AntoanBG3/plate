@@ -1,7 +1,9 @@
+using Plate.Core.Analysis;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Training;
 using Plate.Web.Features;
+using Plate.Web.Features.Analysis;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Food;
 using Plate.Web.Features.Profile;
@@ -12,7 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Plate.Web.Controllers;
 
 [Route("today")]
-public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog) : Controller
+public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog, AnalysisService analysis) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -63,7 +65,8 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             cutChecks,
             CutCheck.OnBreak(profile, today) ? profile.DietBreakUntil : null,
             await summaries.StateAsync(ct),
-            doneToday));
+            doneToday,
+            Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), profile.Goal)));
     }
 
     /// <summary>Writes last week's summary when Today had none to show (SPEC 6.5); empty when it can't.</summary>

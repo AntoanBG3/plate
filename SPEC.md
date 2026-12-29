@@ -447,6 +447,7 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 - With fewer than 5 logged days there is no advice from the average calories and protein, since they don't yet show how the person eats.
 - The kcal to add or take away come from the difference in pace, `kg a week * 7700 / 7`, rounded to 50.
 - Under the list: "These are general rules, not medical advice. Talk to a doctor before a big change."
+- Progress shows the first three, with "All recommendations" under them when there are more. Today shows only the first that asks for a change (`Recommendations.ForToday`) and nothing when all is well; it opens the analysis. On a cut, Today leaves the pace and the protein to the check-ins in 5.9, which say the same and can be dismissed.
 
 ## 6. External integrations (Plate.Web/Integrations)
 
@@ -670,6 +671,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 - Calories remaining and protein remaining as two large progress bars, with consumed and target numbers. The protein bar counts toward the aim and marks the minimum.
 - Under them, three small meters: fat (floor to ceiling), carbs (the range) and fiber (the minimum).
 - Cut check-ins (5.9) and a diet break in progress, under the meters.
+- The most important recommendation (5.13), when one asks for a change, with its reason and a link to the analysis.
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
 - Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it and a link to all measurements under it.
 - Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template".
@@ -726,6 +728,7 @@ Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today,
 
 ### Progress
 - Links to the analysis (5.13) and the measurements at the top.
+- The first three recommendations (5.13), with their reasons.
 - Bodyweight chart: raw weigh-ins as dots, trend weight as a line, selectable range (4 weeks, 12 weeks, all).
 - Per-exercise chart of best e1RM per session, with an exercise picker.
 - Weekly volume per muscle group as a bar chart for the current and previous week, with a shaded 10 to 20 sets band (visible in both dark and light themes) and the footnote "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out."

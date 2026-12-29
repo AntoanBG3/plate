@@ -32,7 +32,13 @@ public class AnalysisFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
             await db.SaveChangesAsync();
         }
 
+        // The first one is on Today and leads to the analysis; Progress has the first ones too.
+        await phone.GoAsync("/today");
+        var advice = await phone.Page.GetAttributeAsync("[data-advice]", "data-advice");
+        await phone.NavigateByAsync(() => phone.TapAsync("[data-advice]"), "/progress/analysis");
+        (await phone.Page.Locator($"[data-recommendation={advice}]").CountAsync()).Should().Be(1);
         await phone.GoAsync("/progress");
+        (await phone.Page.Locator("[data-recommendation]").CountAsync()).Should().BeInRange(1, 3);
         await phone.NavigateByAsync(() => phone.TapAsync("main a[href='/progress/analysis']"), "/progress/analysis");
         (await phone.Page.Locator("[data-bmi] .row-value").TextContentAsync()).Should().MatchRegex(@"^\d+\.\d$");
         (await phone.Page.Locator("[data-forecast-date]").IsVisibleAsync()).Should().BeTrue("the weigh-ins go down towards the goal");
