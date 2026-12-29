@@ -149,6 +149,22 @@ public class AnalysisTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
+    public async Task Without_a_weigh_in_for_over_a_week_the_forecast_and_the_advice_agree()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var s = await CuttingAsync(userId);
+        // Fifteen weigh-ins, the last of them 10 days ago.
+        foreach (var w in await s.Db.Bodyweights.OrderBy(w => w.Date).ToListAsync())
+        {
+            await s.Db.Bodyweights.Where(b => b.Id == w.Id).ExecuteUpdateAsync(u => u.SetProperty(b => b.Date, w.Date.AddDays(-10)));
+        }
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/progress/analysis"));
+
+        html.Should().Contain("No weigh-in for over a week").And.NotContain("data-forecast-date").And.Contain("Days since your last weigh-in: 10.");
+    }
+
+    [Fact]
     public async Task Food_a_goal_weight_and_a_muscle_out_of_range_are_named_with_the_persons_figures()
     {
         var (client, userId) = await app.SignedInUserAsync();

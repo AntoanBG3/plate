@@ -417,7 +417,7 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 - A line `y = a + b * x` goes through the weigh-ins by least squares, where x is the day's number (the first is 1). R² shows how much of the changes the line explains.
 - The date is the day by whose end the line has reached the goal: `ceil(|line today - goal| / pace per day)` days after today.
 - It needs at least 7 weigh-ins, the first and last at least 14 days apart, because water alone moves the weight by about a kilogram in a few days.
-- Instead of a date it says why there is none: too few weigh-ins, enough of them but over too few days (with how many there are between the first and the last), the goal is reached, the weight stays or moves the other way, or the goal is over two years (730 days) away. With R² under 0.5 the date is marked as a rough guess; otherwise the share explained is behind the ? beside the heading.
+- Instead of a date it says why there is none: too few weigh-ins, enough of them but over too few days (with how many there are between the first and the last), no weigh-in for over 7 days, the goal is reached, the weight stays or moves the other way, or the goal is over two years (730 days) away. With R² under 0.5 the date is marked as a rough guess; otherwise the share explained is behind the ? beside the heading.
 - On Maintain and without a goal weight there is no forecast, only a link to the goal.
 
 **Recommendations** (`Recommendations`): each rule compares one figure with a limit and shows both as its reason, in order of importance. A rule whose data is missing says nothing.
@@ -446,10 +446,10 @@ What the user's own numbers say (`/progress/analysis`, opened from Progress): in
 | High saturated fat | the average is over 10% above the maximum in 5.6 | which foods to eat less of |
 
 - Advice to weigh in, log or train more isn't given to someone who did so in the last week, however little there is from before: a new account that does everything right would otherwise be told to start. Enough weigh-ins over too few days need only time, so nothing is said about them; the forecast explains it.
-- After more than 7 days without a weigh-in the line shows where the weight was going, not where it is, so nothing is said about the pace.
-- Eating too little is said instead of "on track", and not beside another verdict on the pace, which already says to eat more or to look for what isn't logged. Whoever gains while the log is under the minimum is told to check the log, not to eat less. Low fat and fiber are left out then too, since they follow from it.
+- After more than 7 days without a weigh-in the line shows where the weight was going, not where it is, so nothing is said about the pace and there is no forecast.
+- Eating too little is said instead of "on track", and beside "goal reached" and "target raised", which say nothing about the food. The other verdicts on the pace already say to eat more or to look for what isn't logged, so it isn't said with them. Whoever gains while the log is under the minimum is told to check the log, not to eat less. Low fat and fiber are left out then too, since they follow from it.
 - With a goal weight that is too low, "on track" is left out.
-- The sets are averaged over the last 4 weeks, or since the first workout in them. Arms, calves and abs are left out.
+- The sets are averaged over the last 4 weeks, or over the weeks since the first workout in them, up to yesterday. Arms, calves and abs are left out.
 - Fiber and saturated fat need 5 days on which they are known well enough (5.8).
 - There is at most one recommendation about the weight. When the goal itself is wrong (the first two rules), nothing is said about the pace, so the advice doesn't contradict itself. Nor is it during a diet break (5.9).
 - The days of the plan count from the last change of the goal or rate (`GoalChangedOn`) or from the end of the last diet break. The weight before that followed another plan and the line covers 28 days, so a new plan isn't judged by it at once, even when the pace looks right. Only losing too fast is said from day 14, because it matters for health. A plan left and taken up again on the same day (every tap on the Goal page saves at once) keeps its days.

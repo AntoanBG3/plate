@@ -100,9 +100,6 @@ public static class Recommendations
     /// <summary>As the advice asks for. Whoever weighed in this often in the last week already follows it.</summary>
     public const int MinWeighInsPerWeek = 3;
 
-    /// <summary>After more days than this without a weigh-in the line says where the weight was going, not where it is.</summary>
-    public const int MaxDaysSinceWeighIn = 7;
-
     /// <summary>Whoever logged the last three days has taken it up, even when the days before are empty.</summary>
     public const int LoggingAgainDays = 3;
 
@@ -171,7 +168,7 @@ public static class Recommendations
                     new LocalText("Weigh-ins in the last 4 weeks: {0}. It takes at least {1} to see where your weight is going.", x.WeighIns, GoalForecast.MinWeighIns));
             }
         }
-        else if (x.DaysSinceWeighIn is > MaxDaysSinceWeighIn and var days)
+        else if (x.DaysSinceWeighIn is > GoalForecast.MaxDaysSinceWeighIn and var days)
         {
             Add(RecommendationKind.WeighMoreOften, weighInAdvice,
                 new LocalText("Days since your last weigh-in: {0}. Without new ones there is no telling where your weight is going.", days));
@@ -190,14 +187,15 @@ public static class Recommendations
             x = x with { Kcal = null, ProteinG = null, FatG = null, FiberG = null, SaturatedFatG = null };
         }
 
-        // Every other verdict on the weight already says to eat more, or to look for food that isn't logged.
+        // The verdicts on the pace already say to eat more, or to look for food that isn't logged. The others don't speak of food.
         var weight = wrongGoal ? null : WeightRule(x);
-        if (EatsTooLittle(x) && weight is null or { Kind: RecommendationKind.OnTrack })
+        if (EatsTooLittle(x) && weight is null or { Kind: RecommendationKind.OnTrack or RecommendationKind.GoalReached or RecommendationKind.TargetRaised })
         {
             Add(RecommendationKind.EatingTooLittle, new LocalText("Eat at least {0} kcal a day.", x.MinKcal!),
-                new LocalText("You average {0} kcal. Under {1} kcal it is hard to get everything the body needs. If you do eat more, log all of it.", Math.Round(x.Kcal!.Value), x.MinKcal!));
+                new LocalText("You average {0} kcal. Under {1} kcal it is hard to get everything the body needs. If you do eat more, log all of it.", Whole(x.Kcal!.Value), x.MinKcal!));
         }
-        else if (weight is not null && !(weight.Kind == RecommendationKind.OnTrack && list.Any(r => r.Kind == RecommendationKind.GoalWeightTooLow)))
+
+        if (weight is not null && !(weight.Kind == RecommendationKind.OnTrack && list.Any(r => r.Kind is RecommendationKind.GoalWeightTooLow or RecommendationKind.EatingTooLittle)))
         {
             list.Add(weight);
         }
@@ -304,7 +302,7 @@ public static class Recommendations
         var overTarget = x.Kcal is { } eaten && x.TargetKcal is { } target && Math.Abs(eaten - target) > target * TargetTolerance ? eaten - target : 0m;
 
         // Nobody gains on less than the minimum: what is logged can't be all of it, and it is no amount to go down from.
-        LocalText EatLess() => EatsTooLittle(x) ? CheckTheLog() : new LocalText("Eat about {0} kcal less a day.", kcal);
+        LocalText EatLess() => x.Kcal < x.MinKcal ? CheckTheLog() : new LocalText("Eat about {0} kcal less a day.", kcal);
 
         var losingTooFast = x.Goal == Goal.Cut && -change > CutCheck.FastLossPercentPerWeek && -change > FastTimesTarget * x.TargetRatePercent;
         if (x.PlanDays < (losingTooFast ? MinPlanDaysForFastLoss : MinPlanDays))

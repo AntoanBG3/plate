@@ -2294,6 +2294,9 @@
   "No templates yet": [
     "src/Plate.Web/Views/Train/Index.cshtml"
   ],
+  "No weigh-in for over a week": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
+  ],
   "No weigh-ins yet": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -4103,6 +4106,9 @@
   ],
   "Weigh yourself at least {0} times a week, in the morning.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Weigh yourself to see the forecast again.": [
+    "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
   "Weigh-in": [
     "src/Plate.Web/Views/Progress/Index.cshtml",

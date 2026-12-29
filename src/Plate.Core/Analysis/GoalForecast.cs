@@ -22,10 +22,13 @@ public enum ForecastKind
 
     /// <summary>There are enough weigh-ins, but the first and the last are too close together.</summary>
     TooFewDays,
+
+    /// <summary>The last weigh-in is more than <see cref="GoalForecast.MaxDaysSinceWeighIn"/> days old.</summary>
+    NoRecentWeighIn,
 }
 
 /// <summary>When the goal weight is reached if the weight keeps changing as it did in the last four weeks (SPEC 5.13).</summary>
-/// <param name="Line">The regression line; null for <see cref="ForecastKind.TooFewWeighIns"/> and <see cref="ForecastKind.TooFewDays"/>.</param>
+/// <param name="Line">The regression line; null when there are too few weigh-ins, too few days between them or no recent one.</param>
 /// <param name="Date">Only for <see cref="ForecastKind.Reaches"/>.</param>
 /// <param name="SpanDays">Only for <see cref="ForecastKind.TooFewDays"/>: the days from the first weigh-in to the last.</param>
 public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? Date = null, int? SpanDays = null)
@@ -36,6 +39,9 @@ public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? 
 
     /// <summary>The first and the last weigh-in must be at least this many days apart: water alone moves the weight by a kilogram in a few days.</summary>
     public const int MinSpanDays = 14;
+
+    /// <summary>After more days than this without a weigh-in the line says where the weight was going, not where it is.</summary>
+    public const int MaxDaysSinceWeighIn = 7;
 
     /// <summary>Two years. A date further away says only that the weight isn't really changing.</summary>
     public const int MaxDays = 730;
@@ -65,10 +71,20 @@ public record GoalForecast(ForecastKind Kind, TrendLine? Line = null, DateOnly? 
     /// <param name="goal">A cut or a bulk; which way the goal weight has to be reached from.</param>
     public static GoalForecast For(IReadOnlyCollection<DayValue> weighIns, DateOnly today, Goal goal, decimal goalKg)
     {
+        var recent = Recent(weighIns, today);
+        if (recent.Count < MinWeighIns)
+        {
+            return new GoalForecast(ForecastKind.TooFewWeighIns);
+        }
+
+        if (today.DayNumber - recent.Max(w => w.Date).DayNumber > MaxDaysSinceWeighIn)
+        {
+            return new GoalForecast(ForecastKind.NoRecentWeighIn);
+        }
+
         if (RecentLine(weighIns, today) is not { } line)
         {
-            var recent = Recent(weighIns, today);
-            return recent.Count < MinWeighIns ? new GoalForecast(ForecastKind.TooFewWeighIns) : new GoalForecast(ForecastKind.TooFewDays, SpanDays: Span(recent));
+            return new GoalForecast(ForecastKind.TooFewDays, SpanDays: Span(recent));
         }
 
         // Down on a cut, up on a bulk.

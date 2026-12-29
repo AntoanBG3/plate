@@ -255,13 +255,17 @@ public class RecommendationsTests
         Kinds(person with { Line = Changing(-1.5m) }).Should().Equal([RecommendationKind.LosingTooFast], "which already says to eat more");
         Kinds(person with { Line = Changing(0) }).Should().Equal([RecommendationKind.LosingTooSlowly], "which already says to look for what isn't logged");
         Kinds(person with { Bmi = 18m }).Should().Equal(RecommendationKind.Underweight, RecommendationKind.EatingTooLittle);
+        // Choosing Maintain or a slower rate says nothing about the food.
+        Kinds(person with { GoalKg = 80 }).Should().Equal(RecommendationKind.EatingTooLittle, RecommendationKind.GoalReached);
+        Kinds(AtTheMinimum(1750, -0.28m) with { Kcal = 1100, MinKcal = 1500 }).Should().Equal(RecommendationKind.EatingTooLittle, RecommendationKind.TargetRaised);
+        Recommendations.For(person with { Kcal = 1400.5m })[0].Reason.ToString().Should().StartWith("You average 1401 kcal.", "as the This week card rounds it");
     }
 
     [Theory]
     [InlineData(Goal.Maintain, 0, 0.5)]
     [InlineData(Goal.Bulk, 0.25, 0.75)]
     public void Someone_who_gains_on_less_than_the_minimum_is_not_told_to_eat_even_less(Goal goal, double rate, double change) =>
-        Recommendations.For(Person(goal, (decimal)rate, (decimal)change) with { Kcal = 1200, MinKcal = 1500 }).Single().Advice.ToString().Should().StartWith("Check what isn't logged");
+        Recommendations.For(Person(goal, (decimal)rate, (decimal)change) with { Kcal = 1499, MinKcal = 1500 }).Single().Advice.ToString().Should().StartWith("Check what isn't logged");
 
     [Fact]
     public void Fat_fiber_and_saturated_fat_are_compared_with_their_targets()
@@ -307,6 +311,10 @@ public class RecommendationsTests
         WeeklyVolume.PerWeek([Set(27), Set(20), Set(13), Set(0), Set(28), Set(1, warmup: true)], Today, 4)
             .Should().BeEquivalentTo(new Dictionary<Muscle, decimal> { [Muscle.Chest] = 1m, [Muscle.Triceps] = 0.5m });
         WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(13), 6), .. Enumerable.Repeat(Set(2), 6)], Today, 4)![Muscle.Chest].Should().Be(6m, "training began two weeks ago");
+        // Exactly two or three weeks after the first workout, before today's: today isn't another week.
+        WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(14), 6), .. Enumerable.Repeat(Set(7), 6)], Today, 4)![Muscle.Chest].Should().Be(6m);
+        WeeklyVolume.PerWeek([.. Enumerable.Repeat(Set(21), 6), .. Enumerable.Repeat(Set(14), 6), .. Enumerable.Repeat(Set(7), 6)], Today, 4)![Muscle.Chest].Should().Be(6m);
+        WeeklyVolume.PerWeek([Set(0)], Today, 4)![Muscle.Chest].Should().Be(1m);
         WeeklyVolume.PerWeek([Set(28), Set(1, warmup: true)], Today, 4).Should().BeNull();
     }
 

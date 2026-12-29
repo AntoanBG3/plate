@@ -59,6 +59,15 @@ public class GoalForecastTests
     }
 
     [Fact]
+    public void Without_a_weigh_in_for_over_a_week_there_is_no_date()
+    {
+        GoalForecast Last(int daysAgo) => GoalForecast.For(Steady(80, -0.1m).Where(w => w.Date <= Today.AddDays(-daysAgo)).ToList(), Today, Goal.Cut, 75);
+
+        Last(7).Kind.Should().Be(ForecastKind.Reaches);
+        Last(8).Should().Be(new GoalForecast(ForecastKind.NoRecentWeighIn));
+    }
+
+    [Fact]
     public void Only_the_last_four_weeks_count()
     {
         // Gained for months, and has been losing for the last four weeks. A weigh-in dated tomorrow isn't counted.

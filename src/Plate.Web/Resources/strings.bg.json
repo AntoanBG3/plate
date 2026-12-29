@@ -1221,6 +1221,8 @@
   "Weigh-ins in the last 4 weeks: {0}. It takes at least {1} to see where your weight is going.": "Измервания през последните 4 седмици: {0}. Нужни са поне {1}, за да се види накъде върви теглото ти.",
   "Days since your last weigh-in: {0}. Without new ones there is no telling where your weight is going.": "Дни от последното измерване: {0}. Без нови не може да се каже накъде върви теглото ти.",
   "Not enough days between your weigh-ins yet": "Още няма достатъчно дни между измерванията",
+  "No weigh-in for over a week": "Няма измерване от повече от седмица",
+  "Weigh yourself to see the forecast again.": "Измери се, за да видиш отново прогнозата.",
   "Days between the first and the last one: {0}. The forecast needs at least {1}.": "Дни между първото и последното: {0}. За прогнозата са нужни поне {1}.",
   "Choose a goal weight of at least {0} kg.": "Избери целево тегло от поне {0} кг.",
   "At {0} kg your BMI would be {1}. Under 18.5 is underweight.": "При {0} кг твоят BMI ще е {1}. Под 18.5 теглото е поднормено.",

@@ -53,7 +53,8 @@ public static class WeeklyVolume
             return null;
         }
 
-        var trained = (today.DayNumber - recent.Min(s => s.Date).DayNumber) / 7 + 1;
+        // The weeks up to yesterday, a begun one counted whole: today isn't over, so two weeks after the first workout are two.
+        var trained = Math.Max(1, (today.DayNumber - recent.Min(s => s.Date).DayNumber + 6) / 7);
         return Calculate(recent).Values.SelectMany(week => week).GroupBy(m => m.Key).ToDictionary(g => g.Key, g => g.Sum(m => m.Value) / trained);
     }
 
