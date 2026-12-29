@@ -24,6 +24,7 @@
                 <button type="button" class="btn btn-plain">@L["Send a test"]</button>
             </div>
         </div>
+        <p class="section-footer" data-push-off hidden>@L["Off here: what is turned on below won't reach this device."]</p>
         <p class="section-footer">@L["Each phone or computer is turned on by itself. Logging out turns it off."]</p>
     </div>
     <div data-push-state="install" hidden>
@@ -55,8 +56,8 @@
                 <input type="checkbox" class="switch" name="weighInReminder" value="true" checked="@Model.WeighInReminder" />
                 <input type="hidden" name="weighInReminder" value="false" />
             </label>
-            <div class="field-row"><label for="reminder-time">@L["Time"]</label><input id="reminder-time" class="num" type="time" name="weighInReminderTime" value="@Model.WeighInReminderTime.ToString("HH:mm")" required /></div>
-            <fieldset class="field-row stacked" style="border: 0; margin: 0">
+            <div class="field-row" data-reminder-when><label for="reminder-time">@L["Time"]</label><input id="reminder-time" class="num" type="time" name="weighInReminderTime" value="@Model.WeighInReminderTime.ToString("HH:mm")" required /></div>
+            <fieldset class="field-row stacked" data-reminder-when style="border: 0; margin: 0">
                 <legend class="sr-only">@L["On these days"]</legend>
                 <span aria-hidden="true">@L["On these days"]</span>
                 <div class="plate-choices plate-choices-grid day-choices">

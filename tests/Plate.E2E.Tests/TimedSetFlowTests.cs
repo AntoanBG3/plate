@@ -29,8 +29,12 @@ public class TimedSetFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
 
         // The timer counts into the first row; the ✓ stops it and logs what it counted.
-        await page.Locator("[data-hold-timer]").TapAsync();
+        var timer = page.Locator("[data-hold-timer]");
+        var start = await Phone.BoxAsync(timer);
+        await timer.TapAsync();
         await page.Locator(".is-holding").WaitForAsync();
+        var stop = await Phone.BoxAsync(timer);
+        (stop.X, stop.Y, stop.Width).Should().Be((start.X, start.Y, start.Width), "Stop stays under the finger");
         await page.WaitForFunctionAsync("() => Number(document.querySelector('.rows.working input[name=reps]').value) >= 2");
         await rows.First.Locator("select[name=rpe]").SelectOptionAsync("8.5");
         await rows.First.Locator(".done-btn").TapAsync();

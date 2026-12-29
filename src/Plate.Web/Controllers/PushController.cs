@@ -34,13 +34,14 @@ public class PushController(PushSubscriptions subscriptions, RestAlerts rests, P
     }
 
     /// <summary>A rest that ends in <paramref name="seconds"/>, or none when it was skipped or ended in view.</summary>
+    /// <param name="next">The next set in the page's own words; empty when none is left. Shown only on the caller's phone.</param>
     [HttpPost("rest")]
-    public async Task<IActionResult> Rest(string? endpoint, int sessionId, int? seconds, CancellationToken ct)
+    public async Task<IActionResult> Rest(string? endpoint, int sessionId, int? seconds, string? next, CancellationToken ct)
     {
         var profile = await profiles.GetAsync(ct);
         if (seconds is > 0 && !string.IsNullOrEmpty(endpoint) && profile.RestAlerts)
         {
-            rests.Schedule(currentUser.UserId!, endpoint, sessionId, seconds.Value, profile.Language);
+            rests.Schedule(currentUser.UserId!, endpoint, sessionId, seconds.Value, next, profile.Language);
         }
         else
         {

@@ -123,11 +123,12 @@
     const AUTOSAVE = "form[data-autosave]";
 
     // A long form (Settings, data-status-near) keeps one status line and one error, shown under the card holding the
-    // field that changed (or the one that is missing), not at the bottom of the page.
+    // field that changed (or the one that is missing), not at the bottom of the page. A card's footnote stays with it.
     const showNear = (form, field) => {
         const card = field && field.closest(".list");
         if (form.hasAttribute("data-status-near") && card) {
-            card.after(form.querySelector(".autosave-status"), form.querySelector("[data-autosave-error]"));
+            const note = card.nextElementSibling;
+            (note && note.matches(".section-footer") ? note : card).after(form.querySelector(".autosave-status"), form.querySelector("[data-autosave-error]"));
         }
     };
     const showError = (form, field, message) => {

@@ -289,7 +289,7 @@ public class PushTests : IClassFixture<PostgresFixture>, IDisposable
         clock.Now = clock.Now.AddMinutes(1);
         (await reminders.SendDueAsync(default)).Should().Be(1);
         (await reminders.SendDueAsync(default)).Should().Be(0, "once a day");
-        browser.Read(service.Sent.Should().ContainSingle().Subject.Body).Should().Contain("title", "Време е за кантара").And.Contain("url", "/today").And.Contain("tag", "weigh-in");
+        browser.Read(service.Sent.Should().ContainSingle().Subject.Body).Should().Contain("title", "Време е за кантара").And.Contain("url", "/today#weightKg").And.Contain("tag", "weigh-in");
 
         clock.Now = clock.Now.AddDays(1);
         (await reminders.SendDueAsync(default)).Should().Be(0, "only Wednesday is picked");
@@ -368,21 +368,28 @@ public class PushTests : IClassFixture<PostgresFixture>, IDisposable
         var (client, userId, browser) = await SubscribedAsync();
         await PostAsync(client, "/push/subscribe", new Browser().Fields); // a second device, which stays quiet
         var session = await ActiveSessionAsync(userId);
-        Task<HttpResponseMessage> RestAsync(int seconds) => PostAsync(client, "/push/rest", new() { ["endpoint"] = browser.Endpoint, ["sessionId"] = $"{session}", ["seconds"] = $"{seconds}" });
+        Task<HttpResponseMessage> RestAsync(int seconds, string next = "") => PostAsync(client, "/push/rest", new() { ["endpoint"] = browser.Endpoint, ["sessionId"] = $"{session}", ["seconds"] = $"{seconds}", ["next"] = next });
 
         (await RestAsync(600)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await RestAsync(1)).EnsureSuccessStatusCode(); // the next set's rest takes its place
+        (await RestAsync(1, "Next: Squat · 80 kg × 8")).EnsureSuccessStatusCode(); // the next set's rest takes its place
         Rests.Count.Should().Be(1);
         await EndedAsync();
 
         var (request, body) = service.Sent.Should().ContainSingle().Subject;
         request.RequestUri!.AbsoluteUri.Should().Be(browser.Endpoint);
-        browser.Read(body).Should().Contain("title", "Rest over").And.Contain("url", $"/train/sessions/{session}").And.Contain("tag", "rest");
+        browser.Read(body).Should().Contain("title", "Rest over").And.Contain("body", "Next: Squat · 80 kg × 8").And.Contain("url", $"/train/sessions/{session}").And.Contain("tag", "rest");
 
         await RestAsync(600);
         await RestAsync(0);
         await EndedAsync();
         service.Sent.Should().ContainSingle("the rest was skipped");
+
+        await RestAsync(1);
+        await EndedAsync();
+        browser.Read(service.Sent.ElementAt(1).Body).Should().Contain("title", "Rest over").And.Contain("body", "", "no set is left");
+        await RestAsync(1, new string('x', 5000));
+        await EndedAsync();
+        browser.Read(service.Sent.ElementAt(2).Body)["body"].Should().HaveLength(RestAlerts.MaxNextLength);
     }
 
     [Fact]

@@ -48,6 +48,25 @@ public class SavedLineTests(E2EFixture app) : IClassFixture<E2EFixture>
         Math.Abs(above - below).Should().BeLessThanOrEqualTo(4, $"{above} above and {below} below");
     }
 
+    /// <summary>A card with a footnote keeps it: the line came between the two and was drawn over the footnote.</summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium, "/settings/notifications", "[name=weighInReminder]", 1)]
+    [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1)]
+    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=trackRpe]", 3)]
+    public async Task Saved_under_a_card_with_a_footnote_sits_midway_between_the_footnote_and_the_next_card(string browser, string path, string field, int section)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync(path);
+        await phone.TapAsync(field);
+
+        var form = "form[data-status-near]";
+        var (above, below) = await GapsAsync(phone, $"{form}.is-saved .autosave-status [data-state=saved]",
+            $"{form} .section:nth-of-type({section}) .section-footer", $"{form} .section:nth-of-type({section + 1}) .section-title");
+
+        above.Should().BeGreaterThanOrEqualTo(12);
+        Math.Abs(above - below).Should().BeLessThanOrEqualTo(4, $"{above} above and {below} below");
+    }
+
     [Fact]
     public async Task Saved_on_a_template_and_a_logged_set_has_room_above_and_below()
     {

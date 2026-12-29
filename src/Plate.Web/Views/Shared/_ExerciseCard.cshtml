@@ -114,13 +114,13 @@
             }
         </div>
         <div class="ex-actions">
-            <button type="button" data-add-slot="working" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=false" hx-target="#rows-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Add set"]</button>
-            <button type="button" data-add-slot="warmup" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=true" hx-target="#warmups-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Warm-up"]</button>
             @if (Ex.IsTimed && Model.IsActive)
             {
                 @* Counts into the next set's seconds; the ✓ or a second tap stops it (session.js). *@
                 <button type="button" data-hold-timer>@Ui.Icon("clock")<span data-hold-label>@L["Start timer"]</span></button>
             }
+            <button type="button" data-add-slot="working" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=false" hx-target="#rows-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Add set"]</button>
+            <button type="button" data-add-slot="warmup" hx-post="/train/session-exercises/@Ex.Id/slots?warmup=true" hx-target="#warmups-@Ex.Id" hx-swap="beforeend">@Ui.Icon("plus")@L["Warm-up"]</button>
             @if (Model.BarKg is not null)
             {
                 <button type="button" hx-get="/train/session-exercises/@Ex.Id/plates?suggested=@(Model.TargetFor(0)?.WeightKg.Kg())" hx-target="#plates-body" hx-swap="innerHTML" data-sheet-open="plates-sheet">@Ui.Icon("list")@L["Plates"]</button>

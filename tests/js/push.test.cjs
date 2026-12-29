@@ -37,11 +37,11 @@ const win = (url) => ({
 
 test("a push shows what the server sent, and one that can't be read still shows something", async () => {
     const w = worker();
-    await w.run("push", { data: { json: () => ({ title: "Rest over", body: "Time for your next set.", url: "/train/sessions/7", tag: "rest" }) } });
+    await w.run("push", { data: { json: () => ({ title: "Rest over", body: "Next: Squat · 80 kg × 8", url: "/train/sessions/7", tag: "rest" }) } });
     await w.run("push", { data: null });
 
     assert.equal(w.shown[0].title, "Rest over");
-    assert.equal(w.shown[0].body, "Time for your next set.");
+    assert.equal(w.shown[0].body, "Next: Squat · 80 kg × 8");
     assert.equal(w.shown[0].tag, "rest");
     assert.equal(w.shown[0].data.url, "/train/sessions/7");
     assert.equal(w.shown[1].title, "Plate", "Safari ends the permission after a push that shows nothing");
@@ -165,16 +165,21 @@ test("logging out sends the address of this browser with the form", () => {
 test("a rest is announced with the seconds left, survives locking the phone, and is called off once", async () => {
     const b = browser({ stored: on });
     await settle();
-    b.window.gymRestAlert.set(7, b.now() + 120_000);
+    const next = "Next: Squat · 80 kg × 8";
+    b.window.gymRestAlert.set(7, b.now() + 120_000, next);
     await settle();
-    b.window.gymRestAlert.set(7, b.now() + 120_000);
+    b.window.gymRestAlert.set(7, b.now() + 120_000, next);
     await settle();
-    assert.deepEqual(b.rests(), [{ url: "/push/rest", endpoint: "https://web.push.apple.com/new", sessionId: "7", seconds: "120", keepalive: true }], "the same end isn't sent twice");
+    assert.deepEqual(b.rests(), [{ url: "/push/rest", endpoint: "https://web.push.apple.com/new", sessionId: "7", seconds: "120", next, keepalive: true }], "the same end isn't sent twice");
+
+    b.window.gymRestAlert.set(7, b.now() + 120_000, "Next: Squat · 82.5 kg × 8"); // typed during the rest, then locked
+    await settle();
+    assert.deepEqual(b.rests().map((r) => r.next), [next, "Next: Squat · 82.5 kg × 8"], "a changed next set is told");
 
     b.window.gymRestAlert.clear();
     b.window.gymRestAlert.clear();
     await settle();
-    assert.deepEqual(b.rests().map((r) => r.seconds), ["120", "0"]);
+    assert.deepEqual(b.rests().map((r) => r.seconds), ["120", "120", "0"]);
 });
 
 test("only the last wish is sent when rests change faster than the requests", async () => {

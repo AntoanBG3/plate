@@ -608,9 +608,6 @@
   "Bayesian curl": [
     "exercise"
   ],
-  "Before breakfast is best. Tap to write it down.": [
-    "src/Plate.Web/Features/Push/WeighInReminders.cs"
-  ],
   "Before cooking": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml"
   ],
@@ -824,6 +821,9 @@
   ],
   "Chin-up": [
     "exercise"
+  ],
+  "Choose": [
+    "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
   "Choose Bulk and gain a little, slowly.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
@@ -2509,6 +2509,9 @@
   "Obesity, class 3": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Off here: what is turned on below won't reach this device.": [
+    "src/Plate.Web/Views/Settings/Notifications.cshtml"
+  ],
   "Off the target": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -3630,6 +3633,9 @@
   "Tap the menu ⋮ in the corner of your browser.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
+  "Tap to write down today's weight.": [
+    "src/Plate.Web/Features/Push/WeighInReminders.cs"
+  ],
   "Target": [
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "wwwroot/js"
@@ -4035,9 +4041,6 @@
   ],
   "Time": [
     "src/Plate.Web/Views/Settings/Notifications.cshtml"
-  ],
-  "Time for your next set.": [
-    "src/Plate.Web/Features/Push/RestAlerts.cs"
   ],
   "Time must be between 1 and {0} seconds.": [
     "src/Plate.Core/Training/SetRules.cs"

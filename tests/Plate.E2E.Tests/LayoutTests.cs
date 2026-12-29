@@ -128,7 +128,14 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await meals.InnerTextAsync()).Should().Contain("Вчера").And.Contain("Apple");
         (await Phone.BoxAsync(meals.First)).Height.Should().BeGreaterThanOrEqualTo(44);
         var isoToday = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).ToString("yyyy-MM-dd");
+        // An iPhone draws an empty date field blank, so a word stands in for it, with the whole field under it to tap.
+        var choose = phone.Page.Locator(".date-choice > span");
+        (await choose.InnerTextAsync()).Should().Be("Избери");
+        var date = await Phone.BoxAsync(phone.Page.Locator("#copy-from"));
+        date.Width.Should().BeGreaterThanOrEqualTo(90);
+        date.Height.Should().BeGreaterThanOrEqualTo(44);
         await phone.Page.Locator("#copy-from").FillAsync(isoToday);
+        (await choose.IsVisibleAsync()).Should().BeFalse();
         await phone.Page.Locator("#copy-meals .fd-copy-row", new() { HasText = "Обяд" }).TapAsync();
         await phone.Page.Locator("#meal-snack .fd-entry", new() { HasText = "Rice" }).WaitForAsync();
         phone.ShouldHaveNoErrors();
