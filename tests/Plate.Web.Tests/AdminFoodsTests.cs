@@ -91,6 +91,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         var mine = await owner.OwnFoods.AddAsync(new(Tag("частна"), SharedFoodChangeTests.NewEan(), null, FoodUnit.Grams, 50, 1, 1, 1, null, null, null), default);
         await using var db = fixture.CreateContext(null);
         var seeded = await db.FoodItems.Where(f => f.Source == FoodSource.OpenFoodFacts && f.OwnerUserId == null && f.Barcode != null).OrderBy(f => f.Id).FirstAsync();
+        var retired = await AddAsync(Tag("мюсли"), FoodSource.OpenFoodFacts, barcode: DataFixups.RetiredBarcodes().First());
         var admin = await AdminTests.UnlockedDevAsync(app);
         async Task<bool> ListsAsync(FoodItem food, string? q) =>
             (await PageAsync(admin, "/admin/foods" + (q is null ? "" : $"?q={Uri.EscapeDataString(q)}"))).Contains($"href=\"/admin/foods/{food.Id}\"");
@@ -104,7 +105,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         }
 
         (await ListsAsync(manual, "%")).Should().BeFalse("a percent sign is searched for as it is");
-        foreach (var food in new[] { usda, reference, mine, seeded })
+        foreach (var food in new[] { usda, reference, mine, seeded, retired })
         {
             (await ListsAsync(food, food.Barcode)).Should().BeFalse();
             (await admin.GetAsync($"/admin/foods/{food.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -143,6 +144,10 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         foreach (var account in new[] { a, b })
         {
             (await EntriesAsync(account)).Should().Equal((food.Name, 200m, "raw", food.Id), (food.Name, 200m, "grilled", food.Id));
+            await using var later = new UserScope(fixture, account.UserId);
+            var recent = (await later.FoodLog.RecentsAsync(new DateOnly(2026, 10, 5), Meal.Lunch, default)).Should().ContainSingle().Subject;
+            recent.Per100.Kcal.Should().Be(165.5m);
+            recent.Description.Should().EndWith("(Градус)").And.NotBe(food.Name);
         }
 
         var row = await db.AdminAudit.SingleAsync(x => x.Target == $"#{food.Id} {food.Barcode}");
@@ -177,7 +182,17 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task A_start_leaves_corrected_foods_as_they_are()
     {
-        var foods = new[] { await AddAsync(Tag("боза")), await AddAsync(Tag("вафла"), FoodSource.OpenFoodFacts) };
+        // One was typed in by hand before the files had the product: its barcode is in them, with a category and fiber.
+        string taken;
+        await using (var db = fixture.CreateContext(null))
+        {
+            var product = await db.FoodItems.Where(f => f.OwnerUserId == null && f.Source == FoodSource.OpenFoodFacts && f.Category != null && f.FiberPer100g != null).OrderBy(f => f.Id).FirstAsync();
+            taken = product.Barcode!;
+            db.FoodItems.Remove(product);
+            await db.SaveChangesAsync();
+        }
+
+        var foods = new[] { await AddAsync(Tag("боза")), await AddAsync(Tag("вафла"), FoodSource.OpenFoodFacts), await AddAsync(Tag("бисквити"), barcode: taken) };
         var dev = await AdminTests.UnlockedDevAsync(app);
         foreach (var food in foods)
         {
