@@ -495,7 +495,7 @@ On startup, Plate seeds its 93 exercises and imports food sources idempotently (
 - **Startup fixups:** `src/Plate.Web/Data/Seed/` also applies `portion-weights.csv` (what a piece or a serving of common foods weighs, each with its source), `reference-fixes.csv` (macro corrections verified by `tools/foods/audit-reference.mjs`), `retired-products.csv` (removing misleading Open Food Facts entries), and `reference-fiber.csv` (fiber for Bulgarian generic foods whose tables have none: 0 for plain meat, fish and dairy, USDA's value for the same dish, bread, fruit or vegetable, and real values for psyllium husk and inulin). Saved recipes then take fiber and saturated fat their ingredients were missing.
 - **Everyday words:** `src/Plate.Web/Data/Seed/everyday-foods.csv` says which shared food a bare word means ("хляб", "sugar", "наденица") and which words are too vague for one ("салата", "soup"). It is meant to be read and edited by hand: one food per row, words in both languages separated by `|`, and the food by name (`usda:` or `reference:`). The rules for when it applies are in [SPEC.md](SPEC.md) 6.1, and `EverydayFoodsTableTests` checks that every USDA name exists and no word is listed twice.
 
-To refresh the Bulgarian food pipeline (requires the `firecrawl` CLI and an OpenRouter key in `OPENROUTER_API_KEY` or `~/.config/plate/openrouter-key`; `OPENROUTER_MODEL` overrides the model):
+To refresh the Bulgarian food pipeline (requires the `firecrawl` CLI and an OpenRouter key in `OPENROUTER_API_KEY` or `~/.config/plate/openrouter-key`; the scripts print the model they use, `google/gemini-helium` unless `OPENROUTER_MODEL` names another):
 
 ```sh
 node tools/foods/collect-tables.mjs     # after scraping the two tables (see file header)
