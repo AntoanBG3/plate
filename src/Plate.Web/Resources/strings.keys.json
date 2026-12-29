@@ -37,6 +37,12 @@
   "1 more weigh-in": [
     "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
   ],
+  "1 more weigh-in, in {0} days or later": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
+  "1 more weigh-in, tomorrow or later": [
+    "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
+  ],
   "1 new reply": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
