@@ -9,6 +9,7 @@ public enum AdminVia
 /// <summary>One admin action: an unlock, a settings change or a write to feedback (SPEC 12). Never holds a secret.</summary>
 public class AdminAudit
 {
+    public const int MaxTargetLength = 100;
     public const int MaxDetailLength = 300;
 
     public long Id { get; set; }

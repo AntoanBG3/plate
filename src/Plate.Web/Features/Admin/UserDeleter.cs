@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Plate.Web.Features.Admin;
 
 /// <summary>
-/// Deletes an account and everything it owns, for <c>delete-user</c> (SPEC 12). Shared rows (foods added from a barcode,
+/// Deletes an account and everything it owns, for <c>delete-user</c> and the admin area (SPEC 12). Shared rows (foods added from a barcode,
 /// changelog entries) stay, audit rows keep the user id, and an invite it came from keeps only that it was used.
 /// </summary>
 public class UserDeleter(AppDbContext db, UserManager<AppUser> users, AdminAuditLog audit)
@@ -38,7 +38,8 @@ public class UserDeleter(AppDbContext db, UserManager<AppUser> users, AdminAudit
             throw new InvalidOperationException(string.Join(" ", result.Errors.Select(e => e.Description)));
         }
 
-        await transaction.CommitAsync(ct);
+        // Before the commit: a request that ends at this moment must not leave a deletion that nothing recorded.
         await audit.WriteAsync(AuditActions.UserDelete, id, user.Email, ct);
+        await transaction.CommitAsync(ct);
     }
 }
