@@ -1,7 +1,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Plate.Core.Domain;
+using Plate.Web.Data;
+using Plate.Web.Integrations;
 
 namespace Plate.E2E.Tests;
 
@@ -202,6 +206,62 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         {
             await using var db = app.Db.CreateContext(null);
             await db.Feedback.IgnoreQueryFilters().Where(f => f.Status == FeedbackStatus.Planned).ExecuteDeleteAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.WebKit, 320)]
+    [InlineData(E2EFixture.Chromium, 1280)]
+    public async Task A_meal_is_read_again_on_its_page_and_a_changed_model_says_how_it_did(string browser, int width)
+    {
+        await using var phone = await UnlockedAsync(browser, width);
+        var user = await app.UserIdAsync(phone);
+        int parse;
+        await using (var db = app.Db.CreateContext(null))
+        {
+            parse = await db.ParseRuns.IgnoreQueryFilters().Where(r => r.Saved != null).MaxAsync(r => r.Id);
+            var now = DateTimeOffset.UtcNow;
+            db.ParseRuns.AddRange(Enumerable.Range(0, 50).Select(i => new ParseRun
+            {
+                UserId = user, CreatedAt = now.AddDays(i < 25 ? -9 : -3), ConfirmedAt = now, Text = "x", Parsed = "[]", Resolved = "[]", AiModel = "x",
+                Corrections = i % 5 == 0 || i < 10 ? Plate.Core.Nutrition.ParseCorrection.GramsChanged : Plate.Core.Nutrition.ParseCorrection.None,
+            }));
+            db.AdminAudit.AddRange(
+                new AdminAudit { At = now.AddDays(-6), Action = "model-set", Target = "parser", Detail = "somebody/a-model-with-a-rather-long-name-2026 -> somebody/another-model-with-a-long-name-2026" },
+                new AdminAudit { At = now.AddDays(-5), Action = "model-set", Target = "estimator", Detail = "a/b -> a/c" });
+            await db.SaveChangesAsync();
+        }
+
+        // The pickers' list, as OpenRouter would give it, and a key, without which there is nothing to read with.
+        var cache = app.App.Services.GetRequiredService<IMemoryCache>();
+        cache.Set("openrouter-models", (IReadOnlyList<OpenRouterModel>)[new("meta/muse-ember", "Meta", "Muse Ember", 0.1m, 0.4m, false, null, false, null, DateTimeOffset.UtcNow.AddDays(-30))]);
+        try
+        {
+            await using (var scope = app.App.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetKeyAsync("sk-or-v1-made-up-0123456789wxyz", default);
+            }
+
+            await phone.GoAsync($"/admin/parses/{parse}");
+            await phone.NavigateByAsync(() => phone.Page.ClickAsync("#again button"));
+            await phone.Page.Locator("#again .admin-sides").WaitForAsync();
+            (await phone.Page.Locator("#again").InnerTextAsync()).Should().Contain("Then").And.Contain("cooked, roasted").And.Contain("Read again with today's models");
+            (await phone.Page.Locator("#again button").IsEnabledAsync()).Should().BeTrue();
+            await phone.FitsAsync($"/admin/parses/{parse}", "#again .btn");
+
+            await phone.FitsAsync("/admin/ai/model/parser", "#changes summary");
+            await phone.Page.ClickAsync("#changes summary");
+            (await phone.Page.Locator("#changes").InnerTextAsync()).Should().Contain("another-model-with-a-long-name-2026").And.Contain("food estimator");
+            (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#changes *')].every((e) => e.getBoundingClientRect().right <= innerWidth)")).Should().BeTrue("a long name wraps");
+            phone.ShouldHaveNoErrors();
+        }
+        finally
+        {
+            cache.Remove("openrouter-models");
+            await using var db = app.Db.CreateContext(null);
+            await db.AppSettings.Where(s => s.Name == OpenRouterSettings.KeySettingName).ExecuteDeleteAsync();
+            await db.ParseRuns.IgnoreQueryFilters().Where(r => r.Text == "x").ExecuteDeleteAsync();
+            await db.AdminAudit.Where(a => a.Action == "model-set").ExecuteDeleteAsync();
         }
     }
 

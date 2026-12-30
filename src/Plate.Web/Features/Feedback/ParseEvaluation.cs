@@ -12,8 +12,9 @@ using static Plate.Web.Cli.CliArgs;
 /// <param name="ParserModel">Null for the model picked in the admin area.</param>
 /// <param name="MatcherModel">"off", a decision model id, or null for the one picked in the admin area.</param>
 /// <param name="History">Replay with each account's usual foods and last amounts as they were at the parse, as the app would have; off measures the parser and matcher alone.</param>
+/// <param name="RunId">Only this meal, also when it was typed again soon after.</param>
 /// <param name="StoredParse">Match the items the parser gave at the time instead of parsing again, so matchers are compared on the same items.</param>
-public record EvalRequest(DateTimeOffset Since, bool FlaggedOnly, int Limit, string? ParserModel, string? MatcherModel, bool History = true, bool StoredParse = false);
+public record EvalRequest(DateTimeOffset Since, bool FlaggedOnly, int Limit, string? ParserModel, string? MatcherModel, bool History = true, bool StoredParse = false, int? RunId = null);
 
 /// <param name="Known">False for a saved item whose food the case doesn't record.</param>
 public record EvalFresh(string Description, decimal Grams, int? FoodItemId, string? MatchedName, bool Known = true);
@@ -21,9 +22,11 @@ public record EvalFresh(string Description, decimal Grams, int? FoodItemId, stri
 /// <param name="Saved">What the user saved, item by item, to set beside <paramref name="Fresh"/>.</param>
 /// <param name="SavedTotals">The saved meal's energy and macros; null when the case lacks the saved values.</param>
 /// <param name="FreshTotals">The same for what the parser and matcher give now.</param>
+/// <param name="Later">What was logged soon after the meal and backs up a new item: food log entries of the account, so the admin area never shows them.</param>
 /// <param name="Lost">For each saved food the replay didn't find, where it was lost: not ranked, or ranked but not chosen.</param>
 public record EvalCaseResult(int RunId, string Text, AgreementResult Score, int RepeatedWrongFoods, string? Error, IReadOnlyList<EvalFresh> Fresh,
-    IReadOnlyList<EvalFresh>? Saved = null, MealNutrients? SavedTotals = null, MealNutrients? FreshTotals = null, IReadOnlyList<string>? Lost = null, int Questions = 0);
+    IReadOnlyList<EvalFresh>? Saved = null, MealNutrients? SavedTotals = null, MealNutrients? FreshTotals = null, IReadOnlyList<string>? Lost = null, int Questions = 0,
+    IReadOnlyList<EvalFresh>? Later = null);
 
 /// <param name="Superseded">Runs skipped because the same meal was typed again soon after.</param>
 public record EvalReport(string ParserModel, string MatcherModel, AgreementResult Total, int RepeatedWrongFoods, IReadOnlyList<EvalCaseResult> Cases, bool History = true,
@@ -95,7 +98,7 @@ public class ParseEvaluator(
         var models = await ModelsAsync(request.ParserModel, request.MatcherModel, ct);
         var (parserModel, matcherModel) = (models.Parser, models.Matcher);
 
-        var all = await admin.EvalCasesAsync(request.Since, request.FlaggedOnly, ct);
+        var all = await admin.EvalCasesAsync(request.Since, request.FlaggedOnly, ct, request.RunId);
         var superseded = all.Where(c => c.SupersededBy is not null).Select(c => c.RunId).ToList();
         var cases = all.Where(c => c.SupersededBy is null).TakeLast(request.Limit).ToList();
         var total = AgreementResult.Zero;
@@ -134,8 +137,9 @@ public class ParseEvaluator(
             .ToList();
         return new EvalCaseResult(c.RunId, c.Text, score.Agreement, score.RepeatedRejections, error,
             fresh.Select(f => new EvalFresh(f.Description, f.Grams, f.FoodItemId, f.MatchedName)).ToList(),
-            [.. saved, .. (c.Later ?? []).Select(l => new EvalFresh("(logged after) " + l.Description, l.Grams, l.FoodItemId, l.FoodName))],
-            score.Saved, score.Fresh, Lost(c, expected, score.Missed ?? [], fresh, trace), fresh.Count(f => f.Choice is not null));
+            saved,
+            score.Saved, score.Fresh, Lost(c, expected, score.Missed ?? [], fresh, trace), fresh.Count(f => f.Choice is not null),
+            [.. (c.Later ?? []).Select(l => new EvalFresh("(logged after) " + l.Description, l.Grams, l.FoodItemId, l.FoodName))]);
     }
 
     /// <summary>
@@ -250,7 +254,7 @@ public static class ParseEvaluation
                 o.WriteLine($"Evaluating {total} parses.");
             }
 
-            o.WriteLine(CaseText(c));
+            o.WriteLine(CaseText(c, later: true));
         }, ct);
 
         if (json)
@@ -295,7 +299,8 @@ public static class ParseEvaluation
     /// The case line, and for a case that didn't fully agree, what the user saved beside what the parser and matcher
     /// give now, item by item.
     /// </summary>
-    public static string CaseText(EvalCaseResult c)
+    /// <param name="later">Whether what was logged after the meal is listed too: only for the CLI, as it is the account's food log.</param>
+    public static string CaseText(EvalCaseResult c, bool later)
     {
         if (Agrees(c))
         {
@@ -303,7 +308,7 @@ public static class ParseEvaluation
         }
 
         var lines = new List<string> { CaseLine(c) };
-        lines.AddRange((c.Saved ?? []).Select(i => "    saved " + ItemText(i)));
+        lines.AddRange((c.Saved ?? []).Concat(later ? c.Later ?? [] : []).Select(i => "    saved " + ItemText(i)));
         lines.AddRange(c.Fresh.Select(i => "    now   " + ItemText(i)));
         lines.AddRange((c.Lost ?? []).Select(l => "    lost  " + l));
         return string.Join('\n', lines);

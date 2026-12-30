@@ -409,10 +409,11 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
     /// Confirmed parses as regression cases, oldest first: per item what the parser read, the food that was suggested,
     /// what was saved (which may be another food), and the user's verdict. With <paramref name="flaggedOnly"/>, only cases with something not accepted.
     /// </summary>
-    public async Task<List<EvalCase>> EvalCasesAsync(DateTimeOffset since, bool flaggedOnly, CancellationToken ct)
+    public async Task<List<EvalCase>> EvalCasesAsync(DateTimeOffset since, bool flaggedOnly, CancellationToken ct, int? runId = null)
     {
         var runs = await db.ParseRuns.IgnoreQueryFilters().AsNoTracking()
             .Where(r => r.CreatedAt >= since && r.Saved != null && !r.FromPhoto) // a photo can't be read again
+            .Where(r => runId == null || r.Id == runId)
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(ct);
         var runIds = runs.Select(r => r.Id).ToList();
@@ -518,31 +519,9 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var correctedRuns = 0;
         foreach (var run in confirmedRuns)
         {
-            var parsed = FeedbackJson.Read<List<ParsedFoodItem>>(run.Parsed) ?? [];
-            var resolved = FeedbackJson.Read<List<ResolvedRow>>(run.Resolved) ?? [];
-            var saved = FeedbackJson.Read<List<SavedRow>>(run.Saved) ?? [];
-            var runHasError = false;
-            if (saved.Count > 0)
-            {
-                for (var n = 0; n < saved.Count; n++)
-                {
-                    var choseOther = resolved.ElementAtOrDefault(n)?.Choice is { } choice && saved[n].FoodItemId == choice.Other.Id && resolved[n].FoodItemId != choice.Other.Id;
-                    // On a photo every amount counts as given (OpenRouterMealPhotoReader); only a note can state one.
-                    var amountGiven = (run.FromPhoto ? parsed.ElementAtOrDefault(n)?.GramsStated : parsed.ElementAtOrDefault(n)?.AmountGiven) ?? false;
-                    var outcome = new SavedItemOutcome(saved[n].Corrections, amountGiven, choseOther);
-                    itemOutcomes.Add(outcome);
-                    if (ParseCorrections.Effective(outcome).Corrections != ParseCorrection.None)
-                    {
-                        runHasError = true;
-                    }
-                }
-            }
-            else if (ParseCorrections.HasError(run.Corrections))
-            {
-                runHasError = true;
-            }
-
-            if (runHasError)
+            var items = SavedParse.Items(run.Parsed, run.Resolved, run.Saved, run.FromPhoto);
+            itemOutcomes.AddRange(items);
+            if (SavedParse.Corrected(run.Corrections, items))
             {
                 correctedRuns++;
             }

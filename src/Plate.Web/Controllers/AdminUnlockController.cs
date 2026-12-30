@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 using Plate.Web.ViewModels;
 
@@ -21,6 +22,7 @@ namespace Plate.Web.Controllers;
 public class AdminUnlockController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
+    AppDbContext db,
     AdminAuditLog audit,
     FeedbackNotifier notifier,
     TimeProvider time,
@@ -82,8 +84,12 @@ public class AdminUnlockController(
             return BadRequest();
         }
 
-        // Keeps the passkey's signature counter current, as a sign-in does.
-        await users.AddOrUpdatePasskeyAsync(user, result.Passkey);
+        if (!await RememberUseAsync(user, result.Passkey, ct))
+        {
+            await audit.WriteAsync(AuditActions.UnlockFailed, null, "the account changed at the same moment", ct);
+            return BadRequest();
+        }
+
         var wasOpen = await AdminUnlock.ReadAsync(HttpContext, users, user, time.GetUtcNow()) is not null;
         await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
         var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
@@ -91,6 +97,43 @@ public class AdminUnlockController(
         // Asked again while open: the area was already announced, and what it was asked for has its own audit row.
         if (!wasOpen) notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {device} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
         return Json(new { redirect = SafeAdminUrl(body.ReturnUrl) });
+    }
+
+    /// <summary>
+    /// Keeps the passkey's signature counter current, as a sign-in does. An account saved at the same moment, by an unlock
+    /// in another tab say, refuses this save, and what it left behind would fail the next save too. So it is dropped, the
+    /// account read again and everything that allows the unlock checked again. False when that no longer holds: the
+    /// password changed, the role was taken away, the passkey was removed, or a use of it as late as this one is stored.
+    /// Only a stored passkey is changed here, where Identity's own save would add back one just removed.
+    /// </summary>
+    private async Task<bool> RememberUseAsync(AppUser user, UserPasskeyInfo used, CancellationToken ct)
+    {
+        AppUser? now = user;
+        for (var tries = 0; tries < 3; tries++)
+        {
+            if (now is null || now.SecurityStamp != user.SecurityStamp || !await users.IsInRoleAsync(now, AdminPolicy.Role)
+                || await db.Set<IdentityUserPasskey<string>>().SingleOrDefaultAsync(p => p.UserId == user.Id && p.CredentialId == used.CredentialId, ct) is not { } stored
+                || !IsLater(used.SignCount, stored.Data.SignCount))
+            {
+                return false;
+            }
+
+            stored.Data.SignCount = used.SignCount;
+            stored.Data.IsBackedUp = used.IsBackedUp;
+            stored.Data.IsUserVerified = used.IsUserVerified;
+            if ((await users.UpdateAsync(now)).Succeeded)
+            {
+                return true;
+            }
+
+            db.ChangeTracker.Clear();
+            now = await users.FindByIdAsync(user.Id);
+        }
+
+        return false;
+
+        // Passkeys that are shared between devices don't count and always say 0.
+        static bool IsLater(uint used, uint stored) => used > stored || (used == 0 && stored == 0);
     }
 
     private string SafeAdminUrl(string? returnUrl) =>

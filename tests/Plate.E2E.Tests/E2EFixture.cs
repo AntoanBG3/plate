@@ -50,7 +50,8 @@ public sealed class E2EFixture : IAsyncLifetime
             ["RateLimits:JoinPerWindow"] = "10000",
             ["RateLimits:ResetPerWindow"] = "10000",
         };
-        factory = new AppFactory(db, settings: settings);
+        // Reading a saved meal again would call OpenRouter, and only the admin area asks for it.
+        factory = new AppFactory(db, settings: settings, services: s => s.AddScoped<Plate.Web.Features.Feedback.IParseEvaluator, StubParseEvaluator>());
         BaseUrl = StartOnLoopback(factory);
     }
 

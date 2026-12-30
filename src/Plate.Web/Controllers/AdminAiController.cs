@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
 using Plate.Web.Features;
@@ -111,7 +112,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         ViewData["List"] = await ListAsync(AiTasks.Slug(t), ct);
         return View(new ModelPickerViewModel(t, await openRouter.PickerModelsAsync(t, ct), await openRouter.GetModelAsync(t, ct), await accuracy.ForAsync(t, ct),
             await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct),
-            t == AiTask.Parser ? (await feedback.SavedParsesAsync(time.GetUtcNow().AddDays(-30), ct)).Foods : null));
+            t == AiTask.Parser ? (await feedback.SavedParsesAsync(time.GetUtcNow().AddDays(-30), ct)).Foods : null, await accuracy.ChangesAsync(t, ct)));
     }
 
     /// <summary>Sets the reasoning effort for a chat task's model, then runs that task's check with it.</summary>
@@ -222,7 +223,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
 
         var sinceDate = time.GetUtcNow().AddDays(-(since is "30d" ? 30 : since is "90d" ? 90 : 365));
         var request = new EvalRequest(sinceDate, flagged, Math.Clamp(limit ?? 10, 1, EvalJobs.MaxLimit), parser, matcher);
-        if (!evals.TryStart(request))
+        if (!evals.TryStart(request, User.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             throw new ValidationException("An evaluation is already running.");
         }

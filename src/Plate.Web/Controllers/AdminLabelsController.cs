@@ -19,7 +19,7 @@ public class AdminLabelsController(LabelScanReport labels, FoodAdmin foods, Time
     private async Task<AdminLabelList> ScansAsync(string? since, LabelScanFilter show, CancellationToken ct)
     {
         since ??= AdminLabelList.DefaultSince;
-        return new AdminLabelList(since, show, await labels.ListAsync(Since(since), show, 100, ct));
+        return new AdminLabelList(since, show, await labels.ListAsync(Since(since), show, AdminLabelList.Most, ct));
     }
 
     [HttpGet("{id:int}")]

@@ -3,10 +3,14 @@
     var foods = ReportDetails.Foods(Model, null);
     ViewData["Title"] = Model.FromPhoto ? "Meal from a photo" : "Typed meal";
     ViewData["Place"] = AdminPlace.Food;
-    var back = AdminReturn.Of(Context.Request) ?? ("/admin/parses" + ((AdminParseList)((AdminList)ViewData["List"]!).Model).Query, "Parses");
+    var list = (AdminParseList)((AdminList)ViewData["List"]!).Model;
+    var opener = AdminReturn.Of(Context.Request);
+    var back = opener ?? ("/admin/parses" + list.Query, "Parses");
     ViewData["BackUrl"] = back.Url;
     ViewData["BackLabel"] = back.Label;
 }
+@* One opened from a report or a swap goes back there, so it isn't read in a row. *@
+@section TopbarTrailing { <partial name="_AdminNext" model="opener is null ? list.NextTo(Model.Id) : null" /> }
 <header class="page-head">
     <h1 class="large-title">@ViewData["Title"]</h1>
     <p class="subhead">#@Model.Id · @Model.Reporter · @await When.ExactAsync(Model.CreatedAt)</p>
@@ -43,6 +47,11 @@
         <h2 class="section-title">@(foods.Count == 1 ? "Food" : "Foods")</h2>
         <div class="list admin-foods"><partial name="_ParsedFoods" model="foods" /></div>
     </section>
+}
+
+@if (ViewData["Again"] is AdminAgain again)
+{
+    <partial name="_ParseAgain" model="again" />
 }
 
 <section class="section">

@@ -1,0 +1,35 @@
+@model AdminAgain
+@* The meal read again with today's models, beside what was suggested then and what was saved. Polled while it runs. *@
+@{
+    var running = Model.Job is { Running: true };
+    var result = Model.Job?.Report?.Cases.FirstOrDefault();
+    var failure = result?.Error is { } none ? AdminWords.OfFailure(none) : Model.Job?.Error;
+}
+<section class="section" id="again" hx-get="@(running ? $"/admin/parses/{Model.RunId}/again{Model.Query}" : null)" hx-trigger="@(running ? "every 2s" : null)" hx-swap="@(running ? "outerHTML" : null)" data-reload-on-error="@(running ? "" : null)">
+    @* A reading that left a food out for impossible values has a warning, and still says something. *@
+    @if (result is { Error: null } or { Fresh.Count: > 0 })
+    {
+        <h2 class="section-title">Read again</h2>
+        <div class="list admin-foods">
+            <div class="row">
+                <span class="row-main">
+                    <span class="row-title" style="display: block">@(result.Error is not null || EvalDetails.Agrees(result) ? "" : "Same as saved: ")@EvalDetails.Outcome(result)</span>
+                    <span class="admin-sides">
+                        <span class="row-sub">Then</span><span class="row-sub admin-text">@EvalDetails.Foods(Model.Then)</span>
+                        <span class="row-sub">Saved</span><span class="row-sub admin-text">@EvalDetails.Foods(result.Saved ?? [])</span>
+                        <span class="row-sub">Now</span><span class="row-sub admin-text">@EvalDetails.Foods(result.Fresh)</span>
+                    </span>
+                </span>
+            </div>
+        </div>
+        <p class="section-footer">With @AdminWords.ModelName(Model.Job!.Report!.ParserModel) and @(Model.Job.Report.MatcherModel == Plate.Web.Integrations.AiTasks.Off ? "no matcher" : AdminWords.ModelName(Model.Job.Report.MatcherModel)), @await When.ExactAsync(Model.Job.StartedAt).</p>
+    }
+    else if (failure is not null)
+    {
+        <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@failure</span></div>
+    }
+    <form method="post" asp-antiforgery="true" action="/admin/parses/@Model.RunId/again@(Model.Query)" class="admin-after-list" data-replace>
+        <button type="submit" class="btn btn-secondary btn-block" disabled="@(running || Model.Busy)">@(running ? "Reading…" : "Read again with today's models")</button>
+    </form>
+    <p class="section-footer">@(Model.Busy ? "Another try is running. Reload in a moment." : "Nobody's log changes. It uses OpenRouter credit.")</p>
+</section>

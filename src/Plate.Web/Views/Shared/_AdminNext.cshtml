@@ -1,0 +1,10 @@
+@model AdminNext?
+@* Where the opened one stands in its list as it is filtered, and the way to the next. Back still leads to the list. *@
+@if (Model is not null)
+{
+    <span class="footnote">@Model.Place of @Model.Count</span>
+    @if (Model.Url is { } url)
+    {
+        <a class="icon-btn" href="@url" aria-label="Next" data-replace>@Ui.Icon("chevron")</a>
+    }
+}

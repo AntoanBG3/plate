@@ -81,6 +81,10 @@ public static class ReportDetails
         })];
     }
 
+    /// <summary>What was suggested for each food when the meal was typed.</summary>
+    public static List<EvalFresh> Then(ParseRunDetail run) =>
+        [.. (run.Resolved.Deserialize<List<ResolvedRow>>(FeedbackJson.Options) ?? []).Select(s => new EvalFresh(s.Description, s.Grams, s.FoodItemId, s.MatchedName))];
+
     private const string Estimate = "AI estimate";
 
     /// <summary>The food, amount and energy always, and the name and the values per 100 g that differ.</summary>

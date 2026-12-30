@@ -22,6 +22,14 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
     /// </summary>
     public static readonly HttpRequestOptionsKey<string> ModelOption = new("plate.ai-model");
 
+    private static readonly AsyncLocal<string?> Behalf = new();
+
+    /// <summary>
+    /// The account the calls of this background job are recorded for: the one that started it, whose request has ended by the
+    /// time most of them are made. It only says who spends, never whose data is read.
+    /// </summary>
+    public static void RecordFor(string? userId) => Behalf.Value = userId;
+
     public static AiUsageRecorder For(IServiceProvider services, string task) =>
         ActivatorUtilities.CreateInstance<AiUsageRecorder>(services, task);
 
@@ -52,7 +60,7 @@ public sealed class AiUsageRecorder(string task, ICurrentUser currentUser, IServ
         {
             if (!abortedByClient)
             {
-                await RecordAsync(currentUser.UserId, request, response, clock.Elapsed);
+                await RecordAsync(currentUser.UserId ?? Behalf.Value, request, response, clock.Elapsed);
             }
         }
     }

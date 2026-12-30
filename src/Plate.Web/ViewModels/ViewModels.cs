@@ -418,10 +418,11 @@ public record OpenRouterStatus(Plate.Web.Integrations.OpenRouterKeyStatus Key, I
 /// <param name="Models">Null when OpenRouter's model list can't be loaded.</param>
 /// <param name="Effort">The reasoning effort picked for the task, or null for the model's lowest.</param>
 /// <param name="CurrentInfo">The current model's catalog entry, with the efforts it takes; null when unknown.</param>
+/// <param name="Changes">How it did before and after its model or effort was changed, newest first; null or empty when it wasn't.</param>
 /// <param name="Corrected">For the parser: what was corrected in the parses saved in the last 30 days, food by food.</param>
 public record ModelPickerViewModel(Plate.Web.Integrations.AiTask Task, IReadOnlyList<Plate.Web.Integrations.OpenRouterModel>? Models, string Current,
     IReadOnlyDictionary<string, Plate.Core.Nutrition.ModelStats>? Accuracy = null, string? Effort = null, Plate.Web.Integrations.OpenRouterModel? CurrentInfo = null,
-    Plate.Core.Nutrition.ParseCorrectionBreakdown? Corrected = null);
+    Plate.Core.Nutrition.ParseCorrectionBreakdown? Corrected = null, IReadOnlyList<Plate.Core.Admin.ModelChange>? Changes = null);
 
 public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draft, Guid ClientId, string? TraceId, string? Page);
 
@@ -442,6 +443,20 @@ public record AdminList(string View, object Model, string? Open = null)
 {
     /// <summary>TempData: the report just marked Fixed, for the way to What's new, and a reply that Undo brought back.</summary>
     public const string FixedKey = "AdminFixed", TypedReplyKey = "AdminTypedReply";
+}
+
+/// <summary>The place of an opened one in its list, and the way to the next.</summary>
+/// <param name="Count">How many the list has, "100+" when it stops there.</param>
+/// <param name="Url">The next one; null on the last.</param>
+public record AdminNext(int Place, string Count, string? Url)
+{
+    /// <summary>Null when it isn't in the list, or is alone there.</summary>
+    /// <param name="most">Where the list stops.</param>
+    public static AdminNext? Of(IReadOnlyList<string> ids, string open, Func<string, string> url, int most = int.MaxValue)
+    {
+        var place = ids.ToList().IndexOf(open) + 1;
+        return place == 0 || ids.Count < 2 ? null : new(place, ids.Count < most ? $"{ids.Count}" : $"{ids.Count}+", place < ids.Count ? url(ids[place]) : null);
+    }
 }
 
 /// <param name="Week">The last seven days.</param>
@@ -527,7 +542,12 @@ public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web
 {
     public const string DefaultSince = "30d";
 
+    /// <summary>How many the list has at most.</summary>
+    public const int Most = 100;
+
     public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? null : "false"));
+
+    public AdminNext? NextTo(int id) => AdminNext.Of([.. Runs.Select(r => $"{r.Id}")], $"{id}", next => $"/admin/parses/{next}{Query}", Most);
 }
 
 /// <param name="People">The names of the accounts in it.</param>
@@ -542,6 +562,13 @@ public record AdminSwap(Plate.Core.Nutrition.SwappedFoods Pair, IReadOnlyDiction
     public static string After(Plate.Core.Nutrition.SwappedFoods pair) => pair.Saved.Id is null ? "Values of their own" : pair.Saved.Name ?? "?";
 }
 
+/// <summary>A saved meal read again with today's models, on its page.</summary>
+/// <param name="Job">The try of this meal, running or done; null before one.</param>
+/// <param name="Busy">Whether a try of something else is running.</param>
+/// <param name="Then">What was suggested when it was typed.</param>
+/// <param name="Query">The page's own address after "?", which a try comes back to.</param>
+public record AdminAgain(int RunId, Plate.Web.Features.Admin.EvalJob? Job, bool Busy, IReadOnlyList<Plate.Web.Features.Feedback.EvalFresh> Then, string Query);
+
 /// <param name="Week">How often it happened in the last seven days.</param>
 public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Reports);
 
@@ -549,6 +576,11 @@ public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IRead
 public record AdminLabelList(string Since, Plate.Web.Features.Feedback.LabelScanFilter Show, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans)
 {
     public const string DefaultSince = "30d";
+
+    /// <summary>How many the list has at most.</summary>
+    public const int Most = 100;
+
+    public AdminNext? NextTo(int id) => AdminNext.Of([.. Scans.Select(s => $"{s.Id}")], $"{id}", next => $"/admin/labels/{next}{Query}", Most);
 
     public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("show", Show == Plate.Web.Features.Feedback.LabelScanFilter.Problems ? null : Show.ToString()));
 }
