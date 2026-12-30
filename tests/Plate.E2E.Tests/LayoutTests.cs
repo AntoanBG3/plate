@@ -1,6 +1,8 @@
 using FluentAssertions;
 using FluentAssertions.Execution;
+using Microsoft.EntityFrameworkCore;
 using Plate.Core.Domain;
+using Plate.Core.Time;
 
 namespace Plate.E2E.Tests;
 
@@ -8,6 +10,41 @@ namespace Plate.E2E.Tests;
 public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private const string LongName = "Upper A — heavy pressing and rowing day with extra arm work";
+
+    [Theory]
+    [InlineData(E2EFixture.WebKit, 320, true)]
+    [InlineData(E2EFixture.Chromium, 390, false)]
+    public async Task The_check_in_dismissal_fits_the_message_and_keeps_a_full_tap_target(string browser, int width, bool bulgarian)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width);
+        await phone.WithTargetsAsync(app, bulgarian);
+        var id = await app.UserIdAsync(phone);
+        var today = UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
+        await using var db = app.Db.CreateContext(id);
+        var profile = await db.Profiles.SingleAsync();
+        (profile.Goal, profile.TargetRatePercentPerWeek) = (Goal.Cut, 0.5m);
+        for (var day = 1; day <= 7; day++)
+        {
+            db.FoodLog.Add(new() { UserId = id, Date = today.AddDays(-day), Description = "Lunch", Kcal = 2000, ProteinG = 90 });
+        }
+        await db.SaveChangesAsync();
+
+        await phone.FitsAsync("/today", ".check-in button");
+        var message = phone.Page.Locator(".check-in .subhead");
+        var dismiss = phone.Page.Locator("form[action='/today/cut/dismiss'] button");
+        const string fontSize = "el => parseFloat(getComputedStyle(el).fontSize)";
+        (await dismiss.EvaluateAsync<double>(fontSize)).Should().BeLessThanOrEqualTo(await message.EvaluateAsync<double>(fontSize));
+        var textLeft = await dismiss.EvaluateAsync<double>("""
+            el => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                return range.getBoundingClientRect().left;
+            }
+            """);
+        textLeft.Should().BeApproximately((await Phone.BoxAsync(message)).X, 1);
+        await phone.NavigateByAsync(() => dismiss.TapAsync(), "/today");
+        (await dismiss.CountAsync()).Should().Be(0);
+    }
 
     private static async Task TopbarFitsAsync(Phone phone, string where)
     {
