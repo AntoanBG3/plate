@@ -92,6 +92,54 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
     [Theory]
     [InlineData(E2EFixture.Chromium)]
     [InlineData(E2EFixture.WebKit)]
+    public async Task A_tick_or_a_role_leaves_its_row_as_high_as_the_others(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        const string model = "meta/muse-ember";
+        var cache = app.App.Services.GetRequiredService<IMemoryCache>();
+        cache.Set("openrouter-models", (IReadOnlyList<OpenRouterModel>)[new(model, "Meta", "Muse Ember", 0.1m, 0.4m, false, "minimal", false, null, DateTimeOffset.UtcNow.AddDays(-30), null, ["high", "medium", "low", "minimal"])]);
+        try
+        {
+            await using (var scope = app.App.Services.CreateAsyncScope())
+            {
+                var settings = scope.ServiceProvider.GetRequiredService<OpenRouterSettings>();
+                await settings.SetModelAsync(AiTask.Parser, model, default);
+                await settings.SetEffortAsync(AiTask.Parser, "low", default);
+            }
+
+            await phone.GoAsync("/admin/ai/model/parser");
+            await phone.TapAsync("#effort > summary");
+            await phone.Page.Locator("#effort .admin-picked").WaitForAsync();
+            await phone.AnimationsDoneAsync("#effort > summary");
+            var heights = await phone.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#effort > :is(summary, form)')].map((e) => e.getBoundingClientRect().height)");
+            heights.Should().HaveCount(6);
+            (heights.Max() - heights.Min()).Should().BeLessThan(0.5, "the picked effort's row is as high as the others");
+            var (arrow, tick) = (await Phone.BoxAsync(phone.Page.Locator("#effort > summary .row-chevron")), await Phone.BoxAsync(phone.Page.Locator("#effort .admin-picked .icon")));
+            (tick.X + tick.Width / 2).Should().BeApproximately(arrow.X + arrow.Width / 2, 0.5f, "the tick is under the arrow");
+        }
+        finally
+        {
+            cache.Remove("openrouter-models");
+            await using var db = app.Db.CreateContext(null);
+            await db.AppSettings.Where(s => s.Name == AiTasks.SettingName(AiTask.Parser) || s.Name == AiTasks.EffortSettingName(AiTask.Parser)).ExecuteDeleteAsync();
+        }
+
+        // The account with the Dev role has a label beside its name.
+        await phone.GoAsync("/admin/people");
+        var people = await phone.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.list > .row')].filter((e) => e.querySelector('.row-title')).map((e) => e.getBoundingClientRect().height)");
+        people.Should().HaveCountGreaterThan(1);
+        (people.Max() - people.Min()).Should().BeLessThan(0.5, "a role doesn't make its row higher");
+
+        // So has an exercise of one's own, in the list everybody uses.
+        await phone.PostAsync("/settings/exercises", new() { ["name"] = "Landmine press", ["primaryMuscle"] = "Shoulders", ["equipment"] = "Barbell" });
+        await phone.GoAsync("/train/exercises");
+        (await Phone.BoxAsync(phone.Page.Locator(".row", new() { HasText = "Landmine press" }))).Height.Should().BeApproximately(44, 0.5f, "a one-line row is 44 px");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
     public async Task On_a_wide_screen_a_report_opens_beside_the_list_which_stays_where_it_was(string browser)
     {
         await using var phone = await UnlockedAsync(browser, 1280);

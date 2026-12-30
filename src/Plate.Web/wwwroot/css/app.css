@@ -344,6 +344,8 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .mode-bar { position: absolute; z-index: 1; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px var(--s-2); border-radius: 999px; font-size: var(--text-caption); font-weight: var(--weight-semibold); white-space: nowrap; background: var(--fill); color: var(--label-2); }
+/* Beside a name it doesn't make the line higher, so its row is as high as the others. */
+.row-main .chip { margin-block: -3px; }
 .chip.good { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
 .chip.check { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); }
 .chip.ai { background: var(--accent-soft); color: var(--accent-text); }
@@ -1416,7 +1418,9 @@ details > .admin-pre { margin-top: var(--s-2); }
 /* What ends a form that is folded in a row: a note, and the button as wide as the ones outside. */
 .admin-form-end { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); border-top: 0.5px solid var(--separator); }
 .admin-submit { margin-top: var(--s-4); }
-.admin-picked { color: var(--accent); flex: none; }
+/* No higher than a line of text, so its row is as high as the others, and centred under the arrow of the row that opens the list. */
+.admin-picked { display: grid; margin-right: -4px; color: var(--accent); flex: none; }
+.admin-picked .icon { width: 22px; height: 22px; }
 .admin-search { margin-top: var(--s-5); }
 .admin-search:first-child, .admin-details:empty + .admin-search { margin-top: 0; }
 .admin-values { margin-top: var(--s-7); }
