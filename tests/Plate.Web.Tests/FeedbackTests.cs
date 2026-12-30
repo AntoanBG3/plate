@@ -207,6 +207,13 @@ public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
         (await other.GetAsync($"/feedback/{id}/screenshot")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>Makes an answer older than the time a reply is kept from the reporter for (AdminInboxTests).</summary>
+    internal static async Task PastReplyHoldAsync(PostgresFixture fixture, int id)
+    {
+        await using var db = fixture.CreateContext(null);
+        await db.Feedback.IgnoreQueryFilters().Where(f => f.Id == id).ExecuteUpdateAsync(f => f.SetProperty(x => x.StatusChangedAt, x => x.StatusChangedAt!.Value.AddMinutes(-1)));
+    }
+
     [Fact]
     public async Task A_status_and_reply_from_the_CLI_show_on_the_reporters_list_once_as_unread()
     {
@@ -217,6 +224,7 @@ public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
         var output = new StringWriter();
         (await FeedbackCommand.RunAsync(app.Services, ["feedback", "status", id.ToString(), "fixed", "--reply", "Fixed, thanks!", "--version", "abc1234"], output)).Should().Be(0);
         output.ToString().Should().Contain($"#{id} is now Fixed");
+        await PastReplyHoldAsync(fixture, id);
 
         (await client.GetStringAsync("/settings")).Should().Contain("count-badge");
         var list = await client.GetStringAsync("/feedback");

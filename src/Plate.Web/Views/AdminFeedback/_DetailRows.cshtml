@@ -1,0 +1,12 @@
+@model List<DetailRow>
+@foreach (var d in Model)
+{
+    @if (d.Block)
+    {
+        <div class="row"><span class="row-main"><span class="footnote" style="display: block">@d.Label</span><span class="admin-text">@d.Value</span></span></div>
+    }
+    else
+    {
+        <div class="row"><span class="row-main">@d.Label</span><span class="row-value admin-text">@d.Value</span></div>
+    }
+}

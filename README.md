@@ -390,7 +390,7 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports from users), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (key, models, reasoning effort, evaluation runs) and **System** (the week in numbers, error groups, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (key, models, reasoning effort, evaluation runs) and **System** (the week in numbers, error groups, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 

@@ -849,7 +849,8 @@
 
     document.addEventListener("click", (event) => {
         const r = lastToast && lastToast.rect;
-        if (r && performance.now() - lastToast.at < 400
+        // A tap on the toast showing now, in the place of the one that went, is meant for it.
+        if (r && !toastEl.contains(event.target) && performance.now() - lastToast.at < 400
             && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
             event.preventDefault();
             event.stopImmediatePropagation();

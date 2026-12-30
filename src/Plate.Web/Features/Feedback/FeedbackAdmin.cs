@@ -4,6 +4,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
+using Plate.Web.Features.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
@@ -18,6 +19,12 @@ public record ParseRunDetail(int Id, DateTimeOffset CreatedAt, string Reporter, 
     string? ParserError, JsonNode? Parsed, JsonNode? Resolved, JsonNode? Saved, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt,
     IReadOnlyList<(int? Item, FeedbackRating? Rating, ParseReason Reasons, string? Message)> Ratings, int? NamerMs = null, int? TotalMs = null, int? EstimateMs = null,
     bool FromPhoto = false);
+
+/// <summary>A report as it was before an answer, and when that was given.</summary>
+public record ReportBefore(int Id, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
+
+/// <summary>An error as it was before it was marked dealt with (<paramref name="AnsweredAt"/>) or opened again (null).</summary>
+public record ErrorBefore(int Id, DateTimeOffset? DealtWithAt, string? DealtWithVersion, DateTimeOffset? AnsweredAt);
 
 /// <summary>A parse run in a list.</summary>
 public record ParseRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt, int Ratings);
@@ -160,7 +167,7 @@ public record ParseTimes(int Runs, int MedianMs, int P95Ms)
 /// <summary>
 /// Feedback across all accounts, for the CLI and the admin area (SPEC 11, 12). Reads ignore the user filters, so
 /// this must only be reachable from the CLI and from controllers under the admin policy (AdminGuardTests checks it).
-/// Only the status, reply and changelog are written, and each write is audited.
+/// Only the status, reply, an error's state and the changelog are written, and each write is audited.
 /// </summary>
 public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog audit)
 {
@@ -195,11 +202,12 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         return await Rows(query.OrderByDescending(f => f.CreatedAt).Take(200), ct);
     }
 
-    /// <summary>Whether a report hasn't been opened yet: the dot on the admin area's Inbox.</summary>
-    public Task<bool> AnyNewAsync(CancellationToken ct) => WorthALook(AllFeedback).AnyAsync(f => f.Status == FeedbackStatus.New, ct);
+    /// <summary>Whether a report hasn't been opened yet or an error isn't dealt with: the dot on the admin area's Inbox.</summary>
+    public async Task<bool> AnyNewAsync(CancellationToken ct) =>
+        await WorthALook(AllFeedback).AnyAsync(f => f.Status == FeedbackStatus.New, ct) || await db.ErrorEvents.AnyAsync(e => e.DealtWithAt == null, ct);
 
     /// <summary>A bare thumbs up says nothing to act on; a thumbs down is worth a look, with or without words.</summary>
-    private static IQueryable<Core.Domain.Feedback> WorthALook(IQueryable<Core.Domain.Feedback> feedback) =>
+    internal static IQueryable<Core.Domain.Feedback> WorthALook(IQueryable<Core.Domain.Feedback> feedback) =>
         feedback.Where(f => f.Source != FeedbackSource.ParseRating || f.Rating == FeedbackRating.Down);
 
     public async Task<FeedbackDetail?> ShowAsync(int id, CancellationToken ct)
@@ -223,15 +231,19 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
     public async Task<FeedbackAttachment?> AttachmentAsync(int feedbackId, CancellationToken ct) =>
         await db.FeedbackAttachments.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(a => a.FeedbackId == feedbackId, ct);
 
-    /// <summary>Sets the status and, optionally, the reply the reporter sees. Returns false when there is no such report.</summary>
-    public async Task<bool> SetStatusAsync(int id, FeedbackStatus status, string? reply, string? version, CancellationToken ct)
+    /// <summary>
+    /// Sets the status and, optionally, the reply the reporter sees. Returns how the report was before, for
+    /// <see cref="UndoStatusAsync"/>, or null when there is no such report.
+    /// </summary>
+    public async Task<ReportBefore?> SetStatusAsync(int id, FeedbackStatus status, string? reply, string? version, CancellationToken ct)
     {
         var f = await AllFeedback.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (f is null)
         {
-            return false;
+            return null;
         }
 
+        var before = new ReportBefore(id, f.Status, f.Reply, f.StatusChangedAt, f.FixedInVersion, Now());
         f.Status = status;
         if (!string.IsNullOrWhiteSpace(reply))
         {
@@ -244,11 +256,74 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             f.FixedInVersion = version.Trim();
         }
 
-        f.StatusChangedAt = time.GetUtcNow();
+        f.StatusChangedAt = before.AnsweredAt;
         await db.SaveChangesAsync(ct);
         await audit.WriteAsync(AuditActions.Status, $"feedback #{id}",
             string.Join(", ", new[] { status.ToString(), string.IsNullOrWhiteSpace(reply) ? null : "reply", string.IsNullOrWhiteSpace(version) ? null : "version " + version.Trim() }.OfType<string>()), ct);
-        return true;
+        return before;
+    }
+
+    /// <summary>Puts a report back as it was before an answer. Returns false when it has been answered again since.</summary>
+    public async Task<bool> UndoStatusAsync(ReportBefore before, CancellationToken ct)
+    {
+        var changed = await AllFeedback.Where(f => f.Id == before.Id && f.StatusChangedAt == before.AnsweredAt)
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(f => f.Status, before.Status)
+                .SetProperty(f => f.Reply, before.Reply)
+                .SetProperty(f => f.StatusChangedAt, before.StatusChangedAt)
+                .SetProperty(f => f.FixedInVersion, before.FixedInVersion), ct);
+        if (changed > 0)
+        {
+            await audit.WriteAsync(AuditActions.Status, $"feedback #{before.Id}", $"{before.Status} (undone)", ct);
+        }
+
+        return changed > 0;
+    }
+
+    public Task<ErrorEvent?> ErrorAsync(int id, CancellationToken ct) => db.ErrorEvents.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    /// <summary>The reports sent from the page of an error, newest first.</summary>
+    public Task<List<FeedbackRow>> ErrorReportsAsync(int errorId, CancellationToken ct) =>
+        Rows(AllFeedback.AsNoTracking().Where(f => f.ErrorEventId == errorId).OrderByDescending(f => f.CreatedAt), ct);
+
+    /// <summary>
+    /// Marks an error dealt with, or opens it again. Dealt with, it comes back when a later version than the running one
+    /// has it too (<see cref="ErrorRecorder"/>). Returns how it was, for <see cref="UndoErrorAsync"/>, or null when there is no such error.
+    /// </summary>
+    public async Task<ErrorBefore?> SetErrorAsync(int id, bool dealtWith, CancellationToken ct)
+    {
+        var error = await db.ErrorEvents.FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (error is null)
+        {
+            return null;
+        }
+
+        var before = new ErrorBefore(id, error.DealtWithAt, error.DealtWithVersion, dealtWith ? Now() : null);
+        error.DealtWithAt = before.AnsweredAt;
+        error.DealtWithVersion = dealtWith ? AppVersion.Current : null;
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(AuditActions.Status, $"error #{id}", dealtWith ? "Dealt with" : "Open", ct);
+        return before;
+    }
+
+    /// <summary>Puts an error back as it was. Returns false when it has changed since.</summary>
+    public async Task<bool> UndoErrorAsync(ErrorBefore before, CancellationToken ct)
+    {
+        var changed = await db.ErrorEvents.Where(e => e.Id == before.Id && e.DealtWithAt == before.AnsweredAt)
+            .ExecuteUpdateAsync(u => u.SetProperty(e => e.DealtWithAt, before.DealtWithAt).SetProperty(e => e.DealtWithVersion, before.DealtWithVersion), ct);
+        if (changed > 0)
+        {
+            await audit.WriteAsync(AuditActions.Status, $"error #{before.Id}", (before.DealtWithAt is null ? "Open" : "Dealt with") + " (undone)", ct);
+        }
+
+        return changed > 0;
+    }
+
+    /// <summary>Now in whole microseconds, as the database keeps it, so that a time read back equals the one written.</summary>
+    private DateTimeOffset Now()
+    {
+        var now = time.GetUtcNow();
+        return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
     /// <summary>Marks a new report Seen without touching its reply, as opening it in the admin area does.</summary>

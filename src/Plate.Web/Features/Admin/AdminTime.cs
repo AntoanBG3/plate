@@ -19,7 +19,7 @@ public class AdminTime(UserTime zone, TimeProvider clock)
     /// <summary>"29 Dec 2026, 14:05".</summary>
     public async Task<IHtmlContent> ExactAsync(DateTimeOffset at) => Element(at, Exact(await zone.LocalAsync(at)), null);
 
-    private static string Exact(DateTimeOffset local) => local.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+    internal static string Exact(DateTimeOffset local) => local.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
 
     private static HtmlString Element(DateTimeOffset at, string text, string? title) =>
         new($"<time datetime=\"{at.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\"{(title is null ? "" : $" title=\"{WebUtility.HtmlEncode(title)}\"")}>{WebUtility.HtmlEncode(text)}</time>");

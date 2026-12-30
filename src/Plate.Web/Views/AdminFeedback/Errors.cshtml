@@ -24,15 +24,16 @@
     <div class="list">
         @foreach (var e in Model.Errors)
         {
-            <details class="feedback-item">
-                <summary>
-                    <span class="feedback-head">
-                        <span class="footnote">@AdminWords.Of(e.Origin) · @(e.Count == 1 ? "once" : $"{e.Count} times") · last @await When.AgoAsync(e.LastSeenAt) in @(e.LastVersion ?? "?")</span>
-                    </span>
-                    <span class="feedback-message admin-text" style="display: block">@e.Type: @(e.Message.Length > 160 ? e.Message[..160] + "…" : e.Message)</span>
-                </summary>
-                <pre class="admin-pre">@Plate.Web.Cli.FeedbackCommand.ErrorText(e)</pre>
-            </details>
+            <a class="feedback-item row-link" href="/admin/errors/@e.Id?from=@AdminErrorPage.FromSystem">
+                <span class="feedback-head">
+                    <span class="footnote">@AdminWords.Of(e.Origin) · @AdminWords.Times(e.Count) · last @await When.AgoAsync(e.LastSeenAt) in @(e.LastVersion ?? "?")</span>
+                    @if (e.State != ErrorState.Open)
+                    {
+                        <span class="chip@(e.State == ErrorState.DealtWith ? " good" : " check")">@AdminWords.Of(e.State)</span>
+                    }
+                </span>
+                <span class="feedback-message">@e.Type: @e.Message</span>
+            </a>
         }
         @if (Model.Errors.Count == 0)
         {

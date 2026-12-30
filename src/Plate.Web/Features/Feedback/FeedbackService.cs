@@ -176,29 +176,36 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
     }
 
     /// <summary>The user's own reports, newest first, without ratings (they have no status to follow).</summary>
-    public Task<List<Core.Domain.Feedback>> MineAsync(CancellationToken ct) =>
-        db.Feedback.AsNoTracking()
+    public Task<List<Core.Domain.Feedback>> MineAsync(CancellationToken ct)
+    {
+        var shown = time.GetUtcNow() - Core.Domain.Feedback.ReplyHold;
+        return db.Feedback.AsNoTracking()
             .Where(f => f.Source != FeedbackSource.ParseRating || f.Message != null)
             .OrderByDescending(f => f.CreatedAt)
             .Take(100)
             .Select(f => new Core.Domain.Feedback
             {
                 Id = f.Id, CreatedAt = f.CreatedAt, Source = f.Source, Kind = f.Kind, Area = f.Area, Rating = f.Rating, Reasons = f.Reasons,
-                Message = f.Message, Status = f.Status, Reply = f.Reply, StatusChangedAt = f.StatusChangedAt, ReplySeenAt = f.ReplySeenAt,
+                Message = f.Message, Status = f.Status, Reply = f.StatusChangedAt > shown ? null : f.Reply, StatusChangedAt = f.StatusChangedAt, ReplySeenAt = f.ReplySeenAt,
                 FixedInVersion = f.FixedInVersion,
                 Attachment = f.Attachment == null ? null : new FeedbackAttachment { Id = f.Attachment.Id, Width = f.Attachment.Width, Height = f.Attachment.Height },
             })
             .ToListAsync(ct);
+    }
 
-    public Task<int> UnreadRepliesAsync(CancellationToken ct) =>
-        db.Feedback.CountAsync(f => f.Reply != null && f.StatusChangedAt != null && (f.ReplySeenAt == null || f.ReplySeenAt < f.StatusChangedAt), ct);
+    public Task<int> UnreadRepliesAsync(CancellationToken ct) => Unread(time.GetUtcNow()).CountAsync(ct);
 
     public async Task MarkRepliesSeenAsync(CancellationToken ct)
     {
         var now = time.GetUtcNow();
-        await db.Feedback
-            .Where(f => f.Reply != null && f.StatusChangedAt != null && (f.ReplySeenAt == null || f.ReplySeenAt < f.StatusChangedAt))
-            .ExecuteUpdateAsync(u => u.SetProperty(f => f.ReplySeenAt, now), ct);
+        await Unread(now).ExecuteUpdateAsync(u => u.SetProperty(f => f.ReplySeenAt, now), ct);
+    }
+
+    /// <summary>Replies the reporter hasn't seen, without those still held back for the developer's Undo.</summary>
+    private IQueryable<Core.Domain.Feedback> Unread(DateTimeOffset now)
+    {
+        var shown = now - Core.Domain.Feedback.ReplyHold;
+        return db.Feedback.Where(f => f.Reply != null && f.StatusChangedAt != null && f.StatusChangedAt <= shown && (f.ReplySeenAt == null || f.ReplySeenAt < f.StatusChangedAt));
     }
 
     public async Task<FeedbackAttachment> AttachmentAsync(int feedbackId, CancellationToken ct) =>

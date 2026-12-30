@@ -72,6 +72,18 @@
         }
     });
 
+    // A search with its own button shows its results in place too; what was left empty stays out of the address.
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || !form.matches("form[method=get][data-soft-get]:not([data-autosubmit])") || !window.gymNav) {
+            return;
+        }
+        event.preventDefault();
+        const url = new URL(form.action);
+        url.search = new URLSearchParams(Array.from(new FormData(form)).filter(([, value]) => value !== "")).toString();
+        window.gymNav(url.href);
+    });
+
     // Destructive and final forms ask first, in the app's own sheet (SPEC 7). Capture phase, so it runs before the busy
     // state and soft navigation; once confirmed, the form is sent again with the same button and goes through.
     // data-confirm-action labels the button (else the form's own button text); data-confirm-style="primary" for an
@@ -1233,6 +1245,15 @@
             form.removeEventListener("input", onInput);
             form.removeEventListener("change", onChange);
         };
+    });
+
+    // A report or an error of the admin area (English only) as the CLI prints it, to paste somewhere.
+    window.gymModule("copy-text", (root) => {
+        root.querySelector("[data-copy]").addEventListener("click", () => {
+            navigator.clipboard.writeText(root.querySelector("[data-text]").textContent).then(
+                () => window.gymToast("Copied."),
+                () => window.gymToast("Couldn't copy."));
+        });
     });
 
     // A new invite link in the admin area (English only): copy it, or hand it to the phone's share sheet.

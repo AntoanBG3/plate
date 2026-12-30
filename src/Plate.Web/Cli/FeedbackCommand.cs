@@ -38,7 +38,8 @@ public static class FeedbackCommand
           labels [--since 30d] [--edited] [--failed] [--limit 50]
           label <id>                      what the label model read, the values offered and what was saved
           label-photo <id> [n]            the nth photo's raw bytes (1 by default) to stdout, while kept (30 days); audited
-          errors [--since 7d]
+          errors [--since 7d]             with their state: open, came back, dealt with
+          dealt-with <error id> [--undo]  takes it out of the admin area's Inbox until a later version has it too
           digest [--since 7d|<date>]
           changelog add --en "..." --bg "..." [--feedback <id>] [--version <sha>]
           changelog list
@@ -120,7 +121,7 @@ public static class FeedbackCommand
                     }
 
                     var id = Id(rest);
-                    if (!await admin.SetStatusAsync(id, status, Option(rest, "--reply"), Option(rest, "--version"), ct))
+                    if (await admin.SetStatusAsync(id, status, Option(rest, "--reply"), Option(rest, "--version"), ct) is null)
                     {
                         return NotFound(id);
                     }
@@ -187,6 +188,16 @@ public static class FeedbackCommand
                         WriteErrors(o, errors, withStack: true, inPeriod);
                     }
 
+                    return 0;
+
+                case "dealt-with":
+                    if (await admin.SetErrorAsync(Id(rest), !rest.Contains("--undo"), ct) is null)
+                    {
+                        Console.Error.WriteLine($"There is no error #{Id(rest)}.");
+                        return 1;
+                    }
+
+                    o.WriteLine(rest.Contains("--undo") ? $"Error #{Id(rest)} is open again." : $"Error #{Id(rest)} is dealt with. It comes back if a version after {Features.Diagnostics.AppVersion.Current} has it too.");
                     return 0;
 
                 case "labels":
@@ -498,6 +509,7 @@ public static class FeedbackCommand
         {
             var period = inPeriod is null ? "" : $" ({inPeriod.GetValueOrDefault(e.Id)} in this period)";
             o.WriteLine($"Error #{e.Id} [{e.Origin}] {e.Type} ×{e.Count}{period}, first {When(e.FirstSeenAt)} ({e.FirstVersion ?? "?"}), last {When(e.LastSeenAt)} ({e.LastVersion ?? "?"})");
+            o.WriteLine($"  {State(e)}");
             o.WriteLine($"  {e.Path}: {FirstLine(e.Message, 200)}");
             if (withStack && e.Stack is not null)
             {
@@ -505,6 +517,13 @@ public static class FeedbackCommand
             }
         }
     }
+
+    private static string State(ErrorEvent e) => e.State switch
+    {
+        ErrorState.DealtWith => $"dealt with {When(e.DealtWithAt!.Value)} in {e.DealtWithVersion}",
+        ErrorState.CameBack => $"came back after it was dealt with in {e.DealtWithVersion}",
+        _ => "open",
+    };
 
     private static void WriteDigest(TextWriter o, Digest d)
     {
@@ -591,7 +610,13 @@ public static class FeedbackCommand
         return w.ToString();
     }
 
-    internal static string ContextText(JsonNode? context) => context?.ToJsonString(Pretty) ?? "{}";
+    /// <summary>A report with all that came with it, as the CLI prints it: what the admin area copies.</summary>
+    internal static string DetailText(FeedbackDetail detail)
+    {
+        using var w = new StringWriter();
+        WriteDetail(w, detail);
+        return w.ToString();
+    }
 
     private static string Indent(string text) => string.Join('\n', text.Split('\n').Select(l => "    " + l));
 }

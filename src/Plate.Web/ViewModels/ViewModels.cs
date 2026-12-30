@@ -436,7 +436,11 @@ public enum AdminPlace
 /// <summary>A page's list (_AdminLayout): alone on a phone, and beside what was opened from it on a wide screen.</summary>
 /// <param name="View">The partial view that draws it.</param>
 /// <param name="Open">The row that is open, by its id or its last address part; null on the list's own page.</param>
-public record AdminList(string View, object Model, string? Open = null);
+public record AdminList(string View, object Model, string? Open = null)
+{
+    /// <summary>TempData: the report just marked Fixed, for the way to What's new, and a reply that Undo brought back.</summary>
+    public const string FixedKey = "AdminFixed", TypedReplyKey = "AdminTypedReply";
+}
 
 public record AdminSystem(Plate.Web.Features.Feedback.Digest Digest, DateTimeOffset? UnlockEnds);
 
@@ -455,13 +459,31 @@ public record AdminInvitesPage(List<Plate.Web.Features.Admin.InviteRow> Invites,
 
 public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string? Email);
 
-public record AdminFeedbackFilter(string Status, string Since, Plate.Core.Domain.FeedbackArea? Area, bool Ratings)
+/// <summary>What the Inbox shows, as it stands in the address; nothing chosen is what waits for an answer.</summary>
+public class AdminInboxFilter
 {
-    public const string AnyOpen = "open", LastYear = "365d";
+    public const string LastYear = "365d";
+
+    /// <summary>"all" or one status; null for what waits.</summary>
+    public string? Status { get; set; }
+
+    public string? Since { get; set; }
+    public Plate.Web.Features.Feedback.InboxKind? Kind { get; set; }
+    public Plate.Core.Domain.FeedbackArea? Area { get; set; }
+    public string? Person { get; set; }
+
+    /// <summary>The words searched for.</summary>
+    public string? Q { get; set; }
 
     /// <summary>What is chosen, for the links to a report and back, so that the list stays as it was; empty when nothing is.</summary>
-    public string Query => AdminQuery.Of(("status", Status == AnyOpen ? null : Status), ("since", Since == LastYear ? null : Since),
-        ("area", Area?.ToString()), ("ratings", Ratings ? "true" : null));
+    public string Query => Without(null);
+
+    /// <summary>The same without one choice, for the button that removes it.</summary>
+    public string Without(string? name) => AdminQuery.Of([.. new (string Name, string? Value)[]
+    {
+        ("status", Status is Plate.Web.Features.Feedback.InboxFilter.Waiting ? null : Status), ("since", Since is LastYear ? null : Since),
+        ("kind", Kind?.ToString()), ("area", Area?.ToString()), ("person", Person), ("q", Q?.Trim()),
+    }.Where(v => v.Name != name && !string.IsNullOrEmpty(v.Value))]);
 }
 
 public static class AdminQuery
@@ -471,7 +493,9 @@ public static class AdminQuery
         QueryString.Create(values.Where(v => v.Value is not null).Select(v => KeyValuePair.Create(v.Name, v.Value))).ToString();
 }
 
-public record AdminFeedbackList(AdminFeedbackFilter Filter, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Rows);
+/// <param name="Day">What each account did in the last 24 hours, only for an Inbox with nothing in it.</param>
+public record AdminInbox(AdminInboxFilter Filter, Plate.Web.Features.Feedback.InboxContent Content, IReadOnlyList<(string Id, string Name)> People,
+    IReadOnlyList<Plate.Web.Features.Feedback.AccountActivity>? Day);
 
 public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web.Features.Feedback.ParseRow> Runs)
 {
@@ -481,6 +505,16 @@ public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web
 }
 
 public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.ErrorEvent> Errors);
+
+/// <param name="Week">How often it happened in the last seven days.</param>
+/// <param name="System">Whether it was opened from the System place, which it then goes back to.</param>
+public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Reports, bool System, AdminInboxFilter Filter)
+{
+    public const string FromSystem = "system";
+
+    public static string Url(int id, bool system, AdminInboxFilter filter, string action = "") =>
+        $"/admin/errors/{id}{action}{(system ? "?from=" + FromSystem : filter.Query)}";
+}
 
 public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans)
 {

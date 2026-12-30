@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Playwright;
 using Plate.Core.Domain;
 
 namespace Plate.E2E.Tests;
@@ -17,10 +18,16 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
                 var reporter = await db.Users.Select(u => u.Id).FirstAsync();
                 db.Feedback.AddRange(Enumerable.Range(1, 40).Select(i => new Feedback
                 {
-                    ClientId = Guid.NewGuid(), UserId = reporter, CreatedAt = DateTimeOffset.UtcNow.AddHours(-i), Status = FeedbackStatus.Planned, Area = FeedbackArea.CaloriesAndMaintenance,
+                    ClientId = Guid.NewGuid(), UserId = reporter, CreatedAt = DateTimeOffset.UtcNow.AddHours(-i), Status = FeedbackStatus.Seen, Area = FeedbackArea.CaloriesAndMaintenance,
                     Message = $"Report {i}: the calories on Today don't match the ones on Food after I change the portion of a saved meal",
                 }));
                 db.Changelog.Add(new ChangelogEntry { CreatedAt = DateTimeOffset.UtcNow, TextEn = "Copy a meal from any day.", TextBg = "Копирай хранене от всеки ден." });
+                db.ErrorEvents.Add(new ErrorEvent
+                {
+                    Fingerprint = "e2e", Type = "InvalidOperationException", Message = "Sequence contains no elements in a source that has a rather long name", Path = "/food/entries/12", Count = 6,
+                    Stack = "at Plate.Web.Features.Food.FoodService.OneAsync(Int32 id, CancellationToken ct) in /src/Plate.Web/Features/Food/FoodService.cs:line 120",
+                    FirstSeenAt = DateTimeOffset.UtcNow.AddDays(-9), LastSeenAt = DateTimeOffset.UtcNow.AddDays(-8), FirstVersion = "aea2209", LastVersion = "aea2209",
+                });
                 await db.SaveChangesAsync();
             }
         }
@@ -46,7 +53,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
                 .Should().Be(1, $"the five tabs of {path} are on one line at {width} px");
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }
@@ -68,8 +75,8 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         scrolled.Should().BeGreaterThan(200);
         await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
 
-        (await phone.Page.Locator(".admin-opened h1").InnerTextAsync()).Should().StartWith("Report #");
-        (await phone.Page.Locator(".admin-opened .feedback-message").First.InnerTextAsync()).Should().StartWith("Report 12:");
+        (await phone.Page.Locator(".admin-opened h1").InnerTextAsync()).Should().Be("Calories and maintenance");
+        (await phone.Page.Locator(".admin-opened .admin-text").First.InnerTextAsync()).Should().StartWith("Report 12:");
         (await list.Locator(".is-open").InnerTextAsync()).Should().Contain("Report 12:");
         (await list.EvaluateAsync<double>("el => el.scrollTop")).Should().BeApproximately(scrolled, 1);
         var (left, right) = (await Phone.BoxAsync(list), await Phone.BoxAsync(phone.Page.Locator(".admin-opened")));
@@ -89,17 +96,69 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task On_a_phone_a_report_is_a_page_of_its_own_and_Back_leads_to_the_list(string browser)
     {
         await using var phone = await UnlockedAsync(browser, 390);
+        await phone.TapAsync(".admin-find > summary");
         await phone.Page.Locator("select[name=area]").SelectOptionAsync("CaloriesAndMaintenance");
+        await phone.TapAsync(".admin-find button[type=submit]");
         await phone.Page.WaitForURLAsync("**/admin?*area=CaloriesAndMaintenance*");
         await phone.SettledAsync();
         await phone.NavigateByAsync(() => phone.Page.Locator(".admin-list a.feedback-item").First.TapAsync());
 
         (await phone.Page.Locator(".admin-list").IsVisibleAsync()).Should().BeFalse();
         (await phone.Page.Locator(".mode-tabs").IsVisibleAsync()).Should().BeFalse();
-        (await phone.Page.Locator("main h1").InnerTextAsync()).Should().StartWith("Report #");
+        (await phone.Page.Locator("main h1").InnerTextAsync()).Should().Be("Calories and maintenance");
         (await phone.Page.Locator(".topbar.is-compact").CountAsync()).Should().Be(0, "its title is in view, so the bar doesn't repeat it");
         await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
-        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin?area=CaloriesAndMaintenance");
+        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin?area=CaloriesAndMaintenance", "what was left empty stays out of the address");
+        await phone.NavigateByAsync(() => phone.TapAsync(".admin-chip"));
+        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 320)]
+    [InlineData(E2EFixture.WebKit, 390)]
+    [InlineData(E2EFixture.WebKit, 1280)]
+    public async Task Two_reports_are_answered_in_a_row_and_Undo_brings_the_last_one_back_with_its_reply(string browser, int width)
+    {
+        await using var phone = await UnlockedAsync(browser, width);
+        async Task<string> OpenAsync() => (await phone.Page.Locator(".admin-opened .admin-text").First.InnerTextAsync()).Split(':')[0];
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-list a[href^='/admin/feedback/']").First.EvaluateAsync("el => el.click()"));
+        var first = await OpenAsync();
+        var mine = new Uri(phone.Page.Url).AbsolutePath;
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-answer .btn", new() { HasText = "Planned" }).ClickAsync());
+        var second = await OpenAsync();
+        second.Should().NotBe(first);
+        var address = new Uri(phone.Page.Url).AbsolutePath;
+        await phone.Page.Locator("#reply").FillAsync("Fixed, look again.");
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-answer .btn", new() { HasText = "Fixed" }).ClickAsync());
+        (await OpenAsync()).Should().NotBe(second);
+        (await phone.Page.Locator("#toast").InnerTextAsync()).Should().Contain("Fixed, with your reply.");
+        (await phone.Page.Locator(".admin-fixed").IsVisibleAsync()).Should().BeTrue();
+
+        await phone.NavigateByAsync(() => phone.Page.Locator("#toast button").ClickAsync());
+        new Uri(phone.Page.Url).AbsolutePath.Should().Be(address);
+        (await OpenAsync()).Should().Be(second);
+        (await phone.Page.Locator("#reply").InputValueAsync()).Should().Be("Fixed, look again.");
+        await using var db = app.Db.CreateContext(null);
+        var ids = new[] { mine, address }.Select(a => int.Parse(a.Split('/')[^1])).ToList();
+        (await db.Feedback.IgnoreQueryFilters().Where(f => ids.Contains(f.Id)).OrderByDescending(f => f.CreatedAt).Select(f => f.Status).ToListAsync())
+            .Should().Equal(FeedbackStatus.Planned, FeedbackStatus.Seen);
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task The_other_answers_are_in_a_menu_that_isnt_cut_off(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 320);
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-list a[href^='/admin/feedback/']").First.EvaluateAsync("el => el.click()"));
+        await phone.TapAsync(".admin-answer [data-menu-trigger]");
+        var last = phone.Page.Locator(".admin-answer .menu button").Last;
+        await phone.Page.Locator(".admin-answer .menu.is-open").WaitForAsync();
+        await Assertions.Expect(last).ToBeInViewportAsync(new() { Ratio = 1 });
+        await phone.NavigateByAsync(() => phone.Page.Locator(".admin-answer .menu button", new() { HasText = "Ask for more detail" }).TapAsync());
+        (await phone.Page.Locator("#toast").InnerTextAsync()).Should().Contain("Needs info.");
         phone.ShouldHaveNoErrors();
     }
 }

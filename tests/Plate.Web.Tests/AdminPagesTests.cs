@@ -82,7 +82,7 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     }
 
     [Fact]
-    public async Task The_Inbox_has_a_dot_until_every_new_report_is_opened()
+    public async Task The_Inbox_has_a_dot_until_every_new_report_is_opened_and_every_error_dealt_with()
     {
         var admin = await AdminTests.UnlockedDevAsync(app);
         await using (var db = fixture.CreateContext(null))
@@ -92,8 +92,18 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
 
         (await PageAsync(admin, "/admin/ai")).Should().NotContain("admin-new");
         var id = await ReportAsync("New one");
-        (await PageAsync(admin, "/admin/ai")).Should().Contain("admin-new").And.Contain("new reports");
+        (await PageAsync(admin, "/admin/ai")).Should().Contain("admin-new").And.Contain("something new");
         await PageAsync(admin, $"/admin/feedback/{id}");
+        (await PageAsync(admin, "/admin/ai")).Should().NotContain("admin-new");
+
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.ErrorEvents.Add(new ErrorEvent { Fingerprint = "dot", Type = "TypeError", FirstSeenAt = DateTimeOffset.UtcNow, LastSeenAt = DateTimeOffset.UtcNow, Count = 1 });
+            await db.SaveChangesAsync();
+            (await PageAsync(admin, "/admin/ai")).Should().Contain("admin-new", "an error waits too");
+            await db.ErrorEvents.ExecuteUpdateAsync(e => e.SetProperty(x => x.DealtWithAt, DateTimeOffset.UtcNow));
+        }
+
         (await PageAsync(admin, "/admin/ai")).Should().NotContain("admin-new");
     }
 
