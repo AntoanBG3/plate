@@ -65,6 +65,55 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         (await MatchAsync(s, english, original)).Should().Match(expected);
     }
 
+    [Theory]
+    [InlineData("sliced homemade bread", "нарязан домашен хляб", "* | Bread, white, commercially prepared")]
+    [InlineData("chopped homemade salad", "нарязана домашна салата", "estimate")]
+    [InlineData("sliced homemade pumpkin pastry", "нарязан домашен тиквеник", "Тиквеник | *")]
+    [InlineData("sliced homemade hummus", "нарязан домашен хумус", "Хумус, домашен | *")]
+    public async Task A_cutting_word_and_home_made_together_are_both_left_out(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("Домашна салата", "homemade salad", "домашна салата")]
+    [InlineData("Домашни яйца", "homemade eggs", "домашни яйца")]
+    [InlineData("Домашна лютеница", "homemade lyutenitsa", "домашна лютеница")]
+    [InlineData("Домашна салата", "homemade salad", "domashna salata")]
+    [InlineData("Тиквеник", "pumpkin pastry", "тиквеник")] // the shared dish has the same name
+    [InlineData("Тиквеник", "homemade pumpkin pastry", "домашен тиквеник")]
+    [InlineData("Тиквеник", "sliced homemade pumpkin pastry", "нарязан домашен тиквеник")]
+    [InlineData("Нарязан тиквеник", "sliced pumpkin pastry", "нарязан тиквеник")]
+    public async Task The_accounts_own_food_of_exactly_that_name_wins(string own, string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
+        var mine = await s.Foods.CreateManualAsync(own, null, new Per100g(123, 1, 2, 3), null, share: false, default);
+        var item = new ParsedFoodItem(english, original, 100, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0));
+
+        foreach (var withDecider in new[] { false, true })
+        {
+            s.MatchDecider.Enabled = withDecider;
+            var row = (await s.Matcher.ResolveAsync(original, [item], default)).Single();
+            (row.FoodItemId, row.Confidence).Should().Be((mine.Id, Confidence.High));
+        }
+
+        s.MatchDecider.Calls.Should().BeEmpty("there is nothing to ask");
+        other.MatchDecider.Enabled = false;
+        (await other.Matcher.ResolveAsync(original, [item], default)).Single().FoodItemId.Should().NotBe(mine.Id);
+    }
+
+    [Fact]
+    public async Task An_own_food_whose_name_says_more_does_not_take_over_a_dish()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        await s.Foods.CreateManualAsync("Тиквеник без захар", null, new Per100g(123, 1, 2, 3), null, share: false, default);
+
+        (await MatchAsync(s, "pumpkin pastry", "тиквеник")).Should().StartWith("Тиквеник | ");
+    }
+
     [Fact]
     public async Task Natural_chocolate_with_something_in_it_is_not_milk_chocolate()
     {

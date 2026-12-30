@@ -154,7 +154,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         public (FoodMatch Food, double Score)? Best => Ranked.Count == 0 ? null : Ranked[0];
         private IdentityEvidence Evidence { get; } = Identity(Stripped ?? Item, Ranked, Reading);
         public bool Supported => Default is not null || Evidence is IdentityEvidence.Complete or IdentityEvidence.PartialWithLead;
-        public string RankingReason => Vague ? "vague word" : Default is not null ? "everyday default" : Evidence switch
+        public string RankingReason => Vague ? "vague word" : Default is not null ? Default.Own ? "own food of that name" : "everyday default" : Evidence switch
         {
             IdentityEvidence.Empty => "no candidates",
             IdentityEvidence.Complete => "food identity matched",
@@ -452,28 +452,46 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         return score;
     }
 
-    /// <summary>The everyday rows an item's names are words of, as written, without cutting words and without "home-made".</summary>
+    /// <summary>The everyday rows an item's names are words of, as written, without cutting words, without "home-made" and without both.</summary>
     private static IEnumerable<EverydayFood> MentionedEveryday(ParsedFoodItem item) =>
-        new[] { item, StripPreparation(item), Plain(item) }.OfType<ParsedFoodItem>().SelectMany(EverydayFoods.Mentioned);
+        new[] { item, StripPreparation(item) }.OfType<ParsedFoodItem>().SelectMany(i => new[] { i, Plain(i) }).OfType<ParsedFoodItem>().SelectMany(EverydayFoods.Mentioned);
+
+    /// <summary>
+    /// The ranking with the account's own food of exactly the item's name in front, whatever else is called that: it is
+    /// what the words mean. It is looked up by itself, since the Bulgarian ranking reads only Bulgarian names and a food
+    /// or recipe the account called "Тиквеник" has its name in the other column.
+    /// </summary>
+    /// <param name="named">The item whose names decide: the item itself, or without its cutting words or "home-made".</param>
+    private async Task<Candidates> WithOwnAsync(Candidates local, ParsedFoodItem named, int take, CancellationToken ct)
+    {
+        var own = await OwnFoodNamedAsync(named.NameOriginal, ct)
+            ?? (BulgarianLatin.ToCyrillic(named.NameOriginal) is { } reading ? await OwnFoodNamedAsync(reading, ct) : null);
+        return own is null ? local : WithDefault(local, own, take);
+    }
+
+    /// <summary>This food leads the ranking, with at least the score that stands after an unsure pick: its name says what is meant, however the others compare.</summary>
+    private static Candidates WithDefault(Candidates local, FoodMatch food, int take) => local with
+    {
+        Default = food,
+        Ranked = local.Ranked.Where(r => r.Food.Id != food.Id).Prepend((food, Math.Max(UnsurePickFallbackFloor, local.Best?.Score ?? 0))).Take(take).ToList(),
+    };
 
     /// <summary>
     /// The ranking with the item's everyday meaning applied: its default food leads, or it is marked as vague. The
-    /// account's own food keeps its place when it is the ranking's supported match, and one of exactly the item's name
-    /// is what the word means. That one is looked up by itself: the Bulgarian ranking reads only Bulgarian names, and a
-    /// recipe called "Салата" has its name in the other column.
+    /// account's own food keeps its place when it is the ranking's supported match or has exactly the item's name
+    /// (<see cref="WithOwnAsync"/>), the English one included.
     /// </summary>
-    /// <param name="named">The item whose names decide: the item itself, or without its cutting words.</param>
+    /// <param name="named">The item whose names decide: the item itself, or without its cutting words or "home-made".</param>
     private async Task<Candidates> WithEverydayAsync(Candidates local, ParsedFoodItem named, int take,
         bool askModel, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
     {
-        if (EverydayFoods.For(named) is not { } row || local.Supported && local.Best is { Food.Own: true })
+        if (local.Default is not null || EverydayFoods.For(named) is not { } row || local.Supported && local.Best is { Food.Own: true })
         {
             return local;
         }
 
         var reading = BulgarianLatin.ToCyrillic(named.NameOriginal);
-        var food = await OwnFoodNamedAsync(named.NameOriginal, ct) ?? (reading is null ? null : await OwnFoodNamedAsync(reading, ct))
-            ?? await OwnFoodNamedAsync(named.NameEn, ct);
+        var food = await OwnFoodNamedAsync(named.NameEn, ct);
         if (food is null && row.Vague)
         {
             // "Супа" may be the account's "Моята супа". Which one, or none, is for the decider; without it, an estimate.
@@ -487,14 +505,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
 
         food ??= row.Pick(EverydayFoods.State(named), everyday);
-        if (food is null)
-        {
-            return local;
-        }
-
-        // At least the score that stands after an unsure pick: the table says what the word means, however the names compare.
-        var score = Math.Max(UnsurePickFallbackFloor, local.Best?.Score ?? 0);
-        return local with { Default = food, Ranked = local.Ranked.Where(r => r.Food.Id != food.Id).Prepend((food, score)).Take(take).ToList() };
+        return food is null ? local : WithDefault(local, food, take);
     }
 
     /// <summary>
@@ -515,41 +526,31 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
         if (usual is null)
         {
+            local = await WithOwnAsync(local, item, rankDepth, ct);
             local = await WithEverydayAsync(local, item, rankDepth, askModel, everyday, ct);
             if (local.Vague) return local;
         }
 
         // "Домашен тиквеник": no food is home-made or natural by name, so the plain one is what was meant. Only then, since
         // "Натурален скир" and "Домашно кисело мляко" are foods of their own beside a plain "Скир" and the everyday yogurt.
-        if (rank && usual is null && Plain(item) is { } plain && !IsItself(local, plain) && await OwnFoodNamedAsync(item.NameOriginal, ct) is null)
+        if (rank && usual is null && Plain(item) is { } plain && !IsItself(local, plain))
         {
             var retried = new Candidates(item, usual, Top(await ScoreAsync(plain, ct), plain, rankDepth), [], Stripped: plain);
+            retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
             if (retried.Default is not null || !local.Supported && retried.Supported) local = retried;
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
-        // ("grated kashkaval", "настърган кашкавал", "diced onion") before trying Cyrillic transliteration. Not when the
-        // user has a food of exactly that name: their "Нарязан кашкавал" must not give way to the shared "Кашкавал".
-        // An everyday word also gets the retry when the match is another food that only shares the cutting word ("sliced
-        // sausage" met a liver sausage sold sliced), but then only its default counts.
-        if (rank && usual is null && StripPreparation(item) is { } stripped && (!local.Supported || SharesOnlyTheCut(local, stripped))
-            && await OwnFoodNamedAsync(item.NameOriginal, ct) is null)
+        // ("grated kashkaval", "настърган кашкавал", "diced onion") before trying Cyrillic transliteration. A food of the
+        // account's of exactly the typed name is a match, so their "Нарязан кашкавал" doesn't give way to the shared
+        // "Кашкавал". "Нарязан домашен хляб" has both kinds of words, so it is also tried without either.
+        if (rank && usual is null && StripPreparation(item) is { } stripped)
         {
-            var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth);
-            var retried = new Candidates(item, usual, fallback, [], Stripped: stripped);
-            // Not for poultry cuts and ground meat: "sliced chicken breast" is as often a deli meat as the plain cut.
-            if (FoodStates.Meat(stripped.NameEn) is null && FoodStates.Meat(stripped.NameOriginal) is null)
-            {
-                retried = await WithEverydayAsync(retried, stripped, rankDepth, askModel, everyday, ct);
-            }
-
-            if (retried.Vague) return retried;
-            if (retried.Default is not null || !local.Supported && CleanFallback(stripped, fallback))
-            {
-                local = retried;
-            }
+            local = await WithoutCuttingAsync(local, stripped);
+            if (!local.Vague && Plain(stripped) is { } bare && !IsItself(local, bare)) local = await WithoutCuttingAsync(local, bare);
+            if (local.Vague) return local;
         }
 
         // Bulgarian typed in Latin letters ("boza") meets no Cyrillic-only product name. When nothing else holds up,
@@ -565,6 +566,23 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
 
         return local;
+
+        // An everyday word also gets the retry when the match is another food that only shares the cutting word ("sliced
+        // sausage" met a liver sausage sold sliced), but then only its default counts.
+        async Task<Candidates> WithoutCuttingAsync(Candidates written, ParsedFoodItem stripped)
+        {
+            if (written.Supported && !SharesOnlyTheCut(written, stripped)) return written;
+            var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth);
+            var retried = new Candidates(item, usual, fallback, [], Stripped: stripped);
+            // Not for poultry cuts and ground meat: "sliced chicken breast" is as often a deli meat as the plain cut.
+            if (FoodStates.Meat(stripped.NameEn) is null && FoodStates.Meat(stripped.NameOriginal) is null)
+            {
+                retried = await WithOwnAsync(retried, stripped, rankDepth, ct);
+                retried = await WithEverydayAsync(retried, stripped, rankDepth, askModel, everyday, ct);
+            }
+
+            return retried.Vague || retried.Default is not null || !written.Supported && CleanFallback(stripped, fallback) ? retried : written;
+        }
     }
 
     /// <summary>

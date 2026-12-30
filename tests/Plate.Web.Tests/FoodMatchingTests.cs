@@ -955,7 +955,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [InlineData("Нарязан кашкавал", false)]
     [InlineData("Сандвич с нарязан кашкавал", true)] // the typed words are only part of its name
     [InlineData(null, true)]
-    public async Task A_users_own_food_of_exactly_the_typed_name_stops_the_retry(string? ownName, bool shared)
+    public async Task A_users_own_food_of_exactly_the_typed_name_wins_over_the_retry(string? ownName, bool shared)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var own = ownName is null ? null : await s.Foods.CreateManualAsync(ownName, null, new Per100g(300, 20, 2, 24), null, share: false, default);
@@ -969,8 +969,8 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
         if (shared) row.MatchedName.Should().BeOneOf("Кашкавал", "Cheese, kashkaval, cow's milk"); // the second once another test has added it
         else
         {
-            row.FoodItemId.Should().BeNull("the shared food must not take the place of the user's own");
-            s.MatchDecider.Calls.Single().Single().Candidates[0].Id.Should().Be(own!.Id);
+            row.FoodItemId.Should().Be(own!.Id, "the shared food must not take the place of the user's own");
+            s.MatchDecider.Calls.Should().BeEmpty("its name says which food it is");
         }
     }
 
