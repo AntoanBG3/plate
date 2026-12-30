@@ -15,6 +15,6 @@ public class SystemAdmin(AppDbContext db, UsageAdmin usage)
     public async Task<AdminList> ListAsync(string? open, CancellationToken ct)
     {
         var services = await usage.ServicesAsync(ct);
-        return new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), services.Sum(s => s.Count), services.Sum(s => s.Failures)), open);
+        return new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), services.Services.Sum(s => s.Count), services.Services.Sum(s => s.Failures), services.Counting), open);
     }
 }

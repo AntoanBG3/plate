@@ -447,7 +447,7 @@ public record AdminList(string View, object Model, string? Open = null)
 /// <param name="Week">The last seven days.</param>
 /// <param name="OpenErrors">The errors that aren't dealt with, whenever they happened.</param>
 /// <param name="Requests">To outside services in the last <see cref="Plate.Web.Features.Admin.UsageAdmin.TotalDays"/> days, <paramref name="Failures"/> among them.</param>
-public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, long Requests, long Failures);
+public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, long Requests, long Failures, bool Counting);
 
 /// <summary>The AI place's list.</summary>
 /// <param name="Rates">How each task's model did, for the tasks where that is known and there is enough to judge by.</param>

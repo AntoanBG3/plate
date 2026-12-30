@@ -24,24 +24,24 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
         notifier.EnqueueText($"{Brand.Name}: the OpenRouter key was removed from {audit.Origin}.");
     }
 
-    /// <summary>Picks a task's model and returns the one before it.</summary>
-    public async Task<string> SetModelAsync(AiTask task, string id, CancellationToken ct)
+    /// <summary>Picks a task's model and returns how it was, for <see cref="UndoModelAsync"/>.</summary>
+    public async Task<ModelBefore> SetModelAsync(AiTask task, string id, CancellationToken ct)
     {
-        var before = await settings.GetModelAsync(task, ct);
-        await settings.SetModelAsync(task, id, ct);
+        var saved = await settings.SetModelAsync(task, id, ct);
+        var before = saved.Before ?? settings.DefaultModel(task);
         await audit.WriteAsync(AuditActions.ModelSet, AiTasks.Slug(task), $"{before} -> {id}", ct);
-        return before;
+        return new ModelBefore(task, before, id, saved);
     }
 
-    /// <summary>Puts the model from before back; false when another one was picked since.</summary>
+    /// <summary>Puts the setting back as it was, also when there was none; false when a model was picked since.</summary>
     public async Task<bool> UndoModelAsync(ModelBefore before, CancellationToken ct)
     {
-        if (await settings.GetModelAsync(before.Task, ct) != before.Picked)
+        if (!await settings.UndoModelAsync(before.Task, before.Saved, ct))
         {
             return false;
         }
 
-        await SetModelAsync(before.Task, before.Model, ct);
+        await audit.WriteAsync(AuditActions.ModelSet, AiTasks.Slug(before.Task), $"{before.Picked} -> {before.Model}", ct);
         return true;
     }
 

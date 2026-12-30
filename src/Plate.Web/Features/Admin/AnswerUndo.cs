@@ -4,8 +4,8 @@ using Plate.Web.Integrations;
 
 namespace Plate.Web.Features.Admin;
 
-/// <summary>A task's model before another one was picked, and that one.</summary>
-public record ModelBefore(AiTask Task, string Model, string Picked);
+/// <summary>A task's model before another one was picked, that one, and the setting as it was.</summary>
+public record ModelBefore(AiTask Task, string Model, string Picked, SettingBefore Saved);
 
 /// <summary>What an answer or a pick in the admin area changed, kept for the toast's Undo.</summary>
 /// <param name="Url">The page it was given on, which Undo goes back to.</param>

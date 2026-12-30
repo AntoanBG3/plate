@@ -14,7 +14,7 @@
                 <div class="row">
                     <span class="row-main">
                         <span class="row-title" style="display: block">@(row.Invite.Note ?? "No note")</span>
-                        <span class="row-sub" style="display: block">until @await When.DayAsync(await When.DayOfAsync(row.Invite.ExpiresAt))</span>
+                        <span class="row-sub" style="display: block">until @await When.ExactAsync(row.Invite.ExpiresAt)</span>
                     </span>
                     <form method="post" asp-antiforgery="true" action="/admin/invites/@row.Invite.Id/revoke" data-confirm="Revoke this invite? Its link stops working at once." data-confirm-action="Revoke">
                         <button type="submit" class="btn btn-plain is-destructive" aria-label="Revoke @(row.Invite.Note ?? "the invite without a note")">Revoke</button>

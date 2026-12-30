@@ -89,7 +89,7 @@ public class AiEffortTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         {
             var admin = await AdminTests.UnlockedDevAsync(app);
             var page = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/ai/model/parser"));
-            page.Should().Contain("Reasoning effort").And.Contain("none, the lowest").And.Contain("<span class=\"row-value\">none</span>");
+            page.Should().Contain("Reasoning effort").And.Contain("Lowest, now none").And.Contain("name=\"effort\" value=\"none\"", "picked by its name it stays when the model changes").And.Contain("<span class=\"row-value\">none</span>");
             var token = await AppFactory.TokenAsync(admin, "/admin/ai/model/parser");
 
             var set = await AppFactory.PostAsync(admin, "/admin/ai/effort/parser", token, new() { ["effort"] = "low" });

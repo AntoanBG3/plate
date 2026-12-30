@@ -29,6 +29,8 @@ public class InviteTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync($"/join/{token}");
 
         (await phone.Page.Locator("h1").InnerTextAsync()).Should().Be("Създай профила си");
+        (await phone.Page.EvaluateAsync<double>("() => document.querySelector('.auth-form > .btn').getBoundingClientRect().top - document.querySelector('.auth-form > .list').getBoundingClientRect().bottom"))
+            .Should().BeApproximately(20, 1, "the button stands clear of the fields");
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("nothing runs off the side at this width");
         foreach (var target in await phone.Page.Locator(".auth-lang a, .auth-form button").AllAsync())

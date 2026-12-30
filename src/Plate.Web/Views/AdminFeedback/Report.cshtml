@@ -14,8 +14,9 @@
     var others = foods.Except(about).ToList();
     ViewData["Title"] = title;
     ViewData["Place"] = AdminPlace.Inbox;
-    ViewData["BackUrl"] = "/admin" + inbox.Filter.Query;
-    ViewData["BackLabel"] = "Inbox";
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin" + inbox.Filter.Query, "Inbox");
+    ViewData["BackUrl"] = back.Url;
+    ViewData["BackLabel"] = back.Label;
 }
 @section TopbarTrailing { <partial name="_NextInInbox" model='(inbox, $"feedback/{r.Id}")' /> }
 <header class="page-head">

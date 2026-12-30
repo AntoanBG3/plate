@@ -70,6 +70,6 @@
     <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">Save</button>
 </form>
 
-<form method="post" asp-antiforgery="true" action="/admin/foods/@food.Id/remove@(query)" data-confirm="Remove @food.Name from the app? Days it was logged on keep it. This can't be undone." data-confirm-action="Remove" style="margin-top: var(--s-3)">
+<form method="post" asp-antiforgery="true" action="/admin/foods/@food.Id/remove@(query.Length == 0 ? "?" : query)@AdminReturn.Query(Context.Request)" data-confirm="Remove @food.Name from the app? Days it was logged on keep it. This can't be undone." data-confirm-action="Remove" style="margin-top: var(--s-3)">
     <button type="submit" class="btn btn-destructive btn-block">Remove from the app</button>
 </form>

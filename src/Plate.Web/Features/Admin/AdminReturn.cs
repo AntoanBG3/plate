@@ -10,9 +10,12 @@ public static partial class AdminReturn
 {
     private const string Key = "from";
 
-    /// <summary>Adds the way back to this page to a link to another one.</summary>
+    /// <summary>
+    /// Adds the way back to this page to a link to another one. A link to the page this one was opened from is that page's own
+    /// address, so going to and fro doesn't make it longer each time.
+    /// </summary>
     public static string To(string url, HttpRequest here) =>
-        $"{url}{(url.Contains('?') ? '&' : '?')}{Key}={Uri.EscapeDataString($"{here.Path.Value!["/admin/".Length..]}{here.QueryString}")}";
+        Of(here) is { } opener && opener.Url.Split('?')[0] == url.Split('?')[0] ? opener.Url : $"{url}{(url.Contains('?') ? '&' : '?')}{Key}={Uri.EscapeDataString($"{here.Path.Value!["/admin/".Length..]}{here.QueryString}")}";
 
     /// <summary>The page this one was opened from, with the back link's words; null when it was opened from its list.</summary>
     public static (string Url, string Label)? Of(HttpRequest here) =>

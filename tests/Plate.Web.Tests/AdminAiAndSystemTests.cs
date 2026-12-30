@@ -157,7 +157,12 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
         Rows(page)[..3].Should().Equal(
             $"{AdminWords.Days(today.AddDays(-6), today)} | 3 | 2 | 1", $"{AdminWords.Days(today.AddDays(-13), today.AddDays(-7))} | 1 | 1 | 0", $"{AdminWords.Days(today.AddDays(-20), today.AddDays(-14))} | 0 | 0 | 0");
         Words(page).Should().Contain("Barcode 7 ", "the 28 days that end today");
-        Words(await PageAsync(admin, "/admin/services")).Should().Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4");
+        Words(await PageAsync(admin, "/admin/services")).Should().Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4").And.NotContain("DAILY_TOTALS");
+
+        await using var off = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["DailyTotals:Enabled"] = "false" });
+        var uncounted = await AdminTests.UnlockedDevAsync(off);
+        Words(await PageAsync(uncounted, "/admin/system")).Should().Contain("Outside services not counted");
+        Words(await PageAsync(uncounted, "/admin/services")).Should().Contain("Counting is turned off (DAILY_TOTALS), so what follows is from before that.");
     }
 
     [Fact]

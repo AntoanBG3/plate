@@ -1,4 +1,4 @@
-@model IReadOnlyList<CountedTotal>
+@model ServiceUsage
 @{
     ViewData["Title"] = "Outside services";
     ViewData["Place"] = AdminPlace.System;
@@ -10,16 +10,20 @@
     <p class="subhead">Requests in the last @UsageAdmin.TotalDays days</p>
 </header>
 
+@if (!Model.Counting)
+{
+    <p class="section-footer">Counting is turned off (DAILY_TOTALS)@(Model.Services.Count == 0 ? "." : ", so what follows is from before that.")</p>
+}
 <section class="section">
     <div class="list">
-        @foreach (var s in Model)
+        @foreach (var s in Model.Services)
         {
             <div class="row">
                 <span class="row-main">@AdminWords.OfTotal(s.Name)<span class="row-sub@(s.Failures == 0 ? "" : " is-changed")" style="display: block">@(s.Failures == 0 ? "none failed" : $"{s.Failures} failed"), @ReportDetails.Took(null, (int)(s.DurationMs / Math.Max(1, s.Count))) on average</span></span>
                 <span class="row-value num">@s.Count</span>
             </div>
         }
-        @if (Model.Count == 0)
+        @if (Model.Services.Count == 0)
         {
             <div class="row"><span class="row-main footnote">Nothing here.</span></div>
         }

@@ -33,7 +33,7 @@
         <div class="row"><span class="row-main">First seen</span><span class="row-value">@await When.ExactAsync(e.FirstSeenAt)<span class="row-sub" style="display: block">version @(e.FirstVersion ?? "unknown")</span></span></div>
         @foreach (var r in Model.Reports)
         {
-            <a class="row row-link" href="/admin/feedback/@r.Id@(inbox.Filter.Query)">
+            <a class="row row-link" href="@AdminReturn.To($"/admin/feedback/{r.Id}{inbox.Filter.Query}", Context.Request)">
                 <span class="row-main">@r.Reporter reported it<span class="row-sub admin-text" style="display: block">@AdminWords.OfReport(r, null)</span></span>
                 @Ui.Icon("chevron", "row-chevron")
             </a>

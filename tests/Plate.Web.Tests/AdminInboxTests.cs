@@ -137,6 +137,18 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     }
 
     [Fact]
+    public async Task Among_the_new_ones_an_opened_report_keeps_its_place_and_the_way_to_the_next()
+    {
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        var first = await ReportAsync("First", FeedbackStatus.New, 1);
+        var second = await ReportAsync("Second", FeedbackStatus.New, 2);
+
+        (await PageAsync(admin, $"/admin/feedback/{first}?status=New")).Should().Contain("1 of 2").And.Contain($"href=\"/admin/feedback/{second}?status=New\" aria-label=\"Next\"");
+        (await FeedbackAsync(first)).Status.Should().Be(FeedbackStatus.Seen);
+        Rows(await PageAsync(admin, "/admin?status=New")).Should().Equal($"feedback/{second}");
+    }
+
+    [Fact]
     public async Task Search_and_filters_narrow_the_list_and_show_what_is_chosen()
     {
         var admin = await AdminTests.UnlockedDevAsync(app);
@@ -352,6 +364,12 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         (await PageAsync(admin, $"/admin/feedback/{report}")).Should().Contain($"href=\"{link}\"");
         var page = await PageAsync(admin, link);
         page.Should().Contain($"class=\"topbar-back\" href=\"/admin/feedback/{report}\"").And.Contain("<span>Report</span>").And.Contain("I saw an error");
+        page.Should().Contain($"<a class=\"row row-link\" href=\"/admin/feedback/{report}\">", "a link to where it was opened from is that page itself");
+
+        // The other way round the report goes back to the error.
+        var opened = $"/admin/feedback/{report}?from={Uri.EscapeDataString($"errors/{id}")}";
+        (await PageAsync(admin, $"/admin/errors/{id}")).Should().Contain($"href=\"{opened}\"");
+        (await PageAsync(admin, opened)).Should().Contain($"class=\"topbar-back\" href=\"/admin/errors/{id}\"").And.Contain("<span>Error</span>");
         (await PageAsync(admin, $"/admin/errors/{id}?from=https://example.com")).Should().Contain("class=\"topbar-back\" href=\"/admin\"", "only the area's own pages are gone back to");
 
         var token = AppFactory.Token(page, "error");

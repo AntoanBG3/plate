@@ -489,6 +489,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .auth-icon { width: 72px; height: 72px; border-radius: 16px; margin: 0 auto var(--s-5); box-shadow: var(--shadow-float); }
 .auth .subhead { margin-top: var(--s-1); }
 .auth-form { margin-top: var(--s-7); text-align: left; }
+.auth-form > .list + .btn { margin-top: var(--s-5); }
 .auth .banner { margin-top: var(--s-5); text-align: left; }
 .auth .banner + .auth-form { margin-top: 0; }
 .auth .section-footer { margin-top: var(--s-4); text-wrap: balance; }

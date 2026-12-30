@@ -22,8 +22,8 @@ else
         {
             @if (Model.CurrentInfo is { Efforts.Count: > 0 } info)
             {
-                // The model's lowest is the default, so the two are one choice unless it was picked by its own name.
-                var efforts = new[] { AiTasks.LowestEffort }.Concat(info.Efforts.Reverse().Where(e => e != info.LowestEffort || e == Model.Effort));
+                // "Lowest" follows the model; the same effort by its name stays with the next model too, so both are offered.
+                var efforts = info.Efforts.Reverse().Prepend(AiTasks.LowestEffort);
                 <details class="list admin-more" id="effort">
                     <summary class="row"><span class="row-main">Reasoning effort</span><span class="row-value">@info.EffortFor(Model.Effort)</span>@Ui.Icon("chevron", "row-chevron")</summary>
                     @foreach (var effort in efforts)
@@ -32,7 +32,7 @@ else
                         <form method="post" asp-antiforgery="true" action="/admin/ai/effort/@AiTasks.Slug(Model.Task)" class="row row-link swap-row">
                             <input type="hidden" name="effort" value="@effort" />
                             <button type="submit" class="row-main" aria-current="@(picked ? "true" : null)">
-                                <span class="row-title">@(effort == AiTasks.LowestEffort ? $"{info.LowestEffort}, the lowest" : effort)</span>
+                                <span class="row-title">@(effort == AiTasks.LowestEffort ? $"Lowest, now {info.LowestEffort}" : effort)</span>
                                 @if (picked)
                                 {
                                     <span class="admin-picked">@Ui.Icon("check")</span>
@@ -40,7 +40,7 @@ else
                             </button>
                         </form>
                     }
-                    <div class="row"><span class="row-main footnote">More effort costs more tokens and time.@(Model.Task == AiTask.Parser ? " The short food names on Check foods use it too." : "")@(Model.Effort is { } kept && !info.Efforts.Contains(kept) ? $" The effort picked before ({kept}) isn't one this model takes, so its lowest is sent." : "")</span></div>
+                    <div class="row"><span class="row-main footnote">More effort costs more tokens and time. Lowest changes with the model.@(Model.Task == AiTask.Parser ? " The short food names on Check foods use it too." : "")@(Model.Effort is { } kept && !info.Efforts.Contains(kept) ? $" The effort picked before ({kept}) isn't one this model takes, so its lowest is sent." : "")</span></div>
                 </details>
             }
             else

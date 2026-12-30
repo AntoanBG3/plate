@@ -293,6 +293,27 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             undo = await PickAsync(JevFoodMatchDecider.Jev113);
             AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, undo, stubToken), "/admin/ai").Should().BeTrue();
             (await ModelAsync()).Should().Be("typesafe/jev-1.14");
+
+            // The same model picked again after another one is a later choice.
+            undo = await PickAsync(JevFoodMatchDecider.Jev113);
+            await PickAsync("typesafe/jev-1.14");
+            await PickAsync(JevFoodMatchDecider.Jev113);
+            await AppFactory.PostAsync(stubAdmin, undo, stubToken);
+            (await ModelAsync()).Should().Be(JevFoodMatchDecider.Jev113);
+
+            // With nothing picked before, nothing is picked after it either, so a later default counts.
+            await using (var db = fixture.CreateContext(null))
+            {
+                await db.AppSettings.Where(x => x.Name == AiTasks.SettingName(AiTask.Matcher)).ExecuteDeleteAsync();
+            }
+
+            undo = await PickAsync("typesafe/jev-1.14");
+            await AppFactory.PostAsync(stubAdmin, undo, stubToken);
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.AppSettings.AnyAsync(x => x.Name == AiTasks.SettingName(AiTask.Matcher))).Should().BeFalse();
+            }
+
             (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {JevFoodMatchDecider.Jev113}");
 
             var (other, _) = await app.SignedInClientAsync();

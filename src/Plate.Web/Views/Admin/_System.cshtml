@@ -21,7 +21,7 @@
     <div class="list">
         @{
             Row("errors", Model.OpenErrors == 0 ? AdminInbox.ErrorsUrl : "/admin?kind=Errors", "Errors", Model.OpenErrors == 0 ? "none open" : $"{Model.OpenErrors} open");
-            Row("services", "/admin/services", "Outside services", Model.Requests == 0 ? "no requests" : Model.Failures == 0 ? "none failed" : $"{Model.Failures} of {Model.Requests} failed");
+            Row("services", "/admin/services", "Outside services", !Model.Counting ? "not counted" : Model.Requests == 0 ? "no requests" : Model.Failures == 0 ? "none failed" : $"{Model.Failures} of {Model.Requests} failed");
         }
         <div class="row">
             <span class="row-main">Version<span class="row-sub" style="display: block">running since @await When.ExactAsync(AppVersion.RunningSince)</span></span>

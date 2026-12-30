@@ -49,9 +49,11 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     [HttpGet("feedback/{id:int}")]
     public async Task<IActionResult> Report(int id, [FromQuery] AdminInboxFilter filter, CancellationToken ct)
     {
+        // Among the new ones only, this one leaves the list by being opened: its place and the next one are from before that.
+        var before = Query(filter).Status == nameof(FeedbackStatus.New) ? await InboxAsync(filter, ct) : null;
         await admin.MarkSeenAsync(id, ct);
         var detail = await admin.ShowAsync(id, ct) ?? throw new NotFoundException();
-        ViewData["List"] = new AdminList("_Inbox", await InboxAsync(filter, ct), $"feedback/{id}");
+        ViewData["List"] = new AdminList("_Inbox", before ?? await InboxAsync(filter, ct), $"feedback/{id}");
         ViewData["FoodId"] = await foods.AttachedAsync(detail.Context, ct);
         ViewData["FoodPages"] = await FoodPagesAsync(detail.ParseRun, ct);
         return View(detail);

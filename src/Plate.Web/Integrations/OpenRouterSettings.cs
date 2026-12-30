@@ -16,6 +16,11 @@ public enum KeySource
 /// <param name="Last4">The last four characters, so a user can tell which key is in use without seeing it.</param>
 public record OpenRouterKeyStatus(KeySource Source, string? Last4);
 
+/// <summary>What a setting was before it was saved.</summary>
+/// <param name="Before">The value from before; null when nothing was saved and the default counted.</param>
+/// <param name="SavedAt">When the new value was saved, which tells it from the same value saved again later.</param>
+public record SettingBefore(string? Before, DateTimeOffset SavedAt);
+
 /// <summary>
 /// The OpenRouter API key and model, shared by all accounts. A key set in Settings (encrypted with Data Protection)
 /// wins over OPENROUTER_API_KEY from the environment; a model picked in Settings wins over OPENROUTER_MODEL. The key
@@ -65,7 +70,11 @@ public class OpenRouterSettings(
     /// come from configuration.
     /// </summary>
     public async Task<string> GetModelAsync(AiTask task, CancellationToken ct) =>
-        await StoredAsync(AiTasks.SettingName(task), ct) ?? (task == AiTask.Parser && !string.IsNullOrWhiteSpace(options.Value.Model) ? options.Value.Model.Trim() : AiTasks.DefaultModel(task));
+        await StoredAsync(AiTasks.SettingName(task), ct) ?? DefaultModel(task);
+
+    /// <summary>The model a task uses while none is picked.</summary>
+    public string DefaultModel(AiTask task) =>
+        task == AiTask.Parser && !string.IsNullOrWhiteSpace(options.Value.Model) ? options.Value.Model.Trim() : AiTasks.DefaultModel(task);
 
     /// <summary>
     /// The reasoning effort picked for a chat task, or null for the model's lowest, the default (SPEC 12). The food
@@ -132,9 +141,10 @@ public class OpenRouterSettings(
 
     /// <summary>
     /// Only listed models are accepted: for the parser, catalog models that can return structured JSON; for the
-    /// matcher, OpenRouter's decision models; for voice input, its speech-to-text models.
+    /// matcher, OpenRouter's decision models; for voice input, its speech-to-text models. Returns what
+    /// <see cref="UndoModelAsync"/> takes.
     /// </summary>
-    public async Task SetModelAsync(AiTask task, string id, CancellationToken ct)
+    public async Task<SettingBefore> SetModelAsync(AiTask task, string id, CancellationToken ct)
     {
         var models = await ListModelsAsync(task, ct)
             ?? throw new Features.ValidationException("OpenRouter's model list can't be loaded right now. Try again later.");
@@ -153,10 +163,26 @@ public class OpenRouterSettings(
             });
         }
 
-        await SaveAsync(AiTasks.SettingName(task), id, ct);
+        return await SaveAsync(AiTasks.SettingName(task), id, ct);
     }
 
-    private async Task SaveAsync(string name, string value, CancellationToken ct)
+    /// <summary>
+    /// Puts a task's model setting back as it was, in one statement: false when it was saved again since, also with the
+    /// same model. The model from before needn't be listed any more.
+    /// </summary>
+    public async Task<bool> UndoModelAsync(AiTask task, SettingBefore before, CancellationToken ct)
+    {
+        var name = AiTasks.SettingName(task);
+        var saved = db.AppSettings.Where(s => s.Name == name && s.UpdatedAt == before.SavedAt);
+        var (now, userId) = (time.GetUtcNow(), currentUser.UserId);
+        var changed = before.Before is { } value
+            ? await saved.ExecuteUpdateAsync(u => u.SetProperty(s => s.Value, value).SetProperty(s => s.UpdatedAt, now).SetProperty(s => s.UpdatedByUserId, userId), ct)
+            : await saved.ExecuteDeleteAsync(ct);
+        values = null;
+        return changed > 0;
+    }
+
+    private async Task<SettingBefore> SaveAsync(string name, string value, CancellationToken ct)
     {
         var setting = await db.AppSettings.SingleOrDefaultAsync(s => s.Name == name, ct);
         if (setting is null)
@@ -165,11 +191,15 @@ public class OpenRouterSettings(
             db.AppSettings.Add(setting);
         }
 
+        // To the microsecond, as the database keeps it, so that it can be found by it again.
+        var now = time.GetUtcNow();
+        var saved = new SettingBefore(db.Entry(setting).State == EntityState.Added ? null : setting.Value, now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond)));
         setting.Value = value;
-        setting.UpdatedAt = time.GetUtcNow();
+        setting.UpdatedAt = saved.SavedAt;
         setting.UpdatedByUserId = currentUser.UserId;
         await db.SaveChangesAsync(ct);
         values = null;
+        return saved;
     }
 
     /// <summary>

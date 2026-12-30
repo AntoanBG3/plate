@@ -14,6 +14,9 @@ public record CountedTotal(string Name, long Count, long Failures, long Duration
 /// <param name="Counting">False when the daily totals are turned off, so nothing new is counted.</param>
 public record AppUsage(IReadOnlyList<UseWeek> Weeks, IReadOnlyList<CountedTotal> Foods, bool Counting);
 
+/// <param name="Counting">As in <see cref="AppUsage"/>.</param>
+public record ServiceUsage(IReadOnlyList<CountedTotal> Services, bool Counting);
+
 /// <param name="Recorded">The first day calls were recorded, when that is after the start of last month.</param>
 public record MonthSpending(AiSpending Spending, DateOnly? Recorded);
 
@@ -36,7 +39,7 @@ public class UsageAdmin(AppDbContext db, UserTime zone, DailyTotals totals, Time
         new(await WeeksAsync(Weeks, ct), await TotalsAsync(TotalKind.Feature, ct), totals.Enabled);
 
     /// <summary>The requests to outside services, with how many failed, the most asked first.</summary>
-    public Task<List<CountedTotal>> ServicesAsync(CancellationToken ct) => TotalsAsync(TotalKind.External, ct);
+    public async Task<ServiceUsage> ServicesAsync(CancellationToken ct) => new(await TotalsAsync(TotalKind.External, ct), totals.Enabled);
 
     private async Task<List<CountedTotal>> TotalsAsync(TotalKind kind, CancellationToken ct)
     {

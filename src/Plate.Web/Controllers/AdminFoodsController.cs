@@ -46,7 +46,7 @@ public class AdminFoodsController(FoodAdmin foods) : Controller
 
         await foods.UpdateAsync(id, input, nameBg, brand, ct);
         TempData.Notice(new Core.Text.LocalText("Food saved."));
-        return Redirect(AdminReturn.Of(Request)?.Url ?? ListUrl + AdminFoodList.QueryOf(q));
+        return Redirect(BackUrl(q));
     }
 
     [HttpPost("foods/{id:int}/remove")]
@@ -55,6 +55,9 @@ public class AdminFoodsController(FoodAdmin foods) : Controller
     {
         await foods.RemoveAsync(id, ct);
         TempData.Notice(new Core.Text.LocalText("Food removed."));
-        return Redirect(ListUrl + AdminFoodList.QueryOf(q));
+        return Redirect(BackUrl(q));
     }
+
+    /// <summary>Where the food was opened from: another opened page, or the list.</summary>
+    private string BackUrl(string? q) => AdminReturn.Of(Request)?.Url ?? ListUrl + AdminFoodList.QueryOf(q);
 }

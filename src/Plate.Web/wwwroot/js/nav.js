@@ -376,6 +376,15 @@
     }
     placeLists(new Map());
 
+    // What was unfolded in a list, by id: it comes back folded, and too short for the place the user was at.
+    const unfolded = () => Array.from(document.querySelectorAll("details[id][open]"), (el) => el.id);
+    const unfold = (ids) => ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el?.tagName === "DETAILS") {
+            el.open = true;
+        }
+    });
+
     // A form sent back with an error keeps the user's place (keepScroll), which can leave the message above the
     // screen while they look at the Save button, as if nothing happened. Bring the first visible error into view.
     function revealError() {
@@ -414,7 +423,7 @@
         }
     }
 
-    async function swapIn(doc, finalUrl, { push, isBack, scrollY, instant, same, swap, posted, isCurrent }) {
+    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, isCurrent }) {
         if (!isCurrent()) {
             return;
         }
@@ -478,6 +487,7 @@
             } else {
                 history.replaceState({ gym: true, from: history.state?.from }, "", finalUrl);
             }
+            unfold(open);
             window.scrollTo(0, scrollY || 0);
             placeLists(lists);
             scrollToFocus();
@@ -518,7 +528,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -530,7 +540,7 @@
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
         // Remember where we were, for Back.
-        history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY }), "");
+        history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY, open: unfolded() }), "");
         const slow = setTimeout(() => {
             if (isCurrent()) {
                 root.classList.add("is-navigating");
@@ -660,7 +670,7 @@
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
-            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, instant, same, swap, posted, isCurrent });
+            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, isCurrent });
         } catch (error) {
             if (!isCurrent()) {
                 return;
@@ -754,6 +764,6 @@
     window.addEventListener("popstate", (event) => {
         const state = event.state || {};
         // After an iOS edge swipe the browser has already animated the page away; a second slide would replay it.
-        go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });
+        go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, open: state.open, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });
     });
 })();

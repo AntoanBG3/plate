@@ -51,6 +51,8 @@ public partial class AdminInvitesTests(PostgresFixture fixture) : IAsyncLifetime
         var again = WebUtility.HtmlDecode(await client.GetStringAsync("/admin/invites"));
         again.Should().NotContain(link["https://localhost/join/".Length..]).And.Contain("open").And.Contain("Ivan from the gym");
 
+        Regex.IsMatch(await client.GetStringAsync("/admin/people"), @"until <time [^>]*>\d+ \w+ \d{4}, \d\d:\d\d</time>").Should().BeTrue("the hour matters on its last day");
+
         (await app.NewClient().GetStringAsync(new Uri(link).PathAndQuery)).Should().Contain("name=\"password\"");
 
         var audit = new StringWriter();

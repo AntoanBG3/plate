@@ -114,7 +114,7 @@
 }
 @if (Model.Content.Planned is { Count: > 0 } planned)
 {
-    <details class="list admin-more admin-planned" open="@planned.Any(p => p.Path == open)">
+    <details class="list admin-more admin-planned" id="planned" open="@planned.Any(p => p.Path == open)">
         <summary class="row"><span class="row-main">Planned</span><span class="row-value">@planned.Count</span>@Ui.Icon("chevron", "row-chevron")</summary>
         @foreach (var item in planned)
         {
