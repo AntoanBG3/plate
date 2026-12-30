@@ -415,11 +415,11 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         await using var other = new UserScope(fixture, await fixture.CreateUserAsync());
         var est = new Per100g(260, 10, 28, 12);
-        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Палачинки с лютеница и луканка", 400, est, null, EntrySource.Ai)], default);
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Палачинки с киноа и тахан", 400, est, null, EntrySource.Ai)], default);
 
-        var parsed = new ParsedFoodItem("pancakes with lyutenitsa and lukanka", "палачинки с лютеница и луканка", 150, FoodState.NotApplicable, null,
+        var parsed = new ParsedFoodItem("pancakes with quinoa and tahini", "палачинки с киноа и тахан", 150, FoodState.NotApplicable, null,
             "Estimated 150 g.", est, AmountGiven: false);
-        var repeated = (await s.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single();
+        var repeated = (await s.Matcher.ResolveAsync("палачинки с киноа и тахан", [parsed], default)).Single();
         repeated.FoodItemId.Should().BeNull();
         repeated.Grams.Should().Be(400);
         repeated.Count.Should().BeNull();
@@ -428,9 +428,34 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
         repeated.Notes.Should().NotContain(n => n.Format == "Estimated 150 g.");
 
         // An explicit amount is never replaced, and another account never sees this amount.
-        var explicitAmount = (await s.Matcher.ResolveAsync("250г палачинки с лютеница и луканка", [parsed with { Grams = 250, AmountGiven = true, GramsStated = true }], default)).Single();
+        var explicitAmount = (await s.Matcher.ResolveAsync("250г палачинки с киноа и тахан", [parsed with { Grams = 250, AmountGiven = true, GramsStated = true }], default)).Single();
         explicitAmount.Grams.Should().Be(250);
-        var foreign = (await other.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single();
+        var foreign = (await other.Matcher.ResolveAsync("палачинки с киноа и тахан", [parsed], default)).Single();
         foreign.Grams.Should().Be(150);
+    }
+
+    [Fact]
+    public async Task A_dish_logged_as_an_estimate_keeps_its_amount_once_the_database_has_it()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var est = new Per100g(260, 10, 28, 12);
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Палачинки с лютеница и луканка", 400, est, null, EntrySource.Ai)], default);
+        var parsed = new ParsedFoodItem("pancakes with lyutenitsa and lukanka", "палачинки с лютеница и луканка", 150, FoodState.NotApplicable, null,
+            "Estimated 150 g.", est, AmountGiven: false);
+
+        var matched = (await s.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single();
+
+        matched.FoodItemId.Should().NotBeNull();
+        matched.Grams.Should().Be(400);
+        matched.Notes.Should().Contain(n => n.Format == "Your usual amount, {0} g");
+
+        // Once the food itself has been logged, its own last amount counts.
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Палачинка с лютеница и луканка", 230, matched.Per100, matched.FoodItemId, EntrySource.Ai)], default);
+        (await s.Matcher.ResolveAsync("палачинки с лютеница и луканка", [parsed], default)).Single().Grams.Should().Be(230);
+
+        // Millilitres of an estimate are not grams of a food.
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Супа от леща", 330, est, null, EntrySource.Ai, Unit: FoodUnit.Millilitres)], default);
+        var soup = new ParsedFoodItem("lentil soup", "супа от леща", 300, FoodState.NotApplicable, null, null, est, AmountGiven: false);
+        (await s.Matcher.ResolveAsync("супа от леща", [soup], default)).Single().Notes.Should().NotContain(n => n.Format.StartsWith("Your usual amount"));
     }
 }

@@ -947,12 +947,14 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     private const string EstimatedNote = "These values are estimated from the recipe, not read from a label.";
 
     /// <summary>
-    /// SPEC 6.1 step 4: when the text gave no amount, a matched food takes the account's last amount (and an AI estimate
-    /// takes the account's last logged amount for the same words), and the note about the guessed amount gives way to
-    /// "Your usual amount". An amount the user gave is never replaced.
+    /// SPEC 6.1 step 4: when the text gave no amount, a matched food takes the account's last amount, and the note about the
+    /// guessed amount gives way to "Your usual amount". An AI estimate takes the last amount logged for the same words. So
+    /// does a food the account hasn't logged yet: a dish that was an estimate until the database got it keeps its amount.
+    /// An amount the user gave is never replaced.
     /// </summary>
     private async Task UseLastAmountsAsync(List<ParsedFoodItem> items, List<ConfirmItem> result, CancellationToken ct)
     {
+        var settled = new HashSet<int>();
         var openMatched = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && result[n].FoodItemId is not null).ToList();
         if (openMatched.Count > 0)
         {
@@ -966,23 +968,27 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                     if (last.TryGetValue(result[n].FoodItemId!.Value, out var grams))
                     {
                         ApplyUsualAmount(items, result, n, grams, millilitres.Contains(result[n].FoodItemId!.Value));
+                        settled.Add(n);
                     }
                 }
             }
         }
 
-        var openEstimates = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && result[n].FoodItemId is null).ToList();
-        if (openEstimates.Count > 0)
+        var open = Enumerable.Range(0, result.Count).Where(n => !items[n].AmountGiven && !settled.Contains(n)).ToList();
+        if (open.Count > 0)
         {
-            var keysByIndex = openEstimates.ToDictionary(n => n, n => new[] { UsualFoods.Key(items[n].NameOriginal), UsualFoods.Key(items[n].NameEn) });
+            var keysByIndex = open.ToDictionary(n => n, n => new[] { UsualFoods.Key(items[n].NameOriginal), UsualFoods.Key(items[n].NameEn) });
             var phrases = keysByIndex.Values.SelectMany(k => k).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
             var lastEstimates = await repeat!.LastEstimateAmountsAsync(phrases, ct);
-            foreach (var n in openEstimates)
+            if (lastEstimates.Count == 0) return;
+            var millilitres = await foods.MillilitreFoodsAsync(open.Select(n => result[n].FoodItemId).OfType<int>(), ct);
+            foreach (var n in open)
             {
                 foreach (var key in keysByIndex[n])
                 {
                     if (key is not null && lastEstimates.TryGetValue(key, out var found))
                     {
+                        if (result[n].FoodItemId is { } id && millilitres.Contains(id) != found.Millilitres) break; // grams aren't ml
                         ApplyUsualAmount(items, result, n, found.Grams, found.Millilitres);
                         break;
                     }
