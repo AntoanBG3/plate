@@ -1,7 +1,7 @@
 @model AdminSwap
 @{
     var pair = Model.Pair;
-    ViewData["Title"] = AdminSwap.Before(pair);
+    ViewData["Title"] = "Swapped food";
     ViewData["Place"] = AdminPlace.Food;
     ViewData["BackUrl"] = "/admin/swaps";
     ViewData["BackLabel"] = "Swaps";
@@ -20,7 +20,7 @@
 }
 <header class="page-head">
     <h1 class="large-title">@ViewData["Title"]</h1>
-    <p class="subhead">Swapped @AdminWords.Times(pair.Times) by @AdminWords.Count(pair.People, "person", "people")</p>
+    <p class="subhead">@AdminWords.Count(pair.Times, "time", "times") by @AdminWords.Count(pair.People, "person", "people")</p>
 </header>
 
 <section class="section">
@@ -32,7 +32,7 @@
     </div>
     @if (pair.Suggested.Id is { } seeded && !Model.FoodPages.ContainsKey(seeded))
     {
-        <p class="section-footer">The suggested food can't be corrected here: it is somebody's own, removed, or a seed file's.</p>
+        <p class="section-footer">The suggested food can't be corrected here: it is somebody's own, removed, or from the seed files.</p>
     }
 </section>
 

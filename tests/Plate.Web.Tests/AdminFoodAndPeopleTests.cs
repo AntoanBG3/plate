@@ -138,7 +138,7 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
 
         var from = Uri.EscapeDataString($"swaps/{key}");
         var pair = await PageAsync(admin, $"/admin/swaps/{key}");
-        pair.Should().Contain("Swapped 2 times by 2 people").And.Contain("“извара”").And.Contain($"href=\"/admin/foods/{suggested.Id}?from={from}\"");
+        pair.Should().Contain("2 times by 2 people").And.Contain("“извара”").And.Contain($"href=\"/admin/foods/{suggested.Id}?from={from}\"");
         pair.IndexOf($"/admin/parses/{second.Id}?from={from}", StringComparison.Ordinal).Should().BePositive().And.BeLessThan(pair.IndexOf($"/admin/parses/{first.Id}?from={from}", StringComparison.Ordinal));
         (await PageAsync(admin, $"/admin/parses/{first.Id}?from={from}")).Should().Contain($"class=\"topbar-back\" href=\"/admin/swaps/{key}\"").And.Contain("<span>Swap</span>");
         (await admin.GetAsync($"/admin/swaps/{suggested.Id}/{cooked.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
