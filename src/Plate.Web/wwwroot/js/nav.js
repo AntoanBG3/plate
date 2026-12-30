@@ -367,7 +367,7 @@
             const row = el.querySelector(".is-open");
             if (kept.has(el.dataset.keepScroll)) {
                 el.scrollTop = kept.get(el.dataset.keepScroll);
-            } else if (row) {
+            } else if (row && row.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) {
                 el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3;
             }
         });
@@ -470,10 +470,11 @@
             document.querySelectorAll("head [data-page-head]").forEach((el) => el.remove());
             doc.querySelectorAll("head [data-page-head]").forEach((el) => document.head.appendChild(el));
             document.title = doc.title;
+            // "from" is the page before this one in the history, for the admin area's back link.
             if (push) {
-                history.pushState({ gym: true }, "", finalUrl);
+                history.pushState({ gym: true, from: location.href }, "", finalUrl);
             } else {
-                history.replaceState({ gym: true }, "", finalUrl);
+                history.replaceState({ gym: true, from: history.state?.from }, "", finalUrl);
             }
             window.scrollTo(0, scrollY || 0);
             placeLists(lists);
@@ -486,7 +487,9 @@
             // A form sent back with an error marks the field to fix with autofocus, which a swap doesn't apply by itself.
             // Pages merely opened keep focus on main, so a link never pops up the keyboard.
             const field = posted && document.querySelector("#main [autofocus]");
-            (field || document.getElementById("main")).focus({ preventScroll: true });
+            // Beside its list, what a row opened is what comes next, not the list again.
+            const opened = document.querySelector(".admin-list")?.checkVisibility() && document.querySelector(".admin-opened[tabindex]");
+            (field || opened || document.getElementById("main")).focus({ preventScroll: true });
             document.dispatchEvent(new CustomEvent("gym:page", { detail: { nav } }));
         };
 
@@ -691,6 +694,11 @@
             return;
         }
         event.preventDefault();
+        // Back to an admin list that is the page before this one: as the phone's own Back, so it keeps its place.
+        if (a.closest(".topbar-back") && isAdmin(url) && history.state?.from === url.href) {
+            history.back();
+            return;
+        }
         if (a.closest(".tabbar")) {
             markActiveTab(url.pathname.split("/")[1] || "today");
         }
@@ -725,6 +733,7 @@
                 return sent;
             } : null,
             keepScroll: true,
+            push: !form.hasAttribute("data-replace"),
             // A form that changes the whole look (the theme) comes back without a page transition.
             instant: form.hasAttribute("data-instant"),
             // No answer: the change may or may not have been saved, so say so instead of sending it again.

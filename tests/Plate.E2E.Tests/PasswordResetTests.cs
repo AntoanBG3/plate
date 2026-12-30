@@ -73,13 +73,17 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         var resetButton = phone.Page.Locator("form[action$='/reset-link'] button");
         (await resetButton.BoundingBoxAsync())!.Height.Should().BeGreaterThanOrEqualTo(44, "touch targets are at least 44 px");
 
+        // The first one asks nothing: no other link stops working.
+        await phone.NavigateByAsync(() => resetButton.TapAsync());
+        var linkCard = phone.Page.Locator("[data-module=invite-link]");
+        var first = await linkCard.Locator(".invite-link").InnerTextAsync();
         await resetButton.TapAsync();
         var sheet = phone.Page.Locator("#confirm-sheet");
         await sheet.Locator(".sheet-panel").WaitForAsync();
         await phone.AnimationsDoneAsync("#confirm-sheet .sheet-panel");
         await phone.NavigateByAsync(() => sheet.Locator("[data-confirm-yes]").TapAsync());
 
-        var linkCard = phone.Page.Locator("[data-module=invite-link]");
+        (await linkCard.Locator(".invite-link").InnerTextAsync()).Should().NotBe(first);
         (await linkCard.Locator(".invite-link").InnerTextAsync()).Should().Contain("/reset/");
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("the link card does not overflow at 390 px");

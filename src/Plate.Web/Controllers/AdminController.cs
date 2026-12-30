@@ -26,7 +26,7 @@ public class AdminController(
     [HttpGet("system")]
     public async Task<IActionResult> System(CancellationToken ct)
     {
-        ViewData["List"] = await system.ListAsync(HttpContext, null, ct);
+        ViewData["List"] = await system.ListAsync(null, ct);
         return View();
     }
 
@@ -42,15 +42,22 @@ public class AdminController(
     [HttpGet("usage")]
     public async Task<IActionResult> Usage(CancellationToken ct)
     {
-        ViewData["List"] = await system.ListAsync(HttpContext, "usage", ct);
+        ViewData["List"] = await system.ListAsync("usage", ct);
         return View(await usage.ReadAsync(ct));
     }
 
-    [HttpGet("audit")]
-    public async Task<IActionResult> Audit(CancellationToken ct)
+    [HttpGet("services")]
+    public async Task<IActionResult> Services(CancellationToken ct)
     {
-        ViewData["List"] = await system.ListAsync(HttpContext, "audit", ct);
-        var entries = await audit.RecentAsync(DateTimeOffset.MinValue, 200, ct);
+        ViewData["List"] = await system.ListAsync("services", ct);
+        return View(await usage.ServicesAsync(ct));
+    }
+
+    [HttpGet("audit")]
+    public async Task<IActionResult> Audit(bool all, CancellationToken ct)
+    {
+        ViewData["List"] = await system.ListAsync("audit", ct);
+        var entries = await audit.RecentAsync(DateTimeOffset.MinValue, 200, ct, changesOnly: !all);
         var ids = entries.Select(e => e.UserId).OfType<string>().Distinct().ToList();
         var emails = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email, ct);
         var me = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -67,6 +74,6 @@ public class AdminController(
             rows.Add(new AdminAuditRow(e, e.Via == AdminVia.Cli ? "CLI" : e.UserId == me ? "you" : (e.UserId is { } id ? emails.GetValueOrDefault(id) : null) ?? "web"));
         }
 
-        return View(days);
+        return View(new AdminAuditPage(all, days));
     }
 }

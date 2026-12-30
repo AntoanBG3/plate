@@ -119,7 +119,7 @@ public class SharedFoodCopyTests(AppFixture host) : IClassFixture<AppFixture>
         (about["id"]!.GetValue<int>(), about["barcode"]!.GetValue<string>(), about["kcalPer100g"]!.GetValue<decimal>()).Should().Be((food.Id, food.Barcode!, 380.5m));
 
         var dev = await AdminTests.UnlockedDevAsync(app);
-        var link = $"href=\"/admin/foods/{food.Id}\"";
+        var link = $"href=\"/admin/foods/{food.Id}?from=feedback%2F{id}\"";
         (await dev.GetStringAsync($"/admin/feedback/{id}")).Should().Contain(link);
         (await dev.GetAsync($"/admin/foods/{food.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -145,6 +145,6 @@ public class SharedFoodCopyTests(AppFixture host) : IClassFixture<AppFixture>
         db.Feedback.Add(report);
         await db.SaveChangesAsync();
         var dev = await AdminTests.UnlockedDevAsync(app);
-        (await dev.GetStringAsync($"/admin/feedback/{report.Id}")).Contains($"/admin/foods/{food.Id}\"").Should().Be(linked);
+        (await dev.GetStringAsync($"/admin/feedback/{report.Id}")).Contains($"/admin/foods/{food.Id}?from=").Should().Be(linked);
     }
 }

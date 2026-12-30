@@ -12,6 +12,9 @@ public class SystemAdmin(AppDbContext db, UsageAdmin usage)
     private const string List = "~/Views/Admin/_System.cshtml";
 
     /// <param name="open">The page that is open, by the last part of its address; null for the list alone.</param>
-    public async Task<AdminList> ListAsync(HttpContext http, string? open, CancellationToken ct) =>
-        new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), AdminUnlock.Current(http)?.Expires), open);
+    public async Task<AdminList> ListAsync(string? open, CancellationToken ct)
+    {
+        var services = await usage.ServicesAsync(ct);
+        return new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), services.Sum(s => s.Count), services.Sum(s => s.Failures)), open);
+    }
 }

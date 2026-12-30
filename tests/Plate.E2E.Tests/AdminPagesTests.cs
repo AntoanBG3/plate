@@ -77,7 +77,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             person = (await db.LabelScans.IgnoreQueryFilters().FirstAsync(s => s.Id == scan)).UserId;
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/services", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }
@@ -135,6 +135,28 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin?area=CaloriesAndMaintenance", "what was left empty stays out of the address");
         await phone.NavigateByAsync(() => phone.TapAsync(".admin-chip"));
         new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_from_the_third_report_in_a_row_leads_to_the_list_where_it_was(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        var row = phone.Page.Locator(".admin-list a.feedback-item", new() { HasText = "Report 20:" });
+        await row.ScrollIntoViewIfNeededAsync();
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(500);
+        // Not a tap, which may scroll first.
+        await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar [aria-label=Next]"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar [aria-label=Next]"));
+        (await phone.Page.Locator(".admin-opened .admin-text").First.InnerTextAsync()).Should().StartWith("Report 22:");
+
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
         phone.ShouldHaveNoErrors();
     }
 

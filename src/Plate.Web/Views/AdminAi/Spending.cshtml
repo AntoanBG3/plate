@@ -12,16 +12,6 @@
     <h1 class="large-title">Spending</h1>
 </header>
 
-<section class="section">
-    <div class="list">
-        <div class="stat-grid">
-            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.Cost)</div><div class="stat-label">@now so far</div></div>
-            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.CostBeforeByNow)</div><div class="stat-label">@before by this day</div></div>
-            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.CostBefore)</div><div class="stat-label">all of @before</div></div>
-        </div>
-    </div>
-</section>
-
 @if (s.ByTask.Count == 0)
 {
     <p class="empty">No calls in either month.</p>
@@ -53,6 +43,7 @@
                         </tr>
                     }
                 </tbody>
+                <tfoot><tr><th scope="row">All</th><td>@lines.Sum(l => l.Calls)</td><td>@AdminWords.Dollars(s.Cost)</td><td>@AdminWords.Dollars(s.CostBefore)</td></tr></tfoot>
             </table>
         </div>
     </section>

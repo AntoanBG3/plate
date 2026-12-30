@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Features.Counting;
@@ -37,15 +38,10 @@ public static class AdminWords
         return words.Length == 0 ? "" : char.ToUpperInvariant(words[0]) + words[1..];
     }
 
-    /// <summary>What somebody wrote; for a rating without words, what was typed and what was wrong with it.</summary>
+    /// <summary>What somebody wrote, or for a rating without words what was wrong; then the meal that was rated.</summary>
     public static string OfReport(FeedbackRow report, string? meal)
     {
-        if (report.Message is not null)
-        {
-            return report.Message;
-        }
-
-        var words = string.Join(": ", new[] { meal is null ? null : $"“{meal}”", report.Reasons == ParseReason.None ? null : Of(report.Reasons).ToLowerInvariant() }.OfType<string>());
+        var words = string.Join(": ", new[] { report.Message ?? (report.Reasons == ParseReason.None ? null : Of(report.Reasons)), meal is null ? null : $"“{meal}”" }.OfType<string>());
         return words.Length > 0 ? words : "No message";
     }
 
@@ -98,6 +94,9 @@ public static class AdminWords
 
     /// <summary>"once", "6 times".</summary>
     public static string Times(int count) => count == 1 ? "once" : $"{count} times";
+
+    /// <summary>"Invalid", "Operation", "Exception": the parts a long name of the code may be broken between.</summary>
+    public static string[] Parts(string name) => Regex.Split(name, "(?<=[a-z])(?=[A-Z])");
 
     /// <summary>"Shared food change" for the audit log's shared-food-change.</summary>
     public static string OfAction(string action) =>

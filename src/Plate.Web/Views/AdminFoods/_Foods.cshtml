@@ -2,6 +2,7 @@
 @{
     var searched = !string.IsNullOrWhiteSpace(Model.Search);
     var open = (ViewData["List"] as AdminList)?.Open;
+    const string Scope = "Here are foods that somebody typed in and products scanned from Open Food Facts. USDA and reference foods and the products of bg-foods.csv are corrected in the seed files, since the next start could undo a change made here.";
 }
 <partial name="_AdminFoodLists" model='"Foods"' />
 <form method="get" action="/admin/food" class="admin-filters" role="search">
@@ -12,7 +13,7 @@
 </form>
 
 <section class="section">
-    <h2 class="section-title">@(searched ? "Found" : "Latest typed in by hand")</h2>
+    <h2 class="section-title"><span class="section-title-group">@(!searched ? "Latest typed in" : Model.Foods.Count == FoodAdmin.MaxFound ? $"The first {FoodAdmin.MaxFound}" : $"{Model.Foods.Count} found") <partial name="_AdminHelp" model='("these foods", Scope)' /></span></h2>
     <div class="list">
         @foreach (var row in Model.Foods)
         {
@@ -24,7 +25,8 @@
                     {
                         f.NameBg == f.Name ? null : f.NameBg, f.Brand, f.Barcode,
                         $"{Math.Round(f.KcalPer100g)} kcal, {f.ProteinPer100g.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} g protein",
-                        f.Source == FoodSource.Manual ? "by hand" : "Open Food Facts",
+                        // Before a search all of them are typed in.
+                        !searched ? null : f.Source == FoodSource.Manual ? "typed in" : "Open Food Facts",
                     }.Where(s => !string.IsNullOrEmpty(s)))@if (row.ChangedAt is { } at) {<text> · changed @await When.AgoAsync(at)</text>}</span>
                 </span>
                 @Ui.Icon("chevron", "row-chevron")
@@ -32,8 +34,7 @@
         }
         @if (Model.Foods.Count == 0)
         {
-            <div class="row"><span class="row-main footnote">Nothing here.</span></div>
+            <div class="row"><span class="row-main footnote">@(searched ? Scope : "Nothing here.")</span></div>
         }
     </div>
-    <p class="section-footer">@(searched && Model.Foods.Count == FoodAdmin.MaxFound ? $"The first {FoodAdmin.MaxFound}. " : "")Shared foods typed in by hand and products scanned from Open Food Facts. USDA and reference foods, and the products of bg-foods.csv, are corrected in the seed files: the next start could undo a change made here.</p>
 </section>

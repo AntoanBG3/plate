@@ -68,6 +68,13 @@ public class FoodAdmin(AppDbContext db, SharedFoodService shared, IConfiguration
     /// <summary>Whether a food has a page here: it is shared, and not one of the seed files'.</summary>
     public Task<bool> HasPageAsync(int id, CancellationToken ct) => db.FoodItems.Where(Editable()).AnyAsync(f => f.Id == id, ct);
 
+    /// <summary>Those of the foods that have a page here, by id with their names.</summary>
+    public async Task<Dictionary<int, string>> PagesAsync(IEnumerable<int> ids, CancellationToken ct)
+    {
+        var asked = ids.Distinct().ToList();
+        return asked.Count == 0 ? [] : await db.FoodItems.Where(Editable()).Where(f => asked.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.Name, ct);
+    }
+
     public Task UpdateAsync(int id, OwnFoodInput input, string? nameBg, string? brand, CancellationToken ct) =>
         shared.ChangeAsync(id, Editable(), food =>
         {

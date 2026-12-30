@@ -14,10 +14,10 @@
                 <div class="row">
                     <span class="row-main">
                         <span class="row-title" style="display: block">@(row.Invite.Note ?? "No note")</span>
-                        <span class="row-sub" style="display: block">until @await When.ExactAsync(row.Invite.ExpiresAt)</span>
+                        <span class="row-sub" style="display: block">until @await When.DayAsync(await When.DayOfAsync(row.Invite.ExpiresAt))</span>
                     </span>
                     <form method="post" asp-antiforgery="true" action="/admin/invites/@row.Invite.Id/revoke" data-confirm="Revoke this invite? Its link stops working at once." data-confirm-action="Revoke">
-                        <button type="submit" class="btn btn-plain is-destructive">Revoke</button>
+                        <button type="submit" class="btn btn-plain is-destructive" aria-label="Revoke @(row.Invite.Note ?? "the invite without a note")">Revoke</button>
                     </form>
                 </div>
             }
@@ -26,7 +26,7 @@
 }
 
 <section class="section">
-    <h2 class="section-title">Accounts <span class="section-aside">@Model.People.Count</span></h2>
+    <h2 class="section-title"><span class="section-title-group">Accounts <partial name="_AdminHelp" model='("accounts", "Active is the last day something was logged, asked or reported; a look at the app isn\u0027t recorded. Dev accounts and roles are changed over SSH only.")' /></span> <span class="section-aside">@Model.People.Count</span></h2>
     <div class="list">
         @foreach (var p in Model.People)
         {
@@ -51,5 +51,4 @@
             }
         }
     </div>
-    <p class="section-footer">Active is the last day something was logged, asked or reported; a look at the app isn't recorded. Dev accounts and roles are changed over SSH only.</p>
 </section>

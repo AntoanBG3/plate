@@ -12,24 +12,17 @@
             <div class="stat"><div class="stat-value">@week.Meals</div><div class="stat-label">@(week.Meals == 1 ? "meal" : "meals")</div></div>
             <div class="stat"><div class="stat-value">@week.Workouts</div><div class="stat-label">@(week.Workouts == 1 ? "workout" : "workouts")</div></div>
         </div>
+        @{ Row("usage", "/admin/usage", "Use of the app", null); }
     </div>
 </section>
 
 <section class="section">
+    <h2 class="section-title">Health</h2>
     <div class="list">
-        @foreach (var (key, label, value) in new[] { ("usage", "Use of the app", ""), ("errors", "Errors", Model.OpenErrors == 0 ? "none open" : $"{Model.OpenErrors} open"), ("changelog", "What's new", ""), ("audit", "Audit log", "") })
-        {
-            <a class="row row-link@(open == key ? " is-open" : "")" href="/admin/@key" aria-current="@(open == key ? "true" : null)">
-                <span class="row-main">@label</span>
-                <span class="row-value">@value</span>
-                @Ui.Icon("chevron", "row-chevron")
-            </a>
+        @{
+            Row("errors", AdminInbox.ErrorsUrl, "Errors", Model.OpenErrors == 0 ? "none open" : $"{Model.OpenErrors} open");
+            Row("services", "/admin/services", "Outside services", Model.Requests == 0 ? "no requests" : Model.Failures == 0 ? "none failed" : $"{Model.Failures} of {Model.Requests} failed");
         }
-    </div>
-</section>
-
-<section class="section">
-    <div class="list">
         <div class="row">
             <span class="row-main">Version<span class="row-sub" style="display: block">running since @await When.ExactAsync(AppVersion.RunningSince)</span></span>
             <span class="row-value">@AppVersion.Current</span>
@@ -38,11 +31,27 @@
 </section>
 
 <section class="section">
+    <div class="list">
+        @{
+            Row("changelog", "/admin/changelog", "What's new", null);
+            Row("audit", "/admin/audit", "Audit log", null);
+        }
+    </div>
+</section>
+
+<section class="section">
     <form method="post" asp-antiforgery="true" action="/admin/lock" class="list">
         <div class="row" style="padding-top: 0; padding-bottom: 0"><button type="submit" class="btn btn-plain" style="padding: 0">Lock now</button></div>
     </form>
-    @if (Model.UnlockEnds is { } ends)
-    {
-        <p class="section-footer">Locks by itself @await When.ExactAsync(ends), or later when you open a page here before then: 7 days after the passkey at most.</p>
-    }
+    <p class="section-footer">Locks by itself after @((int)AdminUnlock.Idle.TotalHours) hours without a visit, and @AdminUnlock.Max.Days days after the passkey.</p>
 </section>
+@{
+    void Row(string key, string url, string label, string? value)
+    {
+        <a class="row row-link@(open == key ? " is-open" : "")" href="@url" aria-current="@(open == key ? "true" : null)">
+            <span class="row-main">@label</span>
+            <span class="row-value">@value</span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    }
+}

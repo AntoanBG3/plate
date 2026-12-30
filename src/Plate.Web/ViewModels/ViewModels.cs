@@ -446,7 +446,8 @@ public record AdminList(string View, object Model, string? Open = null)
 
 /// <param name="Week">The last seven days.</param>
 /// <param name="OpenErrors">The errors that aren't dealt with, whenever they happened.</param>
-public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, DateTimeOffset? UnlockEnds);
+/// <param name="Requests">To outside services in the last <see cref="Plate.Web.Features.Admin.UsageAdmin.TotalDays"/> days, <paramref name="Failures"/> among them.</param>
+public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, long Requests, long Failures);
 
 /// <summary>The AI place's list.</summary>
 /// <param name="Rates">How each task's model did, for the tasks where that is known and there is enough to judge by.</param>
@@ -471,6 +472,9 @@ public record AdminInvitesPage(int Open, List<Plate.Web.Features.Admin.InviteRow
 
 /// <param name="Who">"you", the account's email, or "CLI".</param>
 public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string Who);
+
+/// <param name="All">With the entries that changed nothing: unlocks, locks, key tests and reports that were only opened.</param>
+public record AdminAuditPage(bool All, IReadOnlyList<AdminAuditDay> Days);
 
 /// <summary>The audit log's entries of one day in the account's own zone.</summary>
 public record AdminAuditDay(DateOnly Day, IReadOnlyList<AdminAuditRow> Rows);
@@ -511,7 +515,11 @@ public static class AdminQuery
 
 /// <param name="Day">What each account did in the last 24 hours, only for an Inbox with nothing in it.</param>
 public record AdminInbox(AdminInboxFilter Filter, Plate.Web.Features.Feedback.InboxContent Content, IReadOnlyList<(string Id, string Name)> People,
-    IReadOnlyList<Plate.Web.Features.Feedback.AccountActivity>? Day);
+    IReadOnlyList<Plate.Web.Features.Feedback.AccountActivity>? Day)
+{
+    /// <summary>Every error, those dealt with too.</summary>
+    public const string ErrorsUrl = "/admin?status=all&kind=Errors";
+}
 
 /// <param name="Flagged">Only those corrected or rated down, as when nothing is chosen.</param>
 public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web.Features.Feedback.ParseRow> Runs)
@@ -521,23 +529,15 @@ public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web
     public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? null : "false"));
 }
 
-public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.ErrorEvent> Errors);
-
 /// <param name="Week">How often it happened in the last seven days.</param>
-/// <param name="System">Whether it was opened from the System place, which it then goes back to.</param>
-public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Reports, bool System, AdminInboxFilter Filter)
-{
-    public const string FromSystem = "system";
+public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Reports);
 
-    public static string Url(int id, bool system, AdminInboxFilter filter, string action = "") =>
-        $"/admin/errors/{id}{action}{(system ? "?from=" + FromSystem : filter.Query)}";
-}
-
-public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans)
+/// <param name="Show">Problems when nothing is chosen, as for parses.</param>
+public record AdminLabelList(string Since, Plate.Web.Features.Feedback.LabelScanFilter Show, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans)
 {
     public const string DefaultSince = "30d";
 
-    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("edited", Edited ? "true" : null), ("failed", Failed ? "true" : null));
+    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("show", Show == Plate.Web.Features.Feedback.LabelScanFilter.Problems ? null : Show.ToString()));
 }
 
 /// <param name="ShowPhotos">Whether a passkey was used lately, which the photos need; otherwise the page has a button that asks.</param>

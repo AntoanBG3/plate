@@ -24,11 +24,25 @@ public class AiAdmin(OpenRouterSettings settings, OpenRouterFoodParser parser, J
         notifier.EnqueueText($"{Brand.Name}: the OpenRouter key was removed from {audit.Origin}.");
     }
 
-    public async Task SetModelAsync(AiTask task, string id, CancellationToken ct)
+    /// <summary>Picks a task's model and returns the one before it.</summary>
+    public async Task<string> SetModelAsync(AiTask task, string id, CancellationToken ct)
     {
         var before = await settings.GetModelAsync(task, ct);
         await settings.SetModelAsync(task, id, ct);
         await audit.WriteAsync(AuditActions.ModelSet, AiTasks.Slug(task), $"{before} -> {id}", ct);
+        return before;
+    }
+
+    /// <summary>Puts the model from before back; false when another one was picked since.</summary>
+    public async Task<bool> UndoModelAsync(ModelBefore before, CancellationToken ct)
+    {
+        if (await settings.GetModelAsync(before.Task, ct) != before.Picked)
+        {
+            return false;
+        }
+
+        await SetModelAsync(before.Task, before.Model, ct);
+        return true;
     }
 
     public async Task SetEffortAsync(AiTask task, string effort, CancellationToken ct)

@@ -64,7 +64,7 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         Compared(page).Should().Equal(
             $"Food: Bread, white > {food.Name} *", "Amount: 30 g > 60 g *", "Energy: 87 kcal > 150 kcal *",
             "kcal/100 g: 290 > 250 *", "Carbs/100 g: 50 g > 48 g *", "Fat/100 g: 4 g > 3.3 g *");
-        page.Should().Contain("some/parser, 0.9\u00a0s").And.Contain("1.1\u00a0s").And.Contain("Another food, other amount");
+        page.Should().Contain("some/parser, 0.9\u00a0s").And.Contain("1.1\u00a0s").And.Contain($"href=\"/admin/foods/{food.Id}?from=parses%2F{run.Id}\"", "the food it was saved as can be corrected from here");
     }
 
     [Fact]

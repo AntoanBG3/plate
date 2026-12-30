@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
@@ -271,8 +272,27 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             var picker = await stubAdmin.GetStringAsync("/admin/ai/model/matcher");
             picker.Should().Contain("Jev 1.14").And.Contain("Jev 1.13").And.NotContain("jev-latest").And.NotContain("liquid/d1");
             var stubToken = await AppFactory.TokenAsync(stubAdmin, "/admin/ai");
-            AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, "/admin/ai/model/matcher", stubToken, new() { ["modelId"] = JevFoodMatchDecider.Jev113 }), "/admin/ai")
-                .Should().BeTrue();
+            async Task<string> PickAsync(string model)
+            {
+                AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, "/admin/ai/model/matcher", stubToken, new() { ["modelId"] = model }), "/admin/ai").Should().BeTrue();
+                return Regex.Match(await stubAdmin.GetStringAsync("/admin/ai"), "data-undo-url=\"(/admin/undo/[0-9a-f]{32})\"").Groups[1].Value;
+            }
+
+            async Task<string> ModelAsync()
+            {
+                await using var scope = stubbed.Services.CreateAsyncScope();
+                return await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().GetModelAsync(AiTask.Matcher, default);
+            }
+
+            // Undo puts the model from before back, unless another one was picked since; picking the same one again offers none.
+            var undo = await PickAsync(JevFoodMatchDecider.Jev113);
+            (await PickAsync(JevFoodMatchDecider.Jev113)).Should().BeEmpty();
+            await PickAsync("typesafe/jev-1.14");
+            await AppFactory.PostAsync(stubAdmin, undo, stubToken);
+            (await ModelAsync()).Should().Be("typesafe/jev-1.14");
+            undo = await PickAsync(JevFoodMatchDecider.Jev113);
+            AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, undo, stubToken), "/admin/ai").Should().BeTrue();
+            (await ModelAsync()).Should().Be("typesafe/jev-1.14");
             (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {JevFoodMatchDecider.Jev113}");
 
             var (other, _) = await app.SignedInClientAsync();

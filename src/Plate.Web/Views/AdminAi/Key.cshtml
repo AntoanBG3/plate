@@ -40,12 +40,12 @@
 
 <section class="section">
     <h2 class="section-title">@(Model.Source == KeySource.None ? "Add a key" : "Change it")</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/ai/key" class="list" data-passkey="confirmed">
-        <div class="field-row stacked">
+    <form method="post" asp-antiforgery="true" action="/admin/ai/key" data-passkey="confirmed">
+        <div class="list"><div class="field-row stacked">
             <label for="apiKey" class="sr-only">New key</label>
             <input id="apiKey" type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="@OpenRouterSettings.MaxLength" required placeholder="Paste a new key" />
-        </div>
-        <div class="row" style="padding-top: 0; padding-bottom: 0"><button type="submit" class="btn btn-plain" style="padding: 0">Save and test key</button></div>
+        </div></div>
+        <p class="section-footer">It is used instead of the server's OPENROUTER_API_KEY. A change is in the audit log and sent to Telegram.</p>
+        <button type="submit" class="btn btn-primary btn-block admin-submit">Save and test key</button>
     </form>
-    <p class="section-footer">A key saved here is used instead of the server's OPENROUTER_API_KEY. Only its last four characters are ever shown. A change is in the audit log and sent to Telegram.</p>
 </section>

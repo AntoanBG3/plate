@@ -1,12 +1,16 @@
 using Microsoft.Extensions.Caching.Memory;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Integrations;
 
 namespace Plate.Web.Features.Admin;
 
-/// <summary>What an answer in the admin area changed, kept for the toast's Undo.</summary>
+/// <summary>A task's model before another one was picked, and that one.</summary>
+public record ModelBefore(AiTask Task, string Model, string Picked);
+
+/// <summary>What an answer or a pick in the admin area changed, kept for the toast's Undo.</summary>
 /// <param name="Url">The page it was given on, which Undo goes back to.</param>
 /// <param name="Reply">The reply that was typed, to have it in the field again.</param>
-public record GivenAnswer(string Url, ReportBefore? Report = null, ErrorBefore? Error = null, string? Reply = null);
+public record GivenAnswer(string Url, ReportBefore? Report = null, ErrorBefore? Error = null, string? Reply = null, ModelBefore? Model = null);
 
 /// <summary>
 /// Keeps the last answers in memory under a random name that only the toast knows (SPEC 12). They last a few minutes,

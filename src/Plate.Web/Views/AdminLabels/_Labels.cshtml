@@ -1,4 +1,5 @@
 @model AdminLabelList
+@using Plate.Web.Features.Feedback
 @{
     var open = (ViewData["List"] as AdminList)?.Open;
 }
@@ -11,8 +12,12 @@
                 <option value="@s" selected="@(s == Model.Since)">@AdminWords.Period(s)</option>
             }
         </select>
-        <label class="plate-choice"><input type="checkbox" name="edited" value="true" checked="@Model.Edited" /><span>Edited</span></label>
-        <label class="plate-choice"><input type="checkbox" name="failed" value="true" checked="@Model.Failed" /><span>Failed</span></label>
+        <select class="select" name="show" aria-label="Which scans">
+            @foreach (var (which, label) in new[] { (LabelScanFilter.Problems, "Problems"), (LabelScanFilter.All, "All"), (LabelScanFilter.Edited, "Saved with changes"), (LabelScanFilter.Failed, "Failed") })
+            {
+                <option value="@which" selected="@(which == Model.Show)">@label</option>
+            }
+        </select>
     </div>
 </form>
 
@@ -21,8 +26,8 @@
     {
         <a class="row row-link@(open == $"{scan.Id}" ? " is-open" : "")" href="/admin/labels/@scan.Id@Model.Query" aria-current="@(open == $"{scan.Id}" ? "true" : null)">
             <span class="row-main">
-                <span class="row-title">@scan.Reporter, @await When.AgoAsync(scan.CreatedAt)</span>
-                <span class="row-sub" style="display: block">@(scan.Error is { } failed ? $"Failed: {failed}" : !scan.Saved ? "Not saved" : scan.Edited ? "Saved with changes" : "Saved as read")@(scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "")</span>
+                <span class="row-title admin-text">@(scan.Error ?? scan.Food ?? (scan.Saved ? "A food removed since" : "Not saved"))</span>
+                <span class="row-sub" style="display: block">@scan.Reporter · @await When.AgoAsync(scan.CreatedAt)@(scan.Error is not null ? " · failed" : !scan.Saved ? "" : scan.Edited ? " · saved with changes" : " · saved as read")@(scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "")</span>
             </span>
             @Ui.Icon("chevron", "row-chevron")
         </a>
@@ -32,3 +37,7 @@
         <div class="row"><span class="row-main footnote">Nothing here.</span></div>
     }
 </div>
+@if (Model.Show == LabelScanFilter.Problems)
+{
+    <p class="section-footer">Those that failed or were changed before saving.</p>
+}

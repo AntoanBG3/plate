@@ -3,13 +3,13 @@
 @* Polled every 3 s while a run is going; a failed poll (an expired Access session) reloads the page. *@
 @{
     var running = Model is { Running: true };
+    if (Model is null)
+    {
+        return;
+    }
 }
 <section class="section" id="eval-status" hx-get="@(running ? "/admin/ai/eval/status" : null)" hx-trigger="@(running ? "every 3s" : null)" hx-swap="@(running ? "outerHTML" : null)" data-reload-on-error="@(running ? "" : null)">
-    @if (Model is null)
-    {
-        <p class="section-footer">Nothing was tried since the last restart.</p>
-    }
-    else if (Model.Report is not { } report)
+    @if (Model.Report is not { } report)
     {
         <h2 class="section-title">@(running ? "Running" : "Failed")</h2>
         <div class="list">
@@ -24,6 +24,7 @@
     else
     {
         var nutrients = report.Nutrients;
+        var (parser, matcher) = ViewData["Tried"] as (string, string)? ?? (report.ParserModel, report.MatcherModel);
         <h2 class="section-title">Last try</h2>
         <div class="list">
             <div class="stat-grid">
@@ -31,8 +32,8 @@
                 <div class="stat"><div class="stat-value">@EvalReport.Percent(report.Total.GramsAgreed, report.Total.Expected)</div><div class="stat-label">same amount</div></div>
                 <div class="stat"><div class="stat-value">@(nutrients.Meals == 0 ? "-" : ReportDetails.Number(Math.Round(nutrients.MeanAbsKcal)))</div><div class="stat-label">kcal off a meal</div></div>
             </div>
-            <div class="row"><span class="row-main">Food parser</span><span class="row-value admin-text">@report.ParserModel</span></div>
-            <div class="row"><span class="row-main">Food matcher</span><span class="row-value admin-text">@report.MatcherModel</span></div>
+            <div class="row"><span class="row-main">Food parser</span><span class="row-value admin-text">@parser</span></div>
+            <div class="row"><span class="row-main">Food matcher</span><span class="row-value admin-text">@matcher</span></div>
         </div>
         <p class="section-footer">Compared with what was saved, over @AdminWords.Count(report.Cases.Count, "meal", "meals")@(Model.Request.FlaggedOnly ? " that went wrong" : ""), @await When.ExactAsync(Model.StartedAt). Someone may have saved a wrong suggestion, so this isn't how often a model is right.</p>
         @if (report.Cases.Count > 0)

@@ -5,8 +5,9 @@
     ViewData["Title"] = food.Name;
     ViewData["Place"] = AdminPlace.Food;
     var query = ((AdminFoodList)((AdminList)ViewData["List"]!).Model).Query;
-    ViewData["BackUrl"] = "/admin/food" + query;
-    ViewData["BackLabel"] = "Food";
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin/food" + query, "Food");
+    ViewData["BackUrl"] = back.Url;
+    ViewData["BackLabel"] = back.Label;
     string? Value(decimal? v) => v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     void Amount(string id, string label, decimal? value, int max, string? unit = "g", bool required = true)
@@ -27,10 +28,10 @@
 }
 <header class="page-head">
     <h1 class="large-title">@food.Name</h1>
-    <p class="subhead">@(food.Source == FoodSource.Manual ? "Typed in by hand" : "From Open Food Facts") · in the log of @Model.Accounts @(Model.Accounts == 1 ? "account" : "accounts"), @Model.Entries @(Model.Entries == 1 ? "entry" : "entries")</p>
+    <p class="subhead">@(food.Source == FoodSource.Manual ? "Typed in" : "From Open Food Facts") · @(Model.Entries == 0 ? "not logged" : $"logged {AdminWords.Times(Model.Entries)} by {AdminWords.Count(Model.Accounts, "person", "people")}")</p>
 </header>
 
-<form method="post" asp-antiforgery="true" action="/admin/foods/@food.Id@query">
+<form method="post" asp-antiforgery="true" action="/admin/foods/@food.Id@(query.Length == 0 ? "?" : query)@AdminReturn.Query(Context.Request)">
     <div class="list">
         <div class="field-row is-wide"><label for="name">Name</label><input id="name" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" /></div>
         <div class="field-row is-wide"><label for="nameBg">Bulgarian name</label><input id="nameBg" type="text" name="nameBg" value="@food.NameBg" maxlength="200" autocomplete="off" placeholder="Optional" /></div>
@@ -47,7 +48,7 @@
             </select>
         </div>
     </div>
-    <h2 class="section-header" style="margin-top: var(--s-5)">Values</h2>
+    <h2 class="section-title admin-values">Values</h2>
     <div class="segmented-wrap">
         <div class="segmented" role="radiogroup" aria-label="Values per">
             <label class="segment"><input type="radio" name="unit" value="Grams" checked="@(food.Unit == FoodUnit.Grams)" />Per 100 g</label>

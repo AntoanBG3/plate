@@ -46,7 +46,7 @@ public class AdminFoodsController(FoodAdmin foods) : Controller
 
         await foods.UpdateAsync(id, input, nameBg, brand, ct);
         TempData.Notice(new Core.Text.LocalText("Food saved."));
-        return Redirect(ListUrl + AdminFoodList.QueryOf(q));
+        return Redirect(AdminReturn.Of(Request)?.Url ?? ListUrl + AdminFoodList.QueryOf(q));
     }
 
     [HttpPost("foods/{id:int}/remove")]

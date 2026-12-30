@@ -59,8 +59,8 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
 
         var page = await PageAsync(admin, "/admin/ai/spending");
         Rows(page).Should().Equal(
-            "Food parser | 1 | $1.50 | $0", "Food names | 1 | $0.25 | $0", "Food matcher 1 failed | 2 | <$0.01 | $0", "Weekly summary | 0 | $0 | $0.75",
-            "meta/muse-ember | 2 | $1.75 | $0", "google/gemini-decision-2 1 failed | 2 | <$0.01 | $0", "openai/gpt-6-luna | 0 | $0 | $0.75");
+            "Food parser | 1 | $1.50 | $0", "Food names | 1 | $0.25 | $0", "Food matcher 1 failed | 2 | <$0.01 | $0", "Weekly summary | 0 | $0 | $0.75", "All | 4 | $1.75 | $0.75",
+            "meta/muse-ember | 2 | $1.75 | $0", "google/gemini-decision-2 1 failed | 2 | <$0.01 | $0", "openai/gpt-6-luna | 0 | $0 | $0.75", "All | 4 | $1.75 | $0.75");
         page.Should().NotContain("Recorded since", "the first call is from before last month");
     }
 
@@ -79,9 +79,14 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
             await db.SaveChangesAsync();
         }
 
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var stats = (await scope.ServiceProvider.GetRequiredService<ModelAccuracyReport>().ForAsync(AiTask.Matcher, default))[AiTasks.DefaultModel(AiTask.Matcher)];
+            (stats.Enough, stats.CorrectionRate, stats.DownRate).Should().Be((true, 0.25m, 0m));
+        }
+
         var page = Words(await PageAsync(await AdminTests.UnlockedDevAsync(app), "/admin/ai"));
-        page.Should().Contain($"Food matcher {AiTasks.DefaultModel(AiTask.Matcher)} 25% corrected, 0% rated wrong");
-        page.Should().Contain($"Food parser {OpenRouterOptions.DefaultModel} Food matcher", "another model's corrections don't count for the one in use");
+        page.Should().Contain($"Food parser {OpenRouterOptions.DefaultModel} $", "another model's corrections don't count for the one in use");
     }
 
     [Fact]
@@ -144,14 +149,15 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
 
         var admin = await AdminTests.UnlockedDevAsync(app);
         var system = Words(await PageAsync(admin, "/admin/system"));
-        system.Should().Contain("3 people 2 meals 1 workout").And.Contain("Errors 1 open").And.Contain("Lock now").And.MatchRegex(@"Version running since \d+ \w+ \d{4}, \d\d:\d\d");
+        system.Should().Contain("3 people 2 meals 1 workout").And.Contain("Errors 1 open").And.Contain("Outside services 1 of 4 failed").And.Contain("Lock now").And.MatchRegex(@"Version running since \d+ \w+ \d{4}, \d\d:\d\d");
 
         var page = await PageAsync(admin, "/admin/usage");
         page.Should().NotContain("Secret");
         Rows(page).Should().HaveCount(UsageAdmin.Weeks);
         Rows(page)[..3].Should().Equal(
             $"{AdminWords.Days(today.AddDays(-6), today)} | 3 | 2 | 1", $"{AdminWords.Days(today.AddDays(-13), today.AddDays(-7))} | 1 | 1 | 0", $"{AdminWords.Days(today.AddDays(-20), today.AddDays(-14))} | 0 | 0 | 0");
-        Words(page).Should().Contain("Barcode 7 ", "the 28 days that end today").And.Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4");
+        Words(page).Should().Contain("Barcode 7 ", "the 28 days that end today");
+        Words(await PageAsync(admin, "/admin/services")).Should().Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4");
     }
 
     [Fact]
@@ -169,9 +175,11 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
             await db.SaveChangesAsync();
         }
 
-        var page = Words(await PageAsync(admin, "/admin/audit"));
-        page.Should().Contain("5 Mar 2025 Model set: parser a -> b 01:00 · CLI 4 Mar 2025 Lock 23:00 · you", "16:00 in UTC is the next day in Tokyo");
-        page.Should().Contain("Today").And.Contain("· you").And.NotContain($"· {email}", "the reader is \"you\"");
+        var changes = Words(await PageAsync(admin, "/admin/audit"));
+        changes.Should().Contain("5 Mar 2025 Model set: parser 01:00 · a to b · CLI").And.NotContain("4 Mar 2025", "a lock changes nothing");
+        var page = Words(await PageAsync(admin, "/admin/audit?all=true"));
+        page.Should().Contain("5 Mar 2025 Model set: parser 01:00 · a to b · CLI 4 Mar 2025 Lock 23:00", "16:00 in UTC is the next day in Tokyo");
+        page.Should().Contain("Today").And.NotContain($"· {email}", "only others are named");
     }
 
     [Fact]

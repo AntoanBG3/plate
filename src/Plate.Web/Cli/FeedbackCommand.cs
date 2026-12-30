@@ -201,7 +201,7 @@ public static class FeedbackCommand
                     return 0;
 
                 case "labels":
-                    var scans = await labels.ListAsync(Since(Option(rest, "--since"), TimeSpan.FromDays(30))!.Value, rest.Contains("--edited"), rest.Contains("--failed"),
+                    var scans = await labels.ListAsync(Since(Option(rest, "--since"), TimeSpan.FromDays(30))!.Value, (rest.Contains("--edited"), rest.Contains("--failed")) switch { (true, true) => LabelScanFilter.Problems, (true, _) => LabelScanFilter.Edited, (_, true) => LabelScanFilter.Failed, _ => LabelScanFilter.All },
                         Int(Option(rest, "--limit"), 50), ct);
                     if (json)
                     {
@@ -458,7 +458,7 @@ public static class FeedbackCommand
             o.WriteLine($"  parser error: {run.ParserError}");
         }
 
-        foreach (var (ratedItem, rating, reasons, message) in run.Ratings)
+        foreach (var (_, ratedItem, rating, reasons, message) in run.Ratings)
         {
             o.WriteLine($"  rated {rating} {(ratedItem is { } n ? $"item {n}" : "overall")}{(reasons != ParseReason.None ? ": " + Reasons(reasons) : "")}{(message is null ? "" : $" \"{FirstLine(message)}\"")}");
         }

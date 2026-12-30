@@ -16,6 +16,12 @@
     var isAdmin = User.IsInRole(Plate.Web.Features.Admin.AdminPolicy.Role); // presentation only: the admin policy decides who gets in
     var general = $"{L[Model.Theme == Theme.System ? "Match phone" : Model.Theme.ToString()]} · {(Model.Language == Language.Bulgarian ? "Български" : "English")}";
 }
+@section TopbarTrailing {
+    @if (isAdmin)
+    {
+        <a class="topbar-action" href="/admin" data-passkey="unlocked">@L["Admin"]</a>
+    }
+}
 <header class="page-head">
     <h1 class="large-title">@L["Settings"]</h1>
 </header>
@@ -87,20 +93,7 @@
     </div>
 </section>
 
-@if (isAdmin)
-{
-    <section class="section">
-        <div class="list even">
-            <a class="row row-link" href="/admin" data-passkey="unlocked">
-                <span class="row-icon neutral">@Ui.Icon("key")</span>
-                <span class="row-main">@L["Admin"]</span>
-                @Ui.Icon("chevron", "row-chevron")
-            </a>
-        </div>
-    </section>
-}
-
-<section class="section @(isAdmin ? "" : "wide")">
+<section class="section wide">
     <div class="list even">
         <form method="post" asp-antiforgery="true" action="/account/logout" class="row">
             <input type="hidden" name="pushEndpoint" />

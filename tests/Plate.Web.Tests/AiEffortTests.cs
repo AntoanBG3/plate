@@ -89,13 +89,13 @@ public class AiEffortTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         {
             var admin = await AdminTests.UnlockedDevAsync(app);
             var page = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/ai/model/parser"));
-            page.Should().Contain("Reasoning effort").And.Contain("Lowest (none), the default").And.Contain("Now sending: none");
+            page.Should().Contain("Reasoning effort").And.Contain("none, the lowest").And.Contain("<span class=\"row-value\">none</span>");
             var token = await AppFactory.TokenAsync(admin, "/admin/ai/model/parser");
 
             var set = await AppFactory.PostAsync(admin, "/admin/ai/effort/parser", token, new() { ["effort"] = "low" });
             AppFactory.IsRedirectTo(set, "/admin/ai/model/parser").Should().BeTrue();
             stub.SentBody!["reasoning"]!["effort"]!.GetValue<string>().Should().Be("low", "saving runs the parser's check with the new effort");
-            WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/ai/model/parser")).Should().Contain("Now sending: low");
+            WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/ai/model/parser")).Should().Contain("<span class=\"row-value\">low</span>");
             WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/ai")).Should().Contain("effort low");
 
             // A real parse uses it too.

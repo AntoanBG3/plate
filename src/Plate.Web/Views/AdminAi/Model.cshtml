@@ -17,69 +17,67 @@
 }
 else
 {
-    @if (Model.Corrected is { TotalItems: > 0 } c)
-    {
-        <section class="section">
-            <h2 class="section-title">What was corrected</h2>
-            <div class="list">
-                @foreach (var (label, count) in new[] { ("Saved as suggested", c.Untouched), ("Another food, name or values", c.FoodErrors), ("Amount the parser guessed", c.GuessedAmountFixed), ("Amount the user had typed", c.StatedAmountFixed), ("Cooked or raw chosen when asked", c.StateChosen) })
-                {
-                    <div class="row"><span class="row-main">@label</span><span class="row-value num">@AdminWords.Percent((decimal)count / c.TotalItems)</span></div>
-                }
-            </div>
-            <p class="section-footer">Of the @AdminWords.Count(c.TotalItems, "food", "foods") saved in the last 30 days. A food can be in more than one line.</p>
-        </section>
-    }
-
-    @if (AiTasks.HasEffort(Model.Task) && Model.Current != AiTasks.Off)
-    {
-        <section class="section" id="effort">
-            <h2 class="section-title">Reasoning effort</h2>
+    <div class="admin-details">
+        @if (AiTasks.HasEffort(Model.Task) && Model.Current != AiTasks.Off)
+        {
             @if (Model.CurrentInfo is { Efforts.Count: > 0 } info)
             {
-                var sent = info.EffortFor(Model.Effort);
-                <div class="list">
-                    @foreach (var effort in new[] { AiTasks.LowestEffort }.Concat(info.Efforts))
+                // The model's lowest is the default, so the two are one choice unless it was picked by its own name.
+                var efforts = new[] { AiTasks.LowestEffort }.Concat(info.Efforts.Where(e => e != info.LowestEffort || e == Model.Effort));
+                <details class="list admin-more" id="effort">
+                    <summary class="row"><span class="row-main">Reasoning effort</span><span class="row-value">@info.EffortFor(Model.Effort)</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                    @foreach (var effort in efforts)
                     {
                         var picked = effort == AiTasks.LowestEffort ? Model.Effort is null : Model.Effort == effort;
-                        <form method="post" asp-antiforgery="true" action="/admin/ai/effort/@AiTasks.Slug(Model.Task)" class="row row-link">
+                        <form method="post" asp-antiforgery="true" action="/admin/ai/effort/@AiTasks.Slug(Model.Task)" class="row row-link swap-row">
                             <input type="hidden" name="effort" value="@effort" />
-                            <button type="submit" class="row-main" style="text-align: left; display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; min-height: 22px" aria-current="@(picked ? "true" : null)">
-                                <span class="row-title">@(effort == AiTasks.LowestEffort ? $"Lowest ({info.LowestEffort}), the default" : effort)</span>
+                            <button type="submit" class="row-main" aria-current="@(picked ? "true" : null)">
+                                <span class="row-title">@(effort == AiTasks.LowestEffort ? $"{info.LowestEffort}, the lowest" : effort)</span>
                                 @if (picked)
                                 {
-                                    <span style="color: var(--accent); flex: none">@Ui.Icon("check")</span>
+                                    <span class="admin-picked">@Ui.Icon("check")</span>
                                 }
                             </button>
                         </form>
                     }
-                </div>
-                <p class="section-footer">Sent as reasoning.effort with every call for this task@(Model.Task == AiTask.Parser ? ", and for the short food names on Check foods, which use the parser's model" : ""). Now sending: @sent. A higher effort reasons more, which costs output tokens and time; for some models no reasoning is priced above a little. Saving runs the task's check with the new effort.@(Model.Effort is { } kept && !info.Efforts.Contains(kept) ? $" The effort picked before ({kept}) isn't one this model takes, so its lowest is sent." : "")</p>
+                    <div class="row"><span class="row-main footnote">More effort costs more tokens and time.@(Model.Task == AiTask.Parser ? " The short food names on Check foods use it too." : "")@(Model.Effort is { } kept && !info.Efforts.Contains(kept) ? $" The effort picked before ({kept}) isn't one this model takes, so its lowest is sent." : "")</span></div>
+                </details>
             }
             else
             {
                 <p class="section-footer">@(Model.CurrentInfo is null ? "The model list can't be loaded, so the efforts aren't known; the model's lowest is sent." : "This model has no effort setting.")</p>
             }
-        </section>
-    }
+        }
+        @if (Model.Corrected is { TotalItems: > 0 } c)
+        {
+            <details class="list admin-more">
+                <summary class="row"><span class="row-main">Saved as suggested</span><span class="row-value">@AdminWords.Percent((decimal)c.Untouched / c.TotalItems)</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                @foreach (var (label, count) in new[] { ("Another food, name or values", c.FoodErrors), ("Amount the parser guessed", c.GuessedAmountFixed), ("Amount the user had typed", c.StatedAmountFixed), ("Cooked or raw chosen when asked", c.StateChosen) })
+                {
+                    <div class="row"><span class="row-main">@label</span><span class="row-value num">@AdminWords.Percent((decimal)count / c.TotalItems)</span></div>
+                }
+                <div class="row"><span class="row-main footnote">Of the @AdminWords.Count(c.TotalItems, "food", "foods") saved in the last 30 days, and what was corrected in the others. A food can be in more than one line.</span></div>
+            </details>
+        }
+    </div>
 
-    <div class="search-field">
+    <div class="search-field admin-search">
         @Ui.Icon("search")
         <input type="search" class="input" placeholder="@L["Search models"]" aria-label="@L["Search models"]" data-filter="#model-groups" autocomplete="off" />
     </div>
 
     <div id="model-groups">
-        @foreach (var group in Model.Models.GroupBy(m => m.Provider).OrderByDescending(g => g.Any(m => m.Id == Model.Current)))
+        @foreach (var group in Model.Models.GroupBy(m => m.Provider).OrderByDescending(g => g.Any(m => m.Id == Model.Current)).ThenBy(g => g.Any(m => m.Id == AiTasks.Off)))
         {
             <section class="section" data-filter-group style="margin-top: var(--s-5)">
                 <h2 class="section-header">@group.Key</h2>
                 <div class="list">
-                    @foreach (var m in group)
+                    @foreach (var m in group.OrderByDescending(m => m.Id == Model.Current))
                     {
                         var current = m.Id == Model.Current;
-                        <form method="post" asp-antiforgery="true" action="/admin/ai/model/@AiTasks.Slug(Model.Task)" class="row row-link" data-filter-item="@group.Key @m.Name @m.Id">
+                        <form method="post" asp-antiforgery="true" action="/admin/ai/model/@AiTasks.Slug(Model.Task)" class="row row-link swap-row" data-filter-item="@group.Key @m.Name @m.Id">
                             <input type="hidden" name="modelId" value="@m.Id" />
-                            <button type="submit" class="row-main" style="text-align: left; display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; min-height: 22px" aria-current="@(current ? "true" : null)">
+                            <button type="submit" class="row-main" aria-current="@(current ? "true" : null)">
                                 <span style="min-width: 0">
                                     <span class="row-title" style="display: block">@(m.Id == AiTasks.Off ? AiTasks.OffLabel(Model.Task) : m.Name)</span>
                                     <span class="row-sub" style="display: block">@L[m.Price]</span>
@@ -96,7 +94,7 @@ else
                                 </span>
                                 @if (current)
                                 {
-                                    <span style="color: var(--accent); flex: none">@Ui.Icon("check")</span>
+                                    <span class="admin-picked">@Ui.Icon("check")</span>
                                 }
                             </button>
                         </form>

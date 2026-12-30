@@ -128,7 +128,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         var admin = await AdminTests.UnlockedDevAsync(app);
         var path = $"/admin/foods/{food.Id}";
         var page = await PageAsync(admin, path);
-        page.Should().Contain("in the log of 2 accounts, 4 entries").And.Contain(food.Barcode).And.NotContain("name=\"barcode\"").And.NotContain("test.local");
+        page.Should().Contain("logged 4 times by 2 people").And.Contain(food.Barcode).And.NotContain("name=\"barcode\"").And.NotContain("test.local");
         page.Contains("admin refresh-barcode").Should().Be(source == FoodSource.OpenFoodFacts);
         var token = await AppFactory.TokenAsync(admin, path);
 
