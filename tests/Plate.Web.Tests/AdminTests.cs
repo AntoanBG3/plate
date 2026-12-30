@@ -211,15 +211,28 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     }
 
     [Fact]
-    public async Task An_unlock_does_not_lower_the_counter_a_later_use_of_the_passkey_stored()
+    public async Task An_unlock_is_refused_when_a_use_of_the_passkey_as_late_as_it_was_stored_during_it()
     {
-        var (status, count, _) = await UnlockWhileAsync(1, (users, user, stored) =>
+        foreach (var count in new[] { 7u, 1u })
         {
-            stored.SignCount = 7;
-            return users.AddOrUpdatePasskeyAsync(user, stored);
-        });
+            var (status, left, audit) = await UnlockWhileAsync(1, (users, user, stored) =>
+            {
+                stored.SignCount = count;
+                return users.AddOrUpdatePasskeyAsync(user, stored);
+            });
 
-        (status, count).Should().Be((HttpStatusCode.OK, 7u));
+            (status, left).Should().Be((HttpStatusCode.BadRequest, count));
+            audit.Should().Equal(AuditActions.UnlockFailed);
+        }
+    }
+
+    [Fact]
+    public async Task An_unlock_is_refused_when_the_role_is_taken_away_during_it()
+    {
+        var (status, count, audit) = await UnlockWhileAsync(1, (users, user, _) => users.RemoveFromRoleAsync(user, AdminPolicy.Role));
+
+        (status, count).Should().Be((HttpStatusCode.BadRequest, 0u));
+        audit.Should().Equal(AuditActions.UnlockFailed);
     }
 
     [Fact]
@@ -228,6 +241,16 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var (status, count, audit) = await UnlockWhileAsync(1, (users, user, stored) => users.RemovePasskeyAsync(user, stored.CredentialId));
 
         (status, count).Should().Be((HttpStatusCode.BadRequest, null));
+        audit.Should().Equal(AuditActions.UnlockFailed);
+    }
+
+    [Fact]
+    public async Task A_passkey_removed_while_the_unlock_tries_again_stays_removed_too()
+    {
+        var saves = 0;
+        var (status, count, audit) = await UnlockWhileAsync(2, (users, user, stored) => ++saves == 1 ? users.UpdateAsync(user) : users.RemovePasskeyAsync(user, stored.CredentialId));
+
+        (saves, status, count).Should().Be((2, HttpStatusCode.BadRequest, null));
         audit.Should().Equal(AuditActions.UnlockFailed);
     }
 

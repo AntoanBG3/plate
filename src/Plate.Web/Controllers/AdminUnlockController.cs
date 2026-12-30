@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 using Plate.Web.ViewModels;
 
@@ -83,7 +84,7 @@ public class AdminUnlockController(
             return BadRequest();
         }
 
-        if (!await RememberUseAsync(user, result.Passkey))
+        if (!await RememberUseAsync(user, result.Passkey, ct))
         {
             await audit.WriteAsync(AuditActions.UnlockFailed, null, "the account changed at the same moment", ct);
             return BadRequest();
@@ -100,36 +101,39 @@ public class AdminUnlockController(
 
     /// <summary>
     /// Keeps the passkey's signature counter current, as a sign-in does. An account saved at the same moment, by an unlock
-    /// in another tab say, refuses this save, and what it left behind would fail the next save too. So it is dropped, and
-    /// the account read again: false when the passkey was removed or the password changed meanwhile, which this must not
-    /// take back, and nothing more to do when a later use of the passkey is already stored.
+    /// in another tab say, refuses this save, and what it left behind would fail the next save too. So it is dropped, the
+    /// account read again and everything that allows the unlock checked again. False when that no longer holds: the
+    /// password changed, the role was taken away, the passkey was removed, or a use of it as late as this one is stored.
+    /// Only a stored passkey is changed here, where Identity's own save would add back one just removed.
     /// </summary>
-    private async Task<bool> RememberUseAsync(AppUser user, UserPasskeyInfo passkey)
+    private async Task<bool> RememberUseAsync(AppUser user, UserPasskeyInfo used, CancellationToken ct)
     {
-        var now = user;
+        AppUser? now = user;
         for (var tries = 0; tries < 3; tries++)
         {
-            if ((await users.AddOrUpdatePasskeyAsync(now, passkey)).Succeeded)
+            if (now is null || now.SecurityStamp != user.SecurityStamp || !await users.IsInRoleAsync(now, AdminPolicy.Role)
+                || await db.Set<IdentityUserPasskey<string>>().SingleOrDefaultAsync(p => p.UserId == user.Id && p.CredentialId == used.CredentialId, ct) is not { } stored
+                || !IsLater(used.SignCount, stored.Data.SignCount))
+            {
+                return false;
+            }
+
+            stored.Data.SignCount = used.SignCount;
+            stored.Data.IsBackedUp = used.IsBackedUp;
+            stored.Data.IsUserVerified = used.IsUserVerified;
+            if ((await users.UpdateAsync(now)).Succeeded)
             {
                 return true;
             }
 
             db.ChangeTracker.Clear();
-            if (await users.FindByIdAsync(user.Id) is not { } again || again.SecurityStamp != user.SecurityStamp
-                || await users.GetPasskeyAsync(again, passkey.CredentialId) is not { } stored)
-            {
-                return false;
-            }
-
-            if (stored.SignCount >= passkey.SignCount)
-            {
-                return true;
-            }
-
-            now = again;
+            now = await users.FindByIdAsync(user.Id);
         }
 
         return false;
+
+        // Passkeys that are shared between devices don't count and always say 0.
+        static bool IsLater(uint used, uint stored) => used > stored || (used == 0 && stored == 0);
     }
 
     private string SafeAdminUrl(string? returnUrl) =>
