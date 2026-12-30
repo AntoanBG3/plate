@@ -8,6 +8,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
+using Plate.Web.ViewModels;
 using Plate.Web.Features.Food;
 
 namespace Plate.Web.Tests;
@@ -80,6 +81,38 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         var all = await PageAsync(admin, "/admin/parses?flagged=false");
         all.Should().Contain(changed).And.Contain(kept).And.Contain($"href=\"/admin/parses/{corrected.Id}?flagged=false\"", "an opened one keeps the list as it was");
         (await PageAsync(admin, $"/admin/parses/{corrected.Id}?flagged=false")).Should().Contain(kept).And.Contain("class=\"topbar-back\" href=\"/admin/parses?flagged=false\"");
+    }
+
+    [Fact]
+    public async Task Parses_and_label_scans_are_read_one_after_the_other_as_their_list_is_filtered()
+    {
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        Per100g oats = new(380, 13, 60, 7);
+        Task<ParseRun> Meal(ParseCorrection corrections) => RunAsync("oats", corrections, [Suggested("Oats", 50, oats, 1, "Oats")], [new(true, "Oats", 60, oats, 1, corrections)]);
+        var (last, kept, first) = (await Meal(ParseCorrection.GramsChanged), await Meal(ParseCorrection.None), await Meal(ParseCorrection.GramsChanged));
+        var scans = Enumerable.Range(0, 2).Select(i => new LabelScan { UserId = first.UserId, CreatedAt = DateTimeOffset.UtcNow.AddSeconds(i), Model = "some/reader", Error = "No table." }).ToList();
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.LabelScans.AddRange(scans);
+            await db.SaveChangesAsync();
+        }
+
+        static string Next(string url) => $"href=\"{url}\" aria-label=\"Next\"";
+        (await PageAsync(admin, $"/admin/parses/{first.Id}")).Should().Contain(Next($"/admin/parses/{last.Id}"), "the one saved as suggested isn't among the problems").And.MatchRegex(@">1 of \d+<");
+        (await PageAsync(admin, $"/admin/parses/{first.Id}?flagged=false")).Should().Contain(Next($"/admin/parses/{kept.Id}?flagged=false"));
+        (await PageAsync(admin, $"/admin/parses/{kept.Id}")).Should().NotContain("aria-label=\"Next\"", "it isn't in the list");
+        (await PageAsync(admin, $"/admin/parses/{first.Id}?from=swaps%2F1%2F2")).Should().NotContain("aria-label=\"Next\"", "it goes back to the swap");
+        (await PageAsync(admin, $"/admin/labels/{scans[1].Id}?show=Failed")).Should().Contain(Next($"/admin/labels/{scans[0].Id}?show=Failed"));
+    }
+
+    [Fact]
+    public void The_last_of_a_list_has_no_next_and_a_list_that_stops_says_so()
+    {
+        static string Url(string id) => "/" + id;
+        AdminNext.Of(["a", "b"], "b", Url).Should().Be(new AdminNext(2, "2", null));
+        AdminNext.Of(["a", "b"], "a", Url, most: 2).Should().Be(new AdminNext(1, "2+", "/b"));
+        AdminNext.Of(["a"], "a", Url).Should().BeNull();
+        AdminNext.Of(["a", "b"], "c", Url).Should().BeNull();
     }
 
     [Fact]

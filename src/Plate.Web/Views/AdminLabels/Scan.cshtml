@@ -5,10 +5,12 @@
     ViewData["Title"] = "Label scan";
     var list = (AdminLabelList)((AdminList)ViewData["List"]!).Model;
     ViewData["Place"] = AdminPlace.Food;
-    var back = AdminReturn.Of(Context.Request) ?? ("/admin/labels" + list.Query, "Labels");
+    var opener = AdminReturn.Of(Context.Request);
+    var back = opener ?? ("/admin/labels" + list.Query, "Labels");
     ViewData["BackUrl"] = back.Url;
     ViewData["BackLabel"] = back.Label;
 }
+@section TopbarTrailing { <partial name="_AdminNext" model="opener is null ? list.NextTo(scan.Id) : null" /> }
 <header class="page-head">
     <h1 class="large-title">Label scan</h1>
     <p class="subhead">#@scan.Id · @scan.Reporter · @await When.ExactAsync(scan.CreatedAt)</p>

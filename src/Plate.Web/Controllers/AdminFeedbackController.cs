@@ -162,7 +162,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     private async Task<AdminParseList> ParsesAsync(bool flagged, string? since, CancellationToken ct)
     {
         since ??= AdminParseList.DefaultSince;
-        return new AdminParseList(flagged, since, await admin.ParseRowsAsync(Since(since), flagged, 100, ct));
+        return new AdminParseList(flagged, since, await admin.ParseRowsAsync(Since(since), flagged, AdminParseList.Most, ct));
     }
 
     [HttpGet("parses/{id:int}")]
