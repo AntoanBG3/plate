@@ -84,7 +84,7 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         var again = ParseEvaluator.Score(c, [Fresh(a, 150), estimate with { Grams = 90 }]);
         again.Score.FoodAgreed.Should().Be(1, "only the estimate agrees");
         again.RepeatedWrongFoods.Should().Be(1);
-        ParseEvaluation.CaseText(again).Should().Contain("picked a rejected food 1x").And.Contain($"    saved 150 g {b.Name} → {b.Name} #{b.Id}")
+        ParseEvaluation.CaseText(again, later: true).Should().Contain("picked a rejected food 1x").And.Contain($"    saved 150 g {b.Name} → {b.Name} #{b.Id}")
             .And.Contain("(unticked) ");
     }
 
@@ -121,7 +121,11 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         c.Later![0].Per100.Kcal.Should().BeApproximately(b.KcalPer100g, 0.01m);
         var score = ParseEvaluator.Score(c, [chicken, Fresh(b, 90)]);
         score.Score.Should().Be(new AgreementResult(1, 1, 1, 0, 0, LoggedLater: 1), "the replay found the food the user logged by hand");
-        ParseEvaluation.CaseText(score).Should().Contain("logged after 1");
+        ParseEvaluation.CaseText(score, later: true).Should().Contain("logged after 1");
+        var other = ParseEvaluator.Score(c, [chicken with { Grams = 400 }, Fresh(b, 90)]);
+        ParseEvaluation.CaseText(other, later: true).Should().Contain($"(logged after) {b.Name}");
+        ParseEvaluation.CaseText(other, later: false).Should().Contain("logged after 1").And.NotContain("(logged after)", "the admin area doesn't show the food log");
+        score.Saved.Should().HaveCount(2, "what else was logged isn't part of the meal that was saved");
     }
 
     [Fact]
@@ -198,7 +202,7 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         ranked.Lost.Should().ContainSingle().Which.Should().Be($"{b.Name}: #{b.Id} ranked 2 for that item, but {a.Name} #{a.Id} was chosen (the decider picked #{a.Id} at 0.62)");
         unranked.Lost.Should().ContainSingle().Which.Should().Contain("was not among any item's top 1 ranked candidates");
-        ParseEvaluation.CaseText(ranked).Should().Contain("    lost  ");
+        ParseEvaluation.CaseText(ranked, later: true).Should().Contain("    lost  ");
     }
 
     // A case as exported before the saved row was kept.

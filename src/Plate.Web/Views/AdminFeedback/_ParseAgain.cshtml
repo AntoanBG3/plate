@@ -6,13 +6,14 @@
     var failure = result?.Error is { } none ? AdminWords.OfFailure(none) : Model.Job?.Error;
 }
 <section class="section" id="again" hx-get="@(running ? $"/admin/parses/{Model.RunId}/again{Model.Query}" : null)" hx-trigger="@(running ? "every 2s" : null)" hx-swap="@(running ? "outerHTML" : null)" data-reload-on-error="@(running ? "" : null)">
-    @if (result is { Error: null })
+    @* A reading that left a food out for impossible values has a warning, and still says something. *@
+    @if (result is { Error: null } or { Fresh.Count: > 0 })
     {
         <h2 class="section-title">Read again</h2>
         <div class="list admin-foods">
             <div class="row">
                 <span class="row-main">
-                    <span class="row-title" style="display: block">@(EvalDetails.Agrees(result) ? "" : "Same as saved: ")@EvalDetails.Outcome(result)</span>
+                    <span class="row-title" style="display: block">@(result.Error is not null || EvalDetails.Agrees(result) ? "" : "Same as saved: ")@EvalDetails.Outcome(result)</span>
                     <span class="admin-sides">
                         <span class="row-sub">Then</span><span class="row-sub admin-text">@EvalDetails.Foods(Model.Then)</span>
                         <span class="row-sub">Saved</span><span class="row-sub admin-text">@EvalDetails.Foods(result.Saved ?? [])</span>

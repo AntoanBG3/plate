@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Plate.Core.Domain;
@@ -198,7 +199,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
             throw new ValidationException("No OpenRouter key is set.");
         }
 
-        if (!evals.TryStart(new EvalRequest(DateTimeOffset.UnixEpoch, false, 1, null, null, RunId: id)))
+        if (!evals.TryStart(new EvalRequest(DateTimeOffset.UnixEpoch, false, 1, null, null, RunId: id), User.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             throw new ValidationException("An evaluation is already running.");
         }

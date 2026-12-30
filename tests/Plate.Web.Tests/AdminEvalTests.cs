@@ -23,7 +23,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     /// <summary>Holds each run until the test lets it finish, reporting one case of three on the way.</summary>
     private sealed class HeldEvaluator : IParseEvaluator
     {
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public EvalRequest? Last { get; private set; }
         public (string Parser, string Matcher) Models { get; init; } = ("openai/test", "off");
 
@@ -183,7 +183,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         Per100g cheese = new(98, 11, 3.4m, 4.3m);
         var run = new ParseRun
         {
-            UserId = await fixture.CreateUserAsync(), CreatedAt = DateTimeOffset.UtcNow, Text = photo ? "" : "200g cottage cheese", FromPhoto = photo, Parsed = "[]",
+            UserId = await fixture.CreateUserAsync(), CreatedAt = DateTimeOffset.UtcNow, Text = photo ? "" : "200g cottage cheese", FromPhoto = photo, Parsed = FeedbackJson.Write<IReadOnlyList<ParsedFoodItem>>([new("cottage cheese", "cottage cheese", 150, FoodState.NotApplicable, null, null, cheese)]),
             Resolved = FeedbackJson.Write<IReadOnlyList<ResolvedRow>>([new("cottage cheese", 150, cheese, 5, "Fresh cheese", Confidence.High, [], null, null)]),
             Saved = saved ? FeedbackJson.Write<IReadOnlyList<SavedRow>>([new(true, "cottage cheese", 200, cheese, 2591, ParseCorrection.GramsChanged)]) : null,
             ConfirmedAt = saved ? DateTimeOffset.UtcNow : null,
@@ -204,6 +204,10 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         var path = $"/admin/parses/{run.Id}";
         (await admin.GetStringAsync(path)).Should().Contain("Read again with today").And.NotContain("hx-trigger=\"every 2s\"");
         var token = await AppFactory.TokenAsync(admin, path);
+        evaluator.Release.SetResult();
+        await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "5" });
+        (await StatusAsync(admin, s => !s.Contains("Running"))).Should().Contain("Last try").And.Contain("2 eggs");
+        evaluator.Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, path + "/again?from=swaps%2F1%2F2", token, []), path + "?from=swaps%2F1%2F2").Should().BeTrue();
 
@@ -212,16 +216,60 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         (await AppFactory.PostAsync(admin, $"/admin/parses/{other.Id}/again", token, [])).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "5" })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "one runs at a time, whichever it is");
         // The run starts on a background thread.
-        await UntilAsync(() => Task.FromResult(evaluator.Last is not null));
+        await UntilAsync(() => Task.FromResult(evaluator.Last?.RunId is not null));
         (evaluator.Last!.RunId, evaluator.Last.ParserModel, evaluator.Last.MatcherModel).Should().Be((run.Id, null, null));
 
         evaluator.Release.SetResult();
         await UntilAsync(async () => !(await admin.GetStringAsync(path + "/again")).Contains("every 2s"));
         var done = WebUtility.HtmlDecode(await admin.GetStringAsync(path + "/again"));
         done.Should().Contain("cottage cheese, 150 g (Fresh cheese)", "what was suggested then").And.Contain("With test and no matcher").And.Contain("Read again with today's models");
-        (await admin.GetStringAsync("/admin/ai/eval")).Should().NotContain("Last try", "it isn't a try of many");
+        (await admin.GetStringAsync("/admin/ai/eval")).Should().Contain("Last try").And.Contain("2 eggs", "the try of many is still there");
         await using var db = fixture.CreateContext(null);
         (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.Eval && a.Detail == $"meal #{run.Id} again")).Should().BeTrue();
+    }
+
+    /// <summary>Answers once it is let go.</summary>
+    private sealed class HeldAnswer(Task until, string answer) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await until.WaitAsync(ct);
+            return new(HttpStatusCode.OK) { Content = new StringContent(answer) };
+        }
+    }
+
+    [Fact]
+    public async Task Reading_a_meal_again_is_the_spending_of_who_asked_and_shows_nothing_else_the_account_logged()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        const string answer = """{"model":"meta/muse-ember","choices":[{"message":{"content":"{\"items\":[{\"nameEn\":\"zorblax\",\"nameOriginal\":\"zorblax\",\"grams\":120,\"state\":\"na\",\"kcalPer100g\":89,\"proteinPer100g\":1.1,\"carbsPer100g\":23,\"fatPer100g\":0.3}]}"}}],"usage":{"cost":0.25}}""";
+        using var app = new AppFactory(fixture,
+            settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef" },
+            services: s =>
+            {
+                s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => new StubOpenRouter());
+                s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => new HeldAnswer(release.Task, answer));
+                s.AddHttpClient<JevFoodMatchDecider>().ConfigurePrimaryHttpMessageHandler(() => new HeldAnswer(release.Task, "{}"));
+            });
+        var (admin, _, passkey) = await AdminTests.DevAsync(app);
+        await AdminTests.UnlockAsync(admin, passkey);
+        var run = await RunAsync();
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.FoodLog.Add(new FoodLogEntry { UserId = run.UserId, Date = DateOnly.FromDateTime(DateTime.UtcNow), Description = "A private snack", Grams = 30, Kcal = 90, CreatedAt = run.ConfirmedAt!.Value.AddMinutes(5) });
+            await db.SaveChangesAsync();
+        }
+
+        var path = $"/admin/parses/{run.Id}";
+        await AppFactory.PostAsync(admin, path + "/again", await AppFactory.TokenAsync(admin, path), []);
+        // The request that started it is over.
+        release.SetResult();
+        await UntilAsync(async () => !(await admin.GetStringAsync(path + "/again")).Contains("every 2s"));
+
+        WebUtility.HtmlDecode(await admin.GetStringAsync(path + "/again")).Should().Contain("cottage cheese, 200 g").And.Contain("Zorblax, 120 g").And.NotContain("A private snack");
+        await using var after = fixture.CreateContext(null);
+        (await after.AiCalls.IgnoreQueryFilters().Where(c => c.Task == "parser" && (c.UserId == passkey.UserId || c.UserId == run.UserId)).Select(c => new { c.UserId, c.Cost }).ToListAsync())
+            .Should().ContainSingle().Which.Should().Be(new { passkey.UserId, Cost = (decimal?)0.25m });
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
 using Plate.Web.Features;
@@ -222,7 +223,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
 
         var sinceDate = time.GetUtcNow().AddDays(-(since is "30d" ? 30 : since is "90d" ? 90 : 365));
         var request = new EvalRequest(sinceDate, flagged, Math.Clamp(limit ?? 10, 1, EvalJobs.MaxLimit), parser, matcher);
-        if (!evals.TryStart(request))
+        if (!evals.TryStart(request, User.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             throw new ValidationException("An evaluation is already running.");
         }

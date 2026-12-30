@@ -1,5 +1,6 @@
 using Plate.Core.Text;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Integrations;
 
 namespace Plate.Web.Features.Admin;
 
@@ -45,7 +46,8 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
     }
 
     /// <summary>Starts a run; false when one is already running.</summary>
-    public bool TryStart(EvalRequest request)
+    /// <param name="by">The account that started it, whose spending it is.</param>
+    public bool TryStart(EvalRequest request, string? by)
     {
         request = request with { Limit = Math.Clamp(request.Limit, 1, MaxLimit) };
         lock (gate)
@@ -58,12 +60,13 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
             Slot(request) = new EvalJob(request, time.GetUtcNow(), 0, 0, null, null, null);
         }
 
-        _ = Task.Run(() => RunAsync(request, lifetime.ApplicationStopping));
+        _ = Task.Run(() => RunAsync(request, by, lifetime.ApplicationStopping));
         return true;
     }
 
-    private async Task RunAsync(EvalRequest request, CancellationToken ct)
+    private async Task RunAsync(EvalRequest request, string? by, CancellationToken ct)
     {
+        AiUsageRecorder.RecordFor(by);
         try
         {
             await using var scope = scopes.CreateAsyncScope();
