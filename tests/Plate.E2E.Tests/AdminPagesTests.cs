@@ -138,10 +138,12 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Fact]
-    public async Task Back_leads_to_the_same_place_in_a_list_its_form_filtered()
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_leads_to_the_same_place_in_a_list_its_form_filtered(string browser)
     {
-        await using var phone = await UnlockedAsync(E2EFixture.WebKit, 390);
+        await using var phone = await UnlockedAsync(browser, 390);
         await phone.TapAsync(".admin-find > summary");
         await phone.Page.Locator("select[name=status]").SelectOptionAsync("all");
         await phone.Page.Locator(".admin-find input[name=q]").FillAsync("calories on Today");
@@ -158,11 +160,11 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     /// <summary>What an action left to say stands as far from the bar above it as from the words under it.</summary>
     [Theory]
-    [InlineData(390)]
-    [InlineData(1280)]
-    public async Task A_notice_isnt_against_the_bar(int width)
+    [InlineData(E2EFixture.WebKit, 390)]
+    [InlineData(E2EFixture.Chromium, 1280)]
+    public async Task A_notice_isnt_against_the_bar(string browser, int width)
     {
-        await using var phone = await UnlockedAsync(E2EFixture.WebKit, width);
+        await using var phone = await UnlockedAsync(browser, width);
         foreach (var path in new[] { "/admin/people", "/settings", "/train/templates" })
         {
             await phone.GoAsync(path);
