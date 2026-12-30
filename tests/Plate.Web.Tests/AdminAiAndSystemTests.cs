@@ -261,6 +261,8 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
         EvalDetails.Agrees(other).Should().BeFalse();
         EvalDetails.Outcome(other).Should().Be("0 of 1 food, 0 of 1 amount, 1 too many, 140 kcal instead of 150");
         EvalDetails.Foods(other.Fresh).Should().Be("Bread, 30 g (Bread, white)\nJam, 20 g (AI estimate)");
+        EvalDetails.Outcome(same with { Score = same.Score with { LoggedLater = 1 }, Fresh = [rye, jam] }).Should().Be("The same as saved, and 1 more that was logged afterwards");
+        EvalDetails.Outcome(other with { Score = other.Score with { LoggedLater = 2 } }).Should().Be("0 of 1 food, 0 of 1 amount, 1 too many, 2 more that were logged afterwards, 140 kcal instead of 150");
         EvalDetails.Outcome(other with { Error = "No answer. Enter the food by hand." }).Should().Be("No answer.");
     }
 

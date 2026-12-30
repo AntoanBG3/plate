@@ -81,6 +81,11 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         right.SavedTotals.Should().Be(right.FreshTotals, "the same foods and grams as saved");
         right.SavedTotals!.Kcal.Should().Be(Math.Round(1.5m * b.KcalPer100g + 0.9m * estimate.Per100.Kcal, 1));
 
+        right.Saved![0].MatchedName.Should().Be(b.Name);
+        right.Saved[2].MatchedName.Should().BeNull("an estimate has no food");
+        var deleted = c with { Items = [c.Items[0] with { Saved = c.Items[0].Saved! with { Description = "Replacement", FoodName = null } }, c.Items[1], c.Items[2]] };
+        ParseEvaluator.Score(deleted, [Fresh(b, 150)]).Saved![0].MatchedName.Should().Be("Replacement", "a food deleted since isn't called by the name of the one it replaced");
+
         var again = ParseEvaluator.Score(c, [Fresh(a, 150), estimate with { Grams = 90 }]);
         again.Score.FoodAgreed.Should().Be(1, "only the estimate agrees");
         again.RepeatedWrongFoods.Should().Be(1);
