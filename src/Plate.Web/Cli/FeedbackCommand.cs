@@ -40,6 +40,7 @@ public static class FeedbackCommand
           label-photo <id> [n]            the nth photo's raw bytes (1 by default) to stdout, while kept (30 days); audited
           errors [--since 7d]             with their state: open, came back, dealt with
           dealt-with <error id> [--undo]  takes it out of the admin area's Inbox until a later version has it too
+          swaps [--since 90d]             suggested foods that were saved as another one, the most frequent first
           digest [--since 7d|<date>]
           changelog add --en "..." --bg "..." [--feedback <id>] [--version <sha>]
           changelog list
@@ -159,6 +160,24 @@ public static class FeedbackCommand
                         }
 
                         o.WriteLine($"{runs.Count} parse runs.");
+                    }
+
+                    return 0;
+
+                case "swaps":
+                    var swaps = await scope.ServiceProvider.GetRequiredService<Features.Admin.SwapAdmin>().ListAsync(Since(Option(rest, "--since"), TimeSpan.FromDays(Features.Admin.SwapAdmin.Days))!.Value, ct);
+                    if (json)
+                    {
+                        WriteJson(o, swaps);
+                    }
+                    else
+                    {
+                        foreach (var pair in swaps)
+                        {
+                            o.WriteLine($"{pair.Times} by {pair.People}: {ViewModels.AdminSwap.Before(pair)} (#{pair.Suggested.Id ?? 0}) -> {ViewModels.AdminSwap.After(pair)} (#{pair.Saved.Id ?? 0}), parses {string.Join(", ", pair.Swaps.Select(s => s.RunId))}");
+                        }
+
+                        o.WriteLine($"{swaps.Count} swapped foods.");
                     }
 
                     return 0;

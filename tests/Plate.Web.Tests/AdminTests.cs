@@ -97,6 +97,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     [InlineData("/admin/unlock")]
     [InlineData("/admin/ai")]
     [InlineData("/admin/food")]
+    [InlineData("/admin/swaps")]
+    [InlineData("/admin/swaps/1/2")]
     [InlineData("/admin/people")]
     [InlineData("/admin/system")]
     [InlineData("/admin/audit")]

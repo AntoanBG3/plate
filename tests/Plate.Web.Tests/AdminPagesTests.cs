@@ -46,6 +46,7 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     [InlineData("/admin/food", "Food")]
     [InlineData("/admin/parses", "Food")]
     [InlineData("/admin/labels", "Food")]
+    [InlineData("/admin/swaps", "Food")]
     [InlineData("/admin/people", "People")]
     [InlineData("/admin/invites", "People")]
     [InlineData("/admin/ai", "AI")]

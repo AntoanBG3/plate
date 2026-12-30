@@ -61,7 +61,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task No_page_runs_off_the_side_and_the_tabs_stay_on_one_line(string browser, int width)
     {
         await using var phone = await UnlockedAsync(browser, width);
-        foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/labels", "/admin/people", "/admin/ai", "/admin/system" })
+        foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/swaps", "/admin/labels", "/admin/people", "/admin/ai", "/admin/system" })
         {
             await phone.FitsAsync(path, "main .mode-tab, main .row-link");
             (await phone.Page.EvaluateAsync<int>("() => new Set(Array.from(document.querySelectorAll('.admin > .mode-tabs .mode-tab'), (t) => Math.round(t.getBoundingClientRect().top))).size"))
@@ -77,7 +77,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             person = (await db.LabelScans.IgnoreQueryFilters().FirstAsync(s => s.Id == scan)).UserId;
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/services", "/admin/changelog", "/admin/audit" })
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", "/admin/swaps/1/2", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/services", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }
