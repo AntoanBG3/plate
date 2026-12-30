@@ -86,7 +86,7 @@
         </details>
         <details class="list admin-more">
             <summary class="row"><span class="row-main">Delete account</span>@Ui.Icon("chevron", "row-chevron")</summary>
-            <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/delete" data-passkey="confirmed" data-confirm="Delete @p.Email and all their data? This can't be undone." data-confirm-action="Delete">
+            <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/delete" data-passkey="confirmed" data-confirm="Delete @p.Email and all their data? This can't be undone." data-confirm-action="Delete" data-replace>
                 <div class="field-row is-wide"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" required autocomplete="off" /></div>
                 <div class="admin-form-end">
                     <p class="footnote">Deletes the account with its workouts, food log, measurements, feedback and screenshots. Foods it shared stay for everyone. The nightly backups keep it for 14 days.</p>

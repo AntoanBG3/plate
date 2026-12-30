@@ -148,7 +148,8 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
 
         var picked = modelId ?? "";
         var before = await ai.SetModelAsync(t, picked, ct);
-        var back = before.Model == picked ? null : undo.Keep(new GivenAnswer("/admin/ai", Model: before));
+        // The default picked by its own name is a change too: from then on a new default doesn't count.
+        var back = before.Saved.Before == picked ? null : undo.Keep(new GivenAnswer("/admin/ai", Model: before));
         if (await openRouter.GetKeyAsync(ct) is null || (t != AiTask.Parser && modelId == AiTasks.Off))
         {
             Done("Model saved.", back);

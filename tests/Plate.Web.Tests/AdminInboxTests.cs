@@ -146,6 +146,12 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         (await PageAsync(admin, $"/admin/feedback/{first}?status=New")).Should().Contain("1 of 2").And.Contain($"href=\"/admin/feedback/{second}?status=New\" aria-label=\"Next\"");
         (await FeedbackAsync(first)).Status.Should().Be(FeedbackStatus.Seen);
         Rows(await PageAsync(admin, "/admin?status=New")).Should().Equal($"feedback/{second}");
+
+        // An answer to the one in the middle goes on to the one the page named as the next.
+        var third = await ReportAsync("Third", FeedbackStatus.New, 3);
+        await ReportAsync("Newest", FeedbackStatus.New, 0);
+        (await PageAsync(admin, $"/admin/feedback/{second}?status=New")).Should().Contain("2 of 3").And.Contain($"href=\"/admin/feedback/{third}?status=New\" aria-label=\"Next\"");
+        (await AnswerAsync(admin, second, FeedbackStatus.Fixed, query: "?status=New")).Headers.Location!.ToString().Should().Be($"/admin/feedback/{third}?status=New");
     }
 
     [Fact]
@@ -178,14 +184,18 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     [Fact]
     public void The_next_one_is_the_one_under_it_and_after_the_last_the_first()
     {
-        InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id });
-        var content = new InboxContent([Item(1), Item(2), Item(3)], [Item(4)]);
+        var noon = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+        InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id, LastSeenAt = noon.AddHours(-id) });
+        var content = new InboxContent([Item(1), Item(3), Item(5)], [Item(4)]);
+        string After(int id) => content.After($"errors/{id}", noon.AddHours(-id))!.Path;
 
-        content.After("errors/1")!.Path.Should().Be("errors/2");
-        content.After("errors/2")!.Path.Should().Be("errors/3");
-        content.After("errors/3")!.Path.Should().Be("errors/1");
-        content.After("errors/4")!.Path.Should().Be("errors/1", "a planned one isn't in line");
-        new InboxContent([Item(1)], []).After("errors/1").Should().BeNull();
+        After(1).Should().Be("errors/3");
+        After(3).Should().Be("errors/5");
+        After(5).Should().Be("errors/1");
+        After(4).Should().Be("errors/1", "a planned one isn't in line");
+        After(2).Should().Be("errors/3", "one that left the list by being opened keeps its place");
+        After(6).Should().Be("errors/1");
+        new InboxContent([Item(1)], []).After("errors/1", noon).Should().BeNull();
     }
 
     [Fact]

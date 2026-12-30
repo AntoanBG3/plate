@@ -22,7 +22,7 @@ public record ParseRunDetail(int Id, DateTimeOffset CreatedAt, string Reporter, 
     bool FromPhoto = false, IReadOnlyDictionary<int, string>? SavedFoods = null);
 
 /// <summary>A report as it was before an answer, and when that was given.</summary>
-public record ReportBefore(int Id, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
+public record ReportBefore(int Id, DateTimeOffset CreatedAt, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
 
 /// <summary>An error as it was before it was marked dealt with (<paramref name="AnsweredAt"/>) or opened again (null).</summary>
 public record ErrorBefore(int Id, DateTimeOffset? DealtWithAt, string? DealtWithVersion, DateTimeOffset? AnsweredAt);
@@ -245,7 +245,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             return null;
         }
 
-        var before = new ReportBefore(id, f.Status, f.Reply, f.StatusChangedAt, f.FixedInVersion, Now());
+        var before = new ReportBefore(id, f.CreatedAt, f.Status, f.Reply, f.StatusChangedAt, f.FixedInVersion, Now());
         f.Status = status;
         if (!string.IsNullOrWhiteSpace(reply))
         {

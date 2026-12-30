@@ -272,9 +272,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             var picker = await stubAdmin.GetStringAsync("/admin/ai/model/matcher");
             picker.Should().Contain("Jev 1.14").And.Contain("Jev 1.13").And.NotContain("jev-latest").And.NotContain("liquid/d1");
             var stubToken = await AppFactory.TokenAsync(stubAdmin, "/admin/ai");
-            async Task<string> PickAsync(string model)
+            async Task<string> PickAsync(string model, string task = "matcher")
             {
-                AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, "/admin/ai/model/matcher", stubToken, new() { ["modelId"] = model }), "/admin/ai").Should().BeTrue();
+                AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, $"/admin/ai/model/{task}", stubToken, new() { ["modelId"] = model }), "/admin/ai").Should().BeTrue();
                 return Regex.Match(await stubAdmin.GetStringAsync("/admin/ai"), "data-undo-url=\"(/admin/undo/[0-9a-f]{32})\"").Groups[1].Value;
             }
 
@@ -312,6 +312,14 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             await using (var db = fixture.CreateContext(null))
             {
                 (await db.AppSettings.AnyAsync(x => x.Name == AiTasks.SettingName(AiTask.Matcher))).Should().BeFalse();
+            }
+
+            // The default picked by its name would stay when the default changes, so that has an Undo too.
+            undo = await PickAsync(AiTasks.DefaultModel(AiTask.Onboarding), "onboarding");
+            await AppFactory.PostAsync(stubAdmin, undo, stubToken);
+            await using (var db = fixture.CreateContext(null))
+            {
+                (await db.AppSettings.AnyAsync(x => x.Name == AiTasks.SettingName(AiTask.Onboarding))).Should().BeFalse();
             }
 
             (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {JevFoodMatchDecider.Jev113}");

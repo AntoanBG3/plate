@@ -78,7 +78,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
             version = AppVersion.Current;
         }
 
-        var next = (await inbox.ReadAsync(Query(filter), ct)).After($"feedback/{id}");
+        var waiting = await inbox.ReadAsync(Query(filter), ct);
         var before = await admin.SetStatusAsync(id, status, reply, version, ct) ?? throw new NotFoundException();
         Offer($"{AdminWords.Of(status)}{(string.IsNullOrWhiteSpace(reply) || reply.Trim() == before.Reply ? "" : ", with your reply")}.",
             new GivenAnswer($"/admin/feedback/{id}{filter.Query}", Report: before, Reply: reply));
@@ -87,7 +87,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
             TempData[AdminList.FixedKey] = id;
         }
 
-        return Next(next, filter);
+        return Next(waiting.After($"feedback/{id}", before.CreatedAt), filter);
     }
 
     [HttpGet("errors/{id:int}")]
@@ -109,11 +109,12 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
 
     private async Task<IActionResult> SetErrorAsync(int id, bool dealtWith, AdminInboxFilter filter, CancellationToken ct)
     {
-        var next = (await inbox.ReadAsync(Query(filter), ct)).After($"errors/{id}");
+        var waiting = await inbox.ReadAsync(Query(filter), ct);
+        var error = await admin.ErrorAsync(id, ct) ?? throw new NotFoundException();
         var before = await admin.SetErrorAsync(id, dealtWith, ct) ?? throw new NotFoundException();
         var page = $"/admin/errors/{id}{filter.Query}";
         Offer(dealtWith ? "Dealt with." : "Open again.", new GivenAnswer(page, Error: before));
-        return dealtWith ? Next(next, filter) : Redirect(page);
+        return dealtWith ? Next(waiting.After($"errors/{id}", error.LastSeenAt), filter) : Redirect(page);
     }
 
     /// <summary>Takes back an answer or a picked model from a moment ago and returns to its page, with the reply that was typed.</summary>

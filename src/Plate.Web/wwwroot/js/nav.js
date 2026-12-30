@@ -238,7 +238,9 @@
     document.addEventListener("pointerdown", (event) => {
         const link = event.target.closest("a[href]");
         // Before the passkey (passkey.js) the answer would be the unlock page, shown again after it.
-        const url = link?.hasAttribute("data-passkey") ? null : eligibleLink(link, event);
+        const wanted = link?.hasAttribute("data-passkey") ? null : eligibleLink(link, event);
+        // Opening a report marks it seen, so only a tap may ask for it, not a finger that goes on to scroll.
+        const url = wanted && /^\/admin\/feedback\/\d/.test(wanted.pathname) ? null : wanted;
         // An unsaved edit on this page is sent first (go), so a page fetched now could miss it.
         if (url && !(prefetched && prefetched.url === url.href) && !document.querySelector(".is-dirty")) {
             dropPrefetch();
@@ -485,7 +487,8 @@
             if (push) {
                 history.pushState({ gym: true, from: location.href }, "", finalUrl);
             } else {
-                history.replaceState({ gym: true, from: history.state?.from }, "", finalUrl);
+                // Gone back to, a page keeps what was remembered, for the next time.
+                history.replaceState(Object.assign({}, isBack ? history.state : { from: history.state?.from }, { gym: true }), "", finalUrl);
             }
             unfold(open);
             window.scrollTo(0, scrollY || 0);
@@ -539,8 +542,9 @@
     } } = {}) {
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
-        // Remember where we were, for Back.
-        history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY, open: unfolded() }), "");
+        // Remember where we were, for Back. After Back or Forward the entry is already the page being gone to.
+        const travel = isBack && !push;
+        if (!travel) history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY, open: unfolded() }), "");
         const slow = setTimeout(() => {
             if (isCurrent()) {
                 root.classList.add("is-navigating");

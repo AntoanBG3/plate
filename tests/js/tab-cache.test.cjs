@@ -1036,3 +1036,14 @@ test("re-tapping the active tab skips cache and a pointerdown prefetch is reused
     await nav;
 });
 
+test("a report in the admin area is not asked for before the tap, since opening it marks it seen", async () => {
+    const app = createApp({ fetchHandler: async (u) => responseOf(u.pathname, pageHtml({ tab: "today" })) });
+    const touch = (path) => {
+        const link = { href: ORIGIN + path, target: "", hasAttribute: () => false };
+        app.fireDoc("pointerdown", { target: { closest: (s) => (s === "a[href]" ? link : null) }, button: 0 });
+    };
+    touch("/admin/feedback/7?status=New");
+    assert.equal(app.requests.length, 0);
+    touch("/admin/errors/7");
+    assert.equal(app.requests.length, 1);
+});

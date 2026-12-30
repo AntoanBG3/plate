@@ -184,9 +184,17 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
             await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
             await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
-            (await phone.Page.Locator("#planned").GetAttributeAsync("open")).Should().NotBeNull();
-            (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
+            await ShouldBeThereAsync();
+            await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("() => history.forward()"));
+            await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("() => history.back()"));
+            await ShouldBeThereAsync();
             phone.ShouldHaveNoErrors();
+
+            async Task ShouldBeThereAsync()
+            {
+                (await phone.Page.Locator("#planned").GetAttributeAsync("open")).Should().NotBeNull();
+                (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
+            }
         }
         finally
         {
