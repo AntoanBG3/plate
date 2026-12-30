@@ -12,6 +12,7 @@ using Plate.Web.Features.Users;
 using Plate.Web.Integrations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Plate.Web.Tests;
@@ -146,6 +147,42 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var token = await AppFactory.TokenAsync(client, "/admin");
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(client, "/admin/lock", token), "/settings").Should().BeTrue();
         AppFactory.IsRedirectTo(await client.GetAsync("/admin"), "/admin/unlock").Should().BeTrue("Lock now ends the unlock");
+    }
+
+    /// <summary>Changes an account in another connection just before it is saved, this many times.</summary>
+    private sealed class SavedElsewhere(PostgresFixture fixture) : SaveChangesInterceptor
+    {
+        public int Left { get; set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            if (Left > 0 && data.Context!.ChangeTracker.Entries<AppUser>().FirstOrDefault(e => e.State == EntityState.Modified) is { } saved)
+            {
+                Left--;
+                await using var db = fixture.CreateContext(null);
+                await db.Users.Where(u => u.Id == saved.Entity.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.ConcurrencyStamp, Guid.NewGuid().ToString()), ct);
+            }
+
+            return result;
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(9)]
+    public async Task An_unlock_works_while_the_account_is_saved_by_another_one(int times)
+    {
+        var elsewhere = new SavedElsewhere(fixture);
+        using var busy = new AppFactory(fixture, services: s => s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(elsewhere)));
+        var (client, _, passkey) = await DevAsync(busy);
+        elsewhere.Left = times;
+
+        (await UnlockAsync(client, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        elsewhere.Left.Should().BeLessThan(times);
+        elsewhere.Left = 0;
+        (await client.GetAsync("/admin")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.Unlock && a.UserId == passkey.UserId);
     }
 
     [Fact]

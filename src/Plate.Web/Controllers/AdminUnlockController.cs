@@ -21,6 +21,7 @@ namespace Plate.Web.Controllers;
 public class AdminUnlockController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
+    AppDbContext db,
     AdminAuditLog audit,
     FeedbackNotifier notifier,
     TimeProvider time,
@@ -82,8 +83,7 @@ public class AdminUnlockController(
             return BadRequest();
         }
 
-        // Keeps the passkey's signature counter current, as a sign-in does.
-        await users.AddOrUpdatePasskeyAsync(user, result.Passkey);
+        await RememberUseAsync(user, result.Passkey);
         var wasOpen = await AdminUnlock.ReadAsync(HttpContext, users, user, time.GetUtcNow()) is not null;
         await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
         var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
@@ -91,6 +91,21 @@ public class AdminUnlockController(
         // Asked again while open: the area was already announced, and what it was asked for has its own audit row.
         if (!wasOpen) notifier.EnqueueText($"Plate admin unlocked by {user.Email} on {device} from {HttpContext.Connection.RemoteIpAddress}. If this wasn't you, run: role revoke dev --email {user.Email}");
         return Json(new { redirect = SafeAdminUrl(body.ReturnUrl) });
+    }
+
+    /// <summary>
+    /// Keeps the passkey's signature counter current, as a sign-in does. An account saved at the same moment, by an unlock
+    /// in another tab say, refuses this save: what it left behind would fail the next save too, so it is dropped and the
+    /// counter saved on the account as it is now. The unlock doesn't depend on it.
+    /// </summary>
+    private async Task RememberUseAsync(AppUser user, UserPasskeyInfo passkey)
+    {
+        var now = user;
+        for (var left = 3; now is not null && !(await users.AddOrUpdatePasskeyAsync(now, passkey)).Succeeded; left--)
+        {
+            db.ChangeTracker.Clear();
+            now = left > 1 ? await users.FindByIdAsync(user.Id) : null;
+        }
     }
 
     private string SafeAdminUrl(string? returnUrl) =>
