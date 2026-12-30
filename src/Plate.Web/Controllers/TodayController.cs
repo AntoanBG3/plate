@@ -5,9 +5,11 @@ using Plate.Core.Training;
 using Plate.Web.Features;
 using Plate.Web.Features.Analysis;
 using Plate.Web.Features.Body;
+using Plate.Web.Features.Diagnostics;
 using Plate.Web.Features.Food;
 using Plate.Web.Features.Localization;
 using Plate.Web.Features.Profile;
+using Plate.Web.Features.Push;
 using Plate.Web.Features.Training;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Plate.Web.Controllers;
 
 [Route("today")]
-public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog, AnalysisService analysis) : Controller
+public class TodayController(ProfileService profiles, BodyweightService bodyweights, BodyAnalytics body, TemplateService templates, SessionService sessions, FoodLogService food, NutritionTargets targets, Plate.Web.Features.Summary.WeeklySummaryService summaries, Plate.Web.Features.Feedback.Changelog changelog, AnalysisService analysis, PushKeys pushKeys) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct)
@@ -51,6 +53,8 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             .ToList();
         var weights = await body.WeightAsync("4w", today, ct);
         ViewData["WhatsNew"] = await changelog.UnseenAsync(ct);
+        // The first one to ask for the key makes it, and the warm-up at startup writes nothing.
+        ViewData["PushKey"] = StartupWarmUp.IsWarmUpUser(HttpContext) ? null : await pushKeys.PublicKeyAsync(ct);
 
         return View(new TodayViewModel(
             profile.DisplayName,

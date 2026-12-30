@@ -68,7 +68,7 @@ test("a tap opens the app, or goes to the open one without reloading a page that
 
 // ---- push.js ----
 
-function browser({ owner = "A", stored = {}, permission = "granted", subscribed = true, answers = [], stores = {} } = {}) {
+function browser({ owner = "A", stored = {}, permission = "granted", subscribed = true, answers = [], stores = {}, platform = "other", installOffered = false, reply = "granted" } = {}) {
     let now = 1_700_000_000_000;
     const local = stores.local || new Map(Object.entries(stored));
     const session = stores.session || new Map();
@@ -76,6 +76,7 @@ function browser({ owner = "A", stored = {}, permission = "granted", subscribed 
     const listeners = {};
     const modules = {};
     const toasts = [];
+    const went = [];
     const storage = (map) => new Proxy({
         getItem: (k) => map.get(k) ?? null,
         setItem: (k, v) => map.set(k, String(v)),
@@ -96,7 +97,7 @@ function browser({ owner = "A", stored = {}, permission = "granted", subscribed 
         getSubscription: async () => manager.current,
         subscribe: async (options) => { manager.subscribes.push(options); manager.current = sub; return sub; },
     };
-    const Notification = { permission, requestPermission: async () => { Notification.permission = "granted"; return "granted"; } };
+    const Notification = { permission, requestPermission: async () => { Notification.permission = reply; return reply; } };
     const document = {
         documentElement: { dataset: { userId: owner } },
         visibilityState: "visible",
@@ -123,12 +124,14 @@ function browser({ owner = "A", stored = {}, permission = "granted", subscribed 
         gymToken: () => "tok",
         gymModule: (name, fn) => { modules[name] = fn; },
         gymToast: (text) => toasts.push(text),
-        gymPlatform: () => "other",
+        gymPlatform: () => platform,
+        gymInstallOffered: () => installOffered,
+        gymNav: (page) => went.push(page),
     };
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.join(wwwroot, "js/push.js"), "utf8"), context, { filename: "push.js" });
     return {
-        window: context.window, local, session, requests, listeners, modules, manager, toasts, document, Notification,
+        window: context.window, local, session, requests, listeners, modules, manager, toasts, went, document, Notification,
         now: () => now, advance: (ms) => { now += ms; },
         rests: () => requests.filter((r) => r.url === "/push/rest"),
     };
@@ -240,4 +243,64 @@ test("without notifications on this phone a rest asks nothing of the server", as
         await settle();
         assert.deepEqual(b.rests(), []);
     }
+});
+
+// ---- the card on Today ----
+
+const DISMISSED = "plate.push.card.dismissed.A";
+
+function button() {
+    const clicks = [];
+    return { disabled: false, addEventListener: (_, fn) => clicks.push(fn), click: () => Promise.all(clicks.map((fn) => fn())) };
+}
+
+function showCard(b) {
+    const parts = { "[data-push-on]": button(), "[data-push-dismiss]": button() };
+    const card = { hidden: true, dataset: { key: "AQID" }, querySelector: (s) => parts[s] };
+    b.modules["push-card"](card);
+    return { card, on: parts["[data-push-on]"], no: parts["[data-push-dismiss]"] };
+}
+
+const fresh = { permission: "default", subscribed: false, platform: "standalone" };
+
+test("the card shows only where notifications can be turned on and aren't", () => {
+    const shown = (options) => !showCard(browser({ ...fresh, ...options })).card.hidden;
+    assert.equal(shown({}), true, "the installed app");
+    assert.equal(shown({ platform: "android" }), true);
+    assert.equal(shown({ permission: "granted" }), true, "allowed before, but off since logging out");
+    assert.equal(shown({ stored: { "plate.push.card.dismissed.B": "1" } }), true, "another account's Not now");
+
+    assert.equal(shown({ platform: "android", installOffered: true }), false, "one suggestion at a time");
+    assert.equal(shown({ platform: "other" }), false, "a computer");
+    assert.equal(shown({ platform: "in-app" }), false);
+    assert.equal(shown({ permission: "denied" }), false, "it couldn't be turned on");
+    assert.equal(shown({ permission: "granted", subscribed: true, stored: on }), false, "on already");
+    assert.equal(shown({ stored: { [DISMISSED]: "1" } }), false);
+});
+
+test("Turn on subscribes this browser and opens the page with the reminder", async () => {
+    const b = browser(fresh);
+    const { card, on: turnOn } = showCard(b);
+    await turnOn.click();
+    assert.deepEqual(b.requests.map((r) => r.url), ["/push/subscribe"]);
+    assert.equal(b.local.get("plate.push.A"), "https://web.push.apple.com/new");
+    assert.deepEqual([card.hidden, b.went], [true, ["/settings/notifications"]]);
+});
+
+test("Not now and a refusal both hide the card for good", async () => {
+    for (const [name, options] of [["no", fresh], ["on", { ...fresh, reply: "denied" }], ["on", { ...fresh, reply: "default" }]]) {
+        const b = browser(options);
+        const shown = showCard(b);
+        await shown[name].click();
+        assert.deepEqual([shown.card.hidden, b.local.get(DISMISSED), b.went, b.requests], [true, "1", [], []]);
+    }
+});
+
+test("when the server can't be reached the card stays, to try again", async () => {
+    const b = browser({ ...fresh, answers: ["offline"] });
+    const { card, on: turnOn } = showCard(b);
+    await turnOn.click();
+    assert.deepEqual([card.hidden, turnOn.disabled, b.local.has(DISMISSED), b.toasts.length], [false, false, false, 1]);
+    await turnOn.click();
+    assert.deepEqual(b.went, ["/settings/notifications"]);
 });

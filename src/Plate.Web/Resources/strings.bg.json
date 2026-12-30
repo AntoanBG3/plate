@@ -1520,5 +1520,9 @@
   "I don't track workouts": "Не записвам тренировки",
   "Workouts are hidden on Today.": "Тренировките са скрити от екрана „Днес“.",
   "Show workouts on Today": "Показвай тренировките на екрана „Днес“",
-  "A workout in progress or finished today always shows.": "Започната или завършена днес тренировка се показва винаги."
+  "A workout in progress or finished today always shows.": "Започната или завършена днес тренировка се показва винаги.",
+  "Turn on notifications": "Включи известията",
+  "Turn on": "Включи",
+  "A reminder to weigh in, and an alert when your rest is over while the phone is locked.": "Напомняне да се измериш и сигнал, когато почивката свърши при заключен телефон.",
+  "A reminder to weigh in, on the days and at the time you choose.": "Напомняне да се измериш в дните и часа, които избереш."
 }

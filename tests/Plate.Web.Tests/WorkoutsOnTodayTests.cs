@@ -5,7 +5,7 @@ using Plate.Core.Training;
 
 namespace Plate.Web.Tests;
 
-/// <summary>Hiding workouts on Today (SPEC 7).</summary>
+/// <summary>Hiding workouts on Today (SPEC 7), and the card there that says there are notifications (SPEC 6.9).</summary>
 public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
 {
     private const string Section = "data-workout>";
@@ -104,5 +104,17 @@ public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
             await user.Templates.CreateFromStarterPlanAsync(StarterPlans.FullBody2Id, name => name, default);
         }
         (await ShownAsync(userId)).Should().BeTrue("a starting plan");
+    }
+
+    [Fact]
+    public async Task The_notifications_card_speaks_of_rests_only_to_someone_with_workouts()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        var today = await TodayAsync(client);
+        today.Should().MatchRegex("data-module=\"push-card\" data-key=\"[A-Za-z0-9_-]{87}\" hidden").And.Contain("when your rest is over");
+
+        await HideAsync(userId);
+
+        (await TodayAsync(client)).Should().Contain("data-module=\"push-card\"").And.NotContain("when your rest is over").And.Contain("at the time you choose");
     }
 }

@@ -139,6 +139,12 @@
   "A recipe can't be an ingredient of another recipe.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
   ],
+  "A reminder to weigh in, and an alert when your rest is over while the phone is locked.": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "A reminder to weigh in, on the days and at the time you choose.": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "A starting point, not a prescription. Swap or remove anything.": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
@@ -4217,6 +4223,12 @@
   ],
   "Turn notifications off and on again on this phone.": [
     "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
+  "Turn on": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Turn on notifications": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Turning speech into text…": [
     "wwwroot/js"
