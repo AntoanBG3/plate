@@ -1,7 +1,8 @@
 Licences of the food data in this folder
 
-bg-foods.csv, rows of kind "product", and the corrections to them in
-product-name-fixes.csv and retired-products.csv
+bg-foods.csv, rows of kind "product", the corrections to them in
+product-name-fixes.csv and retired-products.csv, and the rows of
+portion-weights.csv whose source is Open Food Facts
   Contains information from Open Food Facts (https://world.openfoodfacts.org),
   (c) Open Food Facts contributors, which is made available here under the
   Open Database License (ODbL) 1.0:
