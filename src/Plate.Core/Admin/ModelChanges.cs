@@ -65,9 +65,10 @@ public static class ModelChanges
             }
         }
 
-        return merged.Select(m => (m.At, Parts: m.Parts.GroupBy(p => p.Setting)
-                .Select(g => new SettingChange(m.At, g.Key, g.First().From, g.Last().To)).Where(p => p.From != p.To).ToList()))
-            .Where(m => m.Parts.Count > 0).ToList();
+        // The date is that of what is left: a setting that was taken back doesn't move it.
+        return merged.Select(m => m.Parts.GroupBy(p => p.Setting)
+                .Select(g => new SettingChange(g.Last().At, g.Key, g.First().From, g.Last().To)).Where(p => p.From != p.To).ToList())
+            .Where(parts => parts.Count > 0).Select(parts => (parts.Max(p => p.At), parts)).ToList();
     }
 
     private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;

@@ -63,6 +63,16 @@ public class ModelChangesTests
     }
 
     [Fact]
+    public void Another_setting_taken_back_doesnt_move_the_change()
+    {
+        var change = Compare([Model(20, "a", "b"), new(Ago(10), "effort", "low", "high"), new(Ago(9), "effort", "high", "low")], Saved(45, 3), Saved(5, 4)).Should().ContainSingle().Subject;
+
+        change.At.Should().Be(Ago(20));
+        change.Parts.Select(p => p.Setting).Should().Equal("model");
+        (change.Before.Saved, change.After.Saved).Should().Be((3, 4));
+    }
+
+    [Fact]
     public void One_taken_back_after_something_was_saved_is_two_changes()
     {
         Compare([Model(10, "a", "b"), Model(8, "b", "a")], Saved(12, 5), Saved(9, 1), Saved(5, 6)).Select(c => (c.Before.Saved, c.After.Saved)).Should().Equal((1, 6), (5, 1));
