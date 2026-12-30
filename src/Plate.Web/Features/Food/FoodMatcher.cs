@@ -512,6 +512,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var rank = usual is null || rankDepth >= TraceSize;
         if (askModel) rankDepth = Math.Max(rankDepth, ShortlistBest);
         var scored = rank ? await ScoreAsync(item, ct) : [];
+        if (rank && Plain(item) is { } plain) scored.AddRange(await ScoreAsync(plain, ct));
         var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
         if (usual is null)
         {
@@ -555,6 +556,16 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
 
         return local;
+    }
+
+    /// <summary>
+    /// The item without "home-made" and the like, which would fill the results with other home-made foods: "домашна лазаня"
+    /// met a лютеница and a бешамел before any lasagna. Null when neither name has such a word.
+    /// </summary>
+    private static ParsedFoodItem? Plain(ParsedFoodItem item)
+    {
+        var (english, original) = (EverydayFoods.Plain(item.NameEn), EverydayFoods.Plain(item.NameOriginal));
+        return english == item.NameEn && original == item.NameOriginal ? null : item with { NameEn = english, NameOriginal = original };
     }
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
@@ -629,7 +640,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
-        if (local.Stripped is { } s)
+        foreach (var s in new[] { local.Stripped, Plain(item) }.OfType<ParsedFoodItem>())
         {
             if (!string.Equals(s.NameEn, item.NameEn, StringComparison.OrdinalIgnoreCase))
                 found.AddRange(await foods.SearchAsync(s.NameEn, ShortlistSize, ShortlistThreshold, ct));
@@ -640,6 +651,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         if (local.Reading is { } r)
             found.AddRange(await foods.SearchAsync(r, ShortlistSize, ShortlistThreshold, ct));
+        if (ProductVariants.WithLatinBrands(item.NameOriginal) is { } latin)
+            found.AddRange(await foods.SearchAsync(latin, ShortlistSize, ShortlistThreshold, ct, includeBrand: true));
         return found;
     }
 
@@ -863,7 +876,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// The typed names to compare with the food's, as the oil rules read them. Each rendering is compared separately,
     /// since the parser's English can bridge a Bulgarian typo or transliteration.
     /// </summary>
-    private static (string Query, string Name, bool Bulgarian)[] Renderings(ParsedFoodItem item, FoodMatch food, string? reading)
+    private static List<(string Query, string Name, bool Bulgarian)> Renderings(ParsedFoodItem item, FoodMatch food, string? reading)
     {
         if (!food.Own && ProductVariants.IsUnspecifiedOil(item, reading))
             item = item with { NameEn = ProductVariants.DefaultOilEn };
@@ -874,8 +887,11 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
 
         var nameBg = food.NameBg ?? food.Name;
-        (string, string, bool)[] names = [(item.NameEn, food.Name, false), (item.NameOriginal, nameBg, true), (item.NameOriginal, food.Name, false)];
-        return reading is null ? names : [.. names, (reading, nameBg, true)];
+        List<(string, string, bool)> names = [(item.NameEn, food.Name, false), (item.NameOriginal, nameBg, true), (item.NameOriginal, food.Name, false)];
+        if (reading is not null) names.Add((reading, nameBg, true));
+        if (ProductVariants.WithLatinBrands(item.NameOriginal) is { } latin) names.Add((latin, nameBg, true));
+        names.AddRange(new[] { item.NameEn, item.NameOriginal }.Where(typed => ByEnglishName(food, typed) is not null).Select(typed => (typed, food.Translation!, false)));
+        return names;
     }
 
     /// <param name="allForms">Every form the word may meet (<see cref="Forms"/>), for the food's side of a comparison.</param>
@@ -1077,9 +1093,11 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 specificScored.AddRange(await ScoreLanguageAsync(alt, bulgarian: true, item.State, typed, ct));
             return specificScored;
         }
-        var scored = await ScoreLanguageAsync(item.NameEn, bulgarian: false, item.State, typed, ct);
+        var scored = await ScoreLanguageAsync(item.NameEn, bulgarian: false, item.State, typed, ct, item.NameOriginal);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
-            scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, typed, ct));
+            scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, typed, ct, item.NameEn));
+        if (ProductVariants.WithLatinBrands(item.NameOriginal) is { } latin)
+            scored.AddRange(await ScoreLanguageAsync(latin, bulgarian: true, item.State, typed, ct));
         return scored;
     }
 
@@ -1101,23 +1119,35 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         return scored;
     }
 
-    private async Task<List<(FoodMatch Food, double Score)>> ScoreLanguageAsync(string query, bool bulgarian, FoodState state, string typed, CancellationToken ct)
+    /// <param name="other">The item's other name: a brand's product that one name finds is compared with both by its English name ("dark toblerone" is "dark chocolate, Toblerone").</param>
+    private async Task<List<(FoodMatch Food, double Score)>> ScoreLanguageAsync(string query, bool bulgarian, FoodState state, string typed, CancellationToken ct, string? other = null)
     {
         var scored = new List<(FoodMatch Food, double Score)>();
         var lookup = ProductVariants.LookupName(query);
         foreach (var food in await foods.SearchAsync(bulgarian ? lookup : FoodWords(query), 120, MatchThreshold, ct, includeBrand: true))
         {
-            var name = bulgarian ? food.NameBg : food.Name;
-            if (string.IsNullOrWhiteSpace(name) || MatchesOnlyItsUse(food, query, bulgarian)
-                || UnrequestedCanned(food, typed)
-                || !ProductVariants.Compatible(name, food.Brand, query)
-                || !bulgarian && ProductVariants.MatchesOnlyItsMaker(food.Name, FoodWords(query)))
-                continue;
-            scored.Add((food, Rank(food, query, state, bulgarian)));
+            if (Fits(food, query, bulgarian)) scored.Add((food, Rank(food, query, state, bulgarian)));
+            foreach (var name in new[] { query, other }.OfType<string>())
+            {
+                if (ByEnglishName(food, name) is { } english && Fits(english, name, bulgarian: false)) scored.Add((food, Rank(english, name, state)));
+            }
         }
 
         return scored;
+
+        bool Fits(FoodMatch food, string query, bool bulgarian)
+        {
+            var name = bulgarian ? food.NameBg : food.Name;
+            return !string.IsNullOrWhiteSpace(name) && !MatchesOnlyItsUse(food, query, bulgarian)
+                && !UnrequestedCanned(food, typed)
+                && ProductVariants.Compatible(name, food.Brand, query)
+                && (bulgarian || !ProductVariants.MatchesOnlyItsMaker(food.Name, FoodWords(query)));
+        }
     }
+
+    /// <summary>A shop product under its English name, when what was typed names it (<see cref="ProductVariants.Names"/>); otherwise null.</summary>
+    private static FoodMatch? ByEnglishName(FoodMatch food, string query) =>
+        food.Translation is { } english && ProductVariants.Names(food, query) ? food with { Name = english } : null;
 
     private static readonly string[] CannedRequestWords =
         ["canned", "tinned", "jarred", "syrup", "water pack", "juice pack", "консерв", "компот", "сироп", "буркан"];
@@ -1164,7 +1194,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <summary>Rank's candidates, best first.</summary>
     private static List<(FoodMatch Food, double Score)> Top(List<(FoodMatch Food, double Score)> scored, ParsedFoodItem item, int take, string? reading = null)
     {
-        var sorted = scored.OrderByDescending(x => x.Score).ToList();
+        var sorted = scored.Where(x => !IsOnlyServedWith(x.Food, item, reading)).OrderByDescending(x => x.Score).ToList();
         var bestById = sorted.GroupBy(x => x.Food.Id).ToDictionary(g => g.Key, g => g.First().Score);
         // A stable sort keeps the first of equal scores first, as MaxBy did. Same-named products are grouped before
         // taking, so Rank's pick is the group's representative, not whichever brand sorted first. Each representative
@@ -1174,9 +1204,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
             .Take(take).ToList();
     }
 
-    /// <summary>What the user wrote for the item, and its Cyrillic reading when one was searched, so a brand in either counts.</summary>
+    /// <summary>What the user wrote for the item, with its Cyrillic reading when one was searched and its brands in Latin letters, so a brand in any of them counts.</summary>
     private static string Typed(ParsedFoodItem item, string? reading = null) =>
-        item.NameOriginal + " " + item.NameEn + (reading is null ? "" : " " + reading);
+        string.Join(' ', new[] { item.NameOriginal, item.NameEn, reading, ProductVariants.WithLatinBrands(item.NameOriginal) }.OfType<string>());
 
     /// <summary>The grams for an item on this food (<see cref="Portions.For"/>), whether they are a guess, and a note on how they were reached.</summary>
     private static (decimal Grams, bool Guessed) Portion(ParsedFoodItem item, FoodMatch food, List<LocalText> notes)
@@ -1228,13 +1258,15 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
     /// <summary>
     /// The main food words: before the first comma (USDA's naming) and before "for" or "за", which says what the
-    /// food is used for ("Пилешко месо за дюнер" is meat, not a doner).
+    /// food is used for ("Пилешко месо за дюнер" is meat, not a doner). A Latin word in a Bulgarian name is what the product
+    /// is called, also there: "Крем за мазане Lotus Biscoff" is Biscoff.
     /// </summary>
     private static List<string> Head(string name)
     {
         var words = Words(name.Split(',')[0]).ToList();
         var use = words.FindIndex(w => w is "for" or "за");
-        return use > 0 ? words[..use] : words;
+        if (use <= 0) return words;
+        return words.Exists(HasCyrillic) ? [.. words[..use], .. words[use..].Where(w => !HasCyrillic(w) && w.Any(char.IsLetter))] : words[..use];
     }
 
     /// <summary>
@@ -1243,7 +1275,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// </summary>
     internal static bool MatchesOnlyItsUse(FoodMatch food, string query, bool bulgarian = false)
     {
-        var words = Words((bulgarian ? food.NameBg ?? "" : food.Name).ToLowerInvariant()).ToList();
+        var name = (bulgarian ? food.NameBg ?? "" : food.Name).ToLowerInvariant().Replace(',', ' ');
+        var words = Words(name).ToList();
         var use = words.FindIndex(w => w is "for" or "за");
         if (use <= 0)
         {
@@ -1251,7 +1284,33 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         }
 
         var queryWords = Words(query).ToHashSet();
-        return !words[..use].Any(queryWords.Contains) && words[(use + 1)..].Any(queryWords.Contains);
+        return !Head(name).Any(queryWords.Contains) && words[(use + 1)..].Any(queryWords.Contains);
+    }
+
+    /// <summary>
+    /// The user's words appear in the food's name only after "with" or "с": a dish that food is served in, not that food.
+    /// "Кебапче" is not a "Хот дог с кебапче", nor "луканка" a sandwich with it. All the item's names count, so one that
+    /// names the dish itself keeps it. So does a "with" of the user's own: then they named a dish, and its first word may
+    /// only be misspelled.
+    /// </summary>
+    private static bool IsOnlyServedWith(FoodMatch food, ParsedFoodItem item, string? reading)
+    {
+        var only = false;
+        foreach (var (query, name, _) in Renderings(item, food, reading))
+        {
+            var queryWords = Words(query).ToList();
+            if (queryWords.Exists(Joins)) return false;
+            var words = Words(name).ToList();
+            var company = words.FindIndex(Joins) is var i && i > 0 ? i : words.Count;
+            var wanted = queryWords.Where(w => !Descriptors.Contains(w)).Select(Stem).ToHashSet();
+            bool Meets(string word) => Forms(word).Any(wanted.Contains);
+            if (words[..company].Exists(Meets)) return false;
+            only |= words[company..].Exists(Meets);
+        }
+
+        return only;
+
+        static bool Joins(string word) => word is "with" or "с" or "със";
     }
 
     /// <summary>A database food: the row takes its name, so the log says which food the numbers are (a namer may shorten it later).</summary>
@@ -1336,7 +1395,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var nameWords = Words(name).ToList();
         bool Meets(string nameWord) => bulgarian ? Forms(nameWord).Any(queryWords.Contains) : queryWords.Contains(nameWord);
         bool Named(string queryWord) => nameWords.Any(w => bulgarian ? Forms(w).Contains(queryWord) : w == queryWord);
-        if (!stateMismatch && queryWords.Count > 0 && nameWords.All(Meets) && queryWords.All(Named))
+        if (!stateMismatch && queryWords.Count > 0 && nameWords.All(w => Meets(w) || w is "of" or "and" or "и") && queryWords.All(Named))
         {
             // Exactly the food the user named, e.g. "Боб чорба" for "боб чорба". Its spelling is as close as any then:
             // "кюфтета" is the plain "Кюфте" as much as a maker's "Кюфтета".

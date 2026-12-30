@@ -68,7 +68,7 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
 
     [Theory]
     [InlineData("turkey sausage", "пуешка наденица")]
-    [InlineData("brown sugar", "кафява захар")]
+    [InlineData("vanilla sugar", "ванилова захар")]
     [InlineData("rye bread with seeds", "ръжен хляб със семена")]
     [InlineData("low-fat milk", "нискомаслено мляко")]
     public async Task A_word_more_leaves_the_ranking_alone(string english, string original)

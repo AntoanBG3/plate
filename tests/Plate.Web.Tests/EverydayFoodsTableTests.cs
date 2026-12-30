@@ -68,6 +68,11 @@ public class EverydayFoodsTableTests
     [InlineData("peaches", "peach")]
     [InlineData("milk, whole", "milk")]
     [InlineData("супи", "soup")]
+    [InlineData("домашна питка", "bread roll")]
+    [InlineData("Домашни яйца", "egg")]
+    [InlineData("eggs, home-made", "egg")]
+    [InlineData("натурален шоколад", "dark chocolate")] // the whole name comes first
+    [InlineData("домашно", null)]
     [InlineData("chocolate milk", null)] // not milk chocolate
     [InlineData("пиле с ориз", null)]
     [InlineData("мляко 1,5%", null)]

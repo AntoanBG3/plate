@@ -106,6 +106,8 @@ public class FoodSearchIndexTests(PostgresFixture fixture) : IClassFixture<Postg
             "мандарина",
             "кафе",
             "boza",
+            "twix",
+            "нутела",
             "olympus yogurt",
             "olympus кисело мляко",
             "milbona skyr",

@@ -21,6 +21,36 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
+    [InlineData("Biscoff spread", "biscoff spread", "Крем за мазане Lotus Biscoff | *")] // the brand comes after "за"
+    [InlineData("Twix bar", "twix", "Бисквити Twix | *")] // and the spread of the same name stays behind the bar
+    [InlineData("dark chocolate, Toblerone", "dark toblerone", "Черен шоколад Toblerone * | *")] // known by its Bulgarian package name
+    [InlineData("Milka chocolate", "шоколад милка", "*Milka*")] // a brand in Cyrillic
+    [InlineData("Snickers bar", "сникърс", "*SNICKERS*")]
+    [InlineData("Nutella hazelnut spread", "течен шоколад нутела", "Течен шоколад Nutella | *")]
+    public async Task A_brand_is_found_however_it_is_written(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("homemade pitka bread", "домашна питка", "* | Rolls, hamburger or hotdog, plain")]
+    [InlineData("homemade eggs", "домашни яйца", "* | Egg, whole, raw, fresh")]
+    [InlineData("cookies, homemade", "homemade cookies", "* | Cookies, butter, commercially prepared, enriched")]
+    [InlineData("white bread slice", "филия", "* | Bread, white, commercially prepared")]
+    [InlineData("muscovado sugar", "захар мусковадо", "* | Sugars, brown")]
+    [InlineData("dark chocolate", "натурален шоколад", "* | Chocolate, dark, 45- 59% cacao solids")] // here the word does say which
+    [InlineData("homemade salad", "домашна салата", "estimate")] // and a vague word stays vague
+    [InlineData("natural fruit", "натурални плодове", "estimate")]
+    public async Task Home_made_and_natural_do_not_hide_the_food(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Theory]
     [InlineData("cabbage rolls", "сарми", "Зелеви сарми с кайма и ориз | *")]
     [InlineData("stuffed cabbage rolls with minced meat", "зелеви сърми с кайма", "Зелеви сарми с кайма и ориз | *")]
     [InlineData("pork with cabbage", "свинско със зеле", "Свинско със зеле и ориз | *")]
@@ -33,5 +63,39 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
         (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Fact]
+    public async Task A_name_with_every_word_comes_before_a_shorter_dish()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new FoodItem { Name = "Cream of potato soup", NameBg = "Картофена крем супа", Source = FoodSource.Reference, KcalPer100g = 109, Brand = "Кухня", Category = FoodCategory.Dishes });
+        await s.Db.SaveChangesAsync();
+
+        // With a typo in the Bulgarian the English decides, and "Potato soup" lacks a word the user wrote.
+        (await MatchAsync(s, "potato cream soup", "каттофена крем супа")).Should().StartWith("Картофена крем супа");
+    }
+
+    [Theory]
+    [InlineData("kebapche", "kebap4eta")]
+    [InlineData("kebapche", "кебапче")]
+    [InlineData("lukanka, dry cured sausage", "lukanka")]
+    [InlineData("lukanka sausage", "луканкова наденица")]
+    [InlineData("minced meat", "кайма")]
+    public async Task A_food_is_not_the_dish_it_is_served_in(string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().NotMatchRegex("Хот дог|Сандвич|Палачинка|Принцеса|Лазаня|сарми");
+    }
+
+    [Fact]
+    public async Task A_dish_whose_translation_starts_with_what_is_in_it_keeps_its_own_name()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new FoodItem { Name = "Potatoes baked with minced meat (moussaka)", NameBg = "Мусака", Source = FoodSource.Reference, KcalPer100g = 130 });
+        await s.Db.SaveChangesAsync();
+
+        (await MatchAsync(s, "moussaka", "мусака")).Should().StartWith("Мусака | Potatoes");
     }
 }
