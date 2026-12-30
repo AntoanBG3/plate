@@ -68,16 +68,30 @@ public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
         (await AppFactory.PostAsync(client, "/settings/training", token, form)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await TodayAsync(client)).Should().NotContain(Section).And.NotContain("Upper A");
 
-        // A Settings page opened before the switch existed doesn't send it.
-        form.Remove("showWorkoutsOnToday");
-        await AppFactory.PostAsync(client, "/settings/training", token, form);
-        (await ShownAsync(userId)).Should().BeFalse();
-
         var session = await user.Sessions.StartAsync(template.Id, default);
         await HideAsync(userId);
         (await TodayAsync(client)).Should().Contain(Section).And.Contain("Resume workout");
         await user.Sessions.FinishAsync(session.Id, default);
         (await TodayAsync(client)).Should().Contain("data-done-today").And.NotContain(UpNext);
+    }
+
+    [Fact]
+    public async Task The_switch_turns_workouts_on_and_a_page_without_it_changes_nothing()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        var token = await AppFactory.TokenAsync(client, "/settings/training");
+        // As the browser sends them: a switch that is on comes with the hidden field after it.
+        Task<HttpResponseMessage> SaveAsync(params string[] values) => client.PostAsync("/settings/training", new FormUrlEncodedContent(
+            values.Select(v => new KeyValuePair<string, string>("showWorkoutsOnToday", v)).Append(new("__RequestVerificationToken", token)).Append(new("requestId", $"{Guid.NewGuid()}"))));
+
+        await SaveAsync();
+        (await ShownAsync(userId)).Should().BeTrue("a page opened before the switch existed doesn't send it");
+        await SaveAsync("false");
+        (await ShownAsync(userId)).Should().BeFalse();
+        await SaveAsync();
+        (await ShownAsync(userId)).Should().BeFalse("nor does it turn them on");
+        await SaveAsync("true", "false");
+        (await ShownAsync(userId)).Should().BeTrue();
     }
 
     [Theory]
