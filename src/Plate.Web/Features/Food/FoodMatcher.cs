@@ -554,7 +554,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
-            if (retried.Default is not null || !local.Supported && retried.Supported) local = retried;
+            if (retried.Default is not null || !local.Supported && retried is { Supported: true, Best: { } found } && (IsHomeMade(found.Food) || IsNamedFirst(found.Food, plain))) local = retried;
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
@@ -627,6 +627,16 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         local.Default is not null || local.Supported && local.Best is { Food: var food }
             && (food.Own || EverydayFoods.For(plain) is not { } row
                 || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(Uncooked(EverydayFoods.Plain(name))) == row));
+
+    /// <summary>The food's main words have one of the item's: "olive" is not "Oil, corn, peanut, and olive", which only has it further on.</summary>
+    private static bool IsNamedFirst(FoodMatch food, ParsedFoodItem item)
+    {
+        var typed = Words(item.NameOriginal).Select(Stem).ToHashSet();
+        return HeadMatches(food, item.NameEn) || Head((food.NameBg ?? "").ToLowerInvariant()).SelectMany(Forms).Any(typed.Contains);
+    }
+
+    /// <summary>The food is home-made or natural by name.</summary>
+    private static bool IsHomeMade(FoodMatch food) => new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Plain(name) != name);
 
     private static string Uncooked(string name) => string.Join(' ', name.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Where(w => !FoodStates.Stated(w)));
 
@@ -880,8 +890,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
                     ? (item.NameEn, false)
                     : (item.NameOriginal, true);
             // A plain food found for a home-made one may be another thing altogether: raw peppers for "домашно чили".
-            var plainInstead = candidates.Stripped is not null && Plain(AsWritten(item)) is not null
-                && EverydayFoods.Plain(best.Food.Name) == best.Food.Name && EverydayFoods.Plain(best.Food.NameBg ?? "") == (best.Food.NameBg ?? "");
+            var plainInstead = candidates.Stripped is not null && Plain(AsWritten(item)) is not null && !IsHomeMade(best.Food);
             var confidence = candidates.Default is not null || best.Score >= HighConfidence && !plainInstead
                 && (HeadMatches(best.Food, headQuery, headBg)
                     || (!best.Food.Own && candidates.UnspecifiedOil && HeadMatches(best.Food, ProductVariants.DefaultOilEn))

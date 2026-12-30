@@ -137,6 +137,18 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         row.Per100.Kcal.Should().BeGreaterThan(100);
     }
 
+    [Theory]
+    [InlineData("olive, natural", "натурална маслина")]
+    [InlineData("natural olives, large", "натурални едри маслини")]
+    [InlineData("olive, natural", "натурална стадионна маслина")] // a variety the catalogue doesn't have
+    [InlineData("homemade peanut", "домашен фъстък")]
+    public async Task A_natural_food_is_not_the_oil_made_from_it(string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().NotMatchRegex("(?i)\\boil\\b|олио|масло");
+    }
+
     [Fact]
     public async Task A_plain_food_found_for_a_home_made_one_asks_to_be_checked()
     {
