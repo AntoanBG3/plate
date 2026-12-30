@@ -543,6 +543,13 @@ public record AdminSwap(Plate.Core.Nutrition.SwappedFoods Pair, IReadOnlyDiction
     public static string After(Plate.Core.Nutrition.SwappedFoods pair) => pair.Saved.Id is null ? "Values of their own" : pair.Saved.Name ?? "?";
 }
 
+/// <summary>A saved meal read again with today's models, on its page.</summary>
+/// <param name="Job">The try of this meal, running or done; null before one.</param>
+/// <param name="Busy">Whether a try of something else is running.</param>
+/// <param name="Then">What was suggested when it was typed.</param>
+/// <param name="Query">The page's own address after "?", which a try comes back to.</param>
+public record AdminAgain(int RunId, Plate.Web.Features.Admin.EvalJob? Job, bool Busy, IReadOnlyList<Plate.Web.Features.Feedback.EvalFresh> Then, string Query);
+
 /// <param name="Week">How often it happened in the last seven days.</param>
 public record AdminErrorPage(Plate.Core.Domain.ErrorEvent Error, int Week, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Reports);
 

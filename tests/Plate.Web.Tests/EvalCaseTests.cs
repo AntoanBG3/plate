@@ -179,6 +179,7 @@ public class EvalCaseTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         cases.Single(c => c.RunId == first.RunId).SupersededBy.Should().Be(again.RunId);
         cases.Single(c => c.RunId == again.RunId).SupersededBy.Should().BeNull();
+        (await Admin(s).EvalCasesAsync(DateTimeOffset.UnixEpoch, false, default, first.RunId)).Select(c => c.RunId).Should().Equal([first.RunId!.Value], "asked for by itself, only it is read");
     }
 
     [Fact]

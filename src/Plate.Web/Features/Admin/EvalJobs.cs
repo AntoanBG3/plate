@@ -18,8 +18,9 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
     public const int MaxLimit = 20;
 
     private readonly Lock gate = new();
-    private EvalJob? current;
+    private EvalJob? current, single;
 
+    /// <summary>The try of many meals, from the page for it.</summary>
     public EvalJob? Current
     {
         get
@@ -31,18 +32,30 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
         }
     }
 
+    /// <summary>The try of one meal, from its own page; it doesn't replace the result of many.</summary>
+    public EvalJob? Single
+    {
+        get
+        {
+            lock (gate)
+            {
+                return single;
+            }
+        }
+    }
+
     /// <summary>Starts a run; false when one is already running.</summary>
     public bool TryStart(EvalRequest request)
     {
         request = request with { Limit = Math.Clamp(request.Limit, 1, MaxLimit) };
         lock (gate)
         {
-            if (current is { Running: true })
+            if (current is { Running: true } || single is { Running: true })
             {
                 return false;
             }
 
-            current = new EvalJob(request, time.GetUtcNow(), 0, 0, null, null, null);
+            Slot(request) = new EvalJob(request, time.GetUtcNow(), 0, 0, null, null, null);
         }
 
         _ = Task.Run(() => RunAsync(request, lifetime.ApplicationStopping));
@@ -55,8 +68,8 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
         {
             await using var scope = scopes.CreateAsyncScope();
             var report = await scope.ServiceProvider.GetRequiredService<IParseEvaluator>().RunAsync(request,
-                (_, done, total) => Update(j => j with { Done = done, Total = total }), ct);
-            Update(j => j with { Report = report, Done = report.Cases.Count, Total = report.Cases.Count, FinishedAt = time.GetUtcNow() });
+                (_, done, total) => Update(request, j => j with { Done = done, Total = total }), ct);
+            Update(request, j => j with { Report = report, Done = report.Cases.Count, Total = report.Cases.Count, FinishedAt = time.GetUtcNow() });
         }
         catch (Exception ex)
         {
@@ -66,17 +79,20 @@ public sealed class EvalJobs(IServiceScopeFactory scopes, IHostApplicationLifeti
             }
 
             var message = ex is ValidationException v ? v.Text.Format : ex is OperationCanceledException ? "Stopped by a restart." : ex.Message;
-            Update(j => j with { Error = message, FinishedAt = time.GetUtcNow() });
+            Update(request, j => j with { Error = message, FinishedAt = time.GetUtcNow() });
         }
     }
 
-    private void Update(Func<EvalJob, EvalJob> change)
+    private ref EvalJob? Slot(EvalRequest request) => ref request.RunId is null ? ref current : ref single;
+
+    private void Update(EvalRequest request, Func<EvalJob, EvalJob> change)
     {
         lock (gate)
         {
-            if (current is not null)
+            ref var job = ref Slot(request);
+            if (job is not null)
             {
-                current = change(current);
+                job = change(job);
             }
         }
     }

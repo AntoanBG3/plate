@@ -45,6 +45,11 @@
     </section>
 }
 
+@if (ViewData["Again"] is AdminAgain again)
+{
+    <partial name="_ParseAgain" model="again" />
+}
+
 <section class="section">
     <div class="admin-details" data-module="copy-text">
         @if (Model.ParserError is { } failed)

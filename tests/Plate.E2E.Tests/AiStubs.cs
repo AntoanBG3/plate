@@ -2,6 +2,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Onboarding;
 using Plate.Core.Summary;
+using Plate.Web.Features.Feedback;
 
 namespace Plate.E2E.Tests;
 
@@ -17,6 +18,19 @@ public sealed class StubFoodParser : IFoodParser
         new ParsedFoodItem("Banana", "banana", 120, FoodState.Raw, null, null, new Per100g(89, 1.1m, 23, 0.3m)),
         new ParsedFoodItem("Zorblax qwimbly", "zorblax qwimbly", 300, FoodState.NotApplicable, null, null, new Per100g(110, 6, 14, 3)),
     ], null, "test/parser"));
+}
+
+/// <summary>Reads any saved meal again as another food, after a moment, so the page is seen waiting for it.</summary>
+public sealed class StubParseEvaluator : IParseEvaluator
+{
+    public async Task<EvalReport> RunAsync(EvalRequest request, Action<EvalCaseResult, int, int>? onCase, CancellationToken ct)
+    {
+        await Task.Delay(500, ct);
+        var result = new EvalCaseResult(request.RunId ?? 0, "x", new AgreementResult(1, 0, 1, 0), 0, null,
+            [new EvalFresh("Пилешко филе", 200, 3, "Chicken, broilers or fryers, breast, meat only, cooked, roasted")],
+            [new EvalFresh("Пилешко филе", 180, 2, "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, braised")]);
+        return new EvalReport("somebody/a-model-with-a-rather-long-name-2026", "google/gemini-decision-2", result.Score, 0, [result]);
+    }
 }
 
 /// <summary>Names every matched food the way a model would shorten a USDA name: "Bananas, raw" is "Banana", raw.</summary>

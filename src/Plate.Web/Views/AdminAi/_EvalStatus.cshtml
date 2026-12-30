@@ -36,6 +36,13 @@
             <div class="row"><span class="row-main">Food parser</span><span class="row-value admin-text">@parser</span></div>
             <div class="row"><span class="row-main">Food matcher</span><span class="row-value admin-text">@matcher</span></div>
         </div>
+        @foreach (var (task, id) in ViewData["Use"] as List<(Plate.Web.Integrations.AiTask Task, string Id)> ?? [])
+        {
+            <form method="post" asp-antiforgery="true" action="/admin/ai/model/@Plate.Web.Integrations.AiTasks.Slug(task)" class="admin-after-list">
+                <input type="hidden" name="modelId" value="@id" />
+                <button type="submit" class="btn btn-secondary btn-block">@(id == Plate.Web.Integrations.AiTasks.Off ? "Turn the matcher off" : $"Use {(task == Plate.Web.Integrations.AiTask.Parser ? parser : matcher)} as {(task == Plate.Web.Integrations.AiTask.Parser ? "parser" : "matcher")}")</button>
+            </form>
+        }
         <p class="section-footer">Compared with what was saved, over @AdminWords.Count(report.Cases.Count, "meal", "meals")@(Model.Request.FlaggedOnly ? " that went wrong" : ""), @await When.ExactAsync(Model.StartedAt).@(failed == 0 ? "" : $" {failed} got no answer.") Someone may have saved a wrong suggestion, so this isn't how often a model is right.</p>
         @if (report.Cases.Count > 0)
         {

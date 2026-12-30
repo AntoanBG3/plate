@@ -12,8 +12,9 @@ using static Plate.Web.Cli.CliArgs;
 /// <param name="ParserModel">Null for the model picked in the admin area.</param>
 /// <param name="MatcherModel">"off", a decision model id, or null for the one picked in the admin area.</param>
 /// <param name="History">Replay with each account's usual foods and last amounts as they were at the parse, as the app would have; off measures the parser and matcher alone.</param>
+/// <param name="RunId">Only this meal, also when it was typed again soon after.</param>
 /// <param name="StoredParse">Match the items the parser gave at the time instead of parsing again, so matchers are compared on the same items.</param>
-public record EvalRequest(DateTimeOffset Since, bool FlaggedOnly, int Limit, string? ParserModel, string? MatcherModel, bool History = true, bool StoredParse = false);
+public record EvalRequest(DateTimeOffset Since, bool FlaggedOnly, int Limit, string? ParserModel, string? MatcherModel, bool History = true, bool StoredParse = false, int? RunId = null);
 
 /// <param name="Known">False for a saved item whose food the case doesn't record.</param>
 public record EvalFresh(string Description, decimal Grams, int? FoodItemId, string? MatchedName, bool Known = true);
@@ -95,7 +96,7 @@ public class ParseEvaluator(
         var models = await ModelsAsync(request.ParserModel, request.MatcherModel, ct);
         var (parserModel, matcherModel) = (models.Parser, models.Matcher);
 
-        var all = await admin.EvalCasesAsync(request.Since, request.FlaggedOnly, ct);
+        var all = await admin.EvalCasesAsync(request.Since, request.FlaggedOnly, ct, request.RunId);
         var superseded = all.Where(c => c.SupersededBy is not null).Select(c => c.RunId).ToList();
         var cases = all.Where(c => c.SupersededBy is null).TakeLast(request.Limit).ToList();
         var total = AgreementResult.Zero;

@@ -409,10 +409,11 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
     /// Confirmed parses as regression cases, oldest first: per item what the parser read, the food that was suggested,
     /// what was saved (which may be another food), and the user's verdict. With <paramref name="flaggedOnly"/>, only cases with something not accepted.
     /// </summary>
-    public async Task<List<EvalCase>> EvalCasesAsync(DateTimeOffset since, bool flaggedOnly, CancellationToken ct)
+    public async Task<List<EvalCase>> EvalCasesAsync(DateTimeOffset since, bool flaggedOnly, CancellationToken ct, int? runId = null)
     {
         var runs = await db.ParseRuns.IgnoreQueryFilters().AsNoTracking()
             .Where(r => r.CreatedAt >= since && r.Saved != null && !r.FromPhoto) // a photo can't be read again
+            .Where(r => runId == null || r.Id == runId)
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(ct);
         var runIds = runs.Select(r => r.Id).ToList();
