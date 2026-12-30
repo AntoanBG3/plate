@@ -1,0 +1,74 @@
+@model AdminErrorPage
+@using Plate.Web.Cli
+@{
+    var e = Model.Error;
+    var inbox = ((AdminList)ViewData["List"]!).Model as AdminInbox;
+    var place = inbox is null ? 0 : inbox.Content.Items.ToList().FindIndex(i => i.Path == $"errors/{e.Id}") + 1;
+    ViewData["Title"] = e.Type;
+    ViewData["Place"] = Model.System ? AdminPlace.System : AdminPlace.Inbox;
+    ViewData["BackUrl"] = Model.System ? "/admin/errors" : "/admin" + Model.Filter.Query;
+    ViewData["BackLabel"] = Model.System ? "Errors" : "Inbox";
+}
+<header class="page-head">
+    <h1 class="large-title admin-text">@e.Type</h1>
+    <p class="subhead">@(e.Origin == ErrorOrigin.Server ? "On the server" : "In the browser") · @AdminWords.Times(e.Count), @(Model.Week == 0 ? "none" : Model.Week >= e.Count ? e.Count == 1 ? "" : "all" : Model.Week) in the last 7 days</p>
+</header>
+
+<section class="section">
+    <h2 class="section-title">Error #@e.Id @if (place > 0) {<span class="section-aside">@place of @inbox!.Content.Items.Count</span>}</h2>
+    <div class="list">
+        <div class="feedback-item">
+            <p class="admin-text">@e.Message</p>
+            @if (e.State == ErrorState.DealtWith)
+            {
+                <p class="footnote"><span class="chip good">Dealt with</span> @await When.ExactAsync(e.DealtWithAt!.Value), when @e.DealtWithVersion was running</p>
+            }
+            else if (e.State == ErrorState.CameBack)
+            {
+                <p class="footnote"><span class="chip check">Came back</span> It was dealt with when @e.DealtWithVersion was running.</p>
+            }
+        </div>
+        <div class="row"><span class="row-main">Page</span><span class="row-value admin-text">@(e.Path ?? "unknown")</span></div>
+        <div class="row"><span class="row-main">Last</span><span class="row-value">@await When.ExactAsync(e.LastSeenAt)<span class="row-sub" style="display: block">version @(e.LastVersion ?? "unknown")</span></span></div>
+        <div class="row"><span class="row-main">First</span><span class="row-value">@await When.ExactAsync(e.FirstSeenAt)<span class="row-sub" style="display: block">version @(e.FirstVersion ?? "unknown")</span></span></div>
+        @foreach (var r in Model.Reports)
+        {
+            <a class="row row-link" href="/admin/feedback/@r.Id">
+                <span class="row-main">@r.Reporter reported it<span class="row-sub admin-text" style="display: block">@AdminWords.OfReport(r, null)</span></span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section">
+    @if (e.State == ErrorState.DealtWith)
+    {
+        <form method="post" asp-antiforgery="true" action="@AdminErrorPage.Url(e.Id, Model.System, Model.Filter, "/reopen")">
+            <button type="submit" class="btn btn-secondary btn-block">Open it again</button>
+        </form>
+    }
+    else
+    {
+        <form method="post" asp-antiforgery="true" action="@AdminErrorPage.Url(e.Id, Model.System, Model.Filter, "/dealt-with")">
+            <button type="submit" class="btn btn-primary btn-block">Dealt with</button>
+        </form>
+        <p class="section-footer">It leaves the Inbox and comes back if a version after @Plate.Web.Features.Diagnostics.AppVersion.Current has it too.</p>
+    }
+</section>
+
+<section class="section">
+    <div class="admin-details" data-module="copy-text">
+        @if (e.Stack is not null)
+        {
+            <details class="list admin-more">
+                <summary class="row"><span class="row-main">Where in the code</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                <pre class="admin-pre">@e.Stack</pre>
+            </details>
+        }
+        <div class="list">
+            <button type="button" class="row row-link" data-copy><span class="row-main">Copy everything</span>@Ui.Icon("copy", "row-chevron")</button>
+        </div>
+        <pre hidden data-text>@FeedbackCommand.ErrorText(e)</pre>
+    </div>
+</section>

@@ -1,7 +1,7 @@
-@model AdminFeedbackList
+@model AdminInbox
 @{
     ViewData["Title"] = "Inbox";
     ViewData["Place"] = AdminPlace.Inbox;
-    ViewData["List"] = new AdminList("_Reports", Model);
-    ViewData["Opens"] = "Open a report to read and answer it.";
+    ViewData["List"] = new AdminList("_Inbox", Model);
+    ViewData["Opens"] = "Open one to read and answer it.";
 }

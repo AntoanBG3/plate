@@ -96,6 +96,8 @@ builder.Services.AddScoped<Plate.Web.Features.Feedback.ParseRunService>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.FeedbackService>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.FeedbackSnapshots>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.FeedbackAdmin>();
+builder.Services.AddScoped<Plate.Web.Features.Feedback.FeedbackInbox>();
+builder.Services.AddSingleton<AnswerUndo>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.Changelog>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.ModelAccuracyReport>();
 builder.Services.AddScoped<Plate.Web.Features.Feedback.LabelScanReport>();

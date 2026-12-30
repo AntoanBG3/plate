@@ -198,8 +198,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         }
 
         var token = await AppFactory.TokenAsync(admin, $"/admin/feedback/{id}");
-        var saved = await AppFactory.PostAsync(admin, $"/admin/feedback/{id}/status", token, new() { ["status"] = "Fixed", ["reply"] = "Fixed, thanks!", ["version"] = "abc1234" });
-        AppFactory.IsRedirectTo(saved, $"/admin/feedback/{id}?fixed=1").Should().BeTrue();
+        var saved = await AppFactory.PostAsync(admin, $"/admin/feedback/{id}/status", token, new() { ["answer"] = "Fixed", ["reply"] = "Fixed, thanks!", ["version"] = "abc1234" });
+        AppFactory.IsRedirectTo(saved, "/admin").Should().BeTrue();
+        await FeedbackTests.PastReplyHoldAsync(fixture, id);
 
         (await reporter.GetStringAsync("/settings")).Should().Contain("count-badge");
         (await reporter.GetStringAsync("/feedback")).Should().Contain("Fixed, thanks!");

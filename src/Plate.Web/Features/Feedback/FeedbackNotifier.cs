@@ -139,7 +139,7 @@ public sealed class FeedbackNotifierWorker(FeedbackNotifier notifier, IServiceSc
     }
 
     private static string ErrorText(ErrorEvent e) =>
-        $"New {e.Origin.ToString().ToLowerInvariant()} error #{e.Id}: {e.Type}\n{ErrorFingerprint.PathTemplate(e.Path)}\nVersion {e.LastVersion}";
+        $"{(e.State == ErrorState.CameBack ? "Back again:" : "New")} {e.Origin.ToString().ToLowerInvariant()} error #{e.Id}: {e.Type}\n{ErrorFingerprint.PathTemplate(e.Path)}\nVersion {e.LastVersion}";
 
     private async Task SendAsync(string text, CancellationToken ct)
     {

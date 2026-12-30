@@ -462,6 +462,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.LastTraceId).HasMaxLength(100);
             e.Property(x => x.FirstVersion).HasMaxLength(40);
             e.Property(x => x.LastVersion).HasMaxLength(40);
+            e.Property(x => x.DealtWithVersion).HasMaxLength(40);
             e.HasIndex(x => x.Fingerprint).IsUnique();
             e.HasIndex(x => x.LastSeenAt);
         });

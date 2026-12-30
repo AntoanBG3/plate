@@ -13,6 +13,7 @@
         ViewData["BackLabel"] = "Settings";
     }
 
+    var justFixed = TempData[AdminList.FixedKey] as int?;
     var anyNew = await Feedback.AnyNewAsync(Context.RequestAborted);
 }
 <div class="admin@(opened ? " has-opened" : "")">
@@ -29,9 +30,19 @@
     <nav class="mode-tabs" aria-label="Admin">
         @foreach (var p in Enum.GetValues<AdminPlace>())
         {
-            <a class="mode-tab@(p == place ? " is-active" : "")" href="@(p == AdminPlace.Inbox ? "/admin" : $"/admin/{p.ToString().ToLowerInvariant()}")" aria-current="@(p == place ? "page" : null)"><span>@p@if (p == AdminPlace.Inbox && anyNew) {<i class="admin-new"><span class="sr-only">, new reports</span></i>}@if (p == place) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
+            <a class="mode-tab@(p == place ? " is-active" : "")" href="@(p == AdminPlace.Inbox ? "/admin" : $"/admin/{p.ToString().ToLowerInvariant()}")" aria-current="@(p == place ? "page" : null)"><span>@p@if (p == AdminPlace.Inbox && anyNew) {<i class="admin-new"><span class="sr-only">, something new</span></i>}@if (p == place) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
         }
     </nav>
+    @if (justFixed is { } done)
+    {
+        @* After "Fixed" the next report is open already, so the way to announce the fix comes along. *@
+        <div class="list admin-fixed">
+            <a class="row row-link" href="/admin/feedback/@done?tell=1#whats-new">
+                <span class="row-main">Tell everyone that #@done is fixed<span class="row-sub" style="display: block">Add it to What's new</span></span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        </div>
+    }
     @if (list is null)
     {
         @RenderBody()

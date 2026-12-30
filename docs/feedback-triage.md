@@ -27,7 +27,8 @@ Logs go to stderr, so stdout can be piped. Add `--json` to any command for JSON.
 - `pilot [--file <csv>|-] [--account <email>] [--check]`: scores the weighed-meal pilot against what Plate gives for each meal's text (`reports/weighed-meal-pilot.md`). Pipe the file in with `docker exec -i ... feedback pilot < file.csv`. One parse of credit per meal; run `--check` first.
 - `labels [--since 30d] [--edited] [--failed]`: label photo reads (SPEC 6.6); `--edited` keeps scans saved with a value changed, which is where misreads show.
 - `label <id>`: what the label model read, the values the form offered and what was saved. `label-photo <id> [n] > file.jpg` gives the nth photo (1 by default; a read can have up to three) while it is kept (30 days); each download is audited.
-- `errors [--since 7d]`: error groups with counts, versions and stacks.
+- `errors [--since 7d]`: error groups with their state, counts, versions and stacks.
+- `dealt-with <error id> [--undo]`: takes an error out of the admin area's Inbox. It comes back by itself if a later version than the running one has it too, so do it once its fix is deployed, or for one that needs no fix.
 - `changelog add --en "..." --bg "..." [--feedback <id>] [--version <sha>]`: a What's new line every user sees once on Today. `changelog list` and `changelog remove <id>` fix mistakes.
 
 Locally against the dev database, use `dotnet run --project src/Plate.Web -- feedback <command>`.

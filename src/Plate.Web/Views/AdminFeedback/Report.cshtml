@@ -2,27 +2,51 @@
 @using Plate.Web.Cli
 @{
     var r = Model.Row;
-    ViewData["Title"] = $"Report #{r.Id}";
-    ViewData["Place"] = AdminPlace.Inbox;
-    ViewData["BackUrl"] = "/admin" + ((AdminFeedbackList)((AdminList)ViewData["List"]!).Model).Filter.Query;
-    ViewData["BackLabel"] = "Inbox";
+    var inbox = (AdminInbox)((AdminList)ViewData["List"]!).Model;
+    var rated = r.Source == FeedbackSource.ParseRating;
+    var title = rated ? $"Meal rated {AdminWords.Of(r.Rating ?? FeedbackRating.Down).ToLowerInvariant()}" : AdminWords.Of(r.Area);
     var language = Model.Context?["language"]?.ToString();
-    var justFixed = Context.Request.Query["fixed"] == "1";
+    var place = inbox.Content.Items.ToList().FindIndex(i => i.Path == $"feedback/{r.Id}") + 1;
+    var typed = TempData[AdminList.TypedReplyKey] as string;
+    var tell = r.Status == FeedbackStatus.Fixed && Context.Request.Query["tell"] == "1";
+    ViewData["Title"] = title;
+    ViewData["Place"] = AdminPlace.Inbox;
+    ViewData["BackUrl"] = "/admin" + inbox.Filter.Query;
+    ViewData["BackLabel"] = "Inbox";
 }
 <header class="page-head">
-    <h1 class="large-title">Report #@r.Id</h1>
-    <p class="subhead">@r.Reporter · @await When.ExactAsync(r.CreatedAt) · @AdminWords.Of(r.Kind) · @AdminWords.Of(r.Area) · from @AdminWords.Of(r.Source).ToLowerInvariant()@(language is null ? "" : $" · writes in {language}")</p>
+    <h1 class="large-title">@title</h1>
+    <p class="subhead">@r.Reporter · @await When.ExactAsync(r.CreatedAt)@(language is null ? "" : $" · writes in {language}")</p>
 </header>
 
 <section class="section">
+    <h2 class="section-title">@(rated ? "Meal" : AdminWords.Of(r.Kind)) #@r.Id @if (place > 0) {<span class="section-aside">@place of @inbox.Content.Items.Count</span>}</h2>
     <div class="list">
         <div class="feedback-item">
-            <div class="feedback-head">
-                <span class="footnote">@(r.Rating is { } rating ? $"Rated {AdminWords.Of(rating).ToLowerInvariant()}" : "Message")@(r.Reasons != ParseReason.None ? ": " + AdminWords.Of(r.Reasons).ToLowerInvariant() : "")</span>
-                <span class="chip@(r.Status == FeedbackStatus.Fixed ? " good" : "")">@AdminWords.Of(r.Status)</span>
-            </div>
-            <p class="feedback-message admin-text">@(r.Message ?? "(no message)")</p>
+            @if (rated && Model.ParseRun is { } typedMeal)
+            {
+                <p class="admin-text">“@typedMeal.Text”</p>
+            }
+            @if (r.Message is not null)
+            {
+                <p class="admin-text">@r.Message</p>
+            }
+            else if (!rated)
+            {
+                <p class="footnote">No message.</p>
+            }
+            @if (r.Reasons != ParseReason.None)
+            {
+                <p class="footnote">@AdminWords.Of(r.Reasons)</p>
+            }
+            <p class="footnote"><span class="chip@(r.Status == FeedbackStatus.Fixed ? " good" : r.Status == FeedbackStatus.NeedsInfo ? " check" : "")">@AdminWords.Of(r.Status)</span>@if (Model.StatusChangedAt is { } changed) {<text> since @await When.ExactAsync(changed)</text>}@(Model.FixedInVersion is { } v ? $", fixed in {v}" : "")</p>
         </div>
+        @if (Model.Screenshot is { } shot)
+        {
+            <a href="/admin/feedback/@r.Id/screenshot" target="_blank" rel="noopener" class="admin-shot">
+                <img src="/admin/feedback/@r.Id/screenshot" width="@shot.Width" height="@shot.Height" alt="Screenshot attached to report @r.Id" loading="lazy" />
+            </a>
+        }
         @if (ViewData["FoodId"] is int foodId)
         {
             <a class="row row-link" href="/admin/foods/@foodId">
@@ -31,78 +55,97 @@
             </a>
         }
     </div>
-    @if (Model.FixedInVersion is not null || Model.StatusChangedAt is not null)
-    {
-        <p class="section-footer">@if (Model.StatusChangedAt is { } changed) {<text>Changed @await When.ExactAsync(changed).</text>}@(Model.FixedInVersion is { } v ? $" Fixed in {v}." : "")</p>
-    }
 </section>
-
-@if (Model.Screenshot is { } shot)
-{
-    <section class="section">
-        <h2 class="section-title">Screenshot</h2>
-        <a href="/admin/feedback/@r.Id/screenshot" target="_blank" rel="noopener" class="list admin-shot">
-            <img src="/admin/feedback/@r.Id/screenshot" width="@shot.Width" height="@shot.Height" alt="Screenshot attached to report @r.Id" loading="lazy" />
-        </a>
-        <p class="section-footer">@shot.ContentType, @(shot.Width)×@shot.Height, @(shot.Bytes / 1024) KB</p>
-    </section>
-}
 
 <section class="section">
-    <h2 class="section-title">Status and reply</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/feedback/@r.Id/status" class="list">
-        <div class="field-row">
-            <label for="status">Status</label>
-            <select id="status" name="status">
-                @foreach (var s in Enum.GetValues<FeedbackStatus>())
-                {
-                    <option value="@s" selected="@(s == r.Status)">@AdminWords.Of(s)</option>
-                }
-            </select>
+    <form method="post" asp-antiforgery="true" action="/admin/feedback/@r.Id/status@(inbox.Filter.Query)" class="list admin-answer">
+        <div class="admin-answer-head">
+            <label for="reply" class="footnote">Reply to @r.Reporter@(language is null ? "" : $", in {language}")</label>
+            <div class="menu-wrap">
+                <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="Other answers">@Ui.Icon("more")</button>
+                <div class="menu" role="menu">
+                    <button type="submit" role="menuitem" name="answer" value="@FeedbackStatus.NeedsInfo">Ask for more detail</button>
+                    <button type="submit" role="menuitem" name="answer" value="@FeedbackStatus.Seen">Reply and keep it open</button>
+                    <button type="submit" role="menuitem" name="answer" value="@FeedbackStatus.New">Mark as new</button>
+                </div>
+            </div>
         </div>
-        <div class="field-row stacked">
-            <label for="reply" class="footnote">Reply the reporter sees@(language is null ? "" : $" (in {language})")</label>
-            <textarea id="reply" name="reply" class="textarea" rows="3" maxlength="@Feedback.MaxReplyLength">@Model.Reply</textarea>
+        <textarea id="reply" name="reply" class="textarea" rows="3" maxlength="@Feedback.MaxReplyLength" placeholder="Optional">@(typed ?? Model.Reply)</textarea>
+        @if (r.Status == FeedbackStatus.Fixed)
+        {
+            <input type="hidden" name="version" value="@Model.FixedInVersion" />
+        }
+        <div class="btn-row">
+            <button type="submit" class="btn btn-secondary" name="answer" value="@FeedbackStatus.Planned">Planned</button>
+            <button type="submit" class="btn btn-primary" name="answer" value="@FeedbackStatus.Fixed">Fixed</button>
+            <button type="submit" class="btn btn-secondary" name="answer" value="@FeedbackStatus.WontFix">Won't do</button>
         </div>
-        <div class="field-row">
-            <label for="version">Fixed in</label>
-            <input id="version" name="version" value="@Model.FixedInVersion" placeholder="@Plate.Web.Features.Diagnostics.AppVersion.Current" autocomplete="off" autocapitalize="off" spellcheck="false" />
-        </div>
-        <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Save</button></div>
     </form>
-    <p class="section-footer">A new reply shows with a badge in the reporter's Settings.</p>
+    <p class="section-footer">Saves the reply and opens the next one. @r.Reporter sees a reply after @((int)Feedback.ReplyHold.TotalSeconds) seconds, so Undo takes it back unread.</p>
 </section>
 
-<section class="section" id="whats-new">
-    <h2 class="section-title">Add to What's new</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/changelog" class="list">
-        <partial name="_ChangelogFields" />
-        <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Add</button></div>
-        <input type="hidden" name="feedbackId" value="@r.Id" />
-        <input type="hidden" name="version" value="@(Model.FixedInVersion ?? Plate.Web.Features.Diagnostics.AppVersion.Current)" />
-    </form>
-    <p class="section-footer">@(justFixed ? "Marked Fixed. If users can see the change, add a line." : "Every user sees it once on Today; the reporter sees \"You reported this\".")</p>
-</section>
-
-@if (Model.ParseRun is { } run)
+@if (r.Status == FeedbackStatus.Fixed)
 {
-    <section class="section">
-        <h2 class="section-title">Parse run <a class="section-aside" href="/admin/parses/@run.Id">open</a></h2>
-        <pre class="admin-pre">@FeedbackCommand.RunText(run, Model.ParseItemIndex)</pre>
-    </section>
-}
-
-@if (Model.Error is { } error)
-{
-    <section class="section">
-        <h2 class="section-title">Error</h2>
-        <pre class="admin-pre">@FeedbackCommand.ErrorText(error)</pre>
-    </section>
-}
-
-<section class="section">
-    <details>
-        <summary class="section-title">Context</summary>
-        <pre class="admin-pre">@FeedbackCommand.ContextText(Model.Context)</pre>
+    <details class="section" id="whats-new" open="@tell">
+        <summary class="section-title">Add to What's new</summary>
+        <form method="post" asp-antiforgery="true" action="/admin/changelog" class="list">
+            <partial name="_ChangelogFields" />
+            <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Add</button></div>
+            <input type="hidden" name="feedbackId" value="@r.Id" />
+            <input type="hidden" name="version" value="@(Model.FixedInVersion ?? Plate.Web.Features.Diagnostics.AppVersion.Current)" />
+        </form>
+        <p class="section-footer">Every user sees it once on Today; @r.Reporter sees "You reported this".</p>
     </details>
+}
+
+<section class="section">
+    <h2 class="section-title">What came with it</h2>
+    <div class="admin-details" data-module="copy-text">
+        @if (Model.ParseRun is { } run)
+        {
+            var foods = ReportDetails.Foods(run, Model.ParseItemIndex);
+            <details class="list admin-more" open="@rated">
+                <summary class="row"><span class="row-main">How it was read</span><span class="row-value">@(foods.Count == 1 ? "1 food" : $"{foods.Count} foods")</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                @foreach (var food in foods)
+                {
+                    <div class="row@(food.Rated ? " is-rated" : "")">
+                        <span class="row-main">
+                            <span class="row-title" style="display: block">@food.Name@if (food.Rated) {<text> </text><span class="chip check">This one</span>}</span>
+                            <span class="row-sub admin-text" style="display: block">@food.Suggested</span>
+                            <span class="row-sub admin-text@(food.Changed ? " is-changed" : "")" style="display: block">@(food.Saved ?? "Not saved")</span>
+                        </span>
+                    </div>
+                }
+                @if (run.ParserError is { } failed)
+                {
+                    <div class="row"><span class="row-main admin-text">@failed</span></div>
+                }
+                <a class="row row-link" href="/admin/parses/@run.Id"><span class="row-main">Open parse @run.Id</span>@Ui.Icon("chevron", "row-chevron")</a>
+            </details>
+        }
+        @if (Model.Error is { } error)
+        {
+            <div class="list">
+                <a class="row row-link" href="/admin/errors/@error.Id@(inbox.Filter.Query)">
+                    <span class="row-main"><span class="row-title" style="display: block">The error</span><span class="row-sub admin-text" style="display: block">@error.Type: @error.Message</span></span>
+                    @Ui.Icon("chevron", "row-chevron")
+                </a>
+            </div>
+        }
+        @if (ReportDetails.About(Model.Context) is { Count: > 0 } about)
+        {
+            <details class="list admin-more">
+                <summary class="row"><span class="row-main">What was on screen</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                <partial name="_DetailRows" model="about" />
+            </details>
+        }
+        <details class="list admin-more">
+            <summary class="row"><span class="row-main">Phone</span><span class="row-value">@ReportDetails.Device(Model.Context)</span>@Ui.Icon("chevron", "row-chevron")</summary>
+            <partial name="_DetailRows" model="ReportDetails.Phone(Model.Context)" />
+        </details>
+        <div class="list">
+            <button type="button" class="row row-link" data-copy><span class="row-main">Copy everything</span>@Ui.Icon("copy", "row-chevron")</button>
+        </div>
+        <pre hidden data-text>@FeedbackCommand.DetailText(Model)</pre>
+    </div>
 </section>

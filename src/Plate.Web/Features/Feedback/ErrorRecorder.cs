@@ -49,6 +49,11 @@ public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider tim
                         .SetProperty(e => e.UserId, e => report.UserId ?? e.UserId)
                         .SetProperty(e => e.Path, path), ct);
                     await CountDayAsync(db, id, now, ct);
+                    if (await CameBackAsync(db, id, version, ct))
+                    {
+                        notifier.EnqueueError(id);
+                    }
+
                     return;
                 }
 
@@ -87,6 +92,16 @@ public partial class ErrorRecorder(IServiceScopeFactory scopes, TimeProvider tim
             log.LogWarning(ex, "Could not record an error.");
         }
     }
+
+    /// <summary>
+    /// Opens an error that was marked dealt with when the running version, a later one, still has it. The version it was
+    /// dealt with in may not have the fix yet, and neither do pages a browser kept from an older one. A failure a page
+    /// handled itself comes without a version (feedback.js) and counts as the running one's, so that it isn't missed.
+    /// </summary>
+    private static async Task<bool> CameBackAsync(AppDbContext db, int id, string? version, CancellationToken ct) =>
+        (version is null || version == AppVersion.Current) && await db.ErrorEvents
+            .Where(e => e.Id == id && e.DealtWithAt != null && e.DealtWithVersion != AppVersion.Current)
+            .ExecuteUpdateAsync(u => u.SetProperty(e => e.DealtWithAt, (DateTimeOffset?)null), ct) > 0;
 
     /// <summary>One more on the group's UTC day (P10), atomically, so concurrent reports never lose a count.</summary>
     private static Task CountDayAsync(AppDbContext db, int errorEventId, DateTimeOffset now, CancellationToken ct)

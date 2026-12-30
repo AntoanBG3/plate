@@ -81,6 +81,15 @@ public enum ErrorOrigin
     Client,
 }
 
+public enum ErrorState
+{
+    Open,
+
+    /// <summary>Seen again in a later version than the one it was dealt with in.</summary>
+    CameBack,
+    DealtWith,
+}
+
 /// <summary>
 /// One text parse: what the parser and matcher suggested and, once confirmed, what the user saved.
 /// The difference is the correction signal (SPEC 11); JSON columns keep the snapshot as it was.
@@ -137,6 +146,9 @@ public class Feedback
 {
     public const int MaxMessageLength = 2000;
     public const int MaxReplyLength = 1000;
+
+    /// <summary>How long a reply is kept from the reporter, so that the admin area's Undo can take it back unread.</summary>
+    public static readonly TimeSpan ReplyHold = TimeSpan.FromSeconds(10);
 
     public int Id { get; set; }
 
@@ -203,6 +215,14 @@ public class ErrorEvent
     public string? LastTraceId { get; set; }
     public string? FirstVersion { get; set; }
     public string? LastVersion { get; set; }
+
+    /// <summary>When the developer marked it dealt with; cleared when it comes back.</summary>
+    public DateTimeOffset? DealtWithAt { get; set; }
+
+    /// <summary>The version that ran when it was last marked dealt with; kept when it comes back.</summary>
+    public string? DealtWithVersion { get; set; }
+
+    public ErrorState State => DealtWithAt is not null ? ErrorState.DealtWith : DealtWithVersion is not null ? ErrorState.CameBack : ErrorState.Open;
 }
 
 /// <summary>
