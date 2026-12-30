@@ -182,7 +182,7 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     }
 
     [Fact]
-    public void The_next_one_is_the_one_under_it_and_after_the_lastSeenthe_first()
+    public void The_next_one_is_the_one_under_it_and_after_the_last_the_first()
     {
         var noon = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
         InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id, LastSeenAt = noon.AddHours(-id) });
@@ -387,6 +387,7 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         var back = await SeenAsync("older", AppVersion.Current, "older");
         var handled = await SeenAsync(null, null);
         await SeenAsync("older", AppVersion.Current);
+        await SeenAsync("older", AppVersion.Current, AppVersion.Current, dealtWith: true);
         await SeenAsync("older", "older", "older");
         var before = AppVersion.RunningSince.ToUniversalTime().AddHours(-1);
         var handledAgain = await SeenAsync(null, null, "older", since: before);
@@ -396,6 +397,7 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         await ReportAsync("A report is no error");
 
         Rows(await PageAsync(admin, "/admin?kind=NewErrors")).Should().BeEquivalentTo($"errors/{fresh}", $"errors/{back}", $"errors/{handled}", $"errors/{handledAgain}");
+        Rows(await PageAsync(admin, "/admin?kind=NewErrors&status=all")).Should().HaveCount(5, "also the one dealt with that began in this version, not the older one dealt with in it");
         Regex.Match(await PageAsync(admin, "/admin/system"), "href=\"/admin\\?kind=NewErrors\".*?</a>", RegexOptions.Singleline).Value.Should().Contain("New in this version").And.Contain("4 errors");
     }
 
