@@ -24,6 +24,30 @@ public class ProfileSettingsTests(AppFixture host) : IClassFixture<AppFixture>
         ["goal"] = "Maintain",
     };
 
+    [Theory]
+    [InlineData("English", "Contains information from <a ", ", which is made available under the <a ")]
+    [InlineData("Bulgarian", "Съдържа информация от <a ", ", която се предоставя при условията на <a ")]
+    public async Task Settings_says_where_the_product_data_is_from_and_links_its_licence(string language, string start, string middle)
+    {
+        var (client, _) = await app.SignedInClientAsync();
+        await AppFactory.PostAsync(client, "/settings/appearance", await AppFactory.TokenAsync(client, "/settings"),
+            new() { ["theme"] = "Dark", ["language"] = language });
+
+        var html = await client.GetStringAsync("/settings");
+
+        html.Should().Contain(start).And.Contain(middle)
+            .And.Contain("href=\"https://world.openfoodfacts.org\"")
+            .And.Contain("href=\"https://opendatacommons.org/licenses/odbl/1-0/\"");
+    }
+
+    [Fact]
+    public void The_licence_of_the_product_data_is_shipped_beside_it()
+    {
+        var notice = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "Seed", "NOTICE.txt"));
+
+        notice.Should().Contain("bg-foods.csv").And.Contain("https://opendatacommons.org/licenses/odbl/1-0/");
+    }
+
     [Fact]
     public async Task The_activity_level_is_saved_and_shown_checked()
     {
