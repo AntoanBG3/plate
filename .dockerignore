@@ -10,3 +10,4 @@ data
 docker/.env
 *.md
 design-samples
+docs/images
