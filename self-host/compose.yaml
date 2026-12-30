@@ -1,0 +1,45 @@
+# Independent of the maintainer's stack. Run ./setup.sh once before using Compose.
+name: plate-self-host
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: plate
+      POSTGRES_USER: plate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./setup.sh first}
+    volumes:
+      - ./state/db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "plate", "-d", "plate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    image: plate-self-host:local
+    pull_policy: never
+    platform: linux/amd64
+    user: "${PLATE_UID:-1000}:${PLATE_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=db;Database=plate;Username=plate;Password=${POSTGRES_PASSWORD:?Run ./setup.sh first}"
+      DataProtection__KeysPath: /keys
+      Plate__PublicUrl: "${PLATE_URL:-http://localhost:8188}"
+      Plate__TimeZone: "${PLATE_TIME_ZONE:-UTC}"
+      ReverseProxy__KnownProxies: "${PLATE_PROXY:-127.0.0.1}"
+      OpenRouter__ApiKey: "${OPENROUTER_API_KEY:-}"
+      OpenFoodFacts__ContactEmail: "${OFF_CONTACT_EMAIL:-}"
+      Security__CspEnforce: "true"
+    ports:
+      - "127.0.0.1:${PLATE_PORT:-8188}:8080"
+    volumes:
+      - ./state/keys:/keys
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

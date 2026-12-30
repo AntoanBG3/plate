@@ -936,6 +936,10 @@ If Cloudflare Access is ever added in front of the whole app (it covers only `/a
 
 ## 10. Deployment
 
+**Standalone installs.** The [self-hosting stack](docs/self-hosting.md) uses its own Compose project, private network, database and keys. Bind only to loopback. `Plate:PublicUrl` is an HTTPS origin or HTTP localhost. Its host controls the host filter and passkey domain, its scheme controls secure cookies and its origin includes the port in invite links, push identification and OpenRouter attribution. Accept one standard forwarded hop from a configured proxy. `Plate:TimeZone` defaults new accounts to UTC in this stack. Without these options the original tunnel, cookies, passkey settings and Europe/Sofia default still apply.
+
+**Original deployment.**
+
 The stack lives at `~/docker/plate` on wizard, like the other stacks. wizard's boot SSD is failing and Docker named volumes live on it outside the nightly backup, so all state uses bind mounts under the stack folder.
 
 **docker-compose.yml** with:
@@ -1234,6 +1238,10 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 - The shared foods of Your foods, "Stop sharing", the Foods admin page and their audit actions (sections 4, 7 and 12).
 - "Something's wrong?" on a food another user added: a private copy, or a report that links to the food in the admin area (sections 7, 11 and 12).
 - **Done when:** at 320 px in Bulgarian the account that added a shared food corrects it and stops sharing it; another account's next log has the new values, while its past entries, saved meals and recipes, a deleted entry brought back by Undo included, show what they showed before; a third account gets 404 for all of it; and the developer corrects and removes one, with the old values in the audit log. At 320 px in Bulgarian another account makes a corrected copy that its next scan finds, while everyone else still gets the shared food, and reports the food.
+
+### Phase 31: Standalone installation
+- Run a release archive or build the checkout without a registry account, domain or tunnel.
+- **Done when:** a fresh install serves login, accepts a new account and keeps its keys and database across setup runs. HTTPS hosts can issue invites for their own domain.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

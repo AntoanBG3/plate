@@ -40,9 +40,11 @@ public static class InviteCommand
                     }
 
                     var (invite, token) = await invites.CreateAsync(null, CliArgs.Option(rest, "--note"), days, ct);
-                    var domain = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Passkeys:ServerDomain"] is { Length: > 0 } d ? d : "plate.peychev.uk";
+                    var instance = scope.ServiceProvider.GetRequiredService<InstanceSettings>();
+                    var domain = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Passkeys:ServerDomain"];
+                    var origin = instance.PublicUrl is null && !string.IsNullOrEmpty(domain) ? $"https://{domain}" : instance.Origin;
                     o.WriteLine($"Invite {invite.Id}{(invite.Note is null ? "" : $" ({invite.Note})")}, valid until {Time(invite.ExpiresAt)}:");
-                    o.WriteLine($"https://{domain}/join/{token}");
+                    o.WriteLine($"{origin}/join/{token}");
                     o.WriteLine("The link is shown only now. Send it yourself; the app sends no email.");
                     return 0;
 

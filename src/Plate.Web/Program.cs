@@ -33,6 +33,12 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+var instance = InstanceSettings.Read(config);
+builder.Services.AddSingleton(instance);
+if (instance.PublicUrl is { } publicUrl)
+{
+    builder.Services.PostConfigure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptions>(o => o.AllowedHosts = [publicUrl.IdnHost]);
+}
 
 // The CLI commands print to stdout for piping over SSH (feedback attachments are raw bytes), so their logs go to stderr.
 if (args.Length > 0 && args[0] is FeedbackCommand.Name or RoleCommand.Name or AiCommand.Name or AdminCommand.Name
@@ -155,7 +161,7 @@ void OpenRouterClient(HttpClient c)
 {
     c.BaseAddress = openRouterUrl;
     // Optional attribution headers OpenRouter shows in its usage logs.
-    c.DefaultRequestHeaders.Add("HTTP-Referer", "https://plate.peychev.uk");
+    c.DefaultRequestHeaders.Add("HTTP-Referer", instance.Origin);
     c.DefaultRequestHeaders.Add("X-Title", "Plate");
 }
 void AddOpenRouter<T>(int seconds, string label) where T : class =>
@@ -251,11 +257,12 @@ builder.Services
 
 // __Host- cookies must be Secure with Path=/ and no Domain; local development runs over plain http. The browser
 // tests also run over http://localhost (no trusted certificate), so they turn this off with Auth:HostCookies.
-var hostCookies = config.GetValue("Auth:HostCookies", !builder.Environment.IsDevelopment());
+var hostCookies = instance.PublicUrl is { } site ? site.Scheme == "https"
+    : config.GetValue("Auth:HostCookies", !builder.Environment.IsDevelopment());
 // The passkey relying party: the public host name in production; unset locally, where the request's host is used.
 builder.Services.Configure<IdentityPasskeyOptions>(o =>
 {
-    if (config["Passkeys:ServerDomain"] is { Length: > 0 } domain)
+    if ((instance.PublicUrl?.IdnHost ?? config["Passkeys:ServerDomain"]) is { Length: > 0 } domain)
     {
         o.ServerDomain = domain;
     }
@@ -312,12 +319,14 @@ if (config["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
 
-// Behind cloudflared every request arrives from the tunnel container. Trust only it, and take the
-// client address from CF-Connecting-IP so login rate limiting sees real clients.
+// The original tunnel supplies CF-Connecting-IP. Other deployments use a single standard proxy hop.
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.ForwardedForHeaderName = "CF-Connecting-IP";
+    if (instance.PublicUrl is null)
+    {
+        o.ForwardedForHeaderName = "CF-Connecting-IP";
+    }
     o.RequireHeaderSymmetry = false;
     o.ForwardLimit = 1;
     o.KnownIPNetworks.Clear();
@@ -325,6 +334,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     foreach (var proxy in (config["ReverseProxy:KnownProxies"] ?? "172.30.0.10").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
     {
         o.KnownProxies.Add(IPAddress.Parse(proxy));
+    }
+    if (o.KnownProxies.Count == 0)
+    {
+        o.ForwardedHeaders = ForwardedHeaders.None;
     }
 });
 

@@ -33,30 +33,26 @@ Plate puts your next workout, remaining calories, and weight trend on one screen
 
 ## Quickstart
 
-You'll need Git, Docker with a current version of Compose, and support for Linux AMD64 containers. Docker builds the app and runs PostgreSQL alongside it. No API key is required.
+Use Docker with Compose, OpenSSL and a shell on a machine that runs Linux AMD64 containers. No domain, registry login or API key is required.
 
 ```sh
-git clone https://github.com/AntoanBG3/plate.git
-cd plate
-mkdir -p keys data
-cp docker/.env.example docker/.env
+base=https://github.com/AntoanBG3/plate/releases/latest/download
+curl -fLO "$base/plate-linux-amd64.tar.gz"
+curl -fLO "$base/SHA256SUMS"
+sha256sum -c SHA256SUMS && tar xzf plate-linux-amd64.tar.gz
+cd plate-self-host
+./setup.sh
 ```
 
-Set `POSTGRES_PASSWORD` in your new `docker/.env` file to a random password. On Linux, make sure the app container (UID 1000) can write to `keys/`. Then build and start Plate.
+Already have the source? Run `cd self-host && ./setup.sh` from the checkout instead. The script builds the image locally when there is no release archive.
+
+Once [localhost:8188/health](http://localhost:8188/health) returns `ok`, create your first account. Replace the example email and name, then enter a password of at least 12 characters at the prompt.
 
 ```sh
-docker compose -f docker/docker-compose.yml \
-  -f docker/docker-compose.build.yml \
-  -f docker/docker-compose.local.yml up -d --build
+docker compose exec app dotnet Plate.Web.dll create-user --email alex@example.test --name Alex
 ```
 
-Once [localhost:8088/health](http://localhost:8088/health) returns `ok`, create your first account. Replace the example email and name, then enter a password of at least 12 characters at the prompt.
-
-```sh
-docker exec -it plate-app dotnet Plate.Web.dll create-user --email alex@example.test --name Alex
-```
-
-Open **[localhost:8088](http://localhost:8088)** and sign in. This setup uses development settings and only accepts connections from this computer. For access from your phone, follow [Self-hosting](#self-hosting).
+Open **[localhost:8188](http://localhost:8188)** and sign in. For access from your phone, [set up HTTPS](docs/self-hosting.md#https).
 
 ## Plate in action
 
@@ -78,18 +74,7 @@ Plate starts with a maintenance estimate from your profile. Once you have enough
 
 ## Self-hosting
 
-Plate runs on ASP.NET Core and PostgreSQL 18. The production [Compose file](docker/docker-compose.yml) uses Cloudflare Tunnel and stores persistent state in the checkout. Review the [example environment file](docker/.env.example) and [hosting guide](docs/hosting.md) before deploying.
-
-<details>
-<summary><strong>Set up HTTPS and install Plate on iPhone</strong></summary>
-
-Use the same `docker/.env`, `keys/`, and `data/` preparation as in the quickstart. Set the allowed hosts, passkey domain, and trusted proxy for your deployment. Connect the proxy to the external `tunnel` network. The reference Cloudflare public hostname maps `plate.peychev.uk` to `http://plate-app:8080`. Use your own domain and apply Cloudflare Access only to `/admin`.
-
-With access to the prebuilt image, start the stack with `docker compose -f docker/docker-compose.yml up -d`. To build locally, use the quickstart command without `-f docker/docker-compose.local.yml`.
-
-On iPhone, open your HTTPS site in Safari, sign in, and choose **Share → Add to Home Screen → Add**. Plate also shows [installation instructions](docs/usage.md#installing-on-iphone) under **Settings**.
-
-</details>
+The [standalone stack](self-host/compose.yaml) runs Plate and PostgreSQL 18 on a private Docker network. Only Plate is reachable on localhost. Setup generates a database password and stores your settings in `.env` and persistent data in `state/`. See the [hosting guide](docs/self-hosting.md) for HTTPS, backups, updates and optional integrations.
 
 <details>
 <summary><strong>Invite someone or manage an account</strong></summary>
@@ -97,34 +82,22 @@ On iPhone, open your HTTPS site in Safari, sign in, and choose **Share → Add t
 There is no public registration. Use the quickstart's `create-user` command or create a single-use invite on the host. Copy the link when it appears. Plate shows it only once.
 
 ```sh
-docker exec plate-app dotnet Plate.Web.dll invite create --expires 7d
+docker compose exec app dotnet Plate.Web.dll invite create --expires 7d
 ```
 
 To reset a password, substitute the account email and enter the new password at the prompt.
 
 ```sh
-docker exec -it plate-app dotnet Plate.Web.dll reset-password --email alex@example.test
+docker compose exec app dotnet Plate.Web.dll reset-password --email alex@example.test
 ```
 
 To **permanently delete an account**, use the following command and re-enter the email to confirm.
 
 ```sh
-docker exec -it plate-app dotnet Plate.Web.dll delete-user --email alex@example.test
+docker compose exec app dotnet Plate.Web.dll delete-user --email alex@example.test
 ```
 
 See [Users and invites](docs/administration.md#users-and-invites) for account recovery and passkeys.
-
-</details>
-
-<details>
-<summary><strong>Back up and restore</strong></summary>
-
-Make two changes to the host backup job.
-
-1. Create a custom-format dump with `pg_dump -Fc` and verify it with `pg_restore --list`.
-2. Exclude the live `plate/db/` directory from the file copy. Keep `keys/`, `data/`, and `docker/.env` in the protected backup.
-
-To restore, stop the app, load the verified dump into a fresh database with `pg_restore --no-owner`, and restart the app. The [backup and recovery guide](docs/hosting.md#backups) includes the commands and an isolated restore drill.
 
 </details>
 
@@ -133,7 +106,8 @@ To restore, stop the app, load the verified dump into a fresh database with `pg_
 | Guide | Topics |
 | --- | --- |
 | [Using Plate](docs/usage.md) | Training, food, targets, reminders, [iPhone checks](docs/iphone-checklist.md) and data export |
-| [Hosting](docs/hosting.md) | [Configuration](docs/hosting.md#configuration), Cloudflare, backups, [deploying from anywhere](docs/hosting.md#deploying-from-anywhere) and [updating base images](docs/hosting.md#updating-base-images) |
+| [Self-hosting](docs/self-hosting.md) | Setup, HTTPS, account creation, backups and upgrades |
+| [Original deployment](docs/hosting.md) | [Configuration](docs/hosting.md#configuration), Cloudflare, backups, [deploying from anywhere](docs/hosting.md#deploying-from-anywhere) and [updating base images](docs/hosting.md#updating-base-images) |
 | [Administration](docs/administration.md) | [Admin](docs/administration.md#admin), optional integrations, [CLI commands](docs/administration.md#cli-reference) and [feedback triage](docs/feedback-triage.md) |
 | [Development](docs/development.md) | Architecture, local setup, tests, translations and [screenshot tools](design-samples/README.md) |
 | [Engineering notes](SPEC.md) | Calculation rules, data model, [project conventions](AGENTS.md), [performance plan](docs/plans/2026-11-05-performance-plan.md) and [probes](tools/perf/README.md) |

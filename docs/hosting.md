@@ -2,7 +2,7 @@
 
 [Plate](../README.md) · [Documentation](../README.md#documentation)
 
-The [local quickstart](../README.md#quickstart) runs on localhost. This guide describes the production setup on the original host, `wizard`. For your own server, replace the domain, proxy address, tunnel and backup paths below. The base Compose file expects an external Docker network named `tunnel` and publishes no host port.
+For a new installation, follow [Self-hosting Plate](self-hosting.md). This guide describes the original deployment on `wizard`. Its Compose file expects an external Docker network named `tunnel` and publishes no host port.
 
 ## Configuration
 

@@ -2,6 +2,8 @@
 
 [Plate](../README.md) · [Documentation](../README.md#documentation)
 
+For a [standalone install](self-hosting.md), run the commands from the directory with `compose.yaml`. Replace `ssh wizard docker exec plate-app` or `ssh -t wizard docker exec -it plate-app` with `docker compose exec app`. Web administration needs separate Cloudflare Access configuration.
+
 The examples use SSH to the production host, `wizard`. On the Docker host itself, drop `ssh wizard` or `ssh -t wizard`. Run the commands against the instance you intend to change.
 
 ## Users and invites
