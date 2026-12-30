@@ -119,10 +119,10 @@ public class FoodEstimatorTests(PostgresFixture fixture) : IClassFixture<Postgre
     public void Reads_the_persisted_estimate_model()
     {
         const string json = """
-            {"description":"Голям дюнер","per100":{"kcal":250},"confidence":"Low","notes":[],"estimateModel":"google/gemini-4-carbon"}
+            {"description":"Голям дюнер","per100":{"kcal":250},"confidence":"Low","notes":[],"estimateModel":"google/gemini-helium"}
             """;
 
-        FeedbackJson.Read<ResolvedRow>(json)!.EstimateModel.Should().Be("google/gemini-4-carbon");
+        FeedbackJson.Read<ResolvedRow>(json)!.EstimateModel.Should().Be("google/gemini-helium");
     }
 
     private static OpenRouterSettings Store(UserScope s, string key = "", string model = "") =>

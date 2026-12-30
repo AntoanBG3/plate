@@ -123,7 +123,7 @@ public static class ReportDetails
         return rows;
     }
 
-    /// <summary>"google/gemini-3.5-flash, 0.9 s".</summary>
+    /// <summary>"google/gemini-helium, 0.9 s".</summary>
     internal static string Took(string? model, int ms) => (model is null ? "" : model + ", ") + (ms / 1000m).ToString("0.0", CultureInfo.InvariantCulture) + "\u00a0s";
 
     internal static string Grams(decimal grams) => Number(grams) + " g";

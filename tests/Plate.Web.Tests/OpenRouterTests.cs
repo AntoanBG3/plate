@@ -26,7 +26,7 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
 
     public const string Models = """
         {"data":[
-          {"id":"google/gemini-3.5-flash-lite","name":"Google: Gemini 3.5 Flash Lite","architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},
+          {"id":"google/gemini-helium","name":"Google: Gemini Helium","architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},
            "pricing":{"prompt":"0.0000003","completion":"0.0000025"},
            "supported_parameters":["reasoning","response_format","structured_outputs","temperature"],
            "reasoning":{"mandatory":true,"supported_efforts":["high","medium","low","minimal"]}},
@@ -204,9 +204,9 @@ public class OpenRouterCatalogTests
     {
         var models = (await new StubOpenRouter().Catalog().ListAsync(default))!;
 
-        models.Select(m => m.Id).Should().Equal("google/gemini-3.5-flash-lite", "openai/gpt-x");
+        models.Select(m => m.Id).Should().Equal("google/gemini-helium", "openai/gpt-x");
         var gemini = models[0];
-        gemini.Should().Match<OpenRouterModel>(m => m.Provider == "Google" && m.Name == "Gemini 3.5 Flash Lite"
+        gemini.Should().Match<OpenRouterModel>(m => m.Provider == "Google" && m.Name == "Gemini Helium"
             && m.PromptPerMillion == 0.3m && m.CompletionPerMillion == 2.5m && m.SupportsTemperature && m.LowestEffort == "minimal");
         gemini.Price.ToString().Should().Be("$0.30 in, $2.50 out per million tokens");
         models[1].LowestEffort.Should().Be("none", "reasoning is optional for that model");
@@ -217,7 +217,7 @@ public class OpenRouterCatalogTests
     {
         var models = (await new StubOpenRouter().Catalog().ListAsync(default))!;
 
-        models.Single(m => m.Id == "google/gemini-3.5-flash-lite").AcceptsImages.Should().BeTrue();
+        models.Single(m => m.Id == "google/gemini-helium").AcceptsImages.Should().BeTrue();
         models.Single(m => m.Id == "openai/gpt-x").AcceptsImages.Should().BeFalse();
     }
 
@@ -227,13 +227,13 @@ public class OpenRouterCatalogTests
         var stub = new StubOpenRouter
         {
             CatalogJson = StubOpenRouter.Models
-                .Replace("\"id\":\"google/gemini-3.5-flash-lite\",", "\"id\":\"google/gemini-3.5-flash-lite\",\"created\":1784592000,\"expiration_date\":\"2027-01-31\","),
+                .Replace("\"id\":\"google/gemini-helium\",", "\"id\":\"google/gemini-helium\",\"created\":1784592000,\"expiration_date\":\"2027-01-31\","),
         };
 
         var models = (await stub.Catalog().ListAsync(default))!;
 
         stub.CatalogQueries.Should().Equal("?sort=top-weekly");
-        var gemini = models.Single(m => m.Id == "google/gemini-3.5-flash-lite");
+        var gemini = models.Single(m => m.Id == "google/gemini-helium");
         gemini.Rank.Should().Be(0);
         gemini.Created.Should().Be(DateTimeOffset.FromUnixTimeSeconds(1784592000));
         gemini.Expires.Should().Be(new DateOnly(2027, 1, 31));
@@ -554,7 +554,7 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
-        (await Store(s).ListModelsAsync(AiTask.Label, default))!.Select(m => m.Id).Should().Equal(AiTasks.Off, "google/gemini-3.5-flash-lite");
+        (await Store(s).ListModelsAsync(AiTask.Label, default))!.Select(m => m.Id).Should().Equal(AiTasks.Off, "google/gemini-helium");
     }
 
     [Theory]
@@ -610,7 +610,7 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
             // A model picked before the split is stored under the old name and keeps working for the parser.
             s.Db.AppSettings.Add(new AppSetting { Name = "OpenRouter:Model", Value = "openai/gpt-x", UpdatedAt = DateTimeOffset.UtcNow });
             await s.Db.SaveChangesAsync();
-            (await Store(s, model: "google/gemini-3.5-flash-lite").GetModelAsync(AiTask.Parser, default)).Should().Be("openai/gpt-x");
+            (await Store(s, model: "google/gemini-helium").GetModelAsync(AiTask.Parser, default)).Should().Be("openai/gpt-x");
         }
         finally
         {
@@ -690,14 +690,14 @@ public class OpenRouterParserTests
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(
             """{"items":[{"nameEn":"cottage cheese","nameOriginal":"извара","grams":200,"amountGiven":false,"state":"na","preparation":null,"assumption":"приех 200 г","kcalPer100g":98,"proteinPer100g":11,"carbsPer100g":3.4,"fatPer100g":4.3,"fiberPer100g":null,"saturatedFatPer100g":null}]}"""));
 
-        var result = await stub.Parser().ParseAsync("извара", "sk-or-v1-key", "google/gemini-3.5-flash-lite", default);
+        var result = await stub.Parser().ParseAsync("извара", "sk-or-v1-key", "google/gemini-helium", default);
 
         result.Items.Single().AmountGiven.Should().BeFalse();
         var item = stub.SentBody!["response_format"]!["json_schema"]!["schema"]!["properties"]!["items"]!["items"]!;
         item["properties"]!["amountGiven"]!["type"]!.GetValue<string>().Should().Be("boolean");
         item["required"]!.AsArray().Select(n => n!.GetValue<string>()).Should().Contain("amountGiven");
 
-        var old = await new StubOpenRouter().Parser().ParseAsync("1 banana", "sk-or-v1-key", "google/gemini-3.5-flash-lite", default);
+        var old = await new StubOpenRouter().Parser().ParseAsync("1 banana", "sk-or-v1-key", "google/gemini-helium", default);
         old.Items.Single().AmountGiven.Should().BeTrue("an answer without the field never has its amount replaced");
     }
 
@@ -729,11 +729,11 @@ public class OpenRouterParserTests
     {
         var stub = new StubOpenRouter();
 
-        (await stub.Parser().TestAsync("sk-or-v1-key", "google/gemini-3.5-flash-lite", default)).Should().BeNull();
+        (await stub.Parser().TestAsync("sk-or-v1-key", "google/gemini-helium", default)).Should().BeNull();
 
         stub.SentKey.Should().Be("sk-or-v1-key");
         var body = stub.SentBody!;
-        body["model"]!.GetValue<string>().Should().Be("google/gemini-3.5-flash-lite");
+        body["model"]!.GetValue<string>().Should().Be("google/gemini-helium");
         body["response_format"]!["type"]!.GetValue<string>().Should().Be("json_schema");
         body["response_format"]!["json_schema"]!["strict"]!.GetValue<bool>().Should().BeTrue();
         body["response_format"]!["json_schema"]!["schema"]!["additionalProperties"]!.GetValue<bool>().Should().BeFalse();
@@ -759,7 +759,7 @@ public class OpenRouterParserTests
     {
         var stub = new StubOpenRouter(status, """{"error":{"message":"nope"}}""");
 
-        (await stub.Parser().TestAsync("sk-or-v1-key", "google/gemini-3.5-flash-lite", default))!.ToString().Should().Contain(expected);
+        (await stub.Parser().TestAsync("sk-or-v1-key", "google/gemini-helium", default))!.ToString().Should().Contain(expected);
     }
 }
 
@@ -776,7 +776,7 @@ public class OpenRouterNamerTests
     {
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion("""{"names":[{"index":0,"name":"Chicken breast","status":"raw"},{"index":1,"name":"White rice","status":null}]}"""));
 
-        var names = await stub.Namer().NameAsync(Two, "sk-or-v1-key", "google/gemini-3.5-flash-lite", default);
+        var names = await stub.Namer().NameAsync(Two, "sk-or-v1-key", "google/gemini-helium", default);
 
         names.Should().Equal(new FoodName("Chicken breast", "raw"), new FoodName("White rice", null));
         stub.Calls.Should().Be(1);
@@ -844,7 +844,7 @@ public class OpenRouterLabelReaderTests
     {
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran));
 
-        await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+        await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         var content = stub.SentBody!["messages"]![1]!["content"]!.AsArray();
         content.Count.Should().Be(2);
@@ -857,7 +857,7 @@ public class OpenRouterLabelReaderTests
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran));
 
         await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg"), new LabelImage(Png, "image/png"), new LabelImage(Jpeg, "image/jpeg")],
-            "k", "google/gemini-3.5-flash-lite", default);
+            "k", "google/gemini-helium", default);
 
         var content = stub.SentBody!["messages"]![1]!["content"]!.AsArray();
         content.Count.Should().Be(4);
@@ -873,11 +873,11 @@ public class OpenRouterLabelReaderTests
     {
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran));
 
-        await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "sk-test", "google/gemini-3.5-flash-lite", default);
+        await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "sk-test", "google/gemini-helium", default);
 
         stub.SentKey.Should().Be("sk-test");
         var body = stub.SentBody!;
-        body["model"]!.GetValue<string>().Should().Be("google/gemini-3.5-flash-lite");
+        body["model"]!.GetValue<string>().Should().Be("google/gemini-helium");
         body["messages"]![1]!["content"]![1]!["image_url"]!["url"]!.GetValue<string>().Should().StartWith("data:image/jpeg;base64,/9j/");
         body["response_format"]!["json_schema"]!["strict"]!.GetValue<bool>().Should().BeTrue();
         body["provider"]!["require_parameters"]!.GetValue<bool>().Should().BeTrue();
@@ -888,10 +888,10 @@ public class OpenRouterLabelReaderTests
     public async Task Reads_the_answer_into_a_label_reading()
     {
         var result = await new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran)).Label()
-            .ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+            .ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         result.Error.Should().BeNull();
-        result.Model.Should().Be("google/gemini-3.5-flash-lite");
+        result.Model.Should().Be("google/gemini-helium");
         result.Raw.Should().Be(Ayran);
         result.Reading.Should().Be(new LabelReading(true, "Айрян", null, LabelBasis.Per100ml, null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null));
     }
@@ -900,7 +900,7 @@ public class OpenRouterLabelReaderTests
     public async Task An_unreadable_answer_fails_and_keeps_what_came_back()
     {
         var result = await new StubOpenRouter(completion: StubOpenRouter.Completion("not json")).Label()
-            .ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+            .ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         result.Reading.Should().BeNull();
         result.Error.Should().Be(new Plate.Core.Text.LocalText("Couldn't read the label. Enter the values by hand."));
@@ -913,7 +913,7 @@ public class OpenRouterLabelReaderTests
         var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran));
         stub.Statuses.Enqueue(HttpStatusCode.BadGateway);
 
-        var result = await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+        var result = await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         result.Reading.Should().NotBeNull();
         stub.Calls.Should().Be(2);
@@ -926,7 +926,7 @@ public class OpenRouterLabelReaderTests
         var reader = stub.Label();
         reader.AttemptTimeout = TimeSpan.FromMilliseconds(50);
 
-        var result = await reader.ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+        var result = await reader.ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         result.Error.Should().Be(new Plate.Core.Text.LocalText("Couldn't read the label. Enter the values by hand."));
         stub.Calls.Should().Be(1);
@@ -939,7 +939,7 @@ public class OpenRouterLabelReaderTests
         var reader = stub.Label();
         reader.AttemptTimeout = TimeSpan.FromMilliseconds(100);
 
-        var result = await reader.ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-3.5-flash-lite", default);
+        var result = await reader.ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
 
         stub.CatalogCancelled.Should().BeTrue();
         stub.CatalogCalls.Should().Be(1);
@@ -953,11 +953,11 @@ public class OpenRouterLabelReaderTests
     {
         const string sample = """{"is_label":true,"name":null,"brand":null,"basis":"per_100g","serving_grams":null,"energy_kcal":250,"energy_kj":1046,"protein":10,"carbs":30,"fat":10,"saturated_fat":4,"fiber":2}""";
         var right = new StubOpenRouter(completion: StubOpenRouter.Completion(sample));
-        (await right.Label().TestAsync("k", "google/gemini-3.5-flash-lite", default)).Should().BeNull();
+        (await right.Label().TestAsync("k", "google/gemini-helium", default)).Should().BeNull();
         right.SentBody!["messages"]![1]!["content"]![1]!["image_url"]!["url"]!.GetValue<string>().Length.Should().BeGreaterThan(10_000, "the real sample photo is sent");
 
         var wrong = new StubOpenRouter(completion: StubOpenRouter.Completion(sample.Replace("\"energy_kcal\":250", "\"energy_kcal\":205")));
-        (await wrong.Label().TestAsync("k", "google/gemini-3.5-flash-lite", default)).Should()
+        (await wrong.Label().TestAsync("k", "google/gemini-helium", default)).Should()
             .Be(new Plate.Core.Text.LocalText("The model misread the sample label (read {0} kcal, expected {1}).", "205", 250m));
     }
 }

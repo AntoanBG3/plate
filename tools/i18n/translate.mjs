@@ -4,7 +4,7 @@
 //   node tools/i18n/translate.mjs [--all] [--dry-run]           # fills in strings.bg.json
 //
 // Only keys missing from strings.bg.json are sent unless --all is given. The API key is read from OPENROUTER_API_KEY
-// or ~/.config/plate/openrouter-key; the model from OPENROUTER_MODEL (see the default below), the reasoning effort
+// or ~/.config/plate/openrouter-key; the model from OPENROUTER_MODEL (default in ../foods/lib.mjs), the reasoning effort
 // from OPENROUTER_EFFORT.
 // Review the output by hand before committing: this produces a draft, not the final text.
 import fs from "node:fs";
@@ -104,9 +104,6 @@ Hard rules
 - Return every input string, with "en" copied exactly.
 `;
 
-// A strong writer rather than a fast model: these strings are few and the user reads every one.
-const defaultModel = "google/gemini-4-carbon";
-
 async function main() {
     const all = process.argv.includes("--all");
     const dryRun = process.argv.includes("--dry-run");
@@ -126,8 +123,7 @@ async function main() {
     }
 
     // Imported here because the shared helpers create a folder when loaded, which a test of mergeTranslations must not do.
-    const { llm } = await import("../foods/lib.mjs");
-    const model = process.env.OPENROUTER_MODEL || defaultModel;
+    const { llm, defaultModel: model } = await import("../foods/lib.mjs");
     const translate = (batch) => llm({
         model,
         system: BRIEF,
