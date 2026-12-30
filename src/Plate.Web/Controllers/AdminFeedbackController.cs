@@ -145,7 +145,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     }
 
     [HttpGet("parses")]
-    public async Task<IActionResult> Parses(bool flagged, string? since, CancellationToken ct) =>
+    public async Task<IActionResult> Parses(string? since, CancellationToken ct, bool flagged = true) =>
         View(await ParsesAsync(flagged, since, ct));
 
     private async Task<AdminParseList> ParsesAsync(bool flagged, string? since, CancellationToken ct)
@@ -155,7 +155,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     }
 
     [HttpGet("parses/{id:int}")]
-    public async Task<IActionResult> Parse(int id, bool flagged, string? since, CancellationToken ct)
+    public async Task<IActionResult> Parse(int id, string? since, CancellationToken ct, bool flagged = true)
     {
         var run = await admin.ParseRunAsync(id, ct) ?? throw new NotFoundException();
         ViewData["List"] = new AdminList("_Parses", await ParsesAsync(flagged, since, ct), $"{id}");

@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Nutrition;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Localization;
 
@@ -21,6 +22,17 @@ public static class AdminWords
         InboxKind.RatedUp => "Meals rated up",
         _ => Of(kind),
     };
+
+    /// <summary>What was changed before saving a parse: "Another food, other amount".</summary>
+    public static string OfCorrections(ParseCorrection corrections)
+    {
+        var words = string.Join(", ", new (ParseCorrection Flag, string Words)[]
+        {
+            (ParseCorrection.MatchChanged, "another food"), (ParseCorrection.StateChanged, "cooked or raw changed"), (ParseCorrection.GramsChanged, "other amount"),
+            (ParseCorrection.ValuesEdited, "values edited"), (ParseCorrection.DescriptionEdited, "other name"), (ParseCorrection.Removed, "left out"),
+        }.Where(c => corrections.HasFlag(c.Flag)).Select(c => c.Words));
+        return words.Length == 0 ? "" : char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     /// <summary>What somebody wrote; for a rating without words, what was typed and what was wrong with it.</summary>
     public static string OfReport(FeedbackRow report, string? meal)

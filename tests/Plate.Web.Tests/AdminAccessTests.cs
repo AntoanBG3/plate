@@ -318,7 +318,7 @@ public class AdminAccessTests(PostgresFixture fixture) : IDisposable, IClassFixt
             }
         }
 
-        found.Should().Be(8, "two forms make a reset link, and the photos have a button to their own page");
+        found.Should().Be(7, "the photos have a button to their own page");
     }
 
     private async Task OpensAsync(HttpClient client, TimeSpan later)

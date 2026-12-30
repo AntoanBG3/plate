@@ -33,7 +33,7 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     [InlineData("/admin/foods", "/admin/food")]
     [InlineData("/admin/foods?q=rye%20bread", "/admin/food?q=rye%20bread")]
     [InlineData("/admin/users", "/admin/people")]
-    [InlineData("/admin/users/some-id/reset-link", "/admin/people")]
+    [InlineData("/admin/users/some-id/reset-link", "/admin/users/some-id")]
     public async Task The_earlier_addresses_lead_to_the_new_places(string from, string to)
     {
         var admin = await AdminTests.UnlockedDevAsync(app);

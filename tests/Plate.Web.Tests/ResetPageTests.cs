@@ -67,16 +67,17 @@ public partial class ResetPageTests(PostgresFixture fixture) : IDisposable, ICla
         link.Should().StartWith("https://localhost/reset/");
         html.Should().Contain("data-module=\"invite-link\"").And.Contain(email);
 
-        var again = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/people"));
+        var again = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/users/{userId}"));
         var token = link["https://localhost/reset/".Length..];
-        again.Should().NotContain(token).And.Contain("reset link until").And.Contain("Revoke");
+        again.Should().NotContain(token).And.Contain("A reset link is open").And.Contain("Revoke").And.Contain("Make a new link");
+        (await admin.GetStringAsync("/admin/people")).Should().Contain("Reset link open", "the list says so too");
 
         var resetPage = WebUtility.HtmlDecode(await app.NewClient().GetStringAsync(new Uri(link).PathAndQuery));
         resetPage.Should().Contain(email).And.Contain("name=\"password\"");
 
         await using var db = fixture.CreateContext(null);
         var resetId = await db.PasswordResets.Where(r => r.UserId == userId).Select(r => r.Id).SingleAsync();
-        AppFactory.IsRedirectTo(await PostAdminAsync(admin, $"/admin/users/reset-links/{resetId}/revoke"), "/admin/people").Should().BeTrue();
+        AppFactory.IsRedirectTo(await PostAdminAsync(admin, $"/admin/users/reset-links/{resetId}/revoke"), $"/admin/users/{userId}").Should().BeTrue();
 
         var afterRevoke = WebUtility.HtmlDecode(await app.NewClient().GetStringAsync(new Uri(link).PathAndQuery));
         afterRevoke.Should().Contain("This reset link is no longer valid.").And.NotContain("name=\"password\"");

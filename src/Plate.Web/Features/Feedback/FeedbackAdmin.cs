@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Plate.Core.Domain;
@@ -18,7 +19,7 @@ public record FeedbackDetail(FeedbackRow Row, string? Reply, string? FixedInVers
 public record ParseRunDetail(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, string? AiModel, string? MatchModel, int ParserMs, int MatchMs,
     string? ParserError, JsonNode? Parsed, JsonNode? Resolved, JsonNode? Saved, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt,
     IReadOnlyList<(int? Item, FeedbackRating? Rating, ParseReason Reasons, string? Message)> Ratings, int? NamerMs = null, int? TotalMs = null, int? EstimateMs = null,
-    bool FromPhoto = false);
+    bool FromPhoto = false, IReadOnlyDictionary<int, string>? SavedFoods = null);
 
 /// <summary>A report as it was before an answer, and when that was given.</summary>
 public record ReportBefore(int Id, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
@@ -352,7 +353,20 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             .ToListAsync(ct);
         return new ParseRunDetail(run.Id, run.CreatedAt, await ReporterAsync(run.UserId, ct), run.Text, run.AiModel, run.MatchModel, run.ParserMs, run.MatchMs,
             run.ParserError, JsonNode.Parse(run.Parsed), JsonNode.Parse(run.Resolved), run.Saved is null ? null : JsonNode.Parse(run.Saved),
-            run.Corrections, run.ConfirmedAt, ratings.Select(r => (r.ParseItemIndex, r.Rating, r.Reasons, r.Message)).ToList(), run.NamerMs, run.TotalMs, run.EstimateMs, run.FromPhoto);
+            run.Corrections, run.ConfirmedAt, ratings.Select(r => (r.ParseItemIndex, r.Rating, r.Reasons, r.Message)).ToList(), run.NamerMs, run.TotalMs, run.EstimateMs, run.FromPhoto,
+            await SavedFoodsAsync(run, ct));
+    }
+
+    /// <summary>The names of the foods a parse was saved with, by id; the stored rows have only the id.</summary>
+    private async Task<IReadOnlyDictionary<int, string>?> SavedFoodsAsync(ParseRun run, CancellationToken ct)
+    {
+        if (run.Saved is null || run.Corrections == ParseCorrection.None)
+        {
+            return null;
+        }
+
+        var ids = JsonSerializer.Deserialize<List<SavedRow>>(run.Saved, FeedbackJson.Options)!.Select(r => r.FoodItemId).OfType<int>().Distinct().ToList();
+        return await db.FoodItems.IgnoreQueryFilters().Where(f => ids.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.Name, ct);
     }
 
     /// <summary>Parse runs since a time, newest first; with <paramref name="flaggedOnly"/>, only those corrected or rated down.</summary>

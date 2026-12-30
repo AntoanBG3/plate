@@ -1,0 +1,11 @@
+@model (string Before, IReadOnlyList<Plate.Web.Features.Admin.ComparedValue> Values)
+@* What was suggested or read beside what was saved; what differs is marked by more than its color. *@
+<table class="admin-compare">
+    <thead><tr><td></td><th scope="col">@Model.Before</th><th scope="col">Saved</th></tr></thead>
+    <tbody>
+        @foreach (var v in Model.Values)
+        {
+            <tr class="@(v.Changed ? "is-changed" : null)"><th scope="row">@v.Label</th><td>@v.Suggested</td><td>@v.Saved</td></tr>
+        }
+    </tbody>
+</table>

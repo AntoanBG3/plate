@@ -1,0 +1,8 @@
+@model AdminPeople
+@{
+    ViewData["Title"] = "People";
+    ViewData["Page"] = "admin-users";
+    ViewData["Place"] = AdminPlace.People;
+    ViewData["List"] = new AdminList("_People", Model);
+    ViewData["Opens"] = "Open an account to change or delete it, or to make a reset link.";
+}

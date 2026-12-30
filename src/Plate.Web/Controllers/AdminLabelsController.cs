@@ -11,7 +11,7 @@ namespace Plate.Web.Controllers;
 [Route("admin/labels")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminLabelsController(LabelScanReport labels, TimeProvider time) : Controller
+public class AdminLabelsController(LabelScanReport labels, FoodAdmin foods, TimeProvider time) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> List(string? since, bool edited, bool failed, CancellationToken ct) => View(await ScansAsync(since, edited, failed, ct));
@@ -27,7 +27,8 @@ public class AdminLabelsController(LabelScanReport labels, TimeProvider time) : 
     {
         var scan = await labels.GetAsync(id, ct) ?? throw new NotFoundException();
         ViewData["List"] = new AdminList("_Labels", await ScansAsync(since, edited, failed, ct), $"{id}");
-        return View(new AdminLabelScan(scan, AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true));
+        return View(new AdminLabelScan(scan, AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true,
+            scan.FoodItemId is { } food && await foods.HasPageAsync(food, ct) ? food : null));
     }
 
     /// <summary>The photo, sandboxed like a report's screenshot: it is user content served from the app's own origin.</summary>

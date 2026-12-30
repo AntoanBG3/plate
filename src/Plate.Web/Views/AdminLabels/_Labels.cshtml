@@ -22,7 +22,7 @@
         <a class="row row-link@(open == $"{scan.Id}" ? " is-open" : "")" href="/admin/labels/@scan.Id@Model.Query" aria-current="@(open == $"{scan.Id}" ? "true" : null)">
             <span class="row-main">
                 <span class="row-title">@scan.Reporter, @await When.AgoAsync(scan.CreatedAt)</span>
-                <span class="row-sub" style="display: block">@(scan.Error is not null ? "failed" : !scan.Saved ? "not saved" : scan.Edited ? "saved with edits" : "saved as read")@(scan.PhotoCount == 0 ? " · photo deleted" : scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "") · @scan.Model · @((scan.LatencyMs / 1000m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) s</span>
+                <span class="row-sub" style="display: block">@(scan.Error is { } failed ? $"Failed: {failed}" : !scan.Saved ? "Not saved" : scan.Edited ? "Saved with changes" : "Saved as read")@(scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "")</span>
             </span>
             @Ui.Icon("chevron", "row-chevron")
         </a>

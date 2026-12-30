@@ -28,6 +28,21 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
                     Stack = "at Plate.Web.Features.Food.FoodService.OneAsync(Int32 id, CancellationToken ct) in /src/Plate.Web/Features/Food/FoodService.cs:line 120",
                     FirstSeenAt = DateTimeOffset.UtcNow.AddDays(-9), LastSeenAt = DateTimeOffset.UtcNow.AddDays(-8), FirstVersion = "aea2209", LastVersion = "aea2209",
                 });
+                var guest = (await app.App.CreateUserAsync()).Email;
+                var guestId = await db.Users.Where(u => u.Email == guest).Select(u => u.Id).SingleAsync();
+                db.ParseRuns.Add(new ParseRun
+                {
+                    UserId = guestId, CreatedAt = DateTimeOffset.UtcNow, ConfirmedAt = DateTimeOffset.UtcNow, Text = "200 г пилешко филе с ориз и салата", AiModel = "somebody/a-model-with-a-rather-long-name-2026", ParserMs = 900,
+                    Corrections = Plate.Core.Nutrition.ParseCorrection.MatchChanged, Parsed = "[]",
+                    Resolved = """[{"description":"Пилешко филе","grams":200,"per100":{"kcal":120,"protein":22.5,"carbs":0,"fat":2.6},"foodItemId":1,"matchedName":"Chicken, broilers or fryers, breast, meat only, raw","confidence":"High","notes":[]}]""",
+                    Saved = """[{"included":true,"description":"Пилешко филе","grams":180,"per100":{"kcal":165,"protein":31,"carbs":0,"fat":3.6},"foodItemId":2,"corrections":"MatchChanged"}]""",
+                });
+                db.LabelScans.Add(new LabelScan
+                {
+                    UserId = guestId, CreatedAt = DateTimeOffset.UtcNow, Model = "somebody/a-model-with-a-rather-long-name-2026", LatencyMs = 1900, Edited = true, Reading = """{"energy_kcal":62}""",
+                    Values = """{"kcal":62,"protein":3.4,"carbs":4.7,"fat":3.2,"converted":0,"notes":[],"warnings":[]}""", Saved = """{"kcalPer100g":64,"proteinPer100g":3.4,"carbsPer100g":4.7,"fatPer100g":3.2}""",
+                });
+                db.FoodItems.Add(new FoodItem { Name = "Айран от село", Source = FoodSource.Manual, KcalPer100g = 38, Brand = "Марица" });
                 await db.SaveChangesAsync();
             }
         }
@@ -46,14 +61,23 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task No_page_runs_off_the_side_and_the_tabs_stay_on_one_line(string browser, int width)
     {
         await using var phone = await UnlockedAsync(browser, width);
-        foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/labels", "/admin/people", "/admin/invites", "/admin/ai", "/admin/system" })
+        foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/labels", "/admin/people", "/admin/ai", "/admin/system" })
         {
             await phone.FitsAsync(path, "main .mode-tab, main .row-link");
             (await phone.Page.EvaluateAsync<int>("() => new Set(Array.from(document.querySelectorAll('.admin > .mode-tabs .mode-tab'), (t) => Math.round(t.getBoundingClientRect().top))).size"))
                 .Should().Be(1, $"the five tabs of {path} are on one line at {width} px");
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        int parse, scan, food;
+        string person;
+        await using (var db = app.Db.CreateContext(null))
+        {
+            (parse, scan) = (await db.ParseRuns.IgnoreQueryFilters().MaxAsync(r => r.Id), await db.LabelScans.IgnoreQueryFilters().MaxAsync(s => s.Id));
+            food = await db.FoodItems.Where(f => f.Source == FoodSource.Manual).MaxAsync(f => f.Id);
+            person = (await db.LabelScans.IgnoreQueryFilters().FirstAsync(s => s.Id == scan)).UserId;
+        }
+
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }

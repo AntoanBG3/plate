@@ -444,18 +444,19 @@ public record AdminList(string View, object Model, string? Open = null)
 
 public record AdminSystem(Plate.Web.Features.Feedback.Digest Digest, DateTimeOffset? UnlockEnds);
 
-public record AdminUserRow(string Id, string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
-    Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
+/// <param name="Invites">The open ones.</param>
+public record AdminPeople(List<Plate.Web.Features.Admin.PersonRow> People, List<Plate.Web.Features.Admin.InviteRow> Invites);
+
+public record AdminPerson(Plate.Web.Features.Admin.PersonDetail Person, NewPasswordReset? Created);
 
 /// <summary>A password reset link just made: the only time its link can be shown.</summary>
-public record NewPasswordReset(int Id, string Name, string Email, string Link, DateTimeOffset ExpiresAt);
-
-public record AdminUsersPage(List<AdminUserRow> Users, NewPasswordReset? Created);
+public record NewPasswordReset(string Link, DateTimeOffset ExpiresAt);
 
 /// <summary>An invite just made: the only time its link can be shown.</summary>
-public record NewInvite(int Id, string? Note, string Link);
+public record NewInvite(string? Note, string Link, DateTimeOffset ExpiresAt);
 
-public record AdminInvitesPage(List<Plate.Web.Features.Admin.InviteRow> Invites, NewInvite? Created);
+/// <param name="Earlier">Invites that were used, revoked or ran out.</param>
+public record AdminInvitesPage(int Open, List<Plate.Web.Features.Admin.InviteRow> Earlier, NewInvite? Created);
 
 public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string? Email);
 
@@ -497,11 +498,12 @@ public static class AdminQuery
 public record AdminInbox(AdminInboxFilter Filter, Plate.Web.Features.Feedback.InboxContent Content, IReadOnlyList<(string Id, string Name)> People,
     IReadOnlyList<Plate.Web.Features.Feedback.AccountActivity>? Day);
 
+/// <param name="Flagged">Only those corrected or rated down, as when nothing is chosen.</param>
 public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web.Features.Feedback.ParseRow> Runs)
 {
     public const string DefaultSince = "30d";
 
-    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? "true" : null));
+    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? null : "false"));
 }
 
 public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.ErrorEvent> Errors);
@@ -524,12 +526,15 @@ public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyLi
 }
 
 /// <param name="ShowPhotos">Whether a passkey was used lately, which the photos need; otherwise the page has a button that asks.</param>
-public record AdminLabelScan(Plate.Web.Features.Feedback.LabelScanDetail Detail, bool ShowPhotos);
+/// <param name="FoodId">The food it was saved as, when it can be corrected under Food.</param>
+public record AdminLabelScan(Plate.Web.Features.Feedback.LabelScanDetail Detail, bool ShowPhotos, int? FoodId);
 
 /// <param name="Search">What was searched for; null shows the latest foods typed in by hand.</param>
 public record AdminFoodList(string? Search, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods)
 {
-    public string Query => AdminQuery.Of(("q", string.IsNullOrWhiteSpace(Search) ? null : Search));
+    public string Query => QueryOf(Search);
+
+    public static string QueryOf(string? search) => AdminQuery.Of(("q", string.IsNullOrWhiteSpace(search) ? null : search));
 }
 
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
