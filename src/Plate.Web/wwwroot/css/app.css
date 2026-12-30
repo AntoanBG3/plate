@@ -158,23 +158,15 @@ a.section-aside { color: var(--accent-text) !important; }
     min-height: 44px; padding: 11px var(--s-4);
     color: inherit; text-decoration: none; background: var(--surface);
 }
-/* The lines between rows start where the rows' content does. Between two rows that both have an icon or a checkbox in
-   front they start at the text; beside a row without one that would leave its text sticking out to the left of the line. */
-.list { --row-start: var(--s-4); }
+/* The lines between rows run from one edge of the card to the other, whatever the rows start with. */
 .list :is(.row, .field-row) + :is(.row, .field-row)::before,
 .list > * + :is(.row, .field-row)::before,
 .list > * + * > :is(.row, .field-row):first-child::before,
 .list > * + [data-swipe-row] > .swipe-content::before {
-    content: ""; position: absolute; top: 0; left: var(--row-start); right: 0; border-top: 0.5px solid var(--separator);
+    content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--separator);
 }
 /* A search in a list hides rows, and the first one left has nothing above it to be separated from. */
 .list > :nth-child(1 of :not([hidden]))[data-filter-item]::before { content: none; }
-.list .row:has(> .row-icon) + .row:has(> .row-icon)::before,
-.list > :has(> .row:last-child > .row-icon) + .row:has(> .row-icon)::before,
-.list > .row:has(> .row-icon) + * > .row:first-child:has(> .row-icon)::before,
-.list > :has(> .row:last-child > .row-icon) + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--row-start) + 30px + var(--s-3)); }
-.list > .pick-row:has(> .check-input) + .pick-row:has(> .check-input)::before { left: calc(var(--row-start) + 24px + var(--s-3)); }
-.reorder-list > .reorder-item + .reorder-item::before { left: calc(var(--s-4) + var(--tap)); }
 .list > li { position: relative; }
 .list > form { position: relative; }
 .row-main { flex: 1; min-width: 0; }
@@ -402,7 +394,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .starter-plan-title { font-size: var(--text-title-3); font-weight: var(--weight-semibold); line-height: 1.25; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .starter-plan-meta { margin-top: var(--s-1); }
 .starter-plan-summary { margin-top: var(--s-2); color: var(--label-2); }
-.starter-plan-days { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-3); border-top: 0.5px solid var(--separator); }
+.starter-plan-days { display: flex; flex-direction: column; gap: var(--s-3); margin: var(--s-4) calc(-1 * var(--s-4)) 0; padding: var(--s-3) var(--s-4) 0; border-top: 0.5px solid var(--separator); }
 .starter-plan-day-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .starter-plan-exercises { margin-top: 2px; color: var(--label-2); overflow-wrap: anywhere; }
 .starter-plan-action { margin-top: var(--s-4); }
@@ -601,10 +593,10 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-add:focus-visible, .fd-sheet-close:focus-visible, .label-slot-remove:focus-visible { outline: none; }
 .fd-add:focus-visible > span, .fd-sheet-close:focus-visible > span, .label-slot-remove:focus-visible .icon { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fd-add svg { stroke-width: 2.5; }
-/* Food rows run to the card's edges so a swipe shows Delete there; the hairline stays inside the padding. */
+/* Food rows run to the card's edges, so a swipe shows Delete there and the lines between them reach both. */
 .fd-entries { margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-3)); }
 .fd-entry { position: relative; display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: var(--s-3) var(--s-4); color: inherit; }
-.fd-entry::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
+.fd-entry::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--separator); }
 .fd-entry-text { flex: 1; min-width: 0; }
 .fd-entry-name { display: block; font-size: var(--text-subhead); line-height: 1.3333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Line 2 stays one line, cut at its end: the status, which comes last, gives way before the amount and protein. */
@@ -621,7 +613,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-week-head { min-height: var(--tap); display: flex; flex-direction: column; justify-content: center; }
 .fd-week-rows { margin: var(--s-3) 0 calc(-1 * var(--s-3)); }
 .fd-week-row { min-height: var(--tap); padding: var(--s-3) 0; display: flex; align-items: center; gap: var(--s-3); position: relative; }
-.fd-week-row::before { content: ""; position: absolute; top: 0; left: 0; right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
+.fd-week-row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--s-4)) auto; border-top: 0.5px solid var(--separator); }
 .food-day .row-chevron { margin-right: 9px; }
 .fd-week-text { flex: 1; min-width: 0; font-size: var(--text-subhead); line-height: 1.3333; }
 
@@ -664,7 +656,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-copy-row { width: 100%; text-align: left; }
 .fd-sheet-row { position: relative; width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--s-3); color: var(--label); text-align: left; }
 .fd-sheet-row:focus-visible, .list :is(.row, .fd-entry):focus-visible { outline-offset: -2px; }
-.fd-sheet-row + .fd-sheet-row::before { content: ""; position: absolute; top: 0; left: calc(24px + var(--s-3)); right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
+.fd-sheet-row + .fd-sheet-row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--s-4)) auto; border-top: 0.5px solid var(--separator); }
 .fd-sheet-row > svg:first-child { flex: none; color: var(--accent); }
 .fd-sheet-row-label { flex: 1; font-size: var(--text-subhead); line-height: 1.3333; }
 .fd-row-chevron { color: var(--label-3); stroke-width: 2.25 !important; }
@@ -785,7 +777,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .state-choice .segment::before { inset: -7px -1px; }
 
 .portion { padding: var(--s-3) var(--s-4); position: relative; }
-.portion + .portion::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
+.portion + .portion::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--separator); }
 .portion-line { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
 .portion-line .grams { display: flex; align-items: baseline; gap: 4px; padding: 6px var(--s-3); border-radius: var(--r-sm); background: var(--fill); }
 .portion-line .grams input, .fa-pick .grams input { width: 4.5ch; border: 0; background: none; outline: none; text-align: right; font-family: var(--font-num); font-weight: var(--weight-semibold); font-size: var(--text-body); }
@@ -1165,7 +1157,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .sheet-head .sheet-title { font-weight: var(--weight-semibold); text-align: center; }
 .sheet-head .sheet-close { justify-self: end; min-height: var(--tap); padding: 0 var(--s-2); margin-right: calc(-1 * var(--s-2)); color: var(--accent-text); font-weight: var(--weight-semibold); }
 /* Lists inside a sheet sit on the sheet's own surface, so remove their card inset to align flush with inputs and buttons. */
-.sheet-panel .list { --row-start: 0px; border-radius: 0; box-shadow: none; background: transparent; }
+.sheet-panel .list { border-radius: 0; box-shadow: none; background: transparent; }
 .sheet-panel .list :is(.row, .field-row) { padding-inline: 0; background: transparent; }
 .sheet-panel :is(.section-footer, .thinking) { margin-inline: 0; }
 body.sheet-open .sheet-scrim { opacity: var(--sheet-progress, 1); transition-duration: var(--dur-medium); }
@@ -1349,7 +1341,7 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 .choice-chips .plate-choice span { font-weight: var(--weight-regular); font-size: var(--text-subhead); }
 .sheet-stack { display: grid; gap: var(--s-4); padding-bottom: var(--s-2); }
 .feedback-item { padding: var(--s-3) var(--s-4); display: grid; gap: var(--s-2); position: relative; }
-.list > .feedback-item + .feedback-item::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator); }
+.list > .feedback-item + .feedback-item::before, .admin-planned > .inbox-item::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--separator); }
 .feedback-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
 .feedback-message { overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .feedback-reply { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--fill); font-size: var(--text-subhead); overflow-wrap: anywhere; white-space: pre-line; }
@@ -1412,8 +1404,6 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-chip > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 6px var(--s-3); border-radius: 999px; background: var(--fill-strong); font-size: var(--text-subhead); overflow-wrap: anywhere; }
 .admin-chip .icon { flex: none; width: 12px; height: 12px; }
 .inbox-item { grid-template-columns: 30px minmax(0, 1fr); gap: var(--s-3); }
-.list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { content: ""; position: absolute; top: 0; right: 0; border-top: 0.5px solid var(--separator); left: calc(var(--s-4) + 30px + var(--s-3)); }
-.admin-planned > .row + .inbox-item::before { left: var(--s-4); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text .chip { flex: none; }
 .inbox-text time { white-space: nowrap; }
@@ -1424,8 +1414,6 @@ details > .admin-pre { margin-top: var(--s-2); }
 /* A row that opens what belongs to it. */
 .admin-details { display: grid; gap: var(--s-3); }
 .admin-more > summary { list-style: none; cursor: pointer; }
-/* Its lines go from edge to edge, as those above its notes, buttons and code do. */
-.admin-more { --row-start: 0px; }
 .admin-more > summary .row-chevron { transition: transform var(--dur-small) var(--ease-out); }
 .admin-more[open] > summary .row-chevron { transform: rotate(90deg); }
 :is(.admin-find, .admin-more) > summary::-webkit-details-marker { display: none; }
@@ -1579,7 +1567,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .macro-value { font-size: var(--text-body); line-height: 1.2941; font-weight: var(--weight-semibold); white-space: nowrap; }
 .macro-label { font-size: var(--text-footnote); line-height: 1.3846; color: var(--rv-text-2); }
 
-.card-actions { margin: var(--s-4) 0 0 36px; min-height: 52px; box-sizing: border-box; border-top: 0.5px solid var(--rv-hairline); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-2); }
+.card-actions { margin: var(--s-4) calc(-1 * var(--s-4)) 0; padding: 0 var(--s-4) 0 calc(var(--s-4) + 36px); min-height: 52px; box-sizing: border-box; border-top: 0.5px solid var(--rv-hairline); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-2); }
 .card-action { height: var(--tap); display: flex; align-items: center; gap: var(--s-1); padding: 0; font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); color: var(--rv-accent-text); white-space: nowrap; }
 .card-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-small) var(--ease-out); }
 .card-action[aria-expanded="true"] .card-chevron { transform: rotate(180deg); }
@@ -1643,7 +1631,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .recipe-parse { margin-top: var(--s-4); }
 .recipe-search { margin-top: var(--s-4); }
 .recipe-values { position: relative; padding: var(--s-3) var(--s-4) var(--s-4); }
-.recipe-values::before { content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--rv-hairline); }
+.recipe-values::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--rv-hairline); }
 .recipe-values .card-macros { margin-top: var(--s-2); }
 .recipe-delete { margin-top: var(--s-4); }
 
@@ -1835,8 +1823,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 
     .even { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
     .in-two:has(> :nth-child(2 of :not([hidden]))) { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .in-two:has(> :nth-child(2 of :not([hidden])))::after { content: ""; position: absolute; inset: var(--s-3) auto var(--s-3) 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
-    .in-two:has(> :nth-child(2 of :not([hidden]))) > *::before, .in-two:has(> :nth-child(2 of :not([hidden]))) .fd-entry::before { right: var(--s-4) !important; }
+    .in-two:has(> :nth-child(2 of :not([hidden])))::after { content: ""; position: absolute; inset: 0 auto 0 50%; border-left: 0.5px solid var(--separator); pointer-events: none; }
+    /* After an odd number of rows the last line goes on over the empty place beside the last one. */
+    .in-two:has(> :nth-child(n+3 of :not([hidden]))):has(> :nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])))::before { content: ""; order: 1; border-top: 0.5px solid var(--separator); }
     .in-two > :nth-child(2 of :not([hidden]))::before { content: none !important; }
     .in-two > .portion { display: flex; flex-direction: column; }
     .in-two > .portion > .portion-line { margin-top: auto; padding-top: var(--s-3); }
@@ -1883,7 +1872,9 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .columns .fd-week { display: flex; flex-direction: column; margin-top: 0; }
     .columns .fd-week-rows { flex: 1; display: grid; grid-auto-rows: 1fr; }
     .columns > :not(.section) > .fd-week .fd-week-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--gap) + 2 * var(--s-4)); }
-    .columns > :not(.section) > .fd-week .fd-week-row::before { right: 0; }
+    /* One line for both rows, over the space between them. */
+    .columns > :not(.section) > .fd-week .fd-week-row:nth-child(odd)::before { right: calc(-100% - var(--gap) - 3 * var(--s-4)); }
+    .columns > :not(.section) > .fd-week .fd-week-row:nth-child(even)::before { content: none; }
 
     /* The report: the ready periods over the dates, and beside them the grouping over the filter. */
     .period > form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: auto 1fr; gap: var(--s-3) var(--gap); }

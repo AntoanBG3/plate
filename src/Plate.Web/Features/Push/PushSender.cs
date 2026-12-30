@@ -29,12 +29,9 @@ public enum PushResult
 }
 
 /// <summary>Sends notifications to browsers through their makers' push services (SPEC 6.9).</summary>
-public class PushSender(AppDbContext db, PushKeys keys, IHttpClientFactory http, TimeProvider time, ILogger<PushSender> log)
+public class PushSender(AppDbContext db, PushKeys keys, IHttpClientFactory http, TimeProvider time, ILogger<PushSender> log, InstanceSettings instance)
 {
     public const string HttpClientName = "push";
-
-    /// <summary>Whom a push service can write to about this server.</summary>
-    private const string Subject = "https://plate.peychev.uk";
 
     /// <summary>
     /// The push services of Chrome, Firefox, Safari and Edge. The browser supplies the address the server then calls, so
@@ -59,7 +56,7 @@ public class PushSender(AppDbContext db, PushKeys keys, IHttpClientFactory http,
         };
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         request.Content.Headers.ContentEncoding.Add("aes128gcm");
-        request.Headers.TryAddWithoutValidation("Authorization", WebPushMessage.Authorization(endpoint, key, Subject, time.GetUtcNow()));
+        request.Headers.TryAddWithoutValidation("Authorization", WebPushMessage.Authorization(endpoint, key, instance.Origin, time.GetUtcNow()));
         request.Headers.Add("TTL", ((int)keep.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
         request.Headers.Add("Urgency", "high");
 

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Plate.Web.Features.Users;
 
-public class UserCreator(UserManager<AppUser> users, AppDbContext db, TimeProvider time)
+public class UserCreator(UserManager<AppUser> users, AppDbContext db, TimeProvider time, InstanceSettings instance)
 {
     /// <summary>Creates a login and its profile. Returns the error messages, or an empty list on success.</summary>
     public async Task<IReadOnlyList<string>> CreateAsync(string email, string displayName, string password, CancellationToken ct) =>
@@ -38,6 +38,7 @@ public class UserCreator(UserManager<AppUser> users, AppDbContext db, TimeProvid
         {
             UserId = user.Id,
             DisplayName = displayName.Trim(),
+            TimeZoneId = instance.TimeZone,
             Language = language,
             ChangelogSeenAt = time.GetUtcNow(),
         });

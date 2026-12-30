@@ -24,3 +24,7 @@ tools/foods/raw/
 
 # Test runner output
 TestResults/
+
+# Local self-hosting stack
+/self-host/state/
+/self-host/plate-image.tar
