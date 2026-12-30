@@ -194,7 +194,7 @@
             card.hidden = true;
         };
         const accept = async () => {
-            on.disabled = true;
+            on.disabled = no.disabled = true; // "Not now" can't take back what is on its way
             try {
                 if (!await turnOn(card.dataset.key)) {
                     dismiss();
@@ -208,7 +208,7 @@
                 window.gymToast(t("Couldn't turn notifications on. Try again."));
                 window.gymReport?.("push", error);
             } finally {
-                on.disabled = false;
+                on.disabled = no.disabled = false;
             }
         };
         on.addEventListener("click", accept);

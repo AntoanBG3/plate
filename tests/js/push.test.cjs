@@ -280,8 +280,10 @@ test("the card shows only where notifications can be turned on and aren't", () =
 
 test("Turn on subscribes this browser and opens the page with the reminder", async () => {
     const b = browser(fresh);
-    const { card, on: turnOn } = showCard(b);
-    await turnOn.click();
+    const { card, on: turnOn, no } = showCard(b);
+    const turning = turnOn.click();
+    assert.deepEqual([turnOn.disabled, no.disabled], [true, true], "neither button can be tapped meanwhile");
+    await turning;
     assert.deepEqual(b.requests.map((r) => r.url), ["/push/subscribe"]);
     assert.equal(b.local.get("plate.push.A"), "https://web.push.apple.com/new");
     assert.deepEqual([card.hidden, b.went], [true, ["/settings/notifications"]]);
@@ -298,9 +300,9 @@ test("Not now and a refusal both hide the card for good", async () => {
 
 test("when the server can't be reached the card stays, to try again", async () => {
     const b = browser({ ...fresh, answers: ["offline"] });
-    const { card, on: turnOn } = showCard(b);
+    const { card, on: turnOn, no } = showCard(b);
     await turnOn.click();
-    assert.deepEqual([card.hidden, turnOn.disabled, b.local.has(DISMISSED), b.toasts.length], [false, false, false, 1]);
+    assert.deepEqual([card.hidden, turnOn.disabled || no.disabled, b.local.has(DISMISSED), b.toasts.length], [false, false, false, 1]);
     await turnOn.click();
     assert.deepEqual(b.went, ["/settings/notifications"]);
 });
