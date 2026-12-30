@@ -45,7 +45,7 @@
                     <span class="row-title" style="display: block">@(Model.Created is null ? "A reset link is open" : "Copy it now")</span>
                     <span class="row-sub" style="display: block">@if (Model.Created is not null) {<text>It isn't shown again. Works </text>}until @ends</span>
                 </span>
-                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@reset.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once." data-confirm-action="Revoke">
+                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@reset.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once." data-confirm-action="Revoke" data-replace>
                     <button type="submit" class="btn btn-plain is-destructive">Revoke</button>
                 </form>
             </div>
@@ -55,13 +55,13 @@
        which would ask an empty question. *@
     @if (p.OpenReset is null)
     {
-        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed">
+        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-replace>
             <button type="submit" class="btn btn-secondary btn-block">Make a reset link</button>
         </form>
     }
     else if (Model.Created is null)
     {
-        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a new link? The open one will stop working." data-confirm-action="Make a new link" class="admin-after-list">
+        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a new link? The open one will stop working." data-confirm-action="Make a new link" data-replace class="admin-after-list">
             <button type="submit" class="btn btn-secondary btn-block">Make a new link</button>
         </form>
     }

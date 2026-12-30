@@ -15,7 +15,7 @@
         ("since", f.Since is null or AdminInboxFilter.LastYear ? null : AdminWords.Period(f.Since)),
     }.Where(c => c.Label is not null).ToList();
 }
-<details class="admin-find">
+<details class="admin-find" id="find">
     <summary>
         <span class="admin-count">@(waiting && chips.Count == 0 ? items.Count == 1 ? "1 needs you" : $"{items.Count} need you" : items.Count == 1 ? "1 found" : $"{items.Count} found")</span>
         <span class="btn-plain">Filter</span>

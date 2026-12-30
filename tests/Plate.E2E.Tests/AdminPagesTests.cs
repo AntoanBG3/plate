@@ -178,6 +178,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         try
         {
             await phone.GoAsync("/admin");
+            await phone.TapAsync("#find > summary");
             await phone.TapAsync("#planned > summary");
             var row = phone.Page.Locator("#planned a.feedback-item", new() { HasText = "Plan 12:" });
             await row.ScrollIntoViewIfNeededAsync();
@@ -193,6 +194,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             async Task ShouldBeThereAsync()
             {
                 (await phone.Page.Locator("#planned").GetAttributeAsync("open")).Should().NotBeNull();
+                (await phone.Page.Locator("#find").GetAttributeAsync("open")).Should().NotBeNull();
                 (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
             }
         }
