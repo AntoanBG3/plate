@@ -97,6 +97,31 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     [Fact]
+    public async Task Undo_works_at_once_on_a_toast_that_took_the_place_of_another()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.GoAsync("/today");
+
+        // The one before went away in the same moment, as when one answer in the admin area follows another.
+        var swallowed = await phone.Page.EvaluateAsync<bool>("""
+            () => {
+                window.gymToast("first", { label: "Undo", url: "/nowhere" });
+                window.gymToast.hide();
+                window.gymToast("second", { label: "Undo", url: "/nowhere" });
+                const button = document.querySelector("#toast button");
+                const r = button.getBoundingClientRect();
+                let reached = false;
+                button.addEventListener("click", (event) => { reached = true; event.stopImmediatePropagation(); }, { capture: true });
+                button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 }));
+                return !reached;
+            }
+            """);
+
+        swallowed.Should().BeFalse();
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Fact]
     public async Task The_toast_stays_while_pressed()
     {
         await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
