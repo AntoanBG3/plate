@@ -58,7 +58,7 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/admin/unlock");
         await phone.Page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/admin") && !url.Contains("/unlock"));
 
-        await phone.GoAsync("/admin/users");
+        await phone.GoAsync("/admin/people");
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("nothing runs off the side at 390 px");
 

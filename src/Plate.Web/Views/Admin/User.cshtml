@@ -2,13 +2,13 @@
 @{
     // No ViewData["Page"]: with the list's name the browser would take the list after saving for this page and keep this address (nav.js).
     ViewData["Title"] = Model.Name;
-    ViewData["BackUrl"] = "/admin/users";
-    ViewData["BackLabel"] = "Users";
+    ViewData["Place"] = AdminPlace.People;
+    ViewData["BackUrl"] = "/admin/people";
+    ViewData["BackLabel"] = "People";
 }
 <header class="page-head">
     <h1 class="large-title">@Model.Name</h1>
 </header>
-<partial name="_AdminNav" />
 
 <form method="post" asp-antiforgery="true" action="/admin/users/@Model.Id" data-passkey="confirmed">
     <div class="list">

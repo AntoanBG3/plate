@@ -28,7 +28,6 @@ public static class Ui
         [Meal.Snack] = "Save as a snack",
     };
 
-    public static string UtcDay(DateTimeOffset at) => at.ToUniversalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture) + "Z";
     public static IHtmlContent Icon(string name, string? cssClass = null) =>
         new HtmlString($"<svg class=\"icon{(cssClass is null ? "" : " " + cssClass)}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-{name}\"/></svg>");
 

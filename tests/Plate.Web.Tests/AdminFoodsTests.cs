@@ -65,7 +65,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         var token = await AppFactory.TokenAsync(client, "/settings");
         var (dev, _, _) = await AdminTests.DevAsync(app);
         var devToken = await AppFactory.TokenAsync(dev, "/settings");
-        foreach (var path in new[] { "/admin/foods", $"/admin/foods?q={food.Barcode}", $"/admin/foods/{food.Id}" })
+        foreach (var path in new[] { "/admin/food", $"/admin/food?q={food.Barcode}", $"/admin/foods/{food.Id}" })
         {
             (await client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
             AppFactory.IsRedirectTo(await dev.GetAsync(path), "/admin/unlock").Should().BeTrue();
@@ -94,7 +94,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         var retired = await AddAsync(Tag("мюсли"), FoodSource.OpenFoodFacts, barcode: DataFixups.RetiredBarcodes().First());
         var admin = await AdminTests.UnlockedDevAsync(app);
         async Task<bool> ListsAsync(FoodItem food, string? q) =>
-            (await PageAsync(admin, "/admin/foods" + (q is null ? "" : $"?q={Uri.EscapeDataString(q)}"))).Contains($"href=\"/admin/foods/{food.Id}\"");
+            (await PageAsync(admin, "/admin/food" + (q is null ? "" : $"?q={Uri.EscapeDataString(q)}"))).Contains($"href=\"/admin/foods/{food.Id}{(q is null ? "" : "?")}");
 
         (await ListsAsync(manual, null)).Should().BeTrue();
         (await ListsAsync(product, null)).Should().BeFalse();
@@ -132,11 +132,11 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         page.Contains("admin refresh-barcode").Should().Be(source == FoodSource.OpenFoodFacts);
         var token = await AppFactory.TokenAsync(admin, path);
 
-        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, path, token, Form(food.Name)), "/admin/foods").Should().BeTrue();
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, path, token, Form(food.Name)), "/admin/food").Should().BeTrue();
         var renamed = Tag("пиле cooked");
         var form = Form(renamed, "165,5", "Пиле", "Градус");
         form["barcode"] = SharedFoodChangeTests.NewEan();
-        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, path, token, form), "/admin/foods").Should().BeTrue();
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, path, token, form), "/admin/food").Should().BeTrue();
 
         await using var db = fixture.CreateContext(null);
         var saved = await db.FoodItems.SingleAsync(f => f.Id == food.Id);
@@ -152,7 +152,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
 
         var row = await db.AdminAudit.SingleAsync(x => x.Target == $"#{food.Id} {food.Barcode}");
         (row.Action, row.Via, row.Detail).Should().Be(("shared-food-change", AdminVia.Web, $"was kcal 100, name \"{food.Name}\", Bulgarian name none, brand none"));
-        (await PageAsync(admin, $"/admin/foods?q={food.Barcode}")).Should().Contain($"changed {row.At.ToUniversalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}");
+        (await PageAsync(admin, $"/admin/food?q={food.Barcode}")).Should().MatchRegex(@"changed <time[^>]*>just now</time>");
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         var admin = await AdminTests.UnlockedDevAsync(app);
         var token = await AppFactory.TokenAsync(admin, $"/admin/foods/{food.Id}");
 
-        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"/admin/foods/{food.Id}/remove", token), "/admin/foods").Should().BeTrue();
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"/admin/foods/{food.Id}/remove", token), "/admin/food").Should().BeTrue();
 
         await using var db = fixture.CreateContext(null);
         (await db.FoodItems.AnyAsync(f => f.Id == food.Id)).Should().BeFalse();
@@ -198,7 +198,7 @@ public class AdminFoodsTests(AppFixture host) : IClassFixture<AppFixture>
         {
             var form = Form("Вафла", "480", "Вафла");
             form["category"] = form["servingGrams"] = "";
-            AppFactory.IsRedirectTo(await AppFactory.PostAsync(dev, $"/admin/foods/{food.Id}", await AppFactory.TokenAsync(dev, $"/admin/foods/{food.Id}"), form), "/admin/foods").Should().BeTrue();
+            AppFactory.IsRedirectTo(await AppFactory.PostAsync(dev, $"/admin/foods/{food.Id}", await AppFactory.TokenAsync(dev, $"/admin/foods/{food.Id}"), form), "/admin/food").Should().BeTrue();
         }
 
         var ids = foods.Select(f => f.Id).ToList();

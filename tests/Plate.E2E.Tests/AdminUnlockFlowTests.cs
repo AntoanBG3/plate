@@ -46,7 +46,7 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await DevAsync(browser, width);
         await phone.GoAsync("/settings");
         await phone.NavigateByAsync(() => phone.Page.Locator("a[href='/admin']").ClickAsync(), "/admin");
-        (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("Lock now");
+        (await phone.Page.Locator("main h1").InnerTextAsync()).Should().Be("Inbox");
         phone.Navigations.Should().NotContain(url => url.Contains("/admin/unlock"), "the unlock page is skipped");
         asked.Should().Be(1);
 
@@ -90,10 +90,10 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         var (targetEmail, _) = await app.App.CreateUserAsync();
         await using var phone = await DevAsync(E2EFixture.Chromium, 390);
-        await phone.GoAsync("/admin/unlock?returnUrl=%2Fadmin%2Fusers");
-        await phone.Page.WaitForURLAsync("**/admin/users");
+        await phone.GoAsync("/admin/unlock?returnUrl=%2Fadmin%2Fpeople");
+        await phone.Page.WaitForURLAsync("**/admin/people");
         await PasskeyWasUsedAsync(phone, TimeSpan.FromMinutes(20));
-        await phone.GoAsync("/admin/users");
+        await phone.GoAsync("/admin/people");
 
         await phone.Page.Locator(".feedback-item", new() { HasText = targetEmail }).Locator("button", new() { HasText = "Reset link" }).TapAsync();
         var sheet = phone.Page.Locator("#confirm-sheet");
@@ -183,7 +183,10 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
         """);
 
-    private async Task<Phone> DevAsync(string browser, int width)
+    private Task<Phone> DevAsync(string browser, int width) => DevAsync(app, browser, width, () => Interlocked.Increment(ref asked));
+
+    /// <summary>A phone signed in with the Dev role, whose passkey answers by itself.</summary>
+    internal static async Task<Phone> DevAsync(E2EFixture app, string browser, int width, Action onAsked)
     {
         var (email, password) = await app.App.CreateUserAsync();
         (await RoleCommand.RunAsync(app.App.Services, ["role", "grant", "dev", "--email", email], new StringWriter())).Should().Be(0);
@@ -191,7 +194,7 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var phone = await app.PhoneAsync(browser, width, desktop: width >= 1024);
         await phone.Context.ExposeFunctionAsync("__assert", (string options) =>
         {
-            Interlocked.Increment(ref asked);
+            onAsked();
             return passkey.Assert(options, origin: app.BaseUrl.TrimEnd('/'));
         });
         await phone.Context.AddInitScriptAsync(Authenticator);

@@ -1334,9 +1334,30 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 .install-card-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
 
 /* ---------- admin (SPEC 12) ---------- */
-.admin-nav { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-5); }
-.admin-nav .chip { min-height: var(--tap); min-width: var(--tap); justify-content: center; padding: 0 var(--s-3); font-size: var(--text-footnote); }
-.admin-nav + .section { margin-top: 0; }
+.admin > .page-head { margin-bottom: var(--s-4); }
+.admin-new { position: absolute; top: 12px; right: -10px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.admin-lists { margin-bottom: var(--s-3); }
+.admin-filters { margin-bottom: var(--s-4); }
+.admin-filters .filter-bar:first-child { margin-top: 0; }
+.admin-filters .filter-bar:has(.plate-choice + .plate-choice) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.admin-filters .plate-choice span { width: 100%; font-weight: var(--weight-regular); font-size: var(--text-subhead); }
+.admin-filters .plate-choice { display: grid; }
+:is(.admin-list, .admin-lists + *, .admin-filters + *) > .section:first-child, .admin-lists + .section { margin-top: 0; }
+/* On a phone what a row opens is a page of its own, without the list and the tabs. */
+@media (max-width: 1023.98px) {
+    .admin.has-opened > :is(.page-head, .mode-tabs), .admin.has-opened .admin-list, .admin-none { display: none; }
+}
+@media (min-width: 1024px) {
+    body:not(.no-tabs):has(.admin-split) { --page-w: 1180px; }
+    .admin-split { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: var(--gap); align-items: start; }
+    /* As high as the screen leaves under the title and the tabs. The padding keeps the cards' shadows from being cut. */
+    .admin-list {
+        position: sticky; top: calc(env(safe-area-inset-top) + 44px); max-height: calc(100dvh - env(safe-area-inset-top) - 188px); overflow-y: auto; overscroll-behavior: contain;
+        margin: -8px; padding: 8px;
+    }
+    .admin-list .is-open { background: var(--accent-soft); }
+    .admin-none { padding: var(--s-9) var(--s-5); text-align: center; color: var(--label-2); }
+}
 .admin-pre {
     margin: 0; padding: var(--s-3) var(--s-4); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card);
     font: 12px/1.45 ui-monospace, "SF Mono", Menlo, monospace; color: var(--label); white-space: pre; overflow-x: auto; -webkit-overflow-scrolling: touch;

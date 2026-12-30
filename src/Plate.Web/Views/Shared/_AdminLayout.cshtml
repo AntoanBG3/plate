@@ -1,0 +1,56 @@
+@* Every admin page (SPEC 12): the place and the five tabs, then the page's list. What a row opens is a page of its own
+   on a phone, and stands beside the list from 1024 px, where the list keeps its scroll position (nav.js). *@
+@inject Plate.Web.Features.Feedback.FeedbackAdmin Feedback
+@{
+    Layout = "_Layout";
+    var place = (AdminPlace)ViewData["Place"]!;
+    var list = ViewData["List"] as AdminList;
+    var opened = list?.Open is not null;
+    ViewData["Depth"] = opened ? 1 : 0;
+    if (!opened)
+    {
+        ViewData["BackUrl"] = "/settings";
+        ViewData["BackLabel"] = "Settings";
+    }
+
+    var anyNew = await Feedback.AnyNewAsync(Context.RequestAborted);
+}
+<div class="admin@(opened ? " has-opened" : "")">
+    <header class="page-head">
+        @if (opened)
+        {
+            <p class="large-title">@place</p>
+        }
+        else
+        {
+            <h1 class="large-title">@place</h1>
+        }
+    </header>
+    <nav class="mode-tabs" aria-label="Admin">
+        @foreach (var p in Enum.GetValues<AdminPlace>())
+        {
+            <a class="mode-tab@(p == place ? " is-active" : "")" href="@(p == AdminPlace.Inbox ? "/admin" : $"/admin/{p.ToString().ToLowerInvariant()}")" aria-current="@(p == place ? "page" : null)"><span>@p@if (p == AdminPlace.Inbox && anyNew) {<i class="admin-new"><span class="sr-only">, new reports</span></i>}@if (p == place) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
+        }
+    </nav>
+    @if (list is null)
+    {
+        @RenderBody()
+    }
+    else
+    {
+        <div class="admin-split">
+            <div class="admin-list" data-keep-scroll="@list.View"><partial name="@list.View" model="list.Model" /></div>
+            <div class="admin-opened">
+                @if (opened)
+                {
+                    @RenderBody()
+                }
+                else
+                {
+                    IgnoreBody();
+                    <p class="admin-none">@ViewData["Opens"]</p>
+                }
+            </div>
+        </div>
+    }
+</div>

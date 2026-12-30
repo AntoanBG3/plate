@@ -60,7 +60,7 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
         all.IndexOf($"/admin/labels/{edited.Id}", StringComparison.Ordinal).Should().BeLessThan(all.IndexOf($"/admin/labels/{plain.Id}", StringComparison.Ordinal), "newest first");
 
         var only = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d&edited=true"));
-        only.Should().Contain($"/admin/labels/{edited.Id}").And.NotContain($"/admin/labels/{plain.Id}\"");
+        only.Should().Contain($"/admin/labels/{edited.Id}").And.NotContain($"/admin/labels/{plain.Id}?");
 
         using var scope = app.Services.CreateScope();
         var row = (await scope.ServiceProvider.GetRequiredService<LabelScanReport>().GetAsync(plain.Id, default))!.Scan;

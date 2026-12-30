@@ -1,0 +1,7 @@
+@model AdminSystem
+@{
+    ViewData["Title"] = "System";
+    ViewData["Place"] = AdminPlace.System;
+    ViewData["List"] = new AdminList(AdminSystemReport.List, Model);
+    ViewData["Opens"] = "Open Errors, What's new or the audit log.";
+}

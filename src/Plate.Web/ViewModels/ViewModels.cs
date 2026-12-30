@@ -423,8 +423,22 @@ public record ModelPickerViewModel(Plate.Web.Integrations.AiTask Task, IReadOnly
 
 public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draft, Guid ClientId, string? TraceId, string? Page);
 
-public record AdminDashboard(Plate.Web.Features.Feedback.Digest Digest, Plate.Web.Integrations.OpenRouterKeyStatus Key, IReadOnlyList<AiTaskStatus> Models,
-    DateTimeOffset? UnlockEnds);
+/// <summary>The five places of the admin area, in the order of their tabs.</summary>
+public enum AdminPlace
+{
+    Inbox,
+    Food,
+    People,
+    AI,
+    System,
+}
+
+/// <summary>A page's list (_AdminLayout): alone on a phone, and beside what was opened from it on a wide screen.</summary>
+/// <param name="View">The partial view that draws it.</param>
+/// <param name="Open">The row that is open, by its id or its last address part; null on the list's own page.</param>
+public record AdminList(string View, object Model, string? Open = null);
+
+public record AdminSystem(Plate.Web.Features.Feedback.Digest Digest, DateTimeOffset? UnlockEnds);
 
 public record AdminUserRow(string Id, string Name, string Email, bool Dev, int Passkeys, DateTimeOffset? LastReport, string? InviteNote,
     Plate.Web.Features.Admin.OpenPasswordResetLink? OpenReset = null);
@@ -441,21 +455,48 @@ public record AdminInvitesPage(List<Plate.Web.Features.Admin.InviteRow> Invites,
 
 public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string? Email);
 
-public record AdminFeedbackFilter(string Status, string Since, Plate.Core.Domain.FeedbackArea? Area, bool Ratings);
+public record AdminFeedbackFilter(string Status, string Since, Plate.Core.Domain.FeedbackArea? Area, bool Ratings)
+{
+    public const string AnyOpen = "open", LastYear = "365d";
+
+    /// <summary>What is chosen, for the links to a report and back, so that the list stays as it was; empty when nothing is.</summary>
+    public string Query => AdminQuery.Of(("status", Status == AnyOpen ? null : Status), ("since", Since == LastYear ? null : Since),
+        ("area", Area?.ToString()), ("ratings", Ratings ? "true" : null));
+}
+
+public static class AdminQuery
+{
+    /// <summary>"?a=1&amp;b=2" of the values that aren't null, or nothing.</summary>
+    public static string Of(params (string Name, string? Value)[] values) =>
+        QueryString.Create(values.Where(v => v.Value is not null).Select(v => KeyValuePair.Create(v.Name, v.Value))).ToString();
+}
 
 public record AdminFeedbackList(AdminFeedbackFilter Filter, IReadOnlyList<Plate.Web.Features.Feedback.FeedbackRow> Rows);
 
-public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web.Features.Feedback.ParseRunDetail> Runs);
+public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web.Features.Feedback.ParseRow> Runs)
+{
+    public const string DefaultSince = "30d";
+
+    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? "true" : null));
+}
 
 public record AdminErrorList(string Since, IReadOnlyList<Plate.Core.Domain.ErrorEvent> Errors);
 
-public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans);
+public record AdminLabelList(string Since, bool Edited, bool Failed, IReadOnlyList<Plate.Web.Features.Feedback.LabelScanRow> Scans)
+{
+    public const string DefaultSince = "30d";
+
+    public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("edited", Edited ? "true" : null), ("failed", Failed ? "true" : null));
+}
 
 /// <param name="ShowPhotos">Whether a passkey was used lately, which the photos need; otherwise the page has a button that asks.</param>
 public record AdminLabelScan(Plate.Web.Features.Feedback.LabelScanDetail Detail, bool ShowPhotos);
 
-/// <param name="Query">What was searched for; null shows the latest foods typed in by hand.</param>
-public record AdminFoodList(string? Query, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods);
+/// <param name="Search">What was searched for; null shows the latest foods typed in by hand.</param>
+public record AdminFoodList(string? Search, IReadOnlyList<Plate.Web.Features.Admin.SharedFoodRow> Foods)
+{
+    public string Query => AdminQuery.Of(("q", string.IsNullOrWhiteSpace(Search) ? null : Search));
+}
 
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
     IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);

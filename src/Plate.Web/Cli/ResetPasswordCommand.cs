@@ -8,7 +8,7 @@ namespace Plate.Web.Cli;
 
 /// <summary>
 /// <c>dotnet Plate.Web.dll reset-password --email ...</c>: the SSH way back in after a forgotten password (required for
-/// Dev accounts; other users can also get a 24-hour reset link from /admin/users, SPEC 9, 12). Clears any lockout,
+/// Dev accounts; other users can also get a 24-hour reset link from /admin/people, SPEC 9, 12). Clears any lockout,
 /// revokes open reset links and signs the account out everywhere. Passkeys are kept.
 /// </summary>
 public static class ResetPasswordCommand

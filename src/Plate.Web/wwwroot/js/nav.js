@@ -361,6 +361,19 @@
     }
     scrollToFocus();
 
+    // The admin area's list, which scrolls by itself beside the page opened from it: where it was, or at the open row.
+    function placeLists(kept) {
+        document.querySelectorAll("[data-keep-scroll]").forEach((el) => {
+            const row = el.querySelector(".is-open");
+            if (kept.has(el.dataset.keepScroll)) {
+                el.scrollTop = kept.get(el.dataset.keepScroll);
+            } else if (row) {
+                el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3;
+            }
+        });
+    }
+    placeLists(new Map());
+
     // A form sent back with an error keeps the user's place (keepScroll), which can leave the message above the
     // screen while they look at the Save button, as if nothing happened. Bring the first visible error into view.
     function revealError() {
@@ -442,6 +455,8 @@
                 return;
             }
             document.dispatchEvent(new CustomEvent("gym:beforeswap"));
+            // A list beside the page it opened (the admin area on a wide screen) scrolls by itself and is on both.
+            const lists = new Map(Array.from(document.querySelectorAll("[data-keep-scroll]"), (el) => [el.dataset.keepScroll, el.scrollTop]));
             if (keepTabbar) {
                 shell.querySelector(".topbar").replaceWith(nextShell.querySelector(".topbar"));
                 shell.querySelector("#main").replaceWith(nextShell.querySelector("#main"));
@@ -461,6 +476,7 @@
                 history.replaceState({ gym: true }, "", finalUrl);
             }
             window.scrollTo(0, scrollY || 0);
+            placeLists(lists);
             scrollToFocus();
             if (posted) {
                 revealError();

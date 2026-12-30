@@ -14,16 +14,21 @@ namespace Plate.Web.Controllers;
 public class AdminLabelsController(LabelScanReport labels, TimeProvider time) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> List(string? since, bool edited, bool failed, CancellationToken ct)
+    public async Task<IActionResult> List(string? since, bool edited, bool failed, CancellationToken ct) => View(await ScansAsync(since, edited, failed, ct));
+
+    private async Task<AdminLabelList> ScansAsync(string? since, bool edited, bool failed, CancellationToken ct)
     {
-        since ??= "30d";
-        return View(new AdminLabelList(since, edited, failed, await labels.ListAsync(Since(since), edited, failed, 100, ct)));
+        since ??= AdminLabelList.DefaultSince;
+        return new AdminLabelList(since, edited, failed, await labels.ListAsync(Since(since), edited, failed, 100, ct));
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Scan(int id, CancellationToken ct) => View(new AdminLabelScan(
-        await labels.GetAsync(id, ct) ?? throw new NotFoundException(),
-        AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true));
+    public async Task<IActionResult> Scan(int id, string? since, bool edited, bool failed, CancellationToken ct)
+    {
+        var scan = await labels.GetAsync(id, ct) ?? throw new NotFoundException();
+        ViewData["List"] = new AdminList("_Labels", await ScansAsync(since, edited, failed, ct), $"{id}");
+        return View(new AdminLabelScan(scan, AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true));
+    }
 
     /// <summary>The photo, sandboxed like a report's screenshot: it is user content served from the app's own origin.</summary>
     [HttpGet("{id:int}/photo/{number:int=1}")]

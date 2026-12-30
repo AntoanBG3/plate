@@ -95,7 +95,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     [InlineData("/admin")]
     [InlineData("/admin/unlock")]
     [InlineData("/admin/ai")]
-    [InlineData("/admin/feedback")]
+    [InlineData("/admin/food")]
+    [InlineData("/admin/people")]
+    [InlineData("/admin/system")]
     [InlineData("/admin/audit")]
     [InlineData("/admin/invites")]
     public async Task Other_accounts_get_a_404_and_anonymous_visitors_the_login_page(string path)
@@ -119,8 +121,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
     {
         var (client, email, passkey) = await DevAsync(app);
 
-        var locked = await client.GetAsync("/admin/feedback?status=all");
-        AppFactory.IsRedirectTo(locked, "/admin/unlock?returnUrl=%2Fadmin%2Ffeedback%3Fstatus%3Dall").Should().BeTrue(locked.Headers.Location?.ToString());
+        var locked = await client.GetAsync("/admin?status=all");
+        AppFactory.IsRedirectTo(locked, "/admin/unlock?returnUrl=%2Fadmin%3Fstatus%3Dall").Should().BeTrue(locked.Headers.Location?.ToString());
         (await client.GetStringAsync("/settings")).Should().Contain("href=\"/admin\"");
 
         var unlocked = await UnlockAsync(client, passkey);
@@ -132,7 +134,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var page = await client.GetAsync("/admin");
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         page.Headers.CacheControl!.NoStore.Should().BeTrue();
-        (await page.Content.ReadAsStringAsync()).Should().Contain("Lock now");
+        (await client.GetStringAsync("/admin/system")).Should().Contain("Lock now");
 
         var audit = await AuditAsync();
         audit.Should().Contain(a => a.Action == AuditActions.RoleGrant && a.Target == email && a.Via == AdminVia.Cli);
@@ -334,7 +336,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             return await response.Content.ReadAsStringAsync();
         }
 
-        (await admin.GetStringAsync("/admin/users")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
+        (await admin.GetStringAsync("/admin/people")).Should().Contain($"href=\"{page}\"").And.Contain("data-page=\"admin-users\"");
         // With the list's name the browser would take the list after saving for this same page and keep this address (nav.js).
         (await admin.GetStringAsync(page)).Should().NotContain("data-page=\"admin-users\"");
         (await RefusedAsync(page, new() { ["name"] = " ", ["email"] = email })).Should().Be("Name must be 1 to 50 characters.");
@@ -343,12 +345,12 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         (await admin.GetStringAsync(page)).Should().Contain($"value=\"{email}\"").And.NotContain("New name", "a refused email leaves the name as it was too");
 
         var changed = "changed-" + email;
-        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/users").Should().BeTrue();
-        (await admin.GetStringAsync("/admin/users")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/people").Should().BeTrue();
+        (await admin.GetStringAsync("/admin/people")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
         await AppFactory.LoginAsync(app.NewClient(), changed, password);
 
         (await RefusedAsync($"{page}/delete", new() { ["email"] = email })).Should().Be("That isn't this account's email.");
-        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"{page}/delete", token, new() { ["email"] = changed }), "/admin/users").Should().BeTrue();
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, $"{page}/delete", token, new() { ["email"] = changed }), "/admin/people").Should().BeTrue();
         (await db.Users.AnyAsync(u => u.Id == id)).Should().BeFalse();
         (await db.Profiles.IgnoreQueryFilters().AnyAsync(p => p.UserId == id)).Should().BeFalse();
         (await admin.GetAsync(page)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -370,7 +372,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
         var saved = await AppFactory.PostAsync(admin, page, await AppFactory.TokenAsync(admin, page), new() { ["name"] = "Name", ["email"] = longEmail });
 
-        AppFactory.IsRedirectTo(saved, "/admin/users").Should().BeTrue();
+        AppFactory.IsRedirectTo(saved, "/admin/people").Should().BeTrue();
         (await db.Users.AnyAsync(u => u.Id == id && u.Email == longEmail)).Should().BeTrue();
         (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.UserUpdate && a.Target == longEmail.Substring(0, 99) + "…");
     }
@@ -399,9 +401,9 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         var (_, email, _) = await DevAsync(app);
         await using var db = fixture.CreateContext(null);
         var id = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
-        var token = await AppFactory.TokenAsync(admin, "/admin/users");
+        var token = await AppFactory.TokenAsync(admin, "/admin/people");
 
-        (await admin.GetStringAsync("/admin/users")).Should().Contain(email).And.NotContain($"href=\"/admin/users/{id}\"");
+        (await admin.GetStringAsync("/admin/people")).Should().Contain(email).And.NotContain($"href=\"/admin/users/{id}\"");
         (await admin.GetAsync($"/admin/users/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AppFactory.PostAsync(admin, $"/admin/users/{id}", token, new() { ["name"] = "X", ["email"] = "x@test.local" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await AppFactory.PostAsync(admin, $"/admin/users/{id}/delete", token, new() { ["email"] = email })).StatusCode.Should().Be(HttpStatusCode.NotFound);

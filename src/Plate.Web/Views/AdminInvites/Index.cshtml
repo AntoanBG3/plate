@@ -1,14 +1,10 @@
 @model AdminInvitesPage
 @{
     ViewData["Title"] = "Invites";
-    ViewData["BackUrl"] = "/admin";
-    ViewData["BackLabel"] = "Admin";
+    ViewData["Place"] = AdminPlace.People;
     var openCount = Model.Invites.Count(i => i.Status == InviteStatus.Open);
 }
-<header class="page-head">
-    <h1 class="large-title">Invites</h1>
-</header>
-<partial name="_AdminNav" />
+<partial name="_AdminPeopleLists" model='"Invites"' />
 
 @if (Model.Created is { } created)
 {
@@ -49,7 +45,7 @@
             var i = row.Invite;
             <div class="feedback-item">
                 <div class="feedback-head">
-                    <span class="footnote">#@i.Id · @row.Status.ToString().ToLowerInvariant() · made @Ui.UtcDay(i.CreatedAt) · @(row.Status == InviteStatus.Redeemed ? $"used {Ui.UtcDay(i.RedeemedAt!.Value)}" : $"until {Ui.UtcDay(i.ExpiresAt)}")</span>
+                    <span class="footnote">@AdminWords.Of(row.Status) · made @await When.AgoAsync(i.CreatedAt) · @if (row.Status == InviteStatus.Redeemed) {<text>used @await When.AgoAsync(i.RedeemedAt!.Value)</text>} else {<text>until @await When.ExactAsync(i.ExpiresAt)</text>}</span>
                     @if (row.Status == InviteStatus.Open)
                     {
                         <form method="post" asp-antiforgery="true" action="/admin/invites/@i.Id/revoke" data-confirm="Revoke this invite? Its link stops working at once.">

@@ -1,0 +1,7 @@
+@model string
+<nav class="segmented admin-lists" aria-label="People">
+    @foreach (var (href, label) in new[] { ("/admin/people", "Accounts"), ("/admin/invites", "Invites") })
+    {
+        <a class="segment@(label == Model ? " is-active" : "")" href="@href" aria-current="@(label == Model ? "page" : null)">@label</a>
+    }
+</nav>

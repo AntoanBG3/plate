@@ -1,0 +1,34 @@
+@model AdminLabelList
+@{
+    var open = (ViewData["List"] as AdminList)?.Open;
+}
+<partial name="_AdminFoodLists" model='"Labels"' />
+<form method="get" action="/admin/labels" class="admin-filters" data-autosubmit data-soft-get>
+    <div class="filter-bar">
+        <select class="select" name="since" aria-label="Period">
+            @foreach (var s in new[] { "7d", AdminLabelList.DefaultSince, "90d", "180d" })
+            {
+                <option value="@s" selected="@(s == Model.Since)">@AdminWords.Period(s)</option>
+            }
+        </select>
+        <label class="plate-choice"><input type="checkbox" name="edited" value="true" checked="@Model.Edited" /><span>Edited</span></label>
+        <label class="plate-choice"><input type="checkbox" name="failed" value="true" checked="@Model.Failed" /><span>Failed</span></label>
+    </div>
+</form>
+
+<div class="list">
+    @foreach (var scan in Model.Scans)
+    {
+        <a class="row row-link@(open == $"{scan.Id}" ? " is-open" : "")" href="/admin/labels/@scan.Id@Model.Query" aria-current="@(open == $"{scan.Id}" ? "true" : null)">
+            <span class="row-main">
+                <span class="row-title">@scan.Reporter, @await When.AgoAsync(scan.CreatedAt)</span>
+                <span class="row-sub" style="display: block">@(scan.Error is not null ? "failed" : !scan.Saved ? "not saved" : scan.Edited ? "saved with edits" : "saved as read")@(scan.PhotoCount == 0 ? " · photo deleted" : scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "") · @scan.Model · @((scan.LatencyMs / 1000m).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) s</span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </a>
+    }
+    @if (Model.Scans.Count == 0)
+    {
+        <div class="row"><span class="row-main footnote">Nothing here.</span></div>
+    }
+</div>

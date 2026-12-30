@@ -10,18 +10,31 @@ using Plate.Web.ViewModels;
 namespace Plate.Web.Controllers;
 
 /// <summary>Correcting and removing foods every account uses (SPEC 12, Foods).</summary>
-[Route("admin/foods")]
+[Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AdminFoodsController(FoodAdmin foods) : Controller
 {
-    [HttpGet("")]
-    public async Task<IActionResult> List(string? q, CancellationToken ct) => View(new AdminFoodList(q, await foods.ListAsync(q, ct)));
+    private const string ListUrl = "/admin/food";
 
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> Food(int id, CancellationToken ct) => View(await foods.GetAsync(id, ct));
+    [HttpGet("food")]
+    public async Task<IActionResult> List(string? q, CancellationToken ct) => View(await FoundAsync(q, ct));
 
-    [HttpPost("{id:int}")]
+    /// <summary>The list's earlier address.</summary>
+    [HttpGet("foods")]
+    public IActionResult OldList() => Redirect(ListUrl + Request.QueryString);
+
+    private async Task<AdminFoodList> FoundAsync(string? q, CancellationToken ct) => new(q, await foods.ListAsync(q, ct));
+
+    [HttpGet("foods/{id:int}")]
+    public async Task<IActionResult> Food(int id, string? q, CancellationToken ct)
+    {
+        var food = await foods.GetAsync(id, ct);
+        ViewData["List"] = new AdminList("_Foods", await FoundAsync(q, ct), $"{id}");
+        return View(food);
+    }
+
+    [HttpPost("foods/{id:int}")]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> Update(int id, OwnFoodInput input, string? nameBg, string? brand, CancellationToken ct)
     {
@@ -33,15 +46,15 @@ public class AdminFoodsController(FoodAdmin foods) : Controller
 
         await foods.UpdateAsync(id, input, nameBg, brand, ct);
         TempData.Notice(new Core.Text.LocalText("Food saved."));
-        return Redirect("/admin/foods");
+        return Redirect(ListUrl);
     }
 
-    [HttpPost("{id:int}/remove")]
+    [HttpPost("foods/{id:int}/remove")]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> Remove(int id, CancellationToken ct)
     {
         await foods.RemoveAsync(id, ct);
         TempData.Notice(new Core.Text.LocalText("Food removed."));
-        return Redirect("/admin/foods");
+        return Redirect(ListUrl);
     }
 }
