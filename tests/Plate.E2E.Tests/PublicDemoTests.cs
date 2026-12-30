@@ -38,7 +38,10 @@ public class PublicDemoTests(E2EFixture app) : IClassFixture<E2EFixture>
             await page.ClickAsync("#add");
             (await page.InnerTextAsync("main")).Should().Contain("1380 / 2200");
 
+            (await ListLineTests.CheckAsync(phone, "the demo's food")).Should().BePositive();
+
             await page.ClickAsync("nav [data-go=settings]");
+            (await ListLineTests.CheckAsync(phone, "the demo's settings")).Should().BePositive();
             await page.ClickAsync("#language");
             await page.ClickAsync("nav [data-go=food]");
             (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();

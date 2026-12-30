@@ -740,6 +740,8 @@ A photo of a meal becomes the same review as typed text: a vision model names th
 
 Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today, Train, Food, Progress, Settings.** Dark theme by default. The layout on a tablet and a computer is at the end of this section.
 
+The line between two rows of a card runs from one edge of the card to the other, past the icon or checkbox the rows start with. Where the rows stand in two columns it goes across both. In a sheet, a list has no card and its lines are as wide as the fields.
+
 ### Today
 - Calories remaining and protein remaining as two large progress bars, with consumed and target numbers. The protein bar counts toward the aim and marks the minimum.
 - Under them, three small meters: fat (floor to ceiling), carbs (the range) and fiber (the minimum).

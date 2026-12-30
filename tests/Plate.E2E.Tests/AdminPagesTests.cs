@@ -68,6 +68,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         foreach (var path in new[] { "/admin", "/admin/food", "/admin/parses", "/admin/swaps", "/admin/labels", "/admin/people", "/admin/ai", "/admin/system" })
         {
             await phone.FitsAsync(path, "main .mode-tab, main .row-link");
+            await ListLineTests.CheckAsync(phone, path);
             (await phone.Page.EvaluateAsync<int>("() => new Set(Array.from(document.querySelectorAll('.admin > .mode-tabs .mode-tab'), (t) => Math.round(t.getBoundingClientRect().top))).size"))
                 .Should().Be(1, $"the five tabs of {path} are on one line at {width} px");
         }
@@ -84,6 +85,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", "/admin/swaps/1/2", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/services", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
+            await ListLineTests.CheckAsync(phone, path);
         }
 
         phone.ShouldHaveNoErrors();
