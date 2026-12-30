@@ -7,23 +7,61 @@
 <section class="section" id="eval-status" hx-get="@(running ? "/admin/ai/eval/status" : null)" hx-trigger="@(running ? "every 3s" : null)" hx-swap="@(running ? "outerHTML" : null)" data-reload-on-error="@(running ? "" : null)">
     @if (Model is null)
     {
-        <p class="section-footer">No run since the last restart.</p>
+        <p class="section-footer">Nothing was tried since the last restart.</p>
     }
-    else
+    else if (Model.Report is not { } report)
     {
-        <h2 class="section-title">@(Model.Running ? "Running" : Model.Error is not null ? "Failed" : "Last run")</h2>
+        <h2 class="section-title">@(running ? "Running" : "Failed")</h2>
         <div class="list">
             <div class="row">
                 <span class="row-main">
-                    <span class="row-title">@(Model.Running ? $"{Model.Done} of {(Model.Total == 0 ? "?" : Model.Total.ToString())} parses" : Model.Report is { } done ? ParseEvaluation.TotalLine(done) : Model.Error)</span>
-                    <span class="row-sub" style="display: block">Started @await When.ExactAsync(Model.StartedAt), latest @Model.Request.Limit@(Model.Request.FlaggedOnly ? " flagged" : "")@(Model.Report is { } r ? $", parser {r.ParserModel}, matcher {r.MatcherModel}" : "")</span>
+                    <span class="row-title">@(running ? $"{Model.Done} of {(Model.Total == 0 ? "?" : Model.Total.ToString())} meals" : Model.Error)</span>
+                    <span class="row-sub" style="display: block">Started @await When.ExactAsync(Model.StartedAt)</span>
                 </span>
             </div>
         </div>
-        @if (Model.Report is { Cases.Count: > 0 } report)
+    }
+    else
+    {
+        var nutrients = report.Nutrients;
+        <h2 class="section-title">Last try</h2>
+        <div class="list">
+            <div class="stat-grid">
+                <div class="stat"><div class="stat-value">@EvalReport.Percent(report.Total.FoodAgreed, report.Total.Expected)</div><div class="stat-label">same food</div></div>
+                <div class="stat"><div class="stat-value">@EvalReport.Percent(report.Total.GramsAgreed, report.Total.Expected)</div><div class="stat-label">same amount</div></div>
+                <div class="stat"><div class="stat-value">@(nutrients.Meals == 0 ? "-" : ReportDetails.Number(Math.Round(nutrients.MeanAbsKcal)))</div><div class="stat-label">kcal off a meal</div></div>
+            </div>
+            <div class="row"><span class="row-main">Food parser</span><span class="row-value admin-text">@report.ParserModel</span></div>
+            <div class="row"><span class="row-main">Food matcher</span><span class="row-value admin-text">@report.MatcherModel</span></div>
+        </div>
+        <p class="section-footer">Compared with what was saved, over @AdminWords.Count(report.Cases.Count, "meal", "meals")@(Model.Request.FlaggedOnly ? " that went wrong" : ""), @await When.ExactAsync(Model.StartedAt). Someone may have saved a wrong suggestion, so this isn't how often a model is right.</p>
+        @if (report.Cases.Count > 0)
         {
-            <pre class="admin-pre">@string.Join("\n", report.Cases.Select(ParseEvaluation.CaseText))</pre>
-            <p class="section-footer">Cost is not reported here; check the OpenRouter activity page.</p>
+            <div class="admin-details" data-module="copy-text">
+                <div class="list admin-foods">
+                    @foreach (var c in report.Cases)
+                    {
+                        <div class="row">
+                            <span class="row-main">
+                                <span class="row-title admin-text" style="display: block">@c.Text</span>
+                                <span class="row-sub@(EvalDetails.Agrees(c) ? "" : " is-changed")" style="display: block">@EvalDetails.Outcome(c)</span>
+                                @if (!EvalDetails.Agrees(c))
+                                {
+                                    <span class="admin-sides">
+                                        <span class="row-sub">Saved</span><span class="row-sub admin-text">@EvalDetails.Foods(c.Saved ?? [])</span>
+                                        <span class="row-sub">Now</span><span class="row-sub admin-text">@EvalDetails.Foods(c.Fresh)</span>
+                                    </span>
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+                <div class="list">
+                    <button type="button" class="row row-link" data-copy><span class="row-main">Copy everything</span>@Ui.Icon("copy", "row-chevron")</button>
+                </div>
+                <pre hidden data-text>@ParseEvaluation.TotalLine(report)
+@string.Join("\n", report.Cases.Select(ParseEvaluation.CaseText))</pre>
+            </div>
         }
     }
 </section>

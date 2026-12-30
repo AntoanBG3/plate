@@ -1,0 +1,51 @@
+@model Plate.Web.Integrations.OpenRouterKeyStatus
+@using Plate.Web.Integrations
+@{
+    ViewData["Title"] = "OpenRouter key";
+    ViewData["Place"] = AdminPlace.AI;
+    ViewData["BackUrl"] = "/admin/ai";
+    ViewData["BackLabel"] = "AI";
+}
+<header class="page-head">
+    <h1 class="large-title">OpenRouter key</h1>
+</header>
+
+<section class="section">
+    <div class="list">
+        <div class="row">
+            <span class="row-main">@(Model.Source switch { KeySource.Settings => "Saved here, encrypted", KeySource.Environment => "From the server's settings", _ => "No key" })</span>
+            @if (Model.Last4 is not null)
+            {
+                <span class="row-value">ends in @Model.Last4</span>
+            }
+        </div>
+        @if (Model.Source != KeySource.None)
+        {
+            <form method="post" asp-antiforgery="true" action="/admin/ai/key/test" class="row" style="padding-top: 0; padding-bottom: 0">
+                <button type="submit" class="btn btn-plain" style="padding: 0">Test key</button>
+            </form>
+        }
+        @if (Model.Source == KeySource.Settings)
+        {
+            <form method="post" asp-antiforgery="true" action="/admin/ai/key/remove" data-passkey="confirmed" class="row" style="padding-top: 0; padding-bottom: 0" data-confirm="Remove the saved key? Food parsing falls back to the server's key, or the simple parser." data-confirm-action="Remove">
+                <button type="submit" class="btn btn-plain is-destructive" style="padding: 0">Remove key</button>
+            </form>
+        }
+    </div>
+    @if (Model.Source == KeySource.None)
+    {
+        <p class="section-footer">Without a key typed food is read by the simple parser, and everything else that uses a model is off.</p>
+    }
+</section>
+
+<section class="section">
+    <h2 class="section-title">@(Model.Source == KeySource.None ? "Add a key" : "Change it")</h2>
+    <form method="post" asp-antiforgery="true" action="/admin/ai/key" class="list" data-passkey="confirmed">
+        <div class="field-row stacked">
+            <label for="apiKey" class="sr-only">New key</label>
+            <input id="apiKey" type="password" name="apiKey" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="@OpenRouterSettings.MaxLength" required placeholder="Paste a new key" />
+        </div>
+        <div class="row" style="padding-top: 0; padding-bottom: 0"><button type="submit" class="btn btn-plain" style="padding: 0">Save and test key</button></div>
+    </form>
+    <p class="section-footer">A key saved here is used instead of the server's OPENROUTER_API_KEY. Only its last four characters are ever shown. A change is in the audit log and sent to Telegram.</p>
+</section>

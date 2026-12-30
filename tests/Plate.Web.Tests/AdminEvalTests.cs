@@ -105,12 +105,12 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["matcher"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var start = await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "99", ["since"] = "30d", ["matcher"] = "typesafe/jev-1.14" });
+        var start = await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "", ["limit"] = "99", ["since"] = "30d", ["matcher"] = "typesafe/jev-1.14" });
         AppFactory.IsRedirectTo(start, "/admin/ai/eval").Should().BeTrue();
 
         // The run starts on a background thread; wait for its first progress report.
         var running = await StatusAsync(admin, s => s.Contains("1 of 3"));
-        running.Should().Contain("Running").And.Contain("1 of 3 parses").And.Contain("hx-trigger=\"every 3s\"");
+        running.Should().Contain("Running").And.Contain("1 of 3 meals").And.Contain("hx-trigger=\"every 3s\"");
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "5" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         evaluator.Last!.Limit.Should().Be(EvalJobs.MaxLimit);
@@ -119,7 +119,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
         evaluator.Release.SetResult();
         var done = await StatusAsync(admin, s => !s.Contains("Running"));
-        done.Should().Contain("Agreement with the saved log: food 2/2 (100%)").And.Contain("run 7").And.NotContain("hx-trigger", "polling stops when the run ends");
+        done.Should().Contain("same food").And.Contain("1 of 2 amounts").And.Contain("Agreement with the saved log: food 2/2 (100%)").And.Contain("run 7").And.NotContain("hx-trigger", "polling stops when the run ends");
     }
 
     private static async Task<string> StatusAsync(HttpClient admin, Func<string, bool> until)
@@ -166,8 +166,8 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             .Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>()!.ControllerTypeInfo.AsType())
             .Distinct().Should().Equal([typeof(AdminUnlockController)], "only the unlock itself may go without an unlock");
 
-        // FeedbackAdmin, LabelScanReport and PeopleAdmin read every account's data; AiAdmin and EvalJobs change shared settings and spend credit.
-        Type[] adminServices = [typeof(FeedbackAdmin), typeof(LabelScanReport), typeof(PeopleAdmin), typeof(FoodAdmin), typeof(AiAdmin), typeof(EvalJobs), typeof(IParseEvaluator)];
+        // FeedbackAdmin, LabelScanReport, PeopleAdmin and UsageAdmin read every account's data; AiAdmin and EvalJobs change shared settings and spend credit.
+        Type[] adminServices = [typeof(FeedbackAdmin), typeof(LabelScanReport), typeof(PeopleAdmin), typeof(UsageAdmin), typeof(SystemAdmin), typeof(FoodAdmin), typeof(AiAdmin), typeof(EvalJobs), typeof(IParseEvaluator)];
         var controllers = endpoints.Select(e => e.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo.AsType()).OfType<Type>().Distinct();
         foreach (var controller in controllers)
         {

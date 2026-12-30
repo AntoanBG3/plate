@@ -1,3 +1,4 @@
+using Plate.Core.Nutrition;
 using Plate.Core.Text;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
@@ -15,22 +16,60 @@ namespace Plate.Web.Controllers;
 [Route("admin/ai")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelAccuracyReport accuracy, EvalJobs evals, AdminAuditLog audit, Localizer localizer, TimeProvider time)
-    : Controller
+public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelAccuracyReport accuracy, FeedbackAdmin feedback, UsageAdmin usage, EvalJobs evals,
+    AdminAuditLog audit, Localizer localizer, TimeProvider time) : Controller
 {
-    [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await StatusAsync(ct));
+    /// <summary>The page the key is on, and where its forms lead back to.</summary>
+    private const string KeyPage = "/admin/ai/key";
 
-    private async Task<OpenRouterStatus> StatusAsync(CancellationToken ct)
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        ViewData["List"] = await ListAsync(null, ct);
+        return View();
+    }
+
+    /// <param name="open">The page that is open, by the last part of its address; null for the list alone.</param>
+    private async Task<AdminList> ListAsync(string? open, CancellationToken ct)
     {
         var tasks = new List<AiTaskStatus>();
+        var rates = new Dictionary<AiTask, ModelStats>();
         foreach (var task in Enum.GetValues<AiTask>())
         {
             var model = await openRouter.GetModelAsync(task, ct);
             tasks.Add(new AiTaskStatus(task, model, await openRouter.FindModelAsync(task, model, ct), await openRouter.GetEffortAsync(task, ct)));
+            if ((await accuracy.ForAsync(task, ct)).GetValueOrDefault(model) is { Enough: true } stats)
+            {
+                rates[task] = stats;
+            }
         }
 
-        return new OpenRouterStatus(await openRouter.KeyStatusAsync(ct), tasks);
+        return new AdminList("_Ai", new AdminAi(new OpenRouterStatus(await openRouter.KeyStatusAsync(ct), tasks), await usage.SpendingAsync(ct), rates), open);
+    }
+
+    [HttpGet("spending")]
+    public async Task<IActionResult> Spending(CancellationToken ct)
+    {
+        var list = await ListAsync("spending", ct);
+        ViewData["List"] = list;
+        // The three lists that don't overlap; the other tasks' models are in the parser's.
+        var names = new Dictionary<string, string>();
+        foreach (var task in new[] { AiTask.Parser, AiTask.Matcher, AiTask.Transcriber })
+        {
+            foreach (var model in await openRouter.ListModelsAsync(task, ct) ?? [])
+            {
+                names[model.Id] = model.Name;
+            }
+        }
+
+        return View(new AdminSpending(((AdminAi)list.Model).Month, names));
+    }
+
+    [HttpGet("key")]
+    public async Task<IActionResult> Key(CancellationToken ct)
+    {
+        ViewData["List"] = await ListAsync("key", ct);
+        return View(await openRouter.KeyStatusAsync(ct));
     }
 
     [HttpPost("key")]
@@ -40,7 +79,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     {
         await ai.SetKeyAsync(apiKey ?? "", ct);
         Report(await ai.TestAsync(AiTask.Parser, ct), "Key saved: food parsing works.", "Key saved, but it doesn't work yet: {0}");
-        return Redirect("/admin/ai");
+        return Redirect(KeyPage);
     }
 
     [HttpPost("key/test")]
@@ -48,7 +87,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     public async Task<IActionResult> TestKey(CancellationToken ct)
     {
         Report(await ai.TestAsync(AiTask.Parser, ct), "Key tested: food parsing works.", "Key tested, but it doesn't work yet: {0}");
-        return Redirect("/admin/ai");
+        return Redirect(KeyPage);
     }
 
     [HttpPost("key/remove")]
@@ -58,7 +97,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     {
         await ai.ClearKeyAsync(ct);
         TempData.Notice("Key removed from Settings.");
-        return Redirect("/admin/ai");
+        return Redirect(KeyPage);
     }
 
     [HttpGet("model/{task}")]
@@ -69,9 +108,10 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
             return NotFound();
         }
 
-        ViewData["List"] = new AdminList("_Ai", await StatusAsync(ct), AiTasks.Slug(t));
+        ViewData["List"] = await ListAsync(AiTasks.Slug(t), ct);
         return View(new ModelPickerViewModel(t, await openRouter.PickerModelsAsync(t, ct), await openRouter.GetModelAsync(t, ct), await accuracy.ForAsync(t, ct),
-            await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct)));
+            await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct),
+            t == AiTask.Parser ? (await feedback.SavedParsesAsync(time.GetUtcNow().AddDays(-30), ct)).Foods : null));
     }
 
     /// <summary>Sets the reasoning effort for a chat task's model, then runs that task's check with it.</summary>
@@ -132,9 +172,9 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
     [HttpGet("eval")]
     public async Task<IActionResult> Eval(CancellationToken ct)
     {
-        ViewData["List"] = new AdminList("_Ai", await StatusAsync(ct), "eval");
+        ViewData["List"] = await ListAsync("eval", ct);
         return View(new AdminEvalPage(evals.Current, await openRouter.GetModelAsync(AiTask.Parser, ct), await openRouter.GetModelAsync(AiTask.Matcher, ct),
-            await openRouter.GetKeyAsync(ct) is not null, await openRouter.PickerModelsAsync(AiTask.Matcher, ct) ?? []));
+            await openRouter.GetKeyAsync(ct) is not null, await openRouter.PickerModelsAsync(AiTask.Parser, ct) ?? [], await openRouter.PickerModelsAsync(AiTask.Matcher, ct) ?? []));
     }
 
     /// <summary>The progress block, polled by the Eval page while a run is going.</summary>

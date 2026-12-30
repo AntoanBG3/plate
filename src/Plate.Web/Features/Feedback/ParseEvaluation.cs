@@ -297,8 +297,7 @@ public static class ParseEvaluation
     /// </summary>
     public static string CaseText(EvalCaseResult c)
     {
-        var s = c.Score;
-        if (s.FoodAgreed == s.Expected && s.GramsAgreed == s.Expected && s.Extra == 0 && c.RepeatedWrongFoods == 0)
+        if (Agrees(c))
         {
             return CaseLine(c);
         }
@@ -309,6 +308,10 @@ public static class ParseEvaluation
         lines.AddRange((c.Lost ?? []).Select(l => "    lost  " + l));
         return string.Join('\n', lines);
     }
+
+    /// <summary>Whether the parser and matcher give now what was saved.</summary>
+    public static bool Agrees(EvalCaseResult c) =>
+        c.Score.FoodAgreed == c.Score.Expected && c.Score.GramsAgreed == c.Score.Expected && c.Score.Extra == 0 && c.RepeatedWrongFoods == 0;
 
     private static string ItemText(EvalFresh i) =>
         $"{i.Grams.ToString("0.#", CultureInfo.InvariantCulture)} g {i.Description} → "

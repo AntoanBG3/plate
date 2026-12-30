@@ -1,0 +1,66 @@
+@model AppUsage
+@using Plate.Web.Features.Counting
+@{
+    ViewData["Title"] = "Use of the app";
+    ViewData["Place"] = AdminPlace.System;
+    ViewData["BackUrl"] = "/admin/system";
+    ViewData["BackLabel"] = "System";
+    // A dictated meal is counted as typed too, so voice is no part of the whole.
+    var whole = Math.Max(1, Model.Foods.Where(f => f.Name != FoodFeatures.Voice).Sum(f => f.Count));
+}
+<header class="page-head">
+    <h1 class="large-title">Use of the app</h1>
+</header>
+
+<section class="section">
+    <h2 class="section-title">By week</h2>
+    <div class="list">
+        <table class="data-table num admin-table">
+            <thead><tr><th scope="col"><span class="sr-only">Days</span></th><th scope="col">People</th><th scope="col">Meals</th><th scope="col">Workouts</th></tr></thead>
+            <tbody>
+                @foreach (var w in Model.Weeks)
+                {
+                    <tr><th scope="row">@AdminWords.Days(w.From, w.To)</th><td>@w.People</td><td>@w.Meals</td><td>@w.Workouts</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="section-footer">Each line is seven days, and the first ends today. People logged a food, a set or a weigh-in. Accounts deleted since aren't in it.</p>
+</section>
+
+@if (!Model.Counting)
+{
+    <p class="section-footer">Counting is turned off (DAILY_TOTALS), so what follows is from before that.</p>
+}
+@if (Model.Foods.Count > 0)
+{
+    <section class="section">
+        <h2 class="section-title">How food is added</h2>
+        <div class="list">
+            @foreach (var f in Model.Foods)
+            {
+                <div class="row">
+                    <span class="row-main">@AdminWords.OfTotal(f.Name)<span class="meter small" aria-hidden="true" style="display: block"><i style="--p: @Math.Min(1, (double)f.Count / whole).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)"></i></span></span>
+                    <span class="row-value num">@f.Count</span>
+                </div>
+            }
+        </div>
+        <p class="section-footer">Times something was saved in the last @UsageAdmin.TotalDays days, over all accounts. A dictated meal counts under Voice and under Typed.</p>
+    </section>
+}
+@if (Model.Services.Count > 0)
+{
+    <section class="section">
+        <h2 class="section-title">Outside services</h2>
+        <div class="list">
+            @foreach (var s in Model.Services)
+            {
+                <div class="row">
+                    <span class="row-main">@AdminWords.OfTotal(s.Name)<span class="row-sub" style="display: block">@(s.Failures == 0 ? "none failed" : $"{s.Failures} failed"), @ReportDetails.Took(null, (int)(s.DurationMs / Math.Max(1, s.Count))) on average</span></span>
+                    <span class="row-value num">@s.Count</span>
+                </div>
+            }
+        </div>
+        <p class="section-footer">Requests in the last @UsageAdmin.TotalDays days.</p>
+    </section>
+}

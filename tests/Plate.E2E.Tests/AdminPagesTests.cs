@@ -77,7 +77,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             person = (await db.LabelScans.IgnoreQueryFilters().FirstAsync(s => s.Id == scan)).UserId;
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/errors", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }

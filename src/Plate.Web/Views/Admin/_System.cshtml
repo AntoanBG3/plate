@@ -1,23 +1,23 @@
 @model AdminSystem
+@using Plate.Web.Features.Diagnostics
 @{
-    var d = Model.Digest;
     var open = (ViewData["List"] as AdminList)?.Open;
+    var week = Model.Week;
 }
 <section class="section">
     <h2 class="section-title">Last 7 days</h2>
     <div class="list">
         <div class="stat-grid">
-            <a class="stat" href="/admin?status=all&since=7d"><div class="stat-value">@d.Reports.Count</div><div class="stat-label">reports</div></a>
-            <a class="stat" href="/admin/errors?since=7d"><div class="stat-value">@d.Errors.Count</div><div class="stat-label">errors</div></a>
-            <a class="stat" href="/admin/parses?since=7d&flagged=false"><div class="stat-value">@d.Parses</div><div class="stat-label">parses</div></a>
+            <div class="stat"><div class="stat-value">@week.People</div><div class="stat-label">@(week.People == 1 ? "person" : "people")</div></div>
+            <div class="stat"><div class="stat-value">@week.Meals</div><div class="stat-label">@(week.Meals == 1 ? "meal" : "meals")</div></div>
+            <div class="stat"><div class="stat-value">@week.Workouts</div><div class="stat-label">@(week.Workouts == 1 ? "workout" : "workouts")</div></div>
         </div>
     </div>
-    <p class="section-footer">@d.Confirmed saved, @d.Corrected corrected before saving. Ratings: @d.RatedUp up, @d.RatedDown down.@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> Items: @b.Untouched/@b.TotalItems untouched, @b.GuessedAmountFixed guessed-amount, @b.StatedAmountFixed stated-amount, @b.FoodErrors food/value, @b.StateChosen cooked/raw.</text> }</p>
 </section>
 
 <section class="section">
     <div class="list">
-        @foreach (var (key, label, value) in new[] { ("errors", "Errors", d.Errors.Count == 0 ? "none this week" : $"{d.Errors.Count} this week"), ("changelog", "What's new", ""), ("audit", "Audit log", "") })
+        @foreach (var (key, label, value) in new[] { ("usage", "Use of the app", ""), ("errors", "Errors", Model.OpenErrors == 0 ? "none open" : $"{Model.OpenErrors} open"), ("changelog", "What's new", ""), ("audit", "Audit log", "") })
         {
             <a class="row row-link@(open == key ? " is-open" : "")" href="/admin/@key" aria-current="@(open == key ? "true" : null)">
                 <span class="row-main">@label</span>
@@ -25,16 +25,24 @@
                 @Ui.Icon("chevron", "row-chevron")
             </a>
         }
-        <div class="row"><span class="row-main">Running version</span><span class="row-value">@Plate.Web.Features.Diagnostics.AppVersion.Current</span></div>
     </div>
 </section>
 
 <section class="section">
-    <h2 class="section-title">Unlock</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/lock" class="list">
+    <div class="list">
         <div class="row">
-            <span class="row-main">@if (Model.UnlockEnds is { } ends) {<text>Closes @await When.ExactAsync(ends) unless you open a page here before. 7 days after the passkey at most.</text>} else {<text>Open</text>}</span>
+            <span class="row-main">Version<span class="row-sub" style="display: block">running since @await When.ExactAsync(AppVersion.RunningSince)</span></span>
+            <span class="row-value">@AppVersion.Current</span>
         </div>
-        <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Lock now</button></div>
+    </div>
+</section>
+
+<section class="section">
+    <form method="post" asp-antiforgery="true" action="/admin/lock" class="list">
+        <div class="row" style="padding-top: 0; padding-bottom: 0"><button type="submit" class="btn btn-plain" style="padding: 0">Lock now</button></div>
     </form>
+    @if (Model.UnlockEnds is { } ends)
+    {
+        <p class="section-footer">Locks by itself @await When.ExactAsync(ends), or later when you open a page here before then: 7 days after the passkey at most.</p>
+    }
 </section>

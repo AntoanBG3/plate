@@ -418,8 +418,10 @@ public record OpenRouterStatus(Plate.Web.Integrations.OpenRouterKeyStatus Key, I
 /// <param name="Models">Null when OpenRouter's model list can't be loaded.</param>
 /// <param name="Effort">The reasoning effort picked for the task, or null for the model's lowest.</param>
 /// <param name="CurrentInfo">The current model's catalog entry, with the efforts it takes; null when unknown.</param>
+/// <param name="Corrected">For the parser: what was corrected in the parses saved in the last 30 days, food by food.</param>
 public record ModelPickerViewModel(Plate.Web.Integrations.AiTask Task, IReadOnlyList<Plate.Web.Integrations.OpenRouterModel>? Models, string Current,
-    IReadOnlyDictionary<string, Plate.Core.Nutrition.ModelStats>? Accuracy = null, string? Effort = null, Plate.Web.Integrations.OpenRouterModel? CurrentInfo = null);
+    IReadOnlyDictionary<string, Plate.Core.Nutrition.ModelStats>? Accuracy = null, string? Effort = null, Plate.Web.Integrations.OpenRouterModel? CurrentInfo = null,
+    Plate.Core.Nutrition.ParseCorrectionBreakdown? Corrected = null);
 
 public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draft, Guid ClientId, string? TraceId, string? Page);
 
@@ -442,7 +444,16 @@ public record AdminList(string View, object Model, string? Open = null)
     public const string FixedKey = "AdminFixed", TypedReplyKey = "AdminTypedReply";
 }
 
-public record AdminSystem(Plate.Web.Features.Feedback.Digest Digest, DateTimeOffset? UnlockEnds);
+/// <param name="Week">The last seven days.</param>
+/// <param name="OpenErrors">The errors that aren't dealt with, whenever they happened.</param>
+public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, DateTimeOffset? UnlockEnds);
+
+/// <summary>The AI place's list.</summary>
+/// <param name="Rates">How each task's model did, for the tasks where that is known and there is enough to judge by.</param>
+public record AdminAi(OpenRouterStatus Status, Plate.Web.Features.Admin.MonthSpending Month, IReadOnlyDictionary<Plate.Web.Integrations.AiTask, Plate.Core.Nutrition.ModelStats> Rates);
+
+/// <param name="Names">The models' names in OpenRouter's lists by their id; one that isn't listed any more has none.</param>
+public record AdminSpending(Plate.Web.Features.Admin.MonthSpending Month, IReadOnlyDictionary<string, string> Names);
 
 /// <param name="Invites">The open ones.</param>
 public record AdminPeople(List<Plate.Web.Features.Admin.PersonRow> People, List<Plate.Web.Features.Admin.InviteRow> Invites);
@@ -458,7 +469,11 @@ public record NewInvite(string? Note, string Link, DateTimeOffset ExpiresAt);
 /// <param name="Earlier">Invites that were used, revoked or ran out.</param>
 public record AdminInvitesPage(int Open, List<Plate.Web.Features.Admin.InviteRow> Earlier, NewInvite? Created);
 
-public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string? Email);
+/// <param name="Who">"you", the account's email, or "CLI".</param>
+public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string Who);
+
+/// <summary>The audit log's entries of one day in the account's own zone.</summary>
+public record AdminAuditDay(DateOnly Day, IReadOnlyList<AdminAuditRow> Rows);
 
 /// <summary>What the Inbox shows, as it stands in the address; nothing chosen is what waits for an answer.</summary>
 public class AdminInboxFilter
@@ -537,8 +552,9 @@ public record AdminFoodList(string? Search, IReadOnlyList<Plate.Web.Features.Adm
     public static string QueryOf(string? search) => AdminQuery.Of(("q", string.IsNullOrWhiteSpace(search) ? null : search));
 }
 
+/// <param name="ParserModels">The models a run can try, as in the task's own picker; empty when OpenRouter's list can't be loaded.</param>
 public record AdminEvalPage(Plate.Web.Features.Admin.EvalJob? Job, string ParserModel, string MatcherModel, bool HasKey,
-    IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);
+    IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> ParserModels, IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> MatcherModels);
 
 /// <summary>The links to the other pages of a list; nothing is shown when there is only one.</summary>
 /// <param name="Url">The address of a page.</param>
