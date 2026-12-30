@@ -37,8 +37,10 @@ public class EverydayFoodsTableTests
         }
 
         EverydayFoods.Rows.Select(r => r.Fallback).OfType<SharedFoodName>().Should().OnlyContain(f => f.Source == FoodSource.Usda);
-        // USDA has nothing close to these three, so without the reference list the ranking decides as before.
-        EverydayFoods.Rows.Where(r => r.Food is { Source: FoodSource.Reference } && r.Fallback is null).Select(r => r.Bulgarian[0])
+        // USDA has nothing close to these three, so without the reference list the ranking decides as before. The dishes
+        // from tools/foods/common-dishes.csv are in the public seed, so every install has them.
+        var inSeed = File.ReadLines(BgFoodSeed.DefaultPath).Skip(1).Select(l => UsdaSeed.ParseCsvLine(l)).Where(f => f[0] == "generic").Select(f => f[2]).ToHashSet();
+        EverydayFoods.Rows.Where(r => r.Food is { Source: FoodSource.Reference } food && r.Fallback is null && !inSeed.Contains(food.Name)).Select(r => r.Bulgarian[0])
             .Should().BeEquivalentTo("кашкавал", "айрян", "лютеница");
     }
 

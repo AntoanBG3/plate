@@ -186,6 +186,7 @@ drinks,apple juice,ябълков сок|сок от ябълка,"usda:Apple ju
 drinks,beer,бира,"usda:Alcoholic beverage, beer, regular, all",,
 drinks,wine|red wine,вино|червено вино,"usda:Alcoholic beverage, wine, table, red",,
 drinks,whey protein|whey protein powder|protein powder|protein,протеин|суроватъчен протеин|протеин на прах,"usda:Beverages, Protein powder whey based",,
+dishes,cabbage rolls|stuffed cabbage rolls|~sarmi|~sarma,сарми|сърми|зелеви сарми|зелеви сърми,reference:Зелеви сарми с кайма и ориз,,
 vague,salad|mixed salad|green salad|fresh salad|garden salad|side salad,салата|смесена салата|свежа салата,,,
 vague,soup,супа|чорба,,,
 vague,sandwich|sandwiches,сандвич,,,
