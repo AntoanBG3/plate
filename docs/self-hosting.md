@@ -49,6 +49,14 @@ docker compose exec -T db pg_dump -U plate -d plate -Fc > plate.dump
 docker compose exec -T db pg_restore --list < plate.dump
 ```
 
-Before upgrading, test a restore on a separate Docker host. Stop its app, restore the matching keys and configuration, and start only the empty database with `docker compose up -d db`. Once it is healthy, run `docker compose exec -T db pg_restore --exit-on-error --no-owner -U plate -d plate < plate.dump`, then `docker compose up -d`. Check sign-in and recent logs.
+Before upgrading, test a restore on a separate Docker host. Extract the same release there, or check out the same commit, and don't run `setup.sh` yet. Beside `compose.yaml`, put the dump, `.env` and `state/keys/` from the backup. The user with the `PLATE_UID` in `.env` must own the keys. Then load the dump into the new, empty database and start Plate.
+
+```sh
+docker compose up -d --wait db
+docker compose exec -T db pg_restore --exit-on-error --no-owner -U plate -d plate < plate.dump
+./setup.sh
+```
+
+`setup.sh` keeps the restored settings and loads the image. Check sign-in and recent logs. To restore over an existing install, first run `docker compose down` and `mv state/db state/db-old`, because `pg_restore` stops at tables that already exist. Delete the old copy once the restored one works.
 
 For an upgrade, verify and extract the next release in a temporary directory. Copy only `compose.yaml`, `setup.sh` and `plate-image.tar` into the current install, then rerun `./setup.sh`. For a source install, update the checkout and rerun the script. Keep the previous version and backup together. A database migration may require restoring the backup to roll back.

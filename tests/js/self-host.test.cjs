@@ -29,4 +29,10 @@ test('standalone setup keeps credentials on rerun and refuses to replace a lost 
     assert.notEqual(lost.status, 0);
     assert.match(lost.stderr, /Restore the matching .env/);
     assert.equal(fs.existsSync(env), false);
+    fs.rmSync(join(dir, 'state'), { recursive: true });
+    fs.unlinkSync(join(dir, 'plate-image.tar'));
+    const incomplete = run();
+    assert.notEqual(incomplete.status, 0);
+    assert.match(incomplete.stderr, /Missing plate-image.tar/);
+    assert.equal(fs.existsSync(env) || fs.existsSync(join(dir, 'state')), false, 'nothing is left behind');
 });

@@ -3,6 +3,10 @@
 set -eu
 cd "$(dirname "$0")"
 docker compose version >/dev/null
+if [ ! -f plate-image.tar ] && [ ! -f ../docker/Dockerfile ]; then
+    echo 'Missing plate-image.tar. Extract the entire release archive.' >&2
+    exit 1
+fi
 umask 077
 if [ ! -f .env ]; then
     if [ -d state/db ] || [ -d state/keys ]; then
@@ -34,11 +38,8 @@ if [ ! -d state/keys ]; then
 fi
 if [ -f plate-image.tar ]; then
     docker load -i plate-image.tar
-elif [ -f ../docker/Dockerfile ]; then
-    docker build --platform linux/amd64 -t plate-self-host:local -f ../docker/Dockerfile ..
 else
-    echo 'Missing plate-image.tar. Extract the entire release archive.' >&2
-    exit 1
+    docker build --platform linux/amd64 -t plate-self-host:local -f ../docker/Dockerfile ..
 fi
 docker compose up -d
 echo 'Once the login page opens at your PLATE_URL, create your first account:'
