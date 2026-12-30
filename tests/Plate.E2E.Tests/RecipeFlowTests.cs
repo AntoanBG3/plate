@@ -43,6 +43,7 @@ public class RecipeFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var kcalPer100 = int.Parse((await phone.Page.Locator("[data-dish=kcal]").TextContentAsync())!);
         kcalPer100.Should().BePositive();
         (await phone.Page.Locator("[data-review-count]").TextContentAsync()).Should().Be("3 съставки");
+        (await ListLineTests.CheckAsync(phone, "a recipe's values")).Should().BePositive();
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth")).Should().BeTrue("nothing scrolls sideways at 390 px");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("button[type=submit]", new() { HasText = "Запази рецептата" }).TapAsync());

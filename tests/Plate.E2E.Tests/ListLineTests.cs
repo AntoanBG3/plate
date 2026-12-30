@@ -25,13 +25,15 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
           const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !e.closest("[hidden]") && getComputedStyle(e).visibility !== "hidden"; };
           const card = (e) => {
             for (; e && e !== document.body; e = e.parentElement) {
+              // The end rows of a list with menus are round like the card they are in.
+              if (e.matches(".list > *")) continue;
               const c = getComputedStyle(e);
               if (e.matches(".sheet-panel .list") || (px(c.borderTopLeftRadius) + px(c.borderBottomLeftRadius) > 0 && c.backgroundColor !== "rgba(0, 0, 0, 0)")) return e;
             }
           };
           const add = (from, left, right, y, row) => {
             const on = card(from), lines = cards.get(on) ?? new Map();
-            if (on) cards.set(on, lines.set(Math.round(y), [...lines.get(Math.round(y)) ?? [], { left, right, row }]));
+            if (on) cards.set(on, lines.set(Math.round(y), [...lines.get(Math.round(y)) ?? [], { left, right, y, row }]));
           };
           const across = (c) => px(c.borderTopWidth) > 0 && c.borderTopStyle === "solid" && !(px(c.borderLeftWidth) + px(c.borderRightWidth) + px(c.borderBottomWidth));
           // The page behind an open sheet is drawn smaller, so only the sheet is measured.
@@ -52,12 +54,12 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
             const box = on.getBoundingClientRect();
             let at = box.left, bare = 0;
             for (const p of parts.sort((a, b) => a.left - b.left)) { bare = Math.max(bare, p.left - at); at = Math.max(at, p.right); }
-            return { row: `${parts[0].row.className}: ${parts[0].row.innerText.trim().split("\n")[0]}`, bare: Math.max(bare, box.right - at), over: at - box.right };
+            return { row: `${parts[0].row.className}: ${parts[0].row.innerText.trim().split("\n")[0]}`, bare: Math.max(bare, box.right - at), over: Math.max(at - box.right, box.left - parts[0].left), top: parts[0].y - box.top };
           })));
         }
         """;
 
-    private sealed record Line(string Row, double Bare, double Over);
+    private sealed record Line(string Row, double Bare, double Over, double Top);
 
     /// <summary>Checks every line on the page and returns how many there are.</summary>
     internal static async Task<int> CheckAsync(Phone phone, string where)
@@ -66,7 +68,8 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
         foreach (var line in lines)
         {
             line.Bare.Should().BeLessThan(1, "the line runs from edge to edge on {0}: {1}", where, line.Row);
-            line.Over.Should().BeLessThan(1, "the line ends with its card on {0}: {1}", where, line.Row);
+            line.Over.Should().BeLessThan(1, "the line stays in its card on {0}: {1}", where, line.Row);
+            line.Top.Should().BeGreaterThan(1, "the first row has no line above it on {0}: {1}", where, line.Row);
         }
 
         return lines.Count;
@@ -76,6 +79,7 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
     [InlineData(E2EFixture.Chromium, 390)]
     [InlineData(E2EFixture.WebKit, 390)]
     [InlineData(E2EFixture.Chromium, 1280)]
+    [InlineData(E2EFixture.WebKit, 1280)]
     public async Task The_lines_of_a_list_run_from_edge_to_edge(string browser, int width)
     {
         await using var phone = await app.SignedInPhoneAsync(browser, width);
@@ -98,6 +102,12 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
             await phone.GoAsync(path);
             (await CheckAsync(phone, path)).Should().BePositive("{0} has rows", path);
         }
+
+        // A search hides the first rows and leaves three.
+        await phone.GoAsync("/train/exercises");
+        await phone.Page.Locator("input[data-filter]").FillAsync("fly");
+        await phone.Page.Locator(".row", new() { HasText = "Decline bench press" }).WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
+        (await CheckAsync(phone, "a search")).Should().BePositive();
 
         await phone.GoAsync("/food");
         await phone.TapAsync("[data-sheet-open^='add-sheet-']");

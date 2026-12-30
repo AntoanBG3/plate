@@ -1,6 +1,7 @@
 using System.Net;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ public class SelfHostingTests(PostgresFixture db) : IClassFixture<PostgresFixtur
         var form = await client.GetAsync("/account/login");
         form.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(prefix + ".af="));
         var login = await AppFactory.LoginAsync(client, email, password);
-        login.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(prefix + ".auth="));
+        login.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(prefix + ".auth=") && c.Contains("; secure", StringComparison.OrdinalIgnoreCase) == secure);
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync("https://other.example.org/account/login")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -47,6 +48,21 @@ public class SelfHostingTests(PostgresFixture db) : IClassFixture<PostgresFixtur
         await using var context = db.CreateContext(null);
         var user = await context.Users.SingleAsync(u => u.Email == email);
         (await context.Profiles.IgnoreQueryFilters().SingleAsync(p => p.UserId == user.Id)).TimeZoneId.Should().Be("Europe/London");
+    }
+
+    [Fact]
+    public void Without_a_known_proxy_nobody_can_forward_an_address()
+    {
+        using var app = new AppFactory(db, settings: new Dictionary<string, string?> { ["ReverseProxy:KnownProxies"] = "" });
+        app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value.ForwardedHeaders.Should().Be(ForwardedHeaders.None);
+    }
+
+    [Fact]
+    public void An_unknown_time_zone_stops_startup()
+    {
+        using var app = new AppFactory(db, settings: new Dictionary<string, string?> { ["Plate:TimeZone"] = "Europe/Atlantis" });
+        var start = () => app.Services;
+        start.Should().Throw<InvalidOperationException>().WithMessage("*Plate:TimeZone*");
     }
 
     [Theory]
