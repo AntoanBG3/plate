@@ -105,6 +105,30 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         (await other.Matcher.ResolveAsync(original, [item], default)).Single().FoodItemId.Should().NotBe(mine.Id);
     }
 
+    [Theory]
+    // Said to be cooked, so the raw or dry food of that name isn't what was eaten.
+    [InlineData("Пилешко филе", "grilled chicken breast", "пилешко филе", FoodState.Cooked, "на скара", false)]
+    [InlineData("Пилешко филе", "chicken breast", "пилешко филе", FoodState.Cooked, null, false)]
+    [InlineData("Ориз", "boiled rice", "ориз", FoodState.Cooked, "сварен", false)]
+    [InlineData("Картофи", "fried potatoes", "картофи", FoodState.Cooked, "пържени", false)]
+    [InlineData("Яйца", "fried eggs", "яйца", FoodState.Cooked, "пържени", false)]
+    // The parser's own guess at the state, cutting, or a preparation the food's name has too, change nothing.
+    [InlineData("Пилешко филе", "chicken breast", "пилешко филе", FoodState.Raw, null, true)]
+    [InlineData("Ориз", "rice", "ориз", FoodState.Cooked, null, true)]
+    [InlineData("Кашкавал", "kashkaval", "кашкавал", FoodState.NotApplicable, "настърган", true)]
+    [InlineData("Картофи на фурна", "roasted potatoes", "картофи на фурна", FoodState.Cooked, "на фурна", true)]
+    [InlineData("Пилешко филе на скара", "grilled chicken breast", "пилешко филе на скара", FoodState.Cooked, "grilled", true)]
+    [InlineData("Пиле с картофи", "chicken with potatoes", "пиле с картофи", FoodState.Cooked, null, true)]
+    public async Task An_own_food_of_that_name_gives_way_to_a_preparation_it_does_not_have(string own, string english, string original, FoodState state, string? preparation, bool wins)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var mine = await s.Foods.CreateManualAsync(own, null, new Per100g(own == "Ориз" ? 355 : 123, 1, 2, 3), null, share: false, default);
+        var item = new ParsedFoodItem(english, original, 100, state, preparation, null, new Per100g(999, 0, 0, 0));
+
+        ((await s.Matcher.ResolveAsync(original, [item], default)).Single().FoodItemId == mine.Id).Should().Be(wins);
+    }
+
     [Fact]
     public async Task An_own_food_whose_name_says_more_does_not_take_over_a_dish()
     {

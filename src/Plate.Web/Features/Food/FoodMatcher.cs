@@ -464,8 +464,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// <param name="named">The item whose names decide: the item itself, or without its cutting words or "home-made".</param>
     private async Task<Candidates> WithOwnAsync(Candidates local, ParsedFoodItem named, int take, CancellationToken ct)
     {
-        var own = await OwnFoodNamedAsync(named.NameOriginal, ct)
-            ?? (BulgarianLatin.ToCyrillic(named.NameOriginal) is { } reading ? await OwnFoodNamedAsync(reading, ct) : null);
+        var own = await OwnFoodNamedAsync(named, named.NameOriginal, ct)
+            ?? (BulgarianLatin.ToCyrillic(named.NameOriginal) is { } reading ? await OwnFoodNamedAsync(named, reading, ct) : null);
         return own is null ? local : WithDefault(local, own, take);
     }
 
@@ -491,7 +491,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
 
         var reading = BulgarianLatin.ToCyrillic(named.NameOriginal);
-        var food = await OwnFoodNamedAsync(named.NameEn, ct);
+        var food = await OwnFoodNamedAsync(named, named.NameEn, ct);
         if (food is null && row.Vague)
         {
             // "Супа" may be the account's "Моята супа". Which one, or none, is for the decider; without it, an estimate.
@@ -605,10 +605,17 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
                 || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(EverydayFoods.Plain(name)) == row));
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
-    private async Task<FoodMatch?> OwnFoodNamedAsync(string typed, CancellationToken ct)
+    /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled.</param>
+    private async Task<FoodMatch?> OwnFoodNamedAsync(ParsedFoodItem item, string typed, CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(item.Preparation) && !IsOnlyCutting(item.Preparation) && !typed.Contains(item.Preparation.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !(FoodStates.Stated(typed) && FoodStates.StatedState(typed) == FoodStates.StatedState(item.Preparation)))
+        {
+            return null;
+        }
+
         bool Same(string? name) => string.Equals(name?.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
-        return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg)));
+        return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg)) && !RepeatLoggingService.Contradicts(item, f.Name, f.NameBg, f.KcalPer100g));
     }
 
     private Task<List<FoodMatch>> SearchNamedAsync(string typed, CancellationToken ct) => foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true);
