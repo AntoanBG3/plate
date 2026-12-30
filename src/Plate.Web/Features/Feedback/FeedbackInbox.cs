@@ -121,13 +121,14 @@ public class FeedbackInbox(AppDbContext db)
     }
 
     /// <summary>
-    /// First seen in the running version, or dealt with once and happening in it again. A failure that a page handled itself
-    /// comes without a version (<see cref="ErrorRecorder"/>) and counts when it was first seen, or came back, since the app started.
+    /// First seen in the running version, or dealt with in an earlier one and happening in it again. A failure that a page
+    /// handled itself comes without a version (<see cref="ErrorRecorder"/>) and counts when it was first seen, or came back,
+    /// since the app started.
     /// </summary>
     public static Expression<Func<ErrorEvent, bool>> NewInThisVersion { get; } = e =>
-        e.FirstVersion == AppVersion.Current || (e.DealtWithVersion != null && e.LastVersion == AppVersion.Current)
+        e.FirstVersion == AppVersion.Current || (e.DealtWithVersion != null && e.DealtWithVersion != AppVersion.Current && e.LastVersion == AppVersion.Current)
         || (e.FirstVersion == null && e.FirstSeenAt >= AppVersion.RunningSince.ToUniversalTime())
-        || (e.DealtWithVersion != null && e.LastVersion == null && e.LastSeenAt >= AppVersion.RunningSince.ToUniversalTime());
+        || (e.DealtWithVersion != null && e.DealtWithVersion != AppVersion.Current && e.LastVersion == null && e.LastSeenAt >= AppVersion.RunningSince.ToUniversalTime());
 
     private async Task<List<InboxItem>> ErrorsAsync(InboxFilter filter, CancellationToken ct)
     {
