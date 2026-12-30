@@ -1,6 +1,8 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Plate.Core.Domain;
 using Plate.Web.Data;
+using Plate.Web.Features.Diagnostics;
 
 namespace Plate.Web.Features.Feedback;
 
@@ -10,6 +12,9 @@ public enum InboxKind
     RatedDown,
     Errors,
     RatedUp,
+
+    /// <summary>The errors that are new in the running version (<see cref="FeedbackInbox.NewInThisVersion"/>).</summary>
+    NewErrors,
 }
 
 /// <param name="Status"><see cref="Waiting"/>, <see cref="All"/> or one <see cref="FeedbackStatus"/>.</param>
@@ -60,10 +65,10 @@ public class FeedbackInbox(AppDbContext db)
             InboxFilter.Waiting => [FeedbackStatus.New, FeedbackStatus.Seen, FeedbackStatus.NeedsInfo],
             _ => [Enum.Parse<FeedbackStatus>(filter.Status, ignoreCase: true)],
         };
-        var reports = filter.Kind == InboxKind.Errors ? [] : await ReportsAsync(filter, statuses, ct);
+        var reports = filter.Kind is InboxKind.Errors or InboxKind.NewErrors ? [] : await ReportsAsync(filter, statuses, ct);
         // An error has no area, and only "waiting" and "all" of the statuses say something about one.
-        var errors = filter.Kind is null or InboxKind.Errors && filter.Area is null && filter.Status is InboxFilter.All or InboxFilter.Waiting ? await ErrorsAsync(filter, ct) : [];
-        var planned = filter.Status == InboxFilter.Waiting && filter.Kind != InboxKind.Errors ? await ReportsAsync(filter, [FeedbackStatus.Planned], ct) : [];
+        var errors = filter.Kind is null or InboxKind.Errors or InboxKind.NewErrors && filter.Area is null && filter.Status is InboxFilter.All or InboxFilter.Waiting ? await ErrorsAsync(filter, ct) : [];
+        var planned = filter.Status == InboxFilter.Waiting && filter.Kind is not (InboxKind.Errors or InboxKind.NewErrors) ? await ReportsAsync(filter, [FeedbackStatus.Planned], ct) : [];
         return new InboxContent([.. reports.Concat(errors).OrderByDescending(i => i.At)], planned);
     }
 
@@ -115,12 +120,27 @@ public class FeedbackInbox(AppDbContext db)
         return found.ConvertAll(f => new InboxItem(f.Row, f.Meal, null));
     }
 
+    /// <summary>
+    /// First seen in the running version, or dealt with in an earlier one and happening in it again. A failure that a page
+    /// handled itself comes without a version (<see cref="ErrorRecorder"/>) and counts when it was first seen, or came back,
+    /// since the app started.
+    /// </summary>
+    public static Expression<Func<ErrorEvent, bool>> NewInThisVersion { get; } = e =>
+        e.FirstVersion == AppVersion.Current || (e.DealtWithVersion != null && e.DealtWithVersion != AppVersion.Current && e.LastVersion == AppVersion.Current)
+        || (e.FirstVersion == null && e.FirstSeenAt >= AppVersion.RunningSince.ToUniversalTime())
+        || (e.DealtWithVersion != null && e.DealtWithVersion != AppVersion.Current && e.LastVersion == null && e.LastSeenAt >= AppVersion.RunningSince.ToUniversalTime());
+
     private async Task<List<InboxItem>> ErrorsAsync(InboxFilter filter, CancellationToken ct)
     {
         var query = db.ErrorEvents.AsNoTracking().Where(e => e.LastSeenAt >= filter.Since);
         if (filter.Status == InboxFilter.Waiting)
         {
             query = query.Where(e => e.DealtWithAt == null);
+        }
+
+        if (filter.Kind == InboxKind.NewErrors)
+        {
+            query = query.Where(NewInThisVersion);
         }
 
         if (filter.Person is { } person)

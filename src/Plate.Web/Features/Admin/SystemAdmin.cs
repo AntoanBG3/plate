@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Plate.Core.Admin;
 using Plate.Web.Data;
+using Plate.Web.Features.Feedback;
 using Plate.Web.ViewModels;
 
 namespace Plate.Web.Features.Admin;
@@ -14,7 +15,8 @@ public class SystemAdmin(AppDbContext db, UsageAdmin usage)
     /// <param name="open">The page that is open, by the last part of its address; null for the list alone.</param>
     public async Task<AdminList> ListAsync(string? open, CancellationToken ct)
     {
+        var openErrors = db.ErrorEvents.Where(e => e.DealtWithAt == null);
         var services = await usage.ServicesAsync(ct);
-        return new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), services.Services.Sum(s => s.Count), services.Services.Sum(s => s.Failures), services.Counting), open);
+        return new(List, new AdminSystem(await usage.WeekAsync(ct), await openErrors.CountAsync(ct), await openErrors.CountAsync(FeedbackInbox.NewInThisVersion, ct), services.Services.Sum(s => s.Count), services.Services.Sum(s => s.Failures), services.Counting), open);
     }
 }

@@ -25,6 +25,7 @@ public static class AdminWords
     {
         InboxKind.RatedDown => "Meals rated down",
         InboxKind.RatedUp => "Meals rated up",
+        InboxKind.NewErrors => "Errors new in this version",
         _ => Of(kind),
     };
 

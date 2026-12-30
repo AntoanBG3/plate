@@ -1,0 +1,7 @@
+@model List<Plate.Core.Nutrition.SwappedFoods>
+@{
+    ViewData["Title"] = "Swaps";
+    ViewData["Place"] = AdminPlace.Food;
+    ViewData["List"] = new AdminList("_Swaps", Model);
+    ViewData["Opens"] = "Open a swap to see the meals it happened in.";
+}

@@ -446,8 +446,9 @@ public record AdminList(string View, object Model, string? Open = null)
 
 /// <param name="Week">The last seven days.</param>
 /// <param name="OpenErrors">The errors that aren't dealt with, whenever they happened.</param>
+/// <param name="NewErrors">Those of them that are new in the running version, or came back and happened in it.</param>
 /// <param name="Requests">To outside services in the last <see cref="Plate.Web.Features.Admin.UsageAdmin.TotalDays"/> days, <paramref name="Failures"/> among them.</param>
-public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, long Requests, long Failures, bool Counting);
+public record AdminSystem(Plate.Core.Admin.UseWeek Week, int OpenErrors, int NewErrors, long Requests, long Failures, bool Counting);
 
 /// <summary>The AI place's list.</summary>
 /// <param name="Rates">How each task's model did, for the tasks where that is known and there is enough to judge by.</param>
@@ -527,6 +528,18 @@ public record AdminParseList(bool Flagged, string Since, IReadOnlyList<Plate.Web
     public const string DefaultSince = "30d";
 
     public string Query => AdminQuery.Of(("since", Since == DefaultSince ? null : Since), ("flagged", Flagged ? null : "false"));
+}
+
+/// <param name="People">The names of the accounts in it.</param>
+/// <param name="FoodPages">Which of the two foods can be corrected under Food.</param>
+public record AdminSwap(Plate.Core.Nutrition.SwappedFoods Pair, IReadOnlyDictionary<string, string> People, IReadOnlyDictionary<int, string> FoodPages)
+{
+    /// <summary>The last part of its address.</summary>
+    public static string Key(Plate.Core.Nutrition.SwappedFoods pair) => $"{pair.Suggested.Id ?? 0}/{pair.Saved.Id ?? 0}";
+
+    public static string Before(Plate.Core.Nutrition.SwappedFoods pair) => pair.Suggested.Id is null ? "No match" : pair.Suggested.Name ?? "?";
+
+    public static string After(Plate.Core.Nutrition.SwappedFoods pair) => pair.Saved.Id is null ? "Values of their own" : pair.Saved.Name ?? "?";
 }
 
 /// <param name="Week">How often it happened in the last seven days.</param>

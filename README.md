@@ -390,7 +390,7 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (spending, models with their correction rates, reasoning effort, trying a model on saved meals, the key) and **System** (use of the app, open errors, outside services, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, suggested foods that get swapped, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (spending, models with their correction rates, reasoning effort, trying a model on saved meals, the key) and **System** (use of the app, open errors and those new in the running version, outside services, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 
@@ -473,6 +473,7 @@ All commands run via `dotnet Plate.Web.dll <command>` (locally: `dotnet run --pr
 | `admin refresh-barcode <code>` | Fetch a scanned product from Open Food Facts again |
 | `admin warm-names` | Translate the food names that have no Bulgarian or English one yet |
 | `feedback digest\|list\|show\|attachment\|status` | Read and respond to user feedback reports and screenshots |
+| `feedback swaps` | List suggested foods that were saved as another one, the most frequent first |
 | `feedback parses\|eval\|parsebench\|matchbench\|pilot` | Inspect parse runs, replay evaluations, and run parser/matcher/pilot benchmarks |
 | `feedback labels\|label\|label-photo` | Inspect label-photo scans and extract stored photos |
 | `feedback errors` | List recorded server and browser error groups |
