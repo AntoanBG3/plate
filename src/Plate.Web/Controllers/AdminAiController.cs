@@ -111,7 +111,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         ViewData["List"] = await ListAsync(AiTasks.Slug(t), ct);
         return View(new ModelPickerViewModel(t, await openRouter.PickerModelsAsync(t, ct), await openRouter.GetModelAsync(t, ct), await accuracy.ForAsync(t, ct),
             await openRouter.GetEffortAsync(t, ct), await openRouter.FindModelAsync(t, await openRouter.GetModelAsync(t, ct), ct),
-            t == AiTask.Parser ? (await feedback.SavedParsesAsync(time.GetUtcNow().AddDays(-30), ct)).Foods : null));
+            t == AiTask.Parser ? (await feedback.SavedParsesAsync(time.GetUtcNow().AddDays(-30), ct)).Foods : null, await accuracy.ChangesAsync(t, ct)));
     }
 
     /// <summary>Sets the reasoning effort for a chat task's model, then runs that task's check with it.</summary>

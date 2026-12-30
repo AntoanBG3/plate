@@ -1,0 +1,30 @@
+@model ModelPickerViewModel
+@using Plate.Core.Admin
+@using Plate.Web.Features.Feedback
+@using Plate.Web.Integrations
+@{
+    var changes = Model.Changes!;
+    var label = Model.Task == AiTask.Label;
+    string Side(ChangeSide side) => side.Rate is { } rate ? $"{AdminWords.Percent(rate)} of {side.Saved} corrected" : $"too few to say ({side.Saved})";
+}
+<details class="list admin-more" id="changes">
+    <summary class="row"><span class="row-main">Before and after</span><span class="row-value">@(changes[0] is { Before.Rate: { } was, After.Rate: { } now } ? $"{AdminWords.Percent(was)} to {AdminWords.Percent(now)}" : "")</span>@Ui.Icon("chevron", "row-chevron")</summary>
+    @foreach (var change in changes)
+    {
+        <div class="row">
+            <span class="row-main">
+                <span class="row-title admin-text" style="display: block">@string.Join(", ", change.Parts.Select((p, i) => p.Setting == ModelAccuracyReport.Effort ? $"{(i == 0 ? "Effort" : "effort")} {p.From} to {p.To}" : $"{AdminWords.ModelName(p.From)} to {AdminWords.ModelName(p.To)}"))</span>
+                <span class="row-sub" style="display: block">@await When.DayAsync(await When.DayOfAsync(change.At))</span>
+                <span class="admin-sides">
+                    <span class="row-sub">Before</span><span class="row-sub num">@Side(change.Before)</span>
+                    <span class="row-sub">After</span><span class="row-sub num">@Side(change.After)</span>
+                </span>
+                @if (change.Others.Count > 0)
+                {
+                    <span class="row-sub" style="display: block; margin-top: var(--s-2)">Changed in this time too: @string.Join(", ", change.Others).ToLowerInvariant()</span>
+                }
+            </span>
+        </div>
+    }
+    <div class="row"><span class="row-main footnote">How many of the saved @(label ? "scans" : "meals") were corrected first, up to @((int)ModelChanges.Side.TotalDays) days on each side and only until the next change. Under @ModelChanges.MinSaved say nothing yet, a few percent can be chance, and a new version of the app can change them too.</span></div>
+</details>

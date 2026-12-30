@@ -418,10 +418,11 @@ public record OpenRouterStatus(Plate.Web.Integrations.OpenRouterKeyStatus Key, I
 /// <param name="Models">Null when OpenRouter's model list can't be loaded.</param>
 /// <param name="Effort">The reasoning effort picked for the task, or null for the model's lowest.</param>
 /// <param name="CurrentInfo">The current model's catalog entry, with the efforts it takes; null when unknown.</param>
+/// <param name="Changes">How it did before and after its model or effort was changed, newest first; null or empty when it wasn't.</param>
 /// <param name="Corrected">For the parser: what was corrected in the parses saved in the last 30 days, food by food.</param>
 public record ModelPickerViewModel(Plate.Web.Integrations.AiTask Task, IReadOnlyList<Plate.Web.Integrations.OpenRouterModel>? Models, string Current,
     IReadOnlyDictionary<string, Plate.Core.Nutrition.ModelStats>? Accuracy = null, string? Effort = null, Plate.Web.Integrations.OpenRouterModel? CurrentInfo = null,
-    Plate.Core.Nutrition.ParseCorrectionBreakdown? Corrected = null);
+    Plate.Core.Nutrition.ParseCorrectionBreakdown? Corrected = null, IReadOnlyList<Plate.Core.Admin.ModelChange>? Changes = null);
 
 public record FeedbackFormViewModel(Plate.Web.Features.Feedback.ReportDraft Draft, Guid ClientId, string? TraceId, string? Page);
 

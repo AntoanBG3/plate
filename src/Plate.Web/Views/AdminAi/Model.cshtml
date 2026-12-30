@@ -48,6 +48,10 @@ else
                 <p class="section-footer">@(Model.CurrentInfo is null ? "The model list can't be loaded, so the efforts aren't known; the model's lowest is sent." : "This model has no effort setting.")</p>
             }
         }
+        @if (Model.Changes is { Count: > 0 })
+        {
+            <partial name="_ModelChanges" model="Model" />
+        }
         @if (Model.Corrected is { TotalItems: > 0 } c)
         {
             <details class="list admin-more">
