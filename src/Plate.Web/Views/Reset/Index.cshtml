@@ -13,13 +13,13 @@
     @switch (Model.State)
     {
         case TokenPageState.Invalid:
-            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This reset link is no longer valid. Ask Antoan for a new one."]</span></div>
-            <a href="/account/login" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Sign in"]</a>
+            <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["This reset link is no longer valid. Ask Antoan for a new one."]</span></div>
+            <a href="/account/login" class="btn btn-secondary btn-block">@L["Sign in"]</a>
             break;
 
         case TokenPageState.SignedIn:
-            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this reset link."]</span></div>
-            <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
+            <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this reset link."]</span></div>
+            <a href="/settings" class="btn btn-secondary btn-block">@L["Settings"]</a>
             break;
 
         default:
@@ -39,7 +39,7 @@
                         <input id="password" type="password" name="password" autocomplete="new-password" minlength="12" placeholder="@L["Password, 12+ characters"]" required autofocus />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Set new password"]</button>
+                <button type="submit" class="btn btn-primary btn-block">@L["Set new password"]</button>
             </form>
             <p class="section-footer">@L["Other devices signed into this account will be signed out."]</p>
             break;

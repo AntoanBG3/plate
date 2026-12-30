@@ -12,7 +12,7 @@
 
     @if (Model.Error is not null)
     {
-        <div class="banner is-error" role="alert" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("alert")<span>@L[Model.Error]</span></div>
+        <div class="banner is-error" role="alert">@Ui.Icon("alert")<span>@L[Model.Error]</span></div>
     }
 
     <form method="post" asp-antiforgery="true" action="/account/login" class="auth-form">

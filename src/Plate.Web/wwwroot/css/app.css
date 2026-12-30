@@ -346,10 +346,19 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 /* ---------- banners, toast, empty states ---------- */
 
 .banner {
-    display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4);
+    display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-5);
     border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card); font-size: var(--text-subhead);
 }
-.banner .icon { width: 20px; height: 20px; margin-top: 1px; color: var(--label-2); }
+/* What an action left to say, first on its page: as far from the words of the top bar as from what follows it. */
+.page > .banner { margin-top: var(--s-3); }
+.page > .banner + .banner { margin-top: calc(-1 * var(--s-3)); }
+.page > .banner + .section, .page > .banner + [hidden] + .section { margin-top: 0; }
+/* The words of tabs start lower in their box than a title does. */
+.page > .banner ~ .admin > .mode-tabs { margin-top: calc(-1 * var(--s-2)); }
+/* The admin lists have the bar's edge above them from the start, which is nearer than its words. */
+.page > .banner:has(~ .admin:not(.has-opened)) { margin-top: var(--s-4); }
+.page > .banner ~ .admin:not(.has-opened) > .mode-tabs { margin-top: -15px; }
+.banner .icon { width: 20px; height: 1lh; color: var(--label-2); }
 .banner.is-error .icon { color: var(--destructive); }
 .banner.is-success .icon { color: var(--success); }
 .banner.is-pending .icon { color: var(--accent); }
@@ -479,6 +488,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .auth-icon { width: 72px; height: 72px; border-radius: 16px; margin: 0 auto var(--s-5); box-shadow: var(--shadow-float); }
 .auth .subhead { margin-top: var(--s-1); }
 .auth-form { margin-top: var(--s-7); text-align: left; }
+.auth .banner { margin-top: var(--s-5); text-align: left; }
 .auth .banner + .auth-form { margin-top: 0; }
 .auth .section-footer { margin-top: var(--s-4); text-wrap: balance; }
 .auth-lang { display: flex; justify-content: center; gap: var(--s-2); margin-top: var(--s-4); }
