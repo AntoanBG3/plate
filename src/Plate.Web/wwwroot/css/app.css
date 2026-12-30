@@ -467,8 +467,20 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .weekly-text { font-size: var(--text-body); line-height: 1.4; }
 .weekly-tips { margin: 0; padding-left: 1.1em; display: grid; gap: var(--s-1); color: var(--label-2); }
 .weekly-motivation { color: var(--accent-text); font-weight: var(--weight-semibold); }
+/* Secondary actions on Today keep the full tap target without outweighing the message. */
+:is(.check-in, .whats-new, .install-card) .btn-plain {
+    font-size: var(--text-subhead); font-weight: var(--weight-regular);
+    min-width: var(--tap); padding-inline: 0;
+}
 .check-in { margin-top: var(--s-3); display: grid; gap: var(--s-2); }
-.check-in-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.check-in-copy { display: grid; gap: var(--s-2); }
+.check-in-actions { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); align-items: center; }
+.check-in:not(:has(.btn-tinted)) { gap: 0; padding-bottom: var(--s-1); }
+@media (min-width: 768px) {
+    .check-in:not(:has(.btn-tinted)) {
+        grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); align-items: center; padding-block: var(--s-2);
+    }
+}
 .gauges-foot { padding: var(--s-3) var(--s-4) var(--s-4); text-align: center; }
 
 .spark { width: 128px; height: 52px; overflow: visible; flex: none; }
@@ -1351,7 +1363,7 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 .install-card { display: flex; gap: var(--s-3); align-items: flex-start; margin-bottom: var(--s-5); }
 .install-card-main { display: grid; gap: var(--s-2); min-width: 0; }
 .install-card-main p { margin: 0; color: var(--label-2); }
-.install-card-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
+.install-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-4); margin-top: var(--s-1); }
 
 /* ---------- admin (SPEC 12) ---------- */
 .admin > .mode-tabs { margin-top: var(--s-1); }
