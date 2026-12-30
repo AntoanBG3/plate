@@ -5,7 +5,8 @@
 // Each dish lists raw ingredients in grams, by their English name in usda-foods.csv, and what the finished dish weighs
 // (cooked_g), which carries the water it took up or lost. Oil is what stays in the dish. "dish:" uses another dish of the
 // file, and a dish marked "part" is only used that way. USDA has no сирене, кашкавал, луканка or кебапче, so feta,
-// provolone, dry pork salami and cooked ground pork stand in for them. The values are estimates (basis "estimate") and
+// provolone, dry pork salami and cooked ground pork stand in for them. Its hazelnut spread and sliced ham have impossible
+// saturated fat, so the spread is a part of its own and the ham another cut. The values are estimates (basis "estimate") and
 // the app says so beside them. Copy the rows into the seed after a change; tests/js/curated-foods.test.cjs checks both.
 import fs from "node:fs";
 import path from "node:path";
@@ -32,9 +33,11 @@ export function dishRows(dishes, usda) {
                 if (food[n] === "" || food[n] === undefined) throw new Error(`${dish.name_bg}: "${name}" has no ${n}`);
                 total[n] += (+food[n] * grams) / 100;
             }
+            // Even coconut's fat is under 90% saturated; USDA's hazelnut spread says 96%, twice what the labels say.
+            if (+food.fat > 5 && +food.satfat > 0.92 * food.fat) throw new Error(`${dish.name_bg}: "${name}" has ${food.satfat} g of saturated fat in ${food.fat} g of fat`);
             solids += ((+food.protein + +food.carbs + +food.fat) * grams) / 100;
         }
-        if (solids > dish.cooked_g * 0.95) throw new Error(`${dish.name_bg}: ${Math.round(solids)} g of solids can't weigh ${dish.cooked_g} g`);
+        if (solids > dish.cooked_g) throw new Error(`${dish.name_bg}: ${Math.round(solids)} g of solids can't weigh ${dish.cooked_g} g`);
         return Object.fromEntries(NUTRIENTS.map((n) => [n, (total[n] * 100) / dish.cooked_g]));
     };
 

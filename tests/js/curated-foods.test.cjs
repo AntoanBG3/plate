@@ -33,4 +33,5 @@ test("the common dishes are what their recipes come to", async () => {
     assert.equal(dishRows([dish], [flour])[0].kcal, "240");
     assert.throws(() => dishRows([{ ...dish, cooked_g: 60 }], [flour]), /can't weigh/);
     assert.throws(() => dishRows([{ ...dish, ingredients: { Flower: 100 } }], [flour]), /no "Flower"/);
+    assert.throws(() => dishRows([dish], [{ ...flour, fat: "29.73", satfat: "28.42", carbs: "20" }]), /saturated fat/);
 });

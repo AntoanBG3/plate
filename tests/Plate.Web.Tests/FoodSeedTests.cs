@@ -130,6 +130,8 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         {
             // Seeded by a file without the two columns: the serving was there, the piece weight and basis were not.
             db.FoodItems.Add(new FoodItem { Name = $"Pastry {tag}", NameBg = $"Закуска {tag}, Пекарна Лидл", Source = FoodSource.Reference, KcalPer100g = 233, DefaultServingGrams = 90 });
+            // Another file's dish of the same name, with values of its own.
+            db.FoodItems.Add(new FoodItem { Name = $"Stew {tag}", NameBg = $"Яхния {tag}", Source = FoodSource.Reference, KcalPer100g = 93 });
             await db.SaveChangesAsync();
         }
 
@@ -137,7 +139,8 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
             "kind,barcode,name_bg,name_en,brand,kcal,protein,carbs,fat,serving_g,source,fiber,satfat,piece_g,basis",
             $"generic,,\"Закуска {tag}, Пекарна Лидл\",Pastry {tag},Lidl,233,7.6,23.3,11.9,90,https://example.test (estimate),1.3,6.1,90,estimate",
             $"generic,,\"Кифла {tag}, Пекарна Лидл\",Roll {tag},Lidl,260,8,50,2,60,https://example.test,,,60,label",
-            $"generic,,Хляб {tag},Bread {tag},,250,8,50,1,,https://example.test,,,,");
+            $"generic,,Хляб {tag},Bread {tag},,250,8,50,1,,https://example.test,,,,",
+            $"generic,,Яхния {tag},Potato stew {tag},,84,1.4,12.1,3.6,350,https://example.test,,,150,estimate");
         await using (var db = fixture.CreateContext(null))
         {
             await BgFoodSeed.SeedAsync(db, csv, default);
@@ -146,10 +149,11 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         await using var check = fixture.CreateContext(null);
         var foods = await check.FoodItems.IgnoreQueryFilters().Where(f => f.Name.EndsWith(tag)).ToDictionaryAsync(f => f.Name);
-        foods.Should().HaveCount(3);
+        foods.Should().HaveCount(4);
         foods[$"Pastry {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == 90 && f.ValuesEstimated);
         foods[$"Roll {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == 60 && !f.ValuesEstimated && f.DefaultServingGrams == 60);
         foods[$"Bread {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == null && !f.ValuesEstimated);
+        foods[$"Stew {tag}"].Should().Match<FoodItem>(f => f.KcalPer100g == 93 && f.PieceGrams == null && !f.ValuesEstimated && f.DefaultServingGrams == null);
     }
 
     [Fact]
