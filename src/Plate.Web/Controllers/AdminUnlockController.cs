@@ -83,7 +83,12 @@ public class AdminUnlockController(
             return BadRequest();
         }
 
-        await RememberUseAsync(user, result.Passkey);
+        if (!await RememberUseAsync(user, result.Passkey))
+        {
+            await audit.WriteAsync(AuditActions.UnlockFailed, null, "the account changed at the same moment", ct);
+            return BadRequest();
+        }
+
         var wasOpen = await AdminUnlock.ReadAsync(HttpContext, users, user, time.GetUtcNow()) is not null;
         await AdminUnlock.SignInAsync(HttpContext, user.Id, await users.GetSecurityStampAsync(user), time.GetUtcNow());
         var device = PasskeyController.DeviceName(Request.Headers.UserAgent.ToString()) ?? "an unknown device";
@@ -95,17 +100,36 @@ public class AdminUnlockController(
 
     /// <summary>
     /// Keeps the passkey's signature counter current, as a sign-in does. An account saved at the same moment, by an unlock
-    /// in another tab say, refuses this save: what it left behind would fail the next save too, so it is dropped and the
-    /// counter saved on the account as it is now. The unlock doesn't depend on it.
+    /// in another tab say, refuses this save, and what it left behind would fail the next save too. So it is dropped, and
+    /// the account read again: false when the passkey was removed or the password changed meanwhile, which this must not
+    /// take back, and nothing more to do when a later use of the passkey is already stored.
     /// </summary>
-    private async Task RememberUseAsync(AppUser user, UserPasskeyInfo passkey)
+    private async Task<bool> RememberUseAsync(AppUser user, UserPasskeyInfo passkey)
     {
         var now = user;
-        for (var left = 3; now is not null && !(await users.AddOrUpdatePasskeyAsync(now, passkey)).Succeeded; left--)
+        for (var tries = 0; tries < 3; tries++)
         {
+            if ((await users.AddOrUpdatePasskeyAsync(now, passkey)).Succeeded)
+            {
+                return true;
+            }
+
             db.ChangeTracker.Clear();
-            now = left > 1 ? await users.FindByIdAsync(user.Id) : null;
+            if (await users.FindByIdAsync(user.Id) is not { } again || again.SecurityStamp != user.SecurityStamp
+                || await users.GetPasskeyAsync(again, passkey.CredentialId) is not { } stored)
+            {
+                return false;
+            }
+
+            if (stored.SignCount >= passkey.SignCount)
+            {
+                return true;
+            }
+
+            now = again;
         }
+
+        return false;
     }
 
     private string SafeAdminUrl(string? returnUrl) =>

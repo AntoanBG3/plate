@@ -149,40 +149,96 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
         AppFactory.IsRedirectTo(await client.GetAsync("/admin"), "/admin/unlock").Should().BeTrue("Lock now ends the unlock");
     }
 
-    /// <summary>Changes an account in another connection just before it is saved, this many times.</summary>
-    private sealed class SavedElsewhere(PostgresFixture fixture) : SaveChangesInterceptor
+    /// <summary>Does something in another connection just before an account is saved, this many times.</summary>
+    private sealed class JustBefore : SaveChangesInterceptor
     {
+        private bool busy;
+
         public int Left { get; set; }
+
+        public Func<Task> Do { get; set; } = () => Task.CompletedTask;
 
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data, InterceptionResult<int> result, CancellationToken ct = default)
         {
-            if (Left > 0 && data.Context!.ChangeTracker.Entries<AppUser>().FirstOrDefault(e => e.State == EntityState.Modified) is { } saved)
+            // What it does saves the account too.
+            if (!busy && Left > 0 && data.Context!.ChangeTracker.Entries<AppUser>().Any(e => e.State == EntityState.Modified))
             {
                 Left--;
-                await using var db = fixture.CreateContext(null);
-                await db.Users.Where(u => u.Id == saved.Entity.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.ConcurrencyStamp, Guid.NewGuid().ToString()), ct);
+                busy = true;
+                await Do();
+                busy = false;
             }
 
             return result;
         }
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(9)]
-    public async Task An_unlock_works_while_the_account_is_saved_by_another_one(int times)
+    /// <summary>Unlocks while the account is changed in another request, and says what is stored of the passkey after that.</summary>
+    private async Task<(HttpStatusCode Status, uint? Count, List<string> Audit)> UnlockWhileAsync(int times, Func<UserManager<AppUser>, AppUser, UserPasskeyInfo, Task> change)
     {
-        var elsewhere = new SavedElsewhere(fixture);
-        using var busy = new AppFactory(fixture, services: s => s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(elsewhere)));
+        var before = new JustBefore();
+        using var busy = new AppFactory(fixture, services: s => s.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(before)));
         var (client, _, passkey) = await DevAsync(busy);
-        elsewhere.Left = times;
+        async Task<uint?> WithUserAsync(Func<UserManager<AppUser>, AppUser, UserPasskeyInfo, Task>? then)
+        {
+            await using var scope = busy.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var user = (await users.FindByIdAsync(passkey.UserId))!;
+            var stored = await users.GetPasskeyAsync(user, passkey.CredentialId);
+            if (then is not null)
+            {
+                await then(users, user, stored!);
+            }
 
-        (await UnlockAsync(client, passkey)).StatusCode.Should().Be(HttpStatusCode.OK);
+            return stored?.SignCount;
+        }
 
-        elsewhere.Left.Should().BeLessThan(times);
-        elsewhere.Left = 0;
-        (await client.GetAsync("/admin")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await AuditAsync()).Should().ContainSingle(a => a.Action == AuditActions.Unlock && a.UserId == passkey.UserId);
+        before.Do = () => WithUserAsync(change);
+        before.Left = times;
+        var status = (await UnlockAsync(client, passkey)).StatusCode;
+        before.Left = 0;
+        (await client.GetAsync("/admin")).IsSuccessStatusCode.Should().Be(status == HttpStatusCode.OK);
+        return (status, await WithUserAsync(null), [.. (await AuditAsync()).Where(a => a.UserId == passkey.UserId && a.Action is AuditActions.Unlock or AuditActions.UnlockFailed).Select(a => a.Action)]);
+    }
+
+    [Fact]
+    public async Task An_unlock_works_while_the_account_is_saved_by_another_request()
+    {
+        var (status, count, audit) = await UnlockWhileAsync(1, (users, user, _) => users.UpdateAsync(user));
+
+        (status, count).Should().Be((HttpStatusCode.OK, 1u));
+        audit.Should().Equal(AuditActions.Unlock);
+    }
+
+    [Fact]
+    public async Task An_unlock_does_not_lower_the_counter_a_later_use_of_the_passkey_stored()
+    {
+        var (status, count, _) = await UnlockWhileAsync(1, (users, user, stored) =>
+        {
+            stored.SignCount = 7;
+            return users.AddOrUpdatePasskeyAsync(user, stored);
+        });
+
+        (status, count).Should().Be((HttpStatusCode.OK, 7u));
+    }
+
+    [Fact]
+    public async Task A_passkey_removed_during_the_unlock_stays_removed_and_does_not_unlock()
+    {
+        var (status, count, audit) = await UnlockWhileAsync(1, (users, user, stored) => users.RemovePasskeyAsync(user, stored.CredentialId));
+
+        (status, count).Should().Be((HttpStatusCode.BadRequest, null));
+        audit.Should().Equal(AuditActions.UnlockFailed);
+    }
+
+    [Fact]
+    public async Task An_unlock_is_refused_when_the_security_stamp_changes_during_it_or_the_account_never_rests()
+    {
+        (await UnlockWhileAsync(1, (users, user, _) => users.UpdateSecurityStampAsync(user))).Status.Should().Be(HttpStatusCode.BadRequest);
+
+        var (status, count, audit) = await UnlockWhileAsync(9, (users, user, _) => users.UpdateAsync(user));
+        (status, count).Should().Be((HttpStatusCode.BadRequest, 0u), "an answer the page can show, not an error");
+        audit.Should().Equal(AuditActions.UnlockFailed);
     }
 
     [Fact]
