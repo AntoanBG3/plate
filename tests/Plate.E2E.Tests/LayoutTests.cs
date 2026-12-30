@@ -180,4 +180,68 @@ public class LayoutTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - window.innerWidth")).Should().BeLessThanOrEqualTo(0);
         phone.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task What_stands_beside_a_name_or_a_number_is_level_with_it(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+
+        // The mean has its deviation on a second line; the median beside it hasn't.
+        await using (var db = app.Db.CreateContext(null))
+        {
+            var today = DateOnly.ParseExact(Workouts.Today, "yyyy-MM-dd");
+            var id = await app.UserIdAsync(phone);
+            db.Bodyweights.AddRange(Enumerable.Range(1, 3).Select(i => new BodyweightEntry { UserId = id, Date = today.AddDays(-i), WeightKg = 80 + i }));
+            await db.SaveChangesAsync();
+        }
+
+        await phone.GoAsync("/progress/report");
+        var tops = await phone.Page.EvaluateAsync<double[]>("""
+            () => [...document.querySelector("[data-statistics] tbody tr:has(td .row-sub)").cells].map((cell) => {
+                const range = document.createRange();
+                range.selectNodeContents(cell.firstChild);
+                return range.getBoundingClientRect().top;
+            })
+            """);
+        tops.Should().HaveCount(5);
+        (tops.Max() - tops.Min()).Should().BeLessThan(1.5, "a name and its values share a line");
+
+        // The menu of an exercise in a workout.
+        await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Push A", "Bench press"));
+        var name = await Phone.BoxAsync(phone.Page.Locator(".ex-card .ex-name").First);
+        var menu = await Phone.BoxAsync(phone.Page.Locator(".ex-card .ex-head [data-menu-trigger]").First);
+        menu.Height.Should().BeGreaterThanOrEqualTo(44);
+        (menu.Y + menu.Height / 2).Should().BeApproximately(name.Y + name.Height / 2, 1, "the menu is level with the name");
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task A_search_in_a_sheet_shows_its_field_and_starts_its_status_with_the_results(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync($"/food/add?date={Workouts.Today}&meal=Lunch");
+        await phone.Page.FillAsync("#text", "150 g cooked rice");
+        await phone.NavigateByAsync(() => phone.TapAsync("form[action='/food/parse'] button[type=submit]"));
+        await phone.TapAsync("[data-change-food]");
+        await phone.Page.Locator("#change-food-results .row").First.WaitForAsync();
+        await phone.AnimationsDoneAsync("#change-food-sheet .sheet-panel");
+
+        // Dark is the default. Its card shadow was "none", which made the field's border and focus ring invalid with it.
+        await phone.Page.Locator("#change-food-sheet input[type=search]").FocusAsync();
+        (await phone.Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('#change-food-sheet input[type=search]')).boxShadow")).Should().Contain("inset", "the field in use has a ring");
+
+        var starts = await phone.Page.EvaluateAsync<double[]>("""
+            () => {
+                const status = document.getElementById("change-food-loading");
+                status.classList.add("htmx-request");
+                return [status.querySelector("i"), document.querySelector("#change-food-results .row-title")].map((e) => e.getBoundingClientRect().left);
+            }
+            """);
+        starts[0].Should().BeApproximately(starts[1], 1, "the status starts where the results do");
+        phone.ShouldHaveNoErrors();
+    }
 }

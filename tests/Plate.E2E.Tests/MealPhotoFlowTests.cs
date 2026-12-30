@@ -78,4 +78,40 @@ public class MealPhotoFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("#toast").InnerTextAsync()).Should().Contain("Снимката не можа да се разчете");
         (await phone.Page.Locator("#add-sheet-snack .fd-photo.is-busy").CountAsync()).Should().Be(0, "another photo can be taken");
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task The_tile_stays_centred_while_the_photo_is_read(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, ai: true);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await phone.GoAsync("/food");
+        await phone.TapAsync("#meal-snack .fd-add");
+        var tile = phone.Page.Locator("#add-sheet-snack [data-photo-button]");
+        await tile.WaitForAsync();
+        var height = (await Phone.BoxAsync(tile)).Height;
+
+        var measured = new TaskCompletionSource();
+        await phone.Page.RouteAsync("**/food/photo", async route =>
+        {
+            await measured.Task;
+            await route.AbortAsync();
+        });
+        await phone.Page.Locator("#add-sheet-snack [data-photo]").SetInputFilesAsync(Fixture("label.jpg"));
+        await phone.Page.Locator("#add-sheet-snack .fd-photo.is-busy").WaitForAsync();
+        var busyHeight = (await Phone.BoxAsync(tile)).Height;
+        var offset = await phone.Page.EvaluateAsync<double>("""
+            () => {
+                const box = (part) => document.querySelector(`#add-sheet-snack .fd-photo ${part}`).getBoundingClientRect();
+                const icon = box(".fd-photo-icon");
+                return (box(".fd-photo-title").top + box(".thinking").bottom) / 2 - (icon.top + icon.bottom) / 2;
+            }
+            """);
+        measured.SetResult();
+        await phone.Page.Locator("#add-sheet-snack .fd-photo:not(.is-busy)").WaitForAsync();
+
+        busyHeight.Should().BeApproximately(height, 0.5f, "nothing below the tile moves while the photo is read");
+        offset.Should().BeApproximately(0, 1, "the title and the line under it are centred beside the icon");
+    }
 }
