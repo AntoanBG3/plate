@@ -158,18 +158,22 @@ a.section-aside { color: var(--accent-text) !important; }
     min-height: 44px; padding: 11px var(--s-4);
     color: inherit; text-decoration: none; background: var(--surface);
 }
-/* Inset separators between rows, starting at the text, not the edge. */
+/* The lines between rows start where the rows' content does. Between two rows that both have an icon or a checkbox in
+   front they start at the text; beside a row without one that would leave its text sticking out to the left of the line. */
+.list { --row-start: var(--s-4); }
 .list :is(.row, .field-row) + :is(.row, .field-row)::before,
 .list > * + :is(.row, .field-row)::before,
 .list > * + * > :is(.row, .field-row):first-child::before,
 .list > * + [data-swipe-row] > .swipe-content::before {
-    content: ""; position: absolute; top: 0; left: var(--s-4); right: 0; border-top: 0.5px solid var(--separator);
+    content: ""; position: absolute; top: 0; left: var(--row-start); right: 0; border-top: 0.5px solid var(--separator);
 }
 /* A search in a list hides rows, and the first one left has nothing above it to be separated from. */
 .list > :nth-child(1 of :not([hidden]))[data-filter-item]::before { content: none; }
-.list :is(.row, .field-row) + .row:has(> .row-icon)::before,
-.list > * + .row:has(> .row-icon)::before,
-.list > * + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--s-4) + 30px + var(--s-3)); }
+.list .row:has(> .row-icon) + .row:has(> .row-icon)::before,
+.list > :has(> .row:last-child > .row-icon) + .row:has(> .row-icon)::before,
+.list > .row:has(> .row-icon) + * > .row:first-child:has(> .row-icon)::before,
+.list > :has(> .row:last-child > .row-icon) + * > .row:first-child:has(> .row-icon)::before { left: calc(var(--row-start) + 30px + var(--s-3)); }
+.list > .pick-row:has(> .check-input) + .pick-row:has(> .check-input)::before { left: calc(var(--row-start) + 24px + var(--s-3)); }
 .reorder-list > .reorder-item + .reorder-item::before { left: calc(var(--s-4) + var(--tap)); }
 .list > li { position: relative; }
 .list > form { position: relative; }
@@ -641,9 +645,9 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-tile svg.fd-fill { fill: var(--accent); stroke: none; }
 .fd-sheet-list { margin-top: var(--s-2); padding: 0 var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
 .fd-copy-row { width: 100%; text-align: left; }
-.fd-sheet-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--s-3); color: var(--label); text-align: left; }
+.fd-sheet-row { position: relative; width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--s-3); color: var(--label); text-align: left; }
 .fd-sheet-row:focus-visible, .list :is(.row, .fd-entry):focus-visible { outline-offset: -2px; }
-.fd-sheet-row + .fd-sheet-row { border-top: 1px solid var(--separator); }
+.fd-sheet-row + .fd-sheet-row::before { content: ""; position: absolute; top: 0; left: calc(24px + var(--s-3)); right: calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
 .fd-sheet-row > svg:first-child { flex: none; color: var(--accent); }
 .fd-sheet-row-label { flex: 1; font-size: var(--text-subhead); line-height: 1.3333; }
 .fd-row-chevron { color: var(--label-3); stroke-width: 2.25 !important; }
@@ -1142,11 +1146,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .sheet-head .sheet-title { font-weight: var(--weight-semibold); text-align: center; }
 .sheet-head .sheet-close { justify-self: end; min-height: var(--tap); padding: 0 var(--s-2); margin-right: calc(-1 * var(--s-2)); color: var(--accent-text); font-weight: var(--weight-semibold); }
 /* Lists inside a sheet sit on the sheet's own surface, so remove their card inset to align flush with inputs and buttons. */
-.sheet-panel .list { border-radius: 0; box-shadow: none; background: transparent; }
+.sheet-panel .list { --row-start: 0px; border-radius: 0; box-shadow: none; background: transparent; }
 .sheet-panel .list :is(.row, .field-row) { padding-inline: 0; background: transparent; }
-.sheet-panel .list :is(.row, .field-row) + :is(.row, .field-row)::before,
-.sheet-panel .list > * + :is(.row, .field-row)::before,
-.sheet-panel .list > * + * > :is(.row, .field-row):first-child::before { left: 0; }
 .sheet-panel .section-footer { margin-inline: 0; }
 body.sheet-open .sheet-scrim { opacity: var(--sheet-progress, 1); transition-duration: var(--dur-medium); }
 body.sheet-open .sheet-panel { transform: none; transition-duration: var(--dur-sheet); }
@@ -1391,6 +1392,7 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-chip .icon { flex: none; width: 12px; height: 12px; }
 .inbox-item { grid-template-columns: 30px minmax(0, 1fr); gap: var(--s-3); }
 .list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { content: ""; position: absolute; top: 0; right: 0; border-top: 0.5px solid var(--separator); left: calc(var(--s-4) + 30px + var(--s-3)); }
+.admin-planned > .row + .inbox-item::before { left: var(--s-4); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text .chip { flex: none; }
 .inbox-text time { white-space: nowrap; }
