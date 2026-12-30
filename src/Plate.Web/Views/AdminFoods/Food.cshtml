@@ -5,7 +5,7 @@
     ViewData["Title"] = food.Name;
     ViewData["Place"] = AdminPlace.Food;
     var query = ((AdminFoodList)((AdminList)ViewData["List"]!).Model).Query;
-    var back = AdminReturn.Of(Context.Request) ?? ("/admin/food" + query, "Food");
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin/food" + query, "Foods");
     ViewData["BackUrl"] = back.Url;
     ViewData["BackLabel"] = back.Label;
     string? Value(decimal? v) => v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

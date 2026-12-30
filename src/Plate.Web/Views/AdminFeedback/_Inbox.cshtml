@@ -62,7 +62,7 @@
             <select class="select" name="since" aria-label="Period">
                 @foreach (var s in new[] { "", "90d", "30d", "7d", "1d" })
                 {
-                    <option value="@s" selected="@(s == (f.Since ?? ""))">@(s.Length == 0 ? "Last year" : AdminWords.Period(s))</option>
+                    <option value="@s" selected="@(s == (f.Since ?? ""))">@AdminWords.Period(s.Length == 0 ? "365d" : s)</option>
                 }
             </select>
             <button type="submit" class="btn btn-secondary">Show</button>
@@ -138,7 +138,7 @@
                             <span class="chip@(e.State == ErrorState.CameBack ? " check" : " good")">@AdminWords.Of(e.State)</span>
                         }
                     </span>
-                    <span class="feedback-message">@e.Type: @e.Message</span>
+                    <span class="feedback-message">@foreach (var part in AdminWords.Parts(e.Type)) {@part<wbr />}: @e.Message</span>
                 </span>
             }
             else if (item.Report is { } r)

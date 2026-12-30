@@ -138,6 +138,49 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    [Fact]
+    public async Task Back_leads_to_the_same_place_in_a_list_its_form_filtered()
+    {
+        await using var phone = await UnlockedAsync(E2EFixture.WebKit, 390);
+        await phone.TapAsync(".admin-find > summary");
+        await phone.Page.Locator("select[name=status]").SelectOptionAsync("all");
+        await phone.Page.Locator(".admin-find input[name=q]").FillAsync("calories on Today");
+        await phone.NavigateByAsync(() => phone.TapAsync(".admin-find button[type=submit]"));
+        var row = phone.Page.Locator(".admin-list a.feedback-item", new() { HasText = "Report 20:" });
+        await row.ScrollIntoViewIfNeededAsync();
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(500);
+        await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
+        phone.ShouldHaveNoErrors();
+    }
+
+    /// <summary>What an action left to say stands as far from the bar above it as from the words under it.</summary>
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1280)]
+    public async Task A_notice_isnt_against_the_bar(int width)
+    {
+        await using var phone = await UnlockedAsync(E2EFixture.WebKit, width);
+        foreach (var path in new[] { "/admin/people", "/settings", "/train/templates" })
+        {
+            await phone.GoAsync(path);
+            var gaps = await phone.Page.EvaluateAsync<double[]>("""
+                () => {
+                    const main = document.getElementById("main");
+                    main.insertAdjacentHTML("afterbegin", '<div class="banner is-success" style="animation: none"><span>Saved.</span></div>');
+                    const words = document.createRange();
+                    words.selectNodeContents(main.querySelector(".mode-tab.is-active span, .large-title"));
+                    const box = main.querySelector(".banner").getBoundingClientRect();
+                    return [box.top - document.querySelector(".topbar").getBoundingClientRect().bottom, words.getBoundingClientRect().top - box.bottom];
+                }
+                """);
+            gaps[0].Should().BeGreaterThanOrEqualTo(12, path);
+            gaps[1].Should().BeApproximately(gaps[0] + 4, 5, path);
+        }
+    }
+
     [Theory]
     [InlineData(E2EFixture.Chromium)]
     [InlineData(E2EFixture.WebKit)]

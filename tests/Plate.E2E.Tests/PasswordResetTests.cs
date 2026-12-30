@@ -77,6 +77,8 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => resetButton.TapAsync());
         var linkCard = phone.Page.Locator("[data-module=invite-link]");
         var first = await linkCard.Locator(".invite-link").InnerTextAsync();
+        (await resetButton.CountAsync()).Should().Be(0, "a link just made is copied first");
+        await phone.GoAsync($"/admin/users/{id}");
         await resetButton.TapAsync();
         var sheet = phone.Page.Locator("#confirm-sheet");
         await sheet.Locator(".sheet-panel").WaitForAsync();

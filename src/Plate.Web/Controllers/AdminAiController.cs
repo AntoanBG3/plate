@@ -170,7 +170,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
             Done(error is null ? works : "Model saved.", back);
             if (error is not null)
             {
-                Report(error, works, "Model saved, but it doesn't work yet: {0}");
+                Report(error, works, "It doesn't work yet: {0}");
             }
         }
 
@@ -252,7 +252,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         else
         {
             // The error is a whole sentence, translated here because TempData carries plain text.
-            TempData.Error(new LocalText(fails, localizer[error]));
+            TempData.Error(new LocalText(fails, AdminWords.OfFailure(localizer[error])));
         }
     }
 }

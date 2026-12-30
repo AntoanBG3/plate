@@ -12,7 +12,7 @@
 <form method="get" action="/admin/audit" class="admin-filters" data-autosubmit data-soft-get>
     <select class="select" name="all" aria-label="Which entries">
         <option value="false">Changes</option>
-        <option value="true" selected="@Model.All">Unlocks and opened reports too</option>
+        <option value="true" selected="@Model.All">Everything</option>
     </select>
 </form>
 
@@ -25,10 +25,11 @@
             @foreach (var a in day.Rows)
             {
                 var e = a.Entry;
+                var (what, detail) = AdminWords.OfAudit(e);
                 <div class="row">
                     <span class="row-main">
-                        <span class="row-title admin-text">@AdminWords.OfAction(e.Action)@(e.Target is null ? "" : $": {e.Target}")</span>
-                        <span class="row-sub admin-text" style="display: block">@await When.ClockAsync(e.At)@(e.Detail is null ? "" : $" · {e.Detail.Replace(" -> ", " to ")}")@(a.Who == "you" ? "" : $" · {a.Who}")@(e.Ip is null ? "" : $" · {e.Ip}")</span>
+                        <span class="row-title admin-text">@what</span>
+                        <span class="row-sub admin-text" style="display: block">@await When.ClockAsync(e.At)@(detail is null ? "" : $" · {detail}")@(a.Who == "you" ? "" : $" · {a.Who}")@(e.Ip is null ? "" : $" · {e.Ip}")</span>
                     </span>
                 </div>
             }

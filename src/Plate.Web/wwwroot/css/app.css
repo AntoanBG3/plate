@@ -104,6 +104,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .topbar:not(.is-compact):not(.always-title) { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, max-content); }
 .topbar-leading { justify-self: start; display: flex; min-width: 0; max-width: 100%; }
 .topbar-trailing { justify-self: end; display: flex; align-items: center; gap: var(--s-1); }
+.topbar-trailing > .footnote:last-child { margin-right: var(--s-2); }
 .topbar-back {
     display: flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 var(--s-2) 0 var(--s-1);
     color: var(--accent-text); white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%;
@@ -1354,16 +1355,17 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 /* On a phone what a row opens is a page of its own, without the list and the tabs. */
 @media (max-width: 1023.98px) {
     .admin.has-opened > .mode-tabs, .admin.has-opened .admin-list, .admin-none { display: none; }
+    .admin.has-opened > .admin-fixed { margin-top: var(--s-2); }
 }
 @media (min-width: 1024px) {
     body:not(.no-tabs):has(.admin-split) { --page-w: 1180px; }
     .admin-split { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: var(--gap); align-items: start; }
     /* As high as the screen leaves under the tabs. The padding keeps the cards' shadows from being cut. */
     .admin-list {
-        position: sticky; top: calc(env(safe-area-inset-top) + 44px); max-height: calc(100dvh - env(safe-area-inset-top) - 126px); overflow-y: auto; overscroll-behavior: contain;
+        position: sticky; top: calc(env(safe-area-inset-top) + 44px); max-height: calc(100dvh - env(safe-area-inset-top) - 140px); overflow-y: auto; overscroll-behavior: contain;
         margin: -8px; padding: 8px;
     }
-    .admin-list .is-open, .admin-list .is-open:hover, .admin-invite[aria-current] { background: var(--accent-soft); }
+    .admin-list .row-link.is-open, .admin-list .row-link.is-open:hover, .admin-invite[aria-current] { background: var(--accent-soft); }
     .admin-invite[aria-current] { box-shadow: inset 0 0 0 1.5px var(--accent); }
     /* The opened page starts level with its list, and its title is a step below a page's. */
     .admin-opened > .page-head { margin-top: 0; }
@@ -1387,7 +1389,7 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-chip > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 6px var(--s-3); border-radius: 999px; background: var(--fill-strong); font-size: var(--text-subhead); overflow-wrap: anywhere; }
 .admin-chip .icon { flex: none; width: 12px; height: 12px; }
 .inbox-item { grid-template-columns: 30px minmax(0, 1fr); gap: var(--s-3); }
-.list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { left: calc(var(--s-4) + 30px + var(--s-3)); }
+.list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { content: ""; position: absolute; top: 0; right: 0; border-top: 0.5px solid var(--separator); left: calc(var(--s-4) + 30px + var(--s-3)); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text .chip { flex: none; }
 .inbox-text time { white-space: nowrap; }
@@ -1407,10 +1409,12 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-picked { color: var(--accent); flex: none; }
 .admin-search { margin-top: var(--s-5); }
 .admin-search:first-child, .admin-details:empty + .admin-search { margin-top: 0; }
-.admin-values { margin-top: var(--s-6); }
+.admin-values { margin-top: var(--s-7); }
 .admin .meter-value { min-width: 4ch; }
 /* The word ends where a row's value does. */
 .admin :is(.row, .feedback-head) .btn-plain.is-destructive { margin-right: calc(-1 * var(--s-2)); }
+/* Its tap area may reach past the line of words it stands on. */
+.admin .feedback-head .btn-plain.is-destructive { margin-block: -10px; }
 .admin-opened:focus { outline: none; }
 .admin-more > .admin-pre { margin: 0; border-radius: 0; box-shadow: none; border-top: 0.5px solid var(--separator); }
 .admin-details button.row { width: 100%; text-align: left; }
@@ -1827,6 +1831,10 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .mode-tabs { gap: var(--s-6); }
     .mode-tab, .mode-tab:first-child, .mode-tab:last-child { flex: none; }
     .mode-tab::before { content: none !important; }
+    /* Short words such as "AI" are wide enough to click: the space between the words belongs to the tabs. */
+    .admin > .mode-tabs { gap: 0; }
+    .admin .mode-tab { padding-inline: var(--s-3); }
+    .admin .mode-tab:first-child { margin-left: calc(-1 * var(--s-3)); }
     .review-bar { margin-inline: 0; padding-inline: 0; }
 
     /* A chart is as high as its card leaves it. */

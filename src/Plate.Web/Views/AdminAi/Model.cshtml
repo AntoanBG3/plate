@@ -23,7 +23,7 @@ else
             @if (Model.CurrentInfo is { Efforts.Count: > 0 } info)
             {
                 // The model's lowest is the default, so the two are one choice unless it was picked by its own name.
-                var efforts = new[] { AiTasks.LowestEffort }.Concat(info.Efforts.Where(e => e != info.LowestEffort || e == Model.Effort));
+                var efforts = new[] { AiTasks.LowestEffort }.Concat(info.Efforts.Reverse().Where(e => e != info.LowestEffort || e == Model.Effort));
                 <details class="list admin-more" id="effort">
                     <summary class="row"><span class="row-main">Reasoning effort</span><span class="row-value">@info.EffortFor(Model.Effort)</span>@Ui.Icon("chevron", "row-chevron")</summary>
                     @foreach (var effort in efforts)
@@ -107,13 +107,13 @@ else
     <p class="section-footer">@(Model.Task switch
         {
             AiTask.Parser => "The 40 models used most on OpenRouter last week that can return structured answers, none older than a year. Prices are OpenRouter's, per million tokens; parsing one entry uses about a thousand.",
-            AiTask.Weekly => "The 40 most used recent models that can return structured answers are listed. Unset, the weekly summary uses GPT-6 Luna. Each account uses one call of about two thousand tokens a week. Off removes the summary for every account.",
-            AiTask.Onboarding => "The 40 most used recent models that can return structured answers are listed. Unset, the setup chat uses Gemini Helium. One setup is about ten turns of a few thousand tokens each. Off leaves the plain form.",
-            AiTask.Label => "The 40 most used recent models that accept images and return structured answers are listed. Unset, labels are read by Gemini Helium, never the food parser's model. One label photo is about two thousand tokens; a read with three photos about six thousand. Off hides label photos for every account.",
-            AiTask.Photo => "The 40 most used recent models that accept images and return structured answers are listed. Unset, meal photos are read by Gemini Helium, never the food parser's model. A photo is a few thousand tokens. Off hides the photo button for every account.",
-            AiTask.Estimator => "The 40 most used recent models that can return structured answers are listed. Unset, estimates use Gemini Helium. It runs only for foods with no database match, with the closest database foods as reference; a call is about a thousand tokens. Off keeps the parser's own guesses.",
-            AiTask.Transcriber => "Every speech-to-text model OpenRouter serves now; models being retired, and ones OpenRouter added over a year ago, are left out. Unset, voice input uses MAI-Transcribe 2.5: fast, $0.10 an hour of audio, and lists Bulgarian. Prices are per minute of audio for models billed by length, else per million tokens; a dictated meal is 5 to 20 seconds. Check that a model lists Bulgarian before picking it. Off hides the microphone for every account.",
-            _ => "Every decision model OpenRouter serves now, newest first; aliases and models being retired are left out. A decision model picks between the database foods the search finds, or says none fits; an entry uses a few thousand tokens, a fraction of a cent. The confidence thresholds were measured on Jev 1.13, so run an evaluation before switching. Unset, matching uses Gemini Decision 2. Off keeps the database ranking alone.",
+            AiTask.Weekly => "The 40 most used recent models that can return structured answers. Each account uses about two thousand tokens a week. Off removes the summary for every account.",
+            AiTask.Onboarding => "The 40 most used recent models that can return structured answers. One setup is about ten turns of a few thousand tokens each. Off leaves the plain form.",
+            AiTask.Label => "The 40 most used recent models that take pictures and return structured answers. One label photo is about two thousand tokens, three are about six thousand. Off hides label photos for every account.",
+            AiTask.Photo => "The 40 most used recent models that take pictures and return structured answers. A photo is a few thousand tokens. Off hides the photo button for every account.",
+            AiTask.Estimator => "The 40 most used recent models that can return structured answers. Used only for foods with no match in the database; a call is about a thousand tokens. Off keeps the parser's own guesses.",
+            AiTask.Transcriber => "The speech-to-text models OpenRouter serves now, none added over a year ago. Prices are per minute of audio or per million tokens; a dictated meal is 5 to 20 seconds. Check that a model lists Bulgarian before picking it. Off hides the microphone for every account.",
+            _ => "The decision models OpenRouter serves now, newest first. They pick between the foods the search finds, or say that none fits; an entry costs a fraction of a cent. The confidence thresholds were measured on Jev 1.13, so try a model on saved meals first. Off keeps the database ranking alone.",
         })</p>
 }
 

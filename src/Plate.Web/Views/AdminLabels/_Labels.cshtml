@@ -26,7 +26,7 @@
     {
         <a class="row row-link@(open == $"{scan.Id}" ? " is-open" : "")" href="/admin/labels/@scan.Id@Model.Query" aria-current="@(open == $"{scan.Id}" ? "true" : null)">
             <span class="row-main">
-                <span class="row-title admin-text">@(scan.Error ?? scan.Food ?? (scan.Saved ? "A food removed since" : "Not saved"))</span>
+                <span class="row-title admin-text">@(scan.Error ?? scan.Food ?? (scan.Saved ? "Its food was removed" : "Not saved"))</span>
                 <span class="row-sub" style="display: block">@scan.Reporter · @await When.AgoAsync(scan.CreatedAt)@(scan.Error is not null ? " · failed" : !scan.Saved ? "" : scan.Edited ? " · saved with changes" : " · saved as read")@(scan.PhotoCount > 1 ? $" · {scan.PhotoCount} photos" : "")</span>
             </span>
             @Ui.Icon("chevron", "row-chevron")

@@ -470,10 +470,10 @@ public record NewInvite(string? Note, string Link, DateTimeOffset ExpiresAt);
 /// <param name="Earlier">Invites that were used, revoked or ran out.</param>
 public record AdminInvitesPage(int Open, List<Plate.Web.Features.Admin.InviteRow> Earlier, NewInvite? Created);
 
-/// <param name="Who">"you", the account's email, or "CLI".</param>
+/// <param name="Who">"you", the account's email, or "over SSH".</param>
 public record AdminAuditRow(Plate.Web.Data.AdminAudit Entry, string Who);
 
-/// <param name="All">With the entries that changed nothing: unlocks, locks, key tests and reports that were only opened.</param>
+/// <param name="All">With the entries that changed nothing: unlocks, locks, key tests, opened label photos and reports that were only opened.</param>
 public record AdminAuditPage(bool All, IReadOnlyList<AdminAuditDay> Days);
 
 /// <summary>The audit log's entries of one day in the account's own zone.</summary>

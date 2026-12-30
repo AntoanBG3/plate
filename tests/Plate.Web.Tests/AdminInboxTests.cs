@@ -132,8 +132,8 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         Rows(await PageAsync(admin, "/admin?kind=RatedUp")).Should().ContainSingle();
         (await PageAsync(admin, $"/admin/feedback/{asked}")).Should().Contain("4 of 5").And.Contain($"href=\"/admin/errors/{back}\" aria-label=\"Next\"");
         (await PageAsync(admin, $"/admin/errors/{back}")).Should().Contain("5 of 5").And.NotContain("aria-label=\"Next\"", "it is the last one");
-        var alone = await PageAsync(admin, $"/admin/feedback/{planned}");
-        Regex.IsMatch(alone, @"\d of 5").Should().BeFalse("a planned one isn't in line");
+        var later = await ReportAsync("Dark charts", FeedbackStatus.Planned, 2);
+        (await PageAsync(admin, $"/admin/feedback/{planned}")).Should().Contain("1 of 2").And.Contain($"href=\"/admin/feedback/{later}\" aria-label=\"Next\"", "the planned ones are read in a row too");
     }
 
     [Fact]

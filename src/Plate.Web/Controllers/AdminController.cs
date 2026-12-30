@@ -71,7 +71,7 @@ public class AdminController(
                 days.Add(new AdminAuditDay(day, rows = []));
             }
 
-            rows.Add(new AdminAuditRow(e, e.Via == AdminVia.Cli ? "CLI" : e.UserId == me ? "you" : (e.UserId is { } id ? emails.GetValueOrDefault(id) : null) ?? "web"));
+            rows.Add(new AdminAuditRow(e, e.Via == AdminVia.Cli ? "over SSH" : e.UserId == me ? "you" : (e.UserId is { } id ? emails.GetValueOrDefault(id) : null) ?? "web"));
         }
 
         return View(new AdminAuditPage(all, days));

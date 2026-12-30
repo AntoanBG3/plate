@@ -45,7 +45,7 @@ else
                 <div class="field-row is-wide">
                     <label for="@name">@label</label>
                     <select id="@name" name="@name">
-                        <option value="">@NameOf(models, current) (in use)</option>
+                        <option value="">@NameOf(models, current)</option>
                         @foreach (var m in models.Where(m => m.Id != current))
                         {
                             <option value="@m.Id">@(m.Id == Plate.Web.Integrations.AiTasks.Off ? "Off" : $"{m.Provider} {m.Name}")</option>

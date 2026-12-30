@@ -176,9 +176,9 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
         }
 
         var changes = Words(await PageAsync(admin, "/admin/audit"));
-        changes.Should().Contain("5 Mar 2025 Model set: parser 01:00 · a to b · CLI").And.NotContain("4 Mar 2025", "a lock changes nothing");
+        changes.Should().Contain("5 Mar 2025 Food parser: another model 01:00 · a to b · over SSH").And.NotContain("4 Mar 2025", "a lock changes nothing");
         var page = Words(await PageAsync(admin, "/admin/audit?all=true"));
-        page.Should().Contain("5 Mar 2025 Model set: parser 01:00 · a to b · CLI 4 Mar 2025 Lock 23:00", "16:00 in UTC is the next day in Tokyo");
+        page.Should().Contain("5 Mar 2025 Food parser: another model 01:00 · a to b · over SSH 4 Mar 2025 Locked 23:00", "16:00 in UTC is the next day in Tokyo");
         page.Should().Contain("Today").And.NotContain($"· {email}", "only others are named");
     }
 
@@ -193,8 +193,18 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
         EvalDetails.Agrees(other).Should().BeFalse();
         EvalDetails.Outcome(other).Should().Be("0 of 1 food, 0 of 1 amount, 1 too many, 140 kcal instead of 150");
         EvalDetails.Foods(other.Fresh).Should().Be("Bread, 30 g (Bread, white)\nJam, 20 g (AI estimate)");
-        EvalDetails.Outcome(other with { Error = "No answer." }).Should().Be("No answer.");
+        EvalDetails.Outcome(other with { Error = "No answer. Enter the food by hand." }).Should().Be("No answer.");
     }
+
+    [Theory]
+    [InlineData("invite-create", "5", "Ivan from the gym", "Invite made: Ivan from the gym", null)]
+    [InlineData("reset-link-revoke", "a@b.bg", "2", "Reset link revoked: a@b.bg", null)]
+    [InlineData("status", "feedback #2", "NeedsInfo, reply", "Report #2", "Needs info, reply")]
+    [InlineData("status", "error #3", "Dealt with", "Error #3", "Dealt with")]
+    [InlineData("effort-set", "label", "lowest -> low", "Label reader: another effort", "lowest to low")]
+    [InlineData("something-new", "x", null, "Something new: x", null)]
+    public void An_audit_entry_is_in_words(string action, string target, string? detail, string what, string? more) =>
+        AdminWords.OfAudit(new AdminAudit { Action = action, Target = target, Detail = detail }).Should().Be((what, more));
 
     [Theory]
     [InlineData("2026-12-24", "2026-12-30", "24 to 30 Dec")]

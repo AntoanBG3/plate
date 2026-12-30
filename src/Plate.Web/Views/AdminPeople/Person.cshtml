@@ -51,20 +51,24 @@
             </div>
         </div>
     }
-    @* Two forms, since an attribute without a value is written as an empty one here, which would ask an empty question. *@
+    @* A link just made is copied first. Two forms, since an attribute without a value is written as an empty one here,
+       which would ask an empty question. *@
     @if (p.OpenReset is null)
     {
         <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed">
             <button type="submit" class="btn btn-secondary btn-block">Make a reset link</button>
         </form>
     }
-    else
+    else if (Model.Created is null)
     {
         <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a new link? The open one will stop working." data-confirm-action="Make a new link" class="admin-after-list">
             <button type="submit" class="btn btn-secondary btn-block">Make a new link</button>
         </form>
     }
-    <p class="section-footer">It works once, for @PasswordResetRules.ExpiryHours hours, and sets a new password. Passkeys stay.</p>
+    @if (Model.Created is null)
+    {
+        <p class="section-footer">It works once, for @PasswordResetRules.ExpiryHours hours, and sets a new password. Passkeys stay.</p>
+    }
 </section>
 
 <section class="section">

@@ -367,8 +367,10 @@
             const row = el.querySelector(".is-open");
             if (kept.has(el.dataset.keepScroll)) {
                 el.scrollTop = kept.get(el.dataset.keepScroll);
-            } else if (row && row.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) {
-                el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3;
+            }
+            const box = el.getBoundingClientRect(), at = row && row.getBoundingClientRect();
+            if (row && (at.bottom > box.bottom || at.bottom < box.top)) {
+                el.scrollTop += at.top - box.top - el.clientHeight / 3;
             }
         });
     }
@@ -694,8 +696,9 @@
             return;
         }
         event.preventDefault();
-        // Back to an admin list that is the page before this one: as the phone's own Back, so it keeps its place.
-        if (a.closest(".topbar-back") && isAdmin(url) && history.state?.from === url.href) {
+        // Back to an admin list that is the page before this one: as the phone's own Back, so it keeps its place. By the
+        // path alone, since a form writes the same filters in another order than the link.
+        if (a.closest(".topbar-back") && isAdmin(url) && history.state?.from && new URL(history.state.from).pathname === url.pathname) {
             history.back();
             return;
         }

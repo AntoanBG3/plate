@@ -35,10 +35,10 @@ public class AdminAuditLog(AppDbContext db, IHttpContextAccessor http, TimeProvi
     /// <summary>"the CLI" or "the web from 1.2.3.4", for alert texts.</summary>
     public string Origin => http.HttpContext is { } context ? $"the web from {context.Connection.RemoteIpAddress}" : "the CLI";
 
-    /// <param name="changesOnly">Without what changed nothing: unlocks (a failed one stays), locks, key tests and reports that were only opened.</param>
+    /// <param name="changesOnly">Without what changed nothing: unlocks (a failed one stays), locks, key tests, opened label photos and reports that were only opened.</param>
     public Task<List<AdminAudit>> RecentAsync(DateTimeOffset since, int limit, CancellationToken ct, bool changesOnly = false) =>
         db.AdminAudit.AsNoTracking().Where(a => a.At >= since)
-            .Where(a => !changesOnly || (a.Action != AuditActions.Unlock && a.Action != AuditActions.Lock && a.Action != AuditActions.KeyTest
+            .Where(a => !changesOnly || (a.Action != AuditActions.Unlock && a.Action != AuditActions.Lock && a.Action != AuditActions.KeyTest && a.Action != AuditActions.LabelPhotoDownload
                 && !(a.Action == AuditActions.Status && a.Detail == Opened)))
             .OrderByDescending(a => a.At).Take(limit).ToListAsync(ct);
 }
