@@ -141,7 +141,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         "консерв", "замразен", "сушен", "на прах", "бебешк", "ресторант", "панир", "с кожа"];
 
     /// <param name="Reading">The Cyrillic reading of a name typed in Latin letters, when it was searched too (<see cref="BulgarianLatin"/>).</param>
-    /// <param name="Stripped">The item without mechanical cutting words, when the as-written ranking had no supported match.</param>
+    /// <param name="Stripped">The item as it was matched when that isn't as typed: without cutting words or "home-made", or read as Cyrillic.</param>
     /// <param name="Default">The food the item's bare everyday word means (<see cref="EverydayFoods"/>), or the account's own of that name; it leads <paramref name="Ranked"/>.</param>
     /// <param name="Vague">The item is only a word no single food stands for ("салата"): it becomes an estimate, unless the decider picks one of the account's own dishes of that kind, which are then its whole shortlist.</param>
     private sealed record Candidates(ParsedFoodItem Item, FoodMatch? Usual, List<(FoodMatch Food, double Score)> Ranked, List<FoodMatch> Shortlist,
@@ -454,7 +454,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
     /// <summary>The everyday rows an item's names are words of, as written, without cutting words, without "home-made" and without both.</summary>
     private static IEnumerable<EverydayFood> MentionedEveryday(ParsedFoodItem item) =>
-        new[] { item, StripPreparation(item) }.OfType<ParsedFoodItem>().SelectMany(i => new[] { i, Plain(i) }).OfType<ParsedFoodItem>().SelectMany(EverydayFoods.Mentioned);
+        new[] { item, StripPreparation(AsWritten(item)), AsWritten(item) }.OfType<ParsedFoodItem>().SelectMany(i => new[] { i, Plain(i) }).OfType<ParsedFoodItem>().SelectMany(EverydayFoods.Mentioned);
 
     /// <summary>
     /// The ranking with the account's own food of exactly the item's name in front, whatever else is called that: it is
@@ -520,6 +520,14 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private async Task<Candidates> RankCandidatesAsync(ParsedFoodItem item, FoodMatch? usual, int rankDepth, bool askModel,
         IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
     {
+        // "Domashen bob" is matched as "домашен боб", unless the account has a food it calls that in Latin letters. The row
+        // keeps what the user typed, and the decider's options are searched by both.
+        if (usual is null && AsWritten(item) is var written && written != item && await OwnFoodNamedAsync(item, item.NameOriginal, ct) is null)
+        {
+            var read = await RankCandidatesAsync(written, usual, rankDepth, askModel, everyday, ct);
+            return read with { Item = item, Reading = written.NameOriginal, Stripped = read.Stripped ?? written };
+        }
+
         var rank = usual is null || rankDepth >= TraceSize;
         if (askModel) rankDepth = Math.Max(rankDepth, ShortlistBest);
         var scored = rank ? await ScoreAsync(item, ct) : [];
@@ -529,6 +537,13 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             local = await WithOwnAsync(local, item, rankDepth, ct);
             local = await WithEverydayAsync(local, item, rankDepth, askModel, everyday, ct);
             if (local.Vague) return local;
+        }
+
+        var uncut = StripPreparation(item);
+        // "Нарязана домашна наденица" is the account's "Домашна наденица" before it is any plain sausage.
+        if (rank && usual is null && uncut is not null && Plain(item) is not null && local.Default is null)
+        {
+            local = await WithOwnAsync(local, uncut, rankDepth, ct);
         }
 
         // "Домашен тиквеник": no food is home-made or natural by name, so the plain one is what was meant. Only then, since
@@ -546,10 +561,10 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         // ("grated kashkaval", "настърган кашкавал", "diced onion") before trying Cyrillic transliteration. A food of the
         // account's of exactly the typed name is a match, so their "Нарязан кашкавал" doesn't give way to the shared
         // "Кашкавал". "Нарязан домашен хляб" has both kinds of words, so it is also tried without either.
-        if (rank && usual is null && StripPreparation(item) is { } stripped)
+        if (rank && usual is null && uncut is not null)
         {
-            local = await WithoutCuttingAsync(local, stripped);
-            if (!local.Vague && Plain(stripped) is { } bare && !IsItself(local, bare)) local = await WithoutCuttingAsync(local, bare);
+            local = await WithoutCuttingAsync(local, uncut);
+            if (!local.Vague && Plain(uncut) is { } bare && !IsItself(local, bare)) local = await WithoutCuttingAsync(local, bare);
             if (local.Vague) return local;
         }
 
@@ -596,13 +611,24 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     }
 
     /// <summary>
+    /// The item with its original name in Cyrillic, when that is Bulgarian typed in Latin letters beyond doubt: its reading
+    /// has "домашен" or "натурален" in it. The parser's English for it ("homemade yogurt") finds some plain food, which
+    /// would otherwise keep the reading from being searched.
+    /// </summary>
+    private static ParsedFoodItem AsWritten(ParsedFoodItem item) =>
+        BulgarianLatin.ToCyrillic(item.NameOriginal) is { } reading && EverydayFoods.Plain(reading) != reading ? item with { NameOriginal = reading } : item;
+
+    /// <summary>
     /// The match as written is the home-made or natural food the item names. Beside an everyday word it has to be that
-    /// word and nothing more: "Домашна паста без яйца" has both words of "домашни яйца", and is not eggs.
+    /// word and nothing more than how it was cooked: "Печен боб, домашен" is "домашен боб", but "Домашна паста без яйца"
+    /// has both words of "домашни яйца" and is not eggs.
     /// </summary>
     private static bool IsItself(Candidates local, ParsedFoodItem plain) =>
         local.Default is not null || local.Supported && local.Best is { Food: var food }
             && (food.Own || EverydayFoods.For(plain) is not { } row
-                || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(EverydayFoods.Plain(name)) == row));
+                || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(Uncooked(EverydayFoods.Plain(name))) == row));
+
+    private static string Uncooked(string name) => string.Join(' ', name.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Where(w => !FoodStates.Stated(w)));
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
     /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled.</param>
@@ -683,7 +709,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
-        foreach (var s in new[] { local.Stripped, Plain(item) }.OfType<ParsedFoodItem>().Distinct())
+        // The plain name is no help when a home-made food matched: it would fill the options with plain ones.
+        foreach (var s in new[] { local.Stripped, local.Supported ? null : Plain(local.Stripped ?? item) }.OfType<ParsedFoodItem>())
         {
             if (!string.Equals(s.NameEn, item.NameEn, StringComparison.OrdinalIgnoreCase))
                 found.AddRange(await foods.SearchAsync(s.NameEn, ShortlistSize, ShortlistThreshold, ct));
@@ -852,7 +879,10 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
                 : best.Food.NameBg is null || string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase)
                     ? (item.NameEn, false)
                     : (item.NameOriginal, true);
-            var confidence = candidates.Default is not null || best.Score >= HighConfidence
+            // A plain food found for a home-made one may be another thing altogether: raw peppers for "домашно чили".
+            var plainInstead = candidates.Stripped is not null && Plain(AsWritten(item)) is not null
+                && EverydayFoods.Plain(best.Food.Name) == best.Food.Name && EverydayFoods.Plain(best.Food.NameBg ?? "") == (best.Food.NameBg ?? "");
+            var confidence = candidates.Default is not null || best.Score >= HighConfidence && !plainInstead
                 && (HeadMatches(best.Food, headQuery, headBg)
                     || (!best.Food.Own && candidates.UnspecifiedOil && HeadMatches(best.Food, ProductVariants.DefaultOilEn))
                     || (candidates.SpecificOil is { } s && ProductVariants.BulgarianOilAlternate(s) is { } alt && HeadMatches(best.Food, alt, headBg)))
@@ -1337,29 +1367,36 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         return !Head(name).Any(queryWords.Contains) && words[(use + 1)..].Any(queryWords.Contains);
     }
 
+    // Where it was cooked is not what it is: "сирене на фурна" is not "Макарони на фурна със сирене".
+    private static readonly HashSet<string> CookedOn = ["фурна", "скара", "тиган", "oven", "grill", "pan"];
+
     /// <summary>
     /// The user's words appear in the food's name only after "with" or "с": a dish that food is served in, not that food.
     /// "Кебапче" is not a "Хот дог с кебапче", nor "луканка" a sandwich with it. All the item's names count, so one that
-    /// names the dish itself keeps it, also in brackets: "Potatoes baked with minced meat (moussaka)". So does a "with" of
-    /// the user's own: then they named a dish, and its first word may only be misspelled.
+    /// names the dish itself keeps it, also in brackets: "Potatoes baked with minced meat (moussaka)". A "with" of the
+    /// user's own keeps it too when they wrote a word the dish doesn't have after its own: they named a dish, and its
+    /// first word may only be misspelled. "Орехи с мед" has no such word, so it is not the pancake with both.
     /// </summary>
     private static bool IsOnlyServedWith(FoodMatch food, ParsedFoodItem item, string? reading)
     {
-        var only = false;
+        bool part = false, parts = false, dish = false;
         foreach (var (query, name, _) in Renderings(item, food, reading))
         {
-            var queryWords = Words(query).ToList();
-            if (queryWords.Exists(Joins)) return false;
             var other = Brackets().Matches(name).Select(m => m.Value).Where(b => !Words(b).Any(Joins)).ToList();
             var words = Words(Brackets().Replace(name, m => other.Contains(m.Value) ? " " : m.Value)).ToList();
             var company = words.FindIndex(Joins) is var i && i > 0 ? i : words.Count;
-            var wanted = queryWords.Where(w => !Descriptors.Contains(w)).Select(Stem).ToHashSet();
+            var queryWords = Words(query).ToList();
+            var wanted = queryWords.Where(w => !Descriptors.Contains(w) && !FoodStates.Stated(w) && !CookedOn.Contains(w)).Select(Stem).ToHashSet();
             bool Meets(string word) => Forms(word).Any(wanted.Contains);
             if (words[..company].Exists(Meets) || other.SelectMany(Words).Any(Meets)) return false;
-            only |= words[company..].Exists(Meets);
+            if (!words[company..].Exists(Meets)) continue;
+            // A last "с" is no "with": "витамин С".
+            if (queryWords.FindIndex(Joins) is not (> 0 and var with) || with == queryWords.Count - 1) part = true;
+            else if (wanted.IsSubsetOf(words[company..].SelectMany(Forms))) parts = true;
+            else dish = true;
         }
 
-        return only;
+        return parts || part && !dish;
 
         static bool Joins(string word) => word is "with" or "с" or "със";
     }

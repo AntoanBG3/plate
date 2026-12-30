@@ -66,6 +66,91 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
+    [InlineData("homemade yogurt", "domashno kiselo mlqko", "Домашно кисело мляко | *")] // has a food of its own
+    [InlineData("homemade pumpkin pastry", "domashen tikvenik", "Тиквеник | *")]
+    [InlineData("homemade pitka bread", "domashna pitka", "* | Rolls, hamburger or hotdog, plain")]
+    [InlineData("homemade cheese", "domashno sirene", "* | Cheese, feta")]
+    [InlineData("homemade wine", "domashno vino", "* | Alcoholic beverage, wine*")]
+    [InlineData("homemade salad", "domashna salata", "estimate")]
+    [InlineData("sliced homemade bread", "narqzan domashen hlqb", "* | Bread, white, commercially prepared")]
+    [InlineData("homemade beans", "домашен боб", "Печен боб, домашен | *")]
+    [InlineData("homemade beans", "domashen bob", "Печен боб, домашен | *")]
+    public async Task Home_made_in_Latin_letters_is_read_as_Bulgarian(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        if (!await s.Db.FoodItems.AnyAsync(f => f.NameBg == "Домашно кисело мляко"))
+        {
+            s.Db.FoodItems.Add(new FoodItem { Name = "Homemade yogurt", NameBg = "Домашно кисело мляко", Source = FoodSource.Reference, KcalPer100g = 71 });
+            await s.Db.SaveChangesAsync();
+        }
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+
+        // The decision model is offered the food too, first or near it.
+        s.MatchDecider.Enabled = true;
+        await s.Matcher.ResolveAsync(original, [new ParsedFoodItem(english, original, 100, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0))], default);
+        if (expected == "estimate") return;
+        var pattern = "^" + System.Text.RegularExpressions.Regex.Escape(expected).Replace("\\*", ".*") + "$";
+        s.MatchDecider.Calls.Single().Single().Candidates.Take(3).Select(c => c.NameBg + " | " + c.Name)
+            .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, pattern)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("nuts with honey", "орехи с мед")]
+    [InlineData("tomatoes with white cheese", "домати със сирене")]
+    [InlineData("tomatoes with feta", "домати със сирене")]
+    [InlineData("cabbage with rice", "зеле с ориз")]
+    [InlineData("lukanka with lyutenitsa", "луканка с лютеница")]
+    [InlineData("mushrooms with cream", "гъби със сметана")]
+    [InlineData("baked white cheese", "сирене на фурна")]
+    [InlineData("homemade chili", "домашно чили")]
+    public async Task Foods_eaten_together_are_not_a_dish_that_has_them(string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().NotMatchRegex("Палачинка|Сандвич|Свинско|Пилешко|Макарони|Чушка|чушки");
+    }
+
+    [Theory]
+    [InlineData("pancake with lyutenitsa and lukanka", "палачнка с лютеница и луканка", "Палачинка с лютеница и луканка | *")] // its first word misspelled
+    [InlineData("omelette", "omlet", "Омлет | *")]
+    [InlineData("burek", "бюрек", "Бюрек със сирене | *")] // not the stuffed pepper
+    [InlineData("omelette", "омлет", "Омлет | *")]
+    [InlineData("beef soup with vegetables", "телешко варено", "*елешко варено* | *soup*")]
+    public async Task A_dish_named_by_itself_is_found(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("boiled beef", "варено телешко", FoodState.Cooked)]
+    [InlineData("boiled beef", "телешко", FoodState.Cooked)]
+    public async Task Boiled_beef_is_not_the_soup(string english, string original, FoodState state)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+
+        var row = (await s.Matcher.ResolveAsync(original, [new ParsedFoodItem(english, original, 200, state, "варено", null, new Per100g(999, 0, 0, 0))], default)).Single();
+
+        row.Per100.Kcal.Should().BeGreaterThan(100);
+    }
+
+    [Fact]
+    public async Task A_plain_food_found_for_a_home_made_one_asks_to_be_checked()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        async Task<Confidence> OfAsync(string english, string original) =>
+            (await s.Matcher.ResolveAsync(original, [new ParsedFoodItem(english, original, 100, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0))], default)).Single().Confidence;
+
+        (await OfAsync("homemade pumpkin pastry", "домашен тиквеник")).Should().Be(Confidence.Medium);
+        (await OfAsync("homemade pitka bread", "домашна питка")).Should().Be(Confidence.High); // an everyday word
+        (await OfAsync("homemade brownie", "домашно брауни")).Should().Be(Confidence.High); // home-made by name
+    }
+
+    [Theory]
     [InlineData("sliced homemade bread", "нарязан домашен хляб", "* | Bread, white, commercially prepared")]
     [InlineData("chopped homemade salad", "нарязана домашна салата", "estimate")]
     [InlineData("sliced homemade pumpkin pastry", "нарязан домашен тиквеник", "Тиквеник | *")]
@@ -86,6 +171,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("Тиквеник", "homemade pumpkin pastry", "домашен тиквеник")]
     [InlineData("Тиквеник", "sliced homemade pumpkin pastry", "нарязан домашен тиквеник")]
     [InlineData("Нарязан тиквеник", "sliced pumpkin pastry", "нарязан тиквеник")]
+    [InlineData("Домашна наденица", "sliced homemade sausage", "нарязана домашна наденица")] // before the plain sausage
+    [InlineData("Домашен хляб", "sliced homemade bread", "нарязан домашен хляб")]
+    [InlineData("Domashen bob", "homemade beans", "domashen bob")]
     public async Task The_accounts_own_food_of_exactly_that_name_wins(string own, string english, string original)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
