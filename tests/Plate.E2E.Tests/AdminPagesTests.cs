@@ -116,6 +116,16 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             (heights.Max() - heights.Min()).Should().BeLessThan(0.5, "the picked effort's row is as high as the others");
             var (arrow, tick) = (await Phone.BoxAsync(phone.Page.Locator("#effort > summary .row-chevron")), await Phone.BoxAsync(phone.Page.Locator("#effort .admin-picked .icon")));
             (tick.X + tick.Width / 2).Should().BeApproximately(arrow.X + arrow.Width / 2, 0.5f, "the tick is under the arrow");
+            var gaps = await phone.Page.EvaluateAsync<double[]>("""
+                () => {
+                    const list = document.querySelector("#effort").getBoundingClientRect();
+                    return [...document.querySelectorAll("#effort > :not(summary)")].flatMap((row) => {
+                        const at = row.getBoundingClientRect(), line = getComputedStyle(row, "::before");
+                        return line.content === "none" ? [99] : [at.left + parseFloat(line.left) - list.left, list.right - at.right + parseFloat(line.right)];
+                    });
+                }
+                """);
+            gaps.Should().HaveCount(12).And.OnlyContain(g => Math.Abs(g) < 0.5, "the lines between the efforts reach both edges of the card");
         }
         finally
         {

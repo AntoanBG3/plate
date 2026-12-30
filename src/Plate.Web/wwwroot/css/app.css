@@ -1412,6 +1412,8 @@ details > .admin-pre { margin-top: var(--s-2); }
 /* A row that opens what belongs to it. */
 .admin-details { display: grid; gap: var(--s-3); }
 .admin-more > summary { list-style: none; cursor: pointer; }
+/* Its lines go from edge to edge, as those above its notes, buttons and code do. */
+.admin-more { --row-start: 0px; }
 .admin-more > summary .row-chevron { transition: transform var(--dur-small) var(--ease-out); }
 .admin-more[open] > summary .row-chevron { transform: rotate(90deg); }
 :is(.admin-find, .admin-more) > summary::-webkit-details-marker { display: none; }
