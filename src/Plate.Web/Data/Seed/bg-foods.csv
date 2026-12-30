@@ -9045,7 +9045,7 @@ generic,,Картофена супа,Potato soup,,48,1.1,5.6,2.5,350,"Worked out
 generic,,Гъбена супа,Mushroom soup,,41,1.5,3.7,2.6,350,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.5,1.5,,estimate,Dishes
 generic,,Супа от леща,Lentil soup,,70,3.4,9.6,2.3,350,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.7,0.2,,estimate,Dishes
 generic,,Спаначена супа,Spinach soup,,47,1.5,4,3,350,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.6,0.5,,estimate,Dishes
-generic,,Телешко варено,Boiled beef soup with vegetables,,46,5.4,3.8,1.1,400,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.6,0.4,,estimate,Dishes
+generic,,Супа телешко варено,Boiled beef soup with vegetables,,46,5.4,3.8,1.1,400,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.6,0.4,,estimate,Dishes
 generic,,Салата от зеле и моркови,Cabbage and carrot salad,,75,1.1,6.5,5.5,200,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",2.4,0.6,,estimate,Dishes
 generic,,Салата от домати и краставици,Tomato and cucumber salad,,50,0.7,3.6,3.9,300,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.9,0.4,,estimate,Dishes
 generic,,Зелена салата с яйце,Green salad with egg,,70,2.9,2.9,5.5,250,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.2,0.9,,estimate,Dishes
@@ -9055,6 +9055,7 @@ generic,,Палачинка с течен шоколад,Pancake with chocolate 
 generic,,Палачинка с лютеница и луканка,Pancake with lyutenitsa and lukanka sausage,,233,8.6,19.6,13.4,200,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,3.6,115,estimate,BreadAndGrains
 generic,,Тутманик със сирене,"Tutmanik, bread with white cheese",,326,9.5,35.2,16.1,120,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,6.8,,estimate,BreadAndGrains
 generic,,Баница със спанак и сирене,Banitsa filo pastry with spinach and white cheese,,225,7.8,18.4,13.5,150,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.4,4.2,,estimate,BreadAndGrains
+generic,,Бюрек със сирене,"Burek, filo pastry with white cheese",,322,10.1,24.6,20.1,150,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.8,6.6,,estimate,BreadAndGrains
 generic,,Тиквеник,"Tikvenik, filo pastry with pumpkin and walnuts",,261,3.9,31.8,14.1,150,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.4,1.7,,estimate,SweetsAndSnacks
 generic,,Бухти със захар,"Buhti, fried yogurt dough balls with sugar",,315,7,35.8,15.9,150,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1,2.6,,estimate,SweetsAndSnacks
 generic,,Ябълков сладкиш,Apple and walnut cake,,280,4.6,37.4,13.3,120,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.6,1.6,,estimate,SweetsAndSnacks
