@@ -267,6 +267,8 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await UntilAsync(async () => !(await admin.GetStringAsync(path + "/again")).Contains("every 2s"));
 
         WebUtility.HtmlDecode(await admin.GetStringAsync(path + "/again")).Should().Contain("cottage cheese, 200 g").And.Contain("Zorblax, 120 g").And.NotContain("A private snack");
+        var cases = await admin.GetStringAsync("/admin/parses/export?since=1d");
+        cases.Should().Contain($"\"runId\":{run.Id},").And.NotContain("A private snack", "nor does the download have it");
         await using var after = fixture.CreateContext(null);
         (await after.AiCalls.IgnoreQueryFilters().Where(c => c.Task == "parser" && (c.UserId == passkey.UserId || c.UserId == run.UserId)).Select(c => new { c.UserId, c.Cost }).ToListAsync())
             .Should().ContainSingle().Which.Should().Be(new { passkey.UserId, Cost = (decimal?)0.25m });

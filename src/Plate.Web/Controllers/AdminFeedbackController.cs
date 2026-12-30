@@ -216,7 +216,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
         return run is not null && CanReadAgain(run) ? PartialView("_ParseAgain", AgainOf(run)) : throw new NotFoundException();
     }
 
-    /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any.</summary>
+    /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any. Without what was logged after a meal, which is the account's food log.</summary>
     [HttpGet("parses/export")]
     [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
@@ -227,7 +227,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
         var body = new StringBuilder();
         foreach (var c in cases)
         {
-            body.Append(JsonSerializer.Serialize(c, FeedbackJson.Options)).Append('\n');
+            body.Append(JsonSerializer.Serialize(c with { Later = null }, FeedbackJson.Options)).Append('\n');
         }
 
         return File(Encoding.UTF8.GetBytes(body.ToString()), "application/x-ndjson", $"parse-corrections-{time.GetUtcNow():yyyy-MM-dd}.jsonl");
