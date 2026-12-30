@@ -19,6 +19,18 @@ public class AdminTime(UserTime zone, TimeProvider clock)
     /// <summary>"29 Dec 2026, 14:05".</summary>
     public async Task<IHtmlContent> ExactAsync(DateTimeOffset at) => Element(at, Exact(await zone.LocalAsync(at)), null);
 
+    /// <summary>"today", "yesterday", "12 Dec", or "12 Dec 2025" for another year.</summary>
+    public async Task<string> DayAsync(DateOnly day)
+    {
+        var today = DateOnly.FromDateTime((await zone.LocalAsync(clock.GetUtcNow())).DateTime);
+        return (today.DayNumber - day.DayNumber) switch
+        {
+            0 => "today",
+            1 => "yesterday",
+            _ => day.ToString(day.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture),
+        };
+    }
+
     internal static string Exact(DateTimeOffset local) => local.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
 
     private static HtmlString Element(DateTimeOffset at, string text, string? title) =>

@@ -62,8 +62,15 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("nothing runs off the side at 390 px");
 
-        var userRow = phone.Page.Locator(".feedback-item", new() { HasText = targetEmail });
-        var resetButton = userRow.Locator("button", new() { HasText = "Reset link" });
+        string id;
+        await using (var db = app.Db.CreateContext(null))
+        {
+            id = await db.Users.Where(u => u.Email == targetEmail).Select(u => u.Id).SingleAsync();
+        }
+
+        await phone.NavigateByAsync(() => phone.Page.Locator($".row-link[href='/admin/users/{id}']").TapAsync());
+        (await phone.Page.Locator("main h1").IsVisibleAsync()).Should().BeTrue();
+        var resetButton = phone.Page.Locator("form[action$='/reset-link'] button");
         (await resetButton.BoundingBoxAsync())!.Height.Should().BeGreaterThanOrEqualTo(44, "touch targets are at least 44 px");
 
         await resetButton.TapAsync();
@@ -77,14 +84,15 @@ public class PasswordResetTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
             .Should().BeTrue("the link card does not overflow at 390 px");
 
-        var revokeButton = phone.Page.Locator(".feedback-item", new() { HasText = targetEmail }).Locator("button", new() { HasText = "Revoke" });
+        var revokeButton = phone.Page.Locator(".admin-opened form[action$='/revoke'] button");
         (await revokeButton.EvaluateAsync<double>("button => button.offsetHeight")).Should().BeGreaterThanOrEqualTo(44);
         await revokeButton.TapAsync();
         await sheet.Locator(".sheet-panel").WaitForAsync();
         await phone.AnimationsDoneAsync("#confirm-sheet .sheet-panel");
         await phone.NavigateByAsync(() => sheet.Locator("[data-confirm-yes]").TapAsync());
 
-        (await phone.Page.Locator(".feedback-item", new() { HasText = targetEmail }).InnerTextAsync()).Should().NotContain("reset link until");
+        new Uri(phone.Page.Url).AbsolutePath.Should().Be($"/admin/users/{id}", "it stays with the account");
+        (await phone.Page.Locator("main").InnerTextAsync()).Should().NotContain("A reset link is open").And.Contain("Make a reset link");
         phone.ShouldHaveNoErrors();
     }
 }

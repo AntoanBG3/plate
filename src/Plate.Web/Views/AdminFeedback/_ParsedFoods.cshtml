@@ -1,0 +1,18 @@
+@model List<ParsedFood>
+@foreach (var food in Model)
+{
+    <div class="row@(food.Rated ? " is-rated" : "")">
+        <div class="row-main">
+            <span class="row-title" style="display: block">@food.Name@if (food.Rated) {<text> </text><span class="chip check">This one</span>}</span>
+            @if (food.Values.Count == 0)
+            {
+                <span class="row-sub admin-text" style="display: block">@food.Suggested</span>
+            }
+            <span class="row-sub@(food.Changed ? " is-changed" : "")" style="display: block">@food.Outcome</span>
+            @if (food.Values.Count > 0)
+            {
+                <partial name="_AdminCompare" model='("Suggested", food.Values)' />
+            }
+        </div>
+    </div>
+}

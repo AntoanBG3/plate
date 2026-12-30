@@ -316,9 +316,9 @@ public class IntegrationParsingTests
                "kcalPer100g":120,"proteinPer100g":22.5,"carbsPer100g":0,"fatPer100g":2.6},
               {"nameEn":"rice","nameOriginal":"rice","grams":5000,"state":"cooked","kcalPer100g":130,"proteinPer100g":2.7,"carbsPer100g":28,"fatPer100g":0.3}
             ]}
-            """), "google/gemini-3.5-flash-lite");
+            """), "google/gemini-helium");
 
-        result.Model.Should().Be("google/gemini-3.5-flash-lite");
+        result.Model.Should().Be("google/gemini-helium");
         result.Items.Should().ContainSingle();
         result.Items[0].Should().BeEquivalentTo(new ParsedFoodItem("chicken breast", "пилешко филе", 200, FoodState.Raw, "grilled", null, new Per100g(120, 22.5m, 0, 2.6m)));
         result.Error!.ToString().Should().Contain("Skipped 1");

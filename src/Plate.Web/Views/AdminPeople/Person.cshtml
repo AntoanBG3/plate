@@ -1,0 +1,87 @@
+@model AdminPerson
+@{
+    var (p, passkeys, reports, invite) = Model.Person;
+    // No ViewData["Page"]: with the list's name the browser would take the list after saving for this page and keep this address (nav.js).
+    ViewData["Title"] = p.Name;
+    ViewData["Place"] = AdminPlace.People;
+    ViewData["BackUrl"] = "/admin/people";
+    ViewData["BackLabel"] = "People";
+}
+<header class="page-head">
+    <h1 class="large-title">@p.Name</h1>
+    <p class="subhead admin-text">@p.Email · @(p.LastActive is { } day ? $"active {await When.DayAsync(day)}" : "nothing logged yet")</p>
+</header>
+
+@if (Model.Created is { } created)
+{
+    <section class="section">
+        <h2 class="section-title">New reset link</h2>
+        <div class="list" data-module="invite-link" data-link="@created.Link">
+            <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
+            <div class="row invite-actions">
+                <button type="button" class="btn btn-secondary" data-copy>Copy</button>
+                <button type="button" class="btn btn-primary" data-share hidden>Share</button>
+            </div>
+        </div>
+        <p class="section-footer">Shown only now; only its hash is stored. Valid until @await When.ExactAsync(created.ExpiresAt) for @p.Email. Send it yourself: the app sends no email.</p>
+    </section>
+}
+
+<section class="section">
+    <div class="list">
+        <div class="row"><span class="row-main">Passkeys</span><span class="row-value">@(passkeys == 0 ? "none" : passkeys)</span></div>
+        <div class="row"><span class="row-main">Came from</span><span class="row-value admin-text">@if (invite is null) {<text>made over SSH</text>} else {<text>@(invite.Note is { } note ? $"invite “{note}”" : "an invite")@if (invite.RedeemedAt is { } joined) {<text>, @await When.ExactAsync(joined)</text>}</text>}</span></div>
+        @if (reports > 0)
+        {
+            <a class="row row-link" href="/admin?status=@Plate.Web.Features.Feedback.InboxFilter.All&person=@p.Id">
+                <span class="row-main">@(reports == 1 ? "1 report or rating" : $"{reports} reports and ratings")</span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Forgotten password</h2>
+    @if (p.OpenReset is { } reset)
+    {
+        <div class="list">
+            <div class="row">
+                <span class="row-main">
+                    <span class="row-title" style="display: block">A reset link is open</span>
+                    <span class="row-sub" style="display: block">until @await When.ExactAsync(reset.ExpiresAt)</span>
+                </span>
+                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@reset.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once." data-confirm-action="Revoke">
+                    <button type="submit" class="btn btn-plain is-destructive">Revoke</button>
+                </form>
+            </div>
+        </div>
+    }
+    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a @(p.OpenReset is null ? "" : "new ")@(PasswordResetRules.ExpiryHours)-hour password reset link for @p.Email?@(p.OpenReset is null ? "" : " The open link will stop working.")" class="admin-after-list">
+        <button type="submit" class="btn btn-secondary btn-block">@(p.OpenReset is null ? "Make a reset link" : "Make a new link")</button>
+    </form>
+    <p class="section-footer">It works once, for @PasswordResetRules.ExpiryHours hours, and sets a new password. Passkeys stay.</p>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Name and email</h2>
+    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id" data-passkey="confirmed">
+        <div class="list">
+            <div class="field-row is-wide"><label for="name">Name</label><input id="name" type="text" name="name" value="@p.Name" maxlength="@ProfileLimits.MaxNameLength" required autocomplete="off" /></div>
+            <div class="field-row is-wide"><label for="email">Email</label><input id="email" type="email" name="email" value="@p.Email" maxlength="@Plate.Web.Features.Users.UserCreator.MaxEmailLength" required autocomplete="off" /></div>
+        </div>
+        <p class="section-footer">They sign in with this email. Their password and passkeys stay the same.</p>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">Save</button>
+    </form>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Delete account</h2>
+    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/delete" data-passkey="confirmed" data-confirm="Delete @p.Email and all their data? This can't be undone." data-confirm-action="Delete">
+        <div class="list">
+            <div class="field-row is-wide"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" placeholder="@p.Email" required autocomplete="off" /></div>
+        </div>
+        <p class="section-footer">Deletes the account with its workouts, food log, measurements, feedback and screenshots. Foods it shared stay for everyone. The nightly backups keep it for 14 days.</p>
+        <button type="submit" class="btn btn-destructive btn-block" style="margin-top: var(--s-4)">Delete account</button>
+    </form>
+</section>

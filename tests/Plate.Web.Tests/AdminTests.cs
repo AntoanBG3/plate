@@ -347,7 +347,8 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
 
         var changed = "changed-" + email;
         AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, page, token, new() { ["name"] = "New name", ["email"] = changed }), "/admin/people").Should().BeTrue();
-        (await admin.GetStringAsync("/admin/people")).Should().Contain("New name").And.Contain(changed).And.Contain("Account saved.");
+        (await admin.GetStringAsync("/admin/people")).Should().Contain("New name").And.Contain("Account saved.");
+        (await admin.GetStringAsync(page)).Should().Contain(changed);
         await AppFactory.LoginAsync(app.NewClient(), changed, password);
 
         (await RefusedAsync($"{page}/delete", new() { ["email"] = email })).Should().Be("That isn't this account's email.");

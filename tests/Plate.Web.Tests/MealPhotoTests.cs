@@ -214,7 +214,7 @@ public class MealPhotoTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     {
         var stub = new StubOpenRouter(completion: Answer(Rice));
 
-        var result = await stub.MealPhoto().ReadAsync(new LabelImage(Jpeg, "image/jpeg"), "only half", "key", "google/gemini-3.5-flash-lite", default);
+        var result = await stub.MealPhoto().ReadAsync(new LabelImage(Jpeg, "image/jpeg"), "only half", "key", "google/gemini-helium", default);
 
         var item = result.Items.Should().ContainSingle().Subject;
         (item.NameOriginal, item.Grams, item.AmountGiven, item.GramsStated).Should().Be(("ориз", 150m, true, false));

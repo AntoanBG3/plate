@@ -9,7 +9,7 @@
         <div class="stat-grid">
             <a class="stat" href="/admin?status=all&since=7d"><div class="stat-value">@d.Reports.Count</div><div class="stat-label">reports</div></a>
             <a class="stat" href="/admin/errors?since=7d"><div class="stat-value">@d.Errors.Count</div><div class="stat-label">errors</div></a>
-            <a class="stat" href="/admin/parses?since=7d"><div class="stat-value">@d.Parses</div><div class="stat-label">parses</div></a>
+            <a class="stat" href="/admin/parses?since=7d&flagged=false"><div class="stat-value">@d.Parses</div><div class="stat-label">parses</div></a>
         </div>
     </div>
     <p class="section-footer">@d.Confirmed saved, @d.Corrected corrected before saving. Ratings: @d.RatedUp up, @d.RatedDown down.@if (d.ParseBreakdown is { TotalItems: > 0 } b) { <text> Items: @b.Untouched/@b.TotalItems untouched, @b.GuessedAmountFixed guessed-amount, @b.StatedAmountFixed stated-amount, @b.FoodErrors food/value, @b.StateChosen cooked/raw.</text> }</p>

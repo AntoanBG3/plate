@@ -1,16 +1,55 @@
 @model AdminLabelScan
 @{
     var scan = Model.Detail.Scan;
-    ViewData["Title"] = $"Label {scan.Id}";
+    var details = LabelDetails.Of(Model.Detail);
+    ViewData["Title"] = "Label scan";
     var list = (AdminLabelList)((AdminList)ViewData["List"]!).Model;
     ViewData["Place"] = AdminPlace.Food;
     ViewData["BackUrl"] = "/admin/labels" + list.Query;
     ViewData["BackLabel"] = "Labels";
 }
 <header class="page-head">
-    <h1 class="large-title">Label @scan.Id</h1>
-    <p class="subhead">@scan.Reporter · @await When.ExactAsync(scan.CreatedAt) · @scan.Model · @scan.LatencyMs ms</p>
+    <h1 class="large-title">Label scan</h1>
+    <p class="subhead">@scan.Reporter · @await When.ExactAsync(scan.CreatedAt)</p>
 </header>
+
+<section class="section">
+    <h2 class="section-title">Scan #@scan.Id</h2>
+    <div class="list">
+        <div class="feedback-item">
+            <p class="footnote">@if (scan.Error is not null) {<span class="chip check">Failed</span>} else if (!scan.Saved) {<span class="chip">Not saved</span>} else if (scan.Edited) {<span class="chip check">Saved with changes</span>} else {<span class="chip good">Saved as read</span>}</p>
+            @if (scan.Error is not null)
+            {
+                <p class="admin-text">@scan.Error</p>
+            }
+            @foreach (var note in details.Notes)
+            {
+                <p class="footnote">@note</p>
+            }
+        </div>
+        @if (details.Values.Count > 0)
+        {
+            <div class="row">
+                <div class="row-main">
+                    <span class="row-title" style="display: block">Values@(details.Per)</span>
+                    @if (details.Saved)
+                    {
+                        <partial name="_AdminCompare" model='("Read", details.Values)' />
+                    }
+                    else
+                    {
+                        <span class="row-sub" style="display: block">@string.Join(", ", details.Values.Select(v => $"{v.Label.ToLowerInvariant()} {v.Suggested}"))</span>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.FoodId is { } food)
+        {
+            <a class="row row-link" href="/admin/foods/@food"><span class="row-main">Open the food</span>@Ui.Icon("chevron", "row-chevron")</a>
+        }
+    </div>
+</section>
+
 <section class="section">
     @if (scan.PhotoCount > 0 && !Model.ShowPhotos)
     {
@@ -29,6 +68,17 @@
         <p class="footnote">Photos deleted after 30 days.</p>
     }
 </section>
+
 <section class="section">
-    <pre class="admin-pre">@Plate.Web.Cli.FeedbackCommand.LabelText(Model.Detail)</pre>
+    <div class="admin-details" data-module="copy-text">
+        <details class="list admin-more">
+            <summary class="row"><span class="row-main">What the model answered</span><span class="row-value">@ReportDetails.Took(null, scan.LatencyMs)</span>@Ui.Icon("chevron", "row-chevron")</summary>
+            <div class="row"><span class="row-main">Model</span><span class="row-value admin-text">@scan.Model</span></div>
+            <pre class="admin-pre">@(Model.Detail.Reading ?? "Nothing.")</pre>
+        </details>
+        <div class="list">
+            <button type="button" class="row row-link" data-copy><span class="row-main">Copy everything</span>@Ui.Icon("copy", "row-chevron")</button>
+        </div>
+        <pre hidden data-text>@Plate.Web.Cli.FeedbackCommand.LabelText(Model.Detail)</pre>
+    </div>
 </section>

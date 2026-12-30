@@ -106,16 +106,7 @@
             var foods = ReportDetails.Foods(run, Model.ParseItemIndex);
             <details class="list admin-more" open="@rated">
                 <summary class="row"><span class="row-main">How it was read</span><span class="row-value">@(foods.Count == 1 ? "1 food" : $"{foods.Count} foods")</span>@Ui.Icon("chevron", "row-chevron")</summary>
-                @foreach (var food in foods)
-                {
-                    <div class="row@(food.Rated ? " is-rated" : "")">
-                        <span class="row-main">
-                            <span class="row-title" style="display: block">@food.Name@if (food.Rated) {<text> </text><span class="chip check">This one</span>}</span>
-                            <span class="row-sub admin-text" style="display: block">@food.Suggested</span>
-                            <span class="row-sub admin-text@(food.Changed ? " is-changed" : "")" style="display: block">@(food.Saved ?? "Not saved")</span>
-                        </span>
-                    </div>
-                }
+                <partial name="_ParsedFoods" model="foods" />
                 @if (run.ParserError is { } failed)
                 {
                     <div class="row"><span class="row-main admin-text">@failed</span></div>

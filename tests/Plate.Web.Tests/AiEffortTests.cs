@@ -25,7 +25,7 @@ public class AiEffortTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
     {
         var models = (await new StubOpenRouter().Catalog().ListAsync(default))!;
 
-        models.Single(m => m.Id == "google/gemini-3.5-flash-lite").Efforts.Should().Equal("high", "medium", "low", "minimal");
+        models.Single(m => m.Id == "google/gemini-helium").Efforts.Should().Equal("high", "medium", "low", "minimal");
         models.Single(m => m.Id == "openai/gpt-x").Efforts.Should().Equal(["high", "low", "none"], "reasoning is optional, so none is one");
         AiTasks.OffModel(AiTask.Matcher).Efforts.Should().BeNullOrEmpty();
     }

@@ -37,11 +37,11 @@ public class OnboardingAssistantTests
             fields = Fields(sex: "male", birthYear: 1996, heightCm: 182.88, weightKg: 81.65, activityLevel: "low_active", goal: "cut", ratePercentPerWeek: 0.5),
         }));
 
-        var turn = await stub.Onboarding().NextAsync(Context(), "key", "google/gemini-3.5-flash-lite", default);
+        var turn = await stub.Onboarding().NextAsync(Context(), "key", "google/gemini-helium", default);
 
         turn.Error.Should().BeNull();
         turn.Reply.Should().Be("Thanks! Do you sit most of the day?");
-        turn.Model.Should().Be("google/gemini-3.5-flash-lite");
+        turn.Model.Should().Be("google/gemini-helium");
         turn.QuickReplies.Should().Equal("Desk job", "On my feet", "Manual work", "Athlete");
         turn.Fields.Should().Be(new OnboardingFields(
             Sex: Sex.Male, BirthYear: 1996, HeightCm: 183, WeightKg: 81.65m, ActivityLevel: ActivityLevel.LowActive, Goal: Goal.Cut, RatePercentPerWeek: 0.5m));
@@ -54,7 +54,7 @@ public class OnboardingAssistantTests
         var draft = new OnboardingDraft { Name = "Ivan", Sex = Sex.Male };
         var rejected = new[] { new OnboardingRejection(OnboardingField.Height, "Height must be between 120 and 230 cm.") };
 
-        await stub.Onboarding().NextAsync(Context(draft, rejected, bulgarian: true), "key", "google/gemini-3.5-flash-lite", default);
+        await stub.Onboarding().NextAsync(Context(draft, rejected, bulgarian: true), "key", "google/gemini-helium", default);
 
         var body = stub.SentBody!;
         body["response_format"]!["json_schema"]!["strict"]!.GetValue<bool>().Should().BeTrue();

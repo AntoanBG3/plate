@@ -156,7 +156,7 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public async Task The_label_model_picker_shows_reads_edits_and_failures()
     {
-        const string model = "google/gemini-3.5-flash-lite";
+        const string model = "google/gemini-helium";
         for (var i = 0; i < 20; i++)
         {
             await ScanAsync(model, edited: i < 5, error: i is 18 or 19 ? "Couldn't read the label. Enter the values by hand." : null);

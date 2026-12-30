@@ -69,7 +69,8 @@ public class PasswordResetAdmin(
         return byUser;
     }
 
-    public async Task RevokeAsync(int id, CancellationToken ct)
+    /// <summary>Ends an open link and returns the id of the account it was for.</summary>
+    public async Task<string> RevokeAsync(int id, CancellationToken ct)
     {
         var reset = await db.PasswordResets.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new NotFoundException();
         var now = time.GetUtcNow();
@@ -82,6 +83,7 @@ public class PasswordResetAdmin(
         await db.SaveChangesAsync(ct);
         var email = await db.Users.AsNoTracking().Where(u => u.Id == reset.UserId).Select(u => u.Email).FirstOrDefaultAsync(ct);
         await audit.WriteAsync(AuditActions.PasswordResetLinkRevoke, email ?? reset.UserId, reset.Id.ToString(), ct);
+        return reset.UserId;
     }
 }
 

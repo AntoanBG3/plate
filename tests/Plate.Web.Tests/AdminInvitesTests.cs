@@ -74,13 +74,13 @@ public partial class AdminInvitesTests(PostgresFixture fixture) : IAsyncLifetime
 
         await using var db = fixture.CreateContext(null);
         var id = await db.Invites.Select(i => i.Id).FirstAsync();
-        AppFactory.IsRedirectTo(await PostFormAsync(client, $"/admin/invites/{id}/revoke"), "/admin/invites").Should().BeTrue();
+        AppFactory.IsRedirectTo(await PostFormAsync(client, $"/admin/invites/{id}/revoke"), "/admin/people").Should().BeTrue();
         (await db.Invites.AsNoTracking().SingleAsync(i => i.Id == id)).RevokedAt.Should().NotBeNull();
         (await PostFormAsync(client, "/admin/invites", new() { ["days"] = "7" })).StatusCode.Should().Be(HttpStatusCode.OK, "a revoked invite frees a place");
     }
 
     [Fact]
-    public async Task The_users_page_names_the_invite_an_account_came_from()
+    public async Task An_account_page_names_the_invite_it_came_from()
     {
         var client = await AdminTests.UnlockedDevAsync(app);
         var html = WebUtility.HtmlDecode(await (await PostFormAsync(client, "/admin/invites", new() { ["note"] = "Maria, Dad's friend", ["days"] = "7" })).Content.ReadAsStringAsync());
@@ -94,7 +94,11 @@ public partial class AdminInvitesTests(PostgresFixture fixture) : IAsyncLifetime
         };
         AppFactory.IsRedirectTo(await joiner.PostAsync(path, new FormUrlEncodedContent(fields)), "/").Should().BeTrue();
 
-        WebUtility.HtmlDecode(await client.GetStringAsync("/admin/people")).Should().Contain("invited: Maria, Dad's friend");
+        await using var db = fixture.CreateContext(null);
+        var id = await db.Users.Where(u => u.Email == fields["email"]).Select(u => u.Id).SingleAsync();
+        WebUtility.HtmlDecode(await client.GetStringAsync($"/admin/users/{id}")).Should().Contain("invite “Maria, Dad's friend”");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/admin/invites")).Should().Contain($"href=\"/admin/users/{id}\"").And.Contain($"by {fields["email"]}");
+        WebUtility.HtmlDecode(await client.GetStringAsync("/admin/people")).Should().NotContain("Maria, Dad's friend", "a used invite isn't open");
     }
 
     [GeneratedRegex(@"https://localhost/join/[A-Za-z0-9_-]{43}")]

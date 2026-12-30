@@ -56,14 +56,17 @@ public class FoodAdmin(AppDbContext db, SharedFoodService shared, IConfiguration
         return new SharedFoodDetail(food, await entries.Select(e => e.UserId).Distinct().CountAsync(ct), await entries.CountAsync(ct));
     }
 
-    /// <summary>The food attached to a report when it has a page here: still shared, and not one of the seed files'.</summary>
+    /// <summary>The food attached to a report when it has a page here.</summary>
     /// <param name="context">The report's stored context; its food is the "foodItem" snapshot of FeedbackSnapshots.</param>
     public async Task<int?> AttachedAsync(JsonNode? context, CancellationToken ct)
     {
         var about = context?["about"] as JsonObject;
         return about?["kind"]?.ToString() == "foodItem" && about["id"] is JsonValue value && value.TryGetValue(out int id)
-            && await db.FoodItems.Where(Editable()).AnyAsync(f => f.Id == id, ct) ? id : null;
+            && await HasPageAsync(id, ct) ? id : null;
     }
+
+    /// <summary>Whether a food has a page here: it is shared, and not one of the seed files'.</summary>
+    public Task<bool> HasPageAsync(int id, CancellationToken ct) => db.FoodItems.Where(Editable()).AnyAsync(f => f.Id == id, ct);
 
     public Task UpdateAsync(int id, OwnFoodInput input, string? nameBg, string? brand, CancellationToken ct) =>
         shared.ChangeAsync(id, Editable(), food =>

@@ -11,10 +11,18 @@ namespace Plate.Web.Features.Admin;
 /// <param name="Block">A longer value that goes under its label instead of beside it.</param>
 public record DetailRow(string Label, string Value, bool Block = false);
 
+/// <summary>One value of a food as it was suggested and as it was saved.</summary>
+public record ComparedValue(string Label, string Suggested, string Saved)
+{
+    public bool Changed => Suggested != Saved;
+}
+
 /// <summary>One food of a parse: what was suggested, and what was saved.</summary>
-/// <param name="Saved">Null when the meal wasn't saved.</param>
+/// <param name="Suggested">The food, the amount and its energy, in one line.</param>
+/// <param name="Outcome">"Saved as suggested", "Left out", "Not saved"; or what was changed.</param>
 /// <param name="Rated">Whether the report is about this food.</param>
-public record ParsedFood(string Name, string Suggested, string? Saved, bool Changed, bool Rated);
+/// <param name="Values">Both sides of a food that was saved with changes; empty for any other.</param>
+public record ParsedFood(string Name, string Suggested, string Outcome, bool Changed, bool Rated, IReadOnlyList<ComparedValue> Values);
 
 /// <summary>What came with a report, as labelled rows for its page (SPEC 12). The stored JSON is copied from the page as it is.</summary>
 public static class ReportDetails
@@ -61,14 +69,66 @@ public static class ReportDetails
         return [.. suggested.Select((s, i) =>
         {
             var row = saved?.ElementAtOrDefault(i);
-            return new ParsedFood(s.Description, $"{Grams(s.Grams)}, {s.MatchedName ?? "estimated"}",
-                row is null ? null : !row.Included ? "Left out" : row.Corrections == ParseCorrection.None ? "Saved as suggested"
-                    : $"Saved as {row.Description}, {Grams(row.Grams)}: {AdminWords.Of(row.Corrections).ToLowerInvariant()}",
-                row is not null && (!row.Included || row.Corrections != ParseCorrection.None), ratedItem == i);
+            var changed = row is { Included: true } && row.Corrections != ParseCorrection.None;
+            return new ParsedFood(s.Description, $"{s.MatchedName ?? Estimate}, {Grams(s.Grams)}, {Energy(s.Per100, s.Grams)}",
+                row is null ? "Not saved" : !row.Included ? "Left out" : changed ? AdminWords.OfCorrections(row.Corrections) : "Saved as suggested",
+                row is { Included: false } || changed, ratedItem == i, changed ? Compare(s, row!, run.SavedFoods) : []);
         })];
     }
 
-    private static string Grams(decimal grams) => grams.ToString("0.#", CultureInfo.InvariantCulture) + " g";
+    private const string Estimate = "AI estimate";
+
+    /// <summary>The food, amount and energy always, and the name and the values per 100 g that differ.</summary>
+    private static List<ComparedValue> Compare(ResolvedRow s, SavedRow row, IReadOnlyDictionary<int, string>? foods)
+    {
+        var food = row.FoodItemId is not { } id ? Estimate : id == s.FoodItemId ? s.MatchedName ?? Estimate : foods?.GetValueOrDefault(id) ?? row.Description;
+        ComparedValue[] differing =
+        [
+            new("Name", s.Description, row.Description),
+            new("kcal/100 g", Number(s.Per100.Kcal), Number(row.Per100.Kcal)),
+            new("Protein/100 g", Grams(s.Per100.Protein), Grams(row.Per100.Protein)),
+            new("Carbs/100 g", Grams(s.Per100.Carbs), Grams(row.Per100.Carbs)),
+            new("Fat/100 g", Grams(s.Per100.Fat), Grams(row.Per100.Fat)),
+        ];
+        return
+        [
+            new("Food", s.MatchedName ?? Estimate, food),
+            new("Amount", Grams(s.Grams), Grams(row.Grams)),
+            new("Energy", Energy(s.Per100, s.Grams), Energy(row.Per100, row.Grams)),
+            .. differing.Where(v => v.Changed),
+        ];
+    }
+
+    private static string Energy(Per100g per100, decimal grams) => $"{Math.Round(per100.Kcal * grams / 100)} kcal";
+
+    /// <summary>How the parse ran: which model did what, and how long it took.</summary>
+    public static List<DetailRow> Run(ParseRunDetail run)
+    {
+        var rows = new List<DetailRow> { new(run.FromPhoto ? "Read the photo" : "Read the text", Took(run.AiModel, run.ParserMs)), new("Chose the foods", Took(run.MatchModel ?? "ranking only", run.MatchMs)) };
+        if (run.EstimateMs is { } estimate)
+        {
+            rows.Add(new DetailRow("Estimated the rest", Took(null, estimate)));
+        }
+
+        if (run.NamerMs is { } names)
+        {
+            rows.Add(new DetailRow("Named the foods", Took(null, names)));
+        }
+
+        if (run.TotalMs is { } total)
+        {
+            rows.Add(new DetailRow("All together", Took(null, total)));
+        }
+
+        return rows;
+    }
+
+    /// <summary>"google/gemini-helium, 0.9 s".</summary>
+    internal static string Took(string? model, int ms) => (model is null ? "" : model + ", ") + (ms / 1000m).ToString("0.0", CultureInfo.InvariantCulture) + "\u00a0s";
+
+    internal static string Grams(decimal grams) => Number(grams) + " g";
+
+    internal static string Number(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string? DeviceName(string? agent) => agent is null ? null
         : new[] { ("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux") }

@@ -339,7 +339,7 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
         return models.OrderBy(m => m.Provider, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Name).ToList();
     }
 
-    /// <summary>"Google: Gemini 3.5 Flash" is provider "Google", name "Gemini 3.5 Flash".</summary>
+    /// <summary>"Google: Gemini Helium" is provider "Google", name "Gemini Helium".</summary>
     private static (string Provider, string Name) Names(JsonNode? m, string id)
     {
         var name = Str(m?["name"]) ?? id;

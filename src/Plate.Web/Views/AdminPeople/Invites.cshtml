@@ -1,0 +1,79 @@
+@model AdminInvitesPage
+@{
+    ViewData["Title"] = "Invite somebody";
+    ViewData["Place"] = AdminPlace.People;
+    ViewData["BackUrl"] = "/admin/people";
+    ViewData["BackLabel"] = "People";
+}
+<header class="page-head">
+    <h1 class="large-title">Invite somebody</h1>
+</header>
+
+@if (Model.Created is { } created)
+{
+    <section class="section">
+        <h2 class="section-title">New link@(created.Note is null ? "" : $" for {created.Note}")</h2>
+        <div class="list" data-module="invite-link" data-link="@created.Link">
+            <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
+            <div class="row invite-actions">
+                <button type="button" class="btn btn-secondary" data-copy>Copy</button>
+                <button type="button" class="btn btn-primary" data-share hidden>Share</button>
+            </div>
+        </div>
+        <p class="section-footer">Shown only now; only its hash is stored. Valid until @await When.ExactAsync(created.ExpiresAt). Send it yourself: the app sends no email.</p>
+    </section>
+}
+
+<section class="section">
+    @if (Model.Created is not null)
+    {
+        <h2 class="section-title">Another one</h2>
+    }
+    <form method="post" asp-antiforgery="true" action="/admin/invites" data-passkey="confirmed">
+        <div class="list">
+            <div class="field-row is-wide">
+                <label for="note">Note</label>
+                <input id="note" name="note" type="text" maxlength="@InviteRules.MaxNoteLength" placeholder="Ivan from the gym" autocomplete="off" />
+            </div>
+            <div class="field-row">
+                <label for="days">Valid for</label>
+                <input id="days" name="days" class="num" type="number" inputmode="numeric" min="@InviteRules.MinDays" max="@InviteRules.MaxDays" value="@InviteRules.DefaultDays" required />
+                <span class="unit">days</span>
+            </div>
+        </div>
+        <p class="section-footer">@Model.Open of @InviteRules.MaxOpen open invites. A link makes one account, then the person goes through the setup chat. Only you see the note.</p>
+        <button type="submit" class="btn @(Model.Created is null ? "btn-primary" : "btn-secondary") btn-block" style="margin-top: var(--s-4)" disabled="@(Model.Open >= InviteRules.MaxOpen)">Make a link</button>
+    </form>
+</section>
+
+@if (Model.Earlier.Count > 0)
+{
+    <section class="section">
+        <h2 class="section-title">Earlier invites</h2>
+        <div class="list">
+            @foreach (var (i, status, email) in Model.Earlier)
+            {
+                var ended = status switch { InviteStatus.Redeemed => i.RedeemedAt, InviteStatus.Revoked => i.RevokedAt, _ => i.ExpiresAt };
+                @if (email is not null)
+                {
+                    <a class="row row-link" href="/admin/users/@i.RedeemedByUserId">
+                        <span class="row-main">
+                            <span class="row-title" style="display: block">@(i.Note ?? "No note")</span>
+                            <span class="row-sub admin-text" style="display: block">used @await When.AgoAsync(ended ?? i.CreatedAt) by @email</span>
+                        </span>
+                        @Ui.Icon("chevron", "row-chevron")
+                    </a>
+                }
+                else
+                {
+                    <div class="row">
+                        <span class="row-main">
+                            <span class="row-title" style="display: block">@(i.Note ?? "No note")</span>
+                            <span class="row-sub" style="display: block">@(status == InviteStatus.Redeemed ? "used, account deleted since" : status == InviteStatus.Revoked ? "revoked" : "ran out") @await When.AgoAsync(ended ?? i.CreatedAt)</span>
+                        </span>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+}

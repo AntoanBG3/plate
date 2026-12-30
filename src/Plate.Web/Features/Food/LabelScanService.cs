@@ -15,7 +15,7 @@ public record LabelPhotoUpload(byte[] Bytes, int Width, int Height);
 /// <summary>Reads one to three label photos, stores the scan with its photos, and records what the user saved (SPEC 6.6).</summary>
 public class LabelScanService(AppDbContext db, ILabelReader reader, ICurrentUser currentUser, TimeProvider time)
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public Task<bool> IsAvailableAsync(CancellationToken ct) => reader.IsAvailableAsync(ct);
 
@@ -75,17 +75,7 @@ public class LabelScanService(AppDbContext db, ILabelReader reader, ICurrentUser
 
         var suggested = JsonSerializer.Deserialize<StoredLabelValues>(json, Json)!.ToValues();
         scan.FoodItemId = saved.Id;
-        scan.Saved = JsonSerializer.Serialize(new
-        {
-            saved.KcalPer100g,
-            saved.ProteinPer100g,
-            saved.CarbsPer100g,
-            saved.FatPer100g,
-            saved.SaturatedFatPer100g,
-            saved.FiberPer100g,
-            saved.DefaultServingGrams,
-            Unit = saved.Unit.ToString(),
-        }, Json);
+        scan.Saved = JsonSerializer.Serialize(SavedLabelValues.From(saved), Json);
         scan.Edited = LabelValues.Edited(suggested, saved.Per100(), saved.DefaultServingGrams, saved.Unit);
         await db.SaveChangesAsync(ct);
     }
@@ -126,4 +116,19 @@ internal record StoredLabelValues(
         v.ServingGrams, v.Converted, v.Notes.Select(n => n.ToString()).ToArray(), v.Warnings.Select(w => w.ToString()).ToArray(), v.Unit);
 
     public LabelValues ToValues() => new(Name, Brand, Kcal, Protein, Carbs, Fat, SaturatedFat, Fiber, ServingGrams, Converted, [], [], Unit);
+}
+
+/// <summary>What was saved from a scan, as stored in LabelScan.Saved. The names are fixed: rows from before keep theirs.</summary>
+internal record SavedLabelValues(
+    [property: JsonPropertyName("kcalPer100g")] decimal? Kcal,
+    [property: JsonPropertyName("proteinPer100g")] decimal? Protein,
+    [property: JsonPropertyName("carbsPer100g")] decimal? Carbs,
+    [property: JsonPropertyName("fatPer100g")] decimal? Fat,
+    [property: JsonPropertyName("saturatedFatPer100g")] decimal? SaturatedFat,
+    [property: JsonPropertyName("fiberPer100g")] decimal? Fiber,
+    [property: JsonPropertyName("defaultServingGrams")] decimal? ServingGrams,
+    [property: JsonPropertyName("unit")] string? Unit)
+{
+    public static SavedLabelValues From(FoodItem f) =>
+        new(f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.SaturatedFatPer100g, f.FiberPer100g, f.DefaultServingGrams, f.Unit.ToString());
 }

@@ -497,7 +497,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             // Switching the parser model bypasses the older model's confirmed run and calls OpenRouter again.
             using (var scope = app.Services.CreateScope())
             {
-                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetModelAsync(AiTask.Parser, "google/gemini-3.5-flash-lite", default);
+                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetModelAsync(AiTask.Parser, "google/gemini-helium", default);
             }
             var third = await AppFactory.PostAsync(client, "/food/parse", token, new() { ["date"] = "2026-10-04", ["meal"] = "Dinner", ["text"] = "1 banana" });
             third.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -505,7 +505,7 @@ public partial class ParseRunTests(PostgresFixture fixture) : IClassFixture<Post
             await using (var db = fixture.CreateContext(null))
             {
                 (await db.AiCalls.IgnoreQueryFilters().CountAsync(c => c.UserId == userId && c.Task == "parser")).Should().Be(2);
-                (await db.ParseRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == thirdRunId)).AiModel.Should().Be("google/gemini-3.5-flash-lite");
+                (await db.ParseRuns.IgnoreQueryFilters().SingleAsync(r => r.Id == thirdRunId)).AiModel.Should().Be("google/gemini-helium");
             }
 
             // Clearing the OpenRouter API key falls back to FakeFoodParser instead of reusing the prior AI run.

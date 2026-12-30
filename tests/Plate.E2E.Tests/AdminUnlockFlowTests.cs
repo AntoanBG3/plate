@@ -3,6 +3,7 @@ using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
@@ -95,7 +96,14 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await PasskeyWasUsedAsync(phone, TimeSpan.FromMinutes(20));
         await phone.GoAsync("/admin/people");
 
-        await phone.Page.Locator(".feedback-item", new() { HasText = targetEmail }).Locator("button", new() { HasText = "Reset link" }).TapAsync();
+        string id;
+        await using (var db = app.Db.CreateContext(null))
+        {
+            id = await db.Users.Where(u => u.Email == targetEmail).Select(u => u.Id).SingleAsync();
+        }
+
+        await phone.NavigateByAsync(() => phone.Page.Locator($".row-link[href='/admin/users/{id}']").TapAsync());
+        await phone.TapAsync("form[action$='/reset-link'] button");
         var sheet = phone.Page.Locator("#confirm-sheet");
         await sheet.Locator(".sheet-panel").WaitForAsync();
         await phone.AnimationsDoneAsync("#confirm-sheet .sheet-panel");
