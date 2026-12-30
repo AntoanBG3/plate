@@ -65,10 +65,32 @@ public static class ModelChanges
             }
         }
 
-        // The date is that of what is left: a setting that was taken back doesn't move it.
-        return merged.Select(m => m.Parts.GroupBy(p => p.Setting)
-                .Select(g => new SettingChange(g.Last().At, g.Key, g.First().From, g.Last().To)).Where(p => p.From != p.To).ToList())
+        // The date is that of what is left: what was taken back doesn't move it.
+        return merged.Select(m => m.Parts.GroupBy(p => p.Setting).Select(Net).OfType<SettingChange>().ToList())
             .Where(parts => parts.Count > 0).Select(parts => (parts.Max(p => p.At), parts)).ToList();
+    }
+
+    /// <summary>
+    /// What the changes of one setting come to, or null when it ended as it began. Going back to a value it had before undoes
+    /// everything since, so a to b, b to c and c to b is a to b, on the day of the first.
+    /// </summary>
+    private static SettingChange? Net(IEnumerable<SettingChange> changes)
+    {
+        var left = new List<SettingChange>();
+        foreach (var change in changes)
+        {
+            var before = left.FindIndex(c => c.From == change.To);
+            if (before >= 0)
+            {
+                left.RemoveRange(before, left.Count - before);
+            }
+            else
+            {
+                left.Add(change);
+            }
+        }
+
+        return left.Count == 0 ? null : left[^1] with { From = left[0].From };
     }
 
     private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;

@@ -133,7 +133,7 @@ public class ParseEvaluator(
             c.Later?.Select(l => l.Entry()).ToList());
         var saved = c.Items.Zip(expected, (i, e) => new EvalFresh(
                 (e.Included ? "" : "(unticked) ") + (i.Saved?.Description ?? i.Parsed.NameOriginal), e.Grams,
-                e.FoodKnown ? e.FoodItemId : null, e.FoodKnown ? i.Saved?.FoodName ?? i.FoodName : null, e.FoodKnown))
+                e.FoodKnown ? e.FoodItemId : null, e.FoodKnown && e.FoodItemId is not null ? SavedName(i) : null, e.FoodKnown))
             .ToList();
         return new EvalCaseResult(c.RunId, c.Text, score.Agreement, score.RepeatedRejections, error,
             fresh.Select(f => new EvalFresh(f.Description, f.Grams, f.FoodItemId, f.MatchedName)).ToList(),
@@ -141,6 +141,10 @@ public class ParseEvaluator(
             score.Saved, score.Fresh, Lost(c, expected, score.Missed ?? [], fresh, trace), fresh.Count(f => f.Choice is not null),
             [.. (c.Later ?? []).Select(l => new EvalFresh("(logged after) " + l.Description, l.Grams, l.FoodItemId, l.FoodName))]);
     }
+
+    /// <summary>The saved food's name. A deleted one has none left, and only the suggested food itself can lend it its own.</summary>
+    private static string? SavedName(EvalItem i) =>
+        i.Saved is not { } s ? i.FoodName : s.FoodName ?? (s.FoodItemId == i.FoodItemId ? i.FoodName : null) ?? s.Description;
 
     /// <summary>
     /// Where each missed saved food was lost, from the matcher's trace: ranked among the top candidates but not chosen

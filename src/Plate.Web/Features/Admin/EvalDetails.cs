@@ -15,16 +15,23 @@ public static class EvalDetails
             return AdminWords.OfFailure(error);
         }
 
+        var s = c.Score;
+        // Found now and logged by hand soon after the meal: not a mistake, but not in what was saved either.
+        var later = s.LoggedLater > 0 ? $"{s.LoggedLater} more that {(s.LoggedLater == 1 ? "was" : "were")} logged afterwards" : null;
         if (Agrees(c))
         {
-            return "The same as saved";
+            return later is null ? "The same as saved" : $"The same as saved, and {later}";
         }
 
-        var s = c.Score;
         var words = new List<string> { $"{s.FoodAgreed} of {AdminWords.Count(s.Expected, "food", "foods")}", $"{s.GramsAgreed} of {AdminWords.Count(s.Expected, "amount", "amounts")}" };
         if (s.Extra > 0)
         {
             words.Add($"{s.Extra} too many");
+        }
+
+        if (later is not null)
+        {
+            words.Add(later);
         }
 
         if (c is { SavedTotals: { } saved, FreshTotals: { } now })
