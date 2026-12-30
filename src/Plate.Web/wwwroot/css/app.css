@@ -636,8 +636,11 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-photo-sub { display: block; margin-top: 2px; font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
 .fd-photo .thinking { display: flex; align-self: start; margin: 2px 0 0; font-size: var(--text-footnote); visibility: hidden; }
 /* Reading takes a few seconds: the tile says so in place of its note, at the same height and at full strength although it takes no taps. */
-.fd-photo.is-busy .thinking { visibility: visible; }
-.fd-photo.is-busy .fd-photo-sub { visibility: hidden; }
+.fd-photo.is-busy .thinking { grid-row: 3; visibility: visible; }
+/* The hidden note, two lines on a phone, still sets the height; the title and the one line under it are centred in it, beside the icon. */
+.fd-photo.is-busy .fd-photo-text { grid-template-rows: 1fr auto auto 1fr; }
+.fd-photo.is-busy .fd-photo-title { grid-area: 2 / 1; }
+.fd-photo.is-busy .fd-photo-sub { grid-row: 1 / -1; margin-top: calc(var(--text-body) * 1.2941 + 2px); visibility: hidden; }
 .fd-photo.is-busy .fd-photo-tile { opacity: 1; }
 .fd-tiles { margin-top: var(--s-2); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
 .fd-tile { min-height: 88px; padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--s-2); border-radius: var(--r-md); background: var(--surface-2); color: var(--label); font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-semibold); }
@@ -689,7 +692,7 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 [data-label-button]:has(input:disabled) { opacity: 0.5; }
 .thinking { display: none; align-items: center; gap: var(--s-2); margin: var(--s-4) var(--s-4) 0; color: var(--label-2); font-size: var(--text-subhead); }
 form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
-.thinking i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: think 1s var(--ease-in-out) infinite; }
+.thinking i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: think 1s var(--ease-in-out) infinite; }
 .thinking i:nth-child(2) { animation-delay: 0.15s; }
 .thinking i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes think { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
