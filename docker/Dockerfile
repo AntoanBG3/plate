@@ -15,6 +15,7 @@ RUN dotnet publish src/Plate.Web/Plate.Web.csproj -c Release -o /app --no-restor
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8
 WORKDIR /app
 COPY --from=build /app .
+COPY LICENSE .
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Plate.Web.dll"]

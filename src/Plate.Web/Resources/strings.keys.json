@@ -896,6 +896,9 @@
   "Confirm, then open Plate from the new icon.": [
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
+  "Contains information from {0}, which is made available under the {1}.": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "Continue": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],

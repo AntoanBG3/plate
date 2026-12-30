@@ -103,3 +103,7 @@
     <p class="section-footer">@L["Account: {0}", ViewData["Email"] ?? ""]</p>
 </section>
 </div>
+@* The ODbL (4.3) asks for this notice, with both links, where its data is shown. *@
+<p class="section-footer">@Html.Raw(L["Contains information from {0}, which is made available under the {1}.",
+    "<a href=\"https://world.openfoodfacts.org\" target=\"_blank\" rel=\"noopener noreferrer\">Open Food Facts</a>",
+    "<a href=\"https://opendatacommons.org/licenses/odbl/1-0/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Database License (ODbL)</a>"])</p>
