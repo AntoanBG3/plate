@@ -1243,6 +1243,10 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 - Run a release archive or build the checkout without a registry account, domain or tunnel.
 - **Done when:** a fresh install serves login, accepts a new account and keeps its keys and database across setup runs. HTTPS hosts can issue invites for their own domain.
 
+### Phase 32: Public demo
+- GitHub Pages serves a static, bilingual sample of Today, Train, Food, Progress and Settings. Sample data lives only in the current page. No demo accounts, API requests, service worker or changes to the deployment on wizard.
+- **Done when:** a visitor can log a set, see the rest timer and volume, change a meal portion, see today's totals update and reset all changes by reloading.
+
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.
 - A monthly cap on AI calls per account, once a third account uses the app regularly. The per-user rate limits in section 9 bound bursts but not a month's total cost.

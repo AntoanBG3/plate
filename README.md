@@ -16,8 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="#quickstart"><strong>Quickstart</strong></a> ·
-  <a href="#plate-in-action">Demos</a> ·
+  <a href="https://antoanbg3.github.io/plate/"><strong>Try the live demo</strong></a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#plate-in-action">Screenshots</a> ·
   <a href="#self-hosting">Hosting</a> ·
   <a href="#documentation">Docs</a>
 </p>
@@ -30,6 +31,8 @@ Plate puts your next workout, remaining calories, and weight trend on one screen
 - **Nutrition** · Type a meal, scan a barcode, or reuse a recipe. Change a portion and see the calories and macros update before you save.
 - **Progress** · Compare strength, weekly sets per muscle, bodyweight, and food intake. Past days keep the targets you had at the time.
 - **Your server** · Create separate accounts by invitation, sign in with a password or passkey, and export your data as CSV files.
+
+[Try the interactive demo](https://antoanbg3.github.io/plate/) without an account. Log a set, change a serving and watch your totals update. This browser-only preview uses sample data and resets on reload.
 
 ## Quickstart
 
@@ -64,7 +67,7 @@ Open **[localhost:8188](http://localhost:8188)** and sign in. For access from yo
 
 **In the gym**, tap the circle to log a set. The rest timer starts and shows what's next. If you lose signal during a workout, Plate queues sets on that device and sends them when you reconnect.
 
-**At dinner**, type `200 g salmon, 150 g cooked rice, 100 g broccoli`. Check the matches, adjust the amounts, and save the meal. The demo uses Plate's built-in parser. [Optional OpenRouter features](docs/administration.md#ai-models-label-photos-and-voice-input) add dictation, meal photos, and nutrition label reading.
+**At dinner**, type `200 g salmon, 150 g cooked rice, 100 g broccoli`. Check the matches, adjust the amounts, and save the meal. The recording shows Plate's built-in parser. [Optional OpenRouter features](docs/administration.md#ai-models-label-photos-and-voice-input) add dictation, meal photos, and nutrition label reading.
 
 ### See what changes over time
 

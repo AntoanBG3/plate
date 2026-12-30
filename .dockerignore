@@ -12,3 +12,4 @@ docker/.env
 design-samples
 docs/images
 self-host/
+demo/
