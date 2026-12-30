@@ -88,7 +88,7 @@ public record TraceCandidate(int Id, string Name, double Score, bool Own);
 /// match otherwise. Anything it doesn't decide falls back to Rank's top pick. Without <paramref name="repeat"/> (the evaluation with --no-history), no usual
 /// foods or last amounts are used, so the parser and matcher are measured alone.
 /// </summary>
-public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, RepeatLoggingService? repeat = null, IMemoryCache? cache = null)
+public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, RepeatLoggingService? repeat = null, IMemoryCache? cache = null)
 {
     private static readonly TimeSpan CounterpartCacheTtl = TimeSpan.FromMinutes(5);
 
@@ -452,9 +452,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         return score;
     }
 
-    /// <summary>The everyday rows an item's names are words of, as written and without cutting words.</summary>
+    /// <summary>The everyday rows an item's names are words of, as written, without cutting words and without "home-made".</summary>
     private static IEnumerable<EverydayFood> MentionedEveryday(ParsedFoodItem item) =>
-        StripPreparation(item) is { } stripped ? EverydayFoods.Mentioned(item).Concat(EverydayFoods.Mentioned(stripped)) : EverydayFoods.Mentioned(item);
+        new[] { item, StripPreparation(item), Plain(item) }.OfType<ParsedFoodItem>().SelectMany(EverydayFoods.Mentioned);
 
     /// <summary>
     /// The ranking with the item's everyday meaning applied: its default food leads, or it is marked as vague. The
@@ -512,12 +512,21 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var rank = usual is null || rankDepth >= TraceSize;
         if (askModel) rankDepth = Math.Max(rankDepth, ShortlistBest);
         var scored = rank ? await ScoreAsync(item, ct) : [];
-        if (rank && Plain(item) is { } plain) scored.AddRange(await ScoreAsync(plain, ct));
         var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
         if (usual is null)
         {
             local = await WithEverydayAsync(local, item, rankDepth, askModel, everyday, ct);
             if (local.Vague) return local;
+        }
+
+        // "Домашен тиквеник": no food is home-made or natural by name, so the plain one is what was meant. Only then, since
+        // "Натурален скир" and "Домашно кисело мляко" are foods of their own beside a plain "Скир" and the everyday yogurt.
+        if (rank && usual is null && Plain(item) is { } plain && !IsItself(local, plain) && await OwnFoodNamedAsync(item.NameOriginal, ct) is null)
+        {
+            var retried = new Candidates(item, usual, Top(await ScoreAsync(plain, ct), plain, rankDepth), [], Stripped: plain);
+            retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
+            if (retried.Vague) return retried;
+            if (retried.Default is not null || !local.Supported && retried.Supported) local = retried;
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
@@ -559,14 +568,23 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     }
 
     /// <summary>
-    /// The item without "home-made" and the like, which would fill the results with other home-made foods: "домашна лазаня"
-    /// met a лютеница and a бешамел before any lasagna. Null when neither name has such a word.
+    /// The item without "home-made" and the like, which fill the results with other home-made foods: "домашна лазаня" met a
+    /// лютеница and a бешамел before any lasagna. Null when neither name has such a word.
     /// </summary>
     private static ParsedFoodItem? Plain(ParsedFoodItem item)
     {
         var (english, original) = (EverydayFoods.Plain(item.NameEn), EverydayFoods.Plain(item.NameOriginal));
         return english == item.NameEn && original == item.NameOriginal ? null : item with { NameEn = english, NameOriginal = original };
     }
+
+    /// <summary>
+    /// The match as written is the home-made or natural food the item names. Beside an everyday word it has to be that
+    /// word and nothing more: "Домашна паста без яйца" has both words of "домашни яйца", and is not eggs.
+    /// </summary>
+    private static bool IsItself(Candidates local, ParsedFoodItem plain) =>
+        local.Default is not null || local.Supported && local.Best is { Food: var food }
+            && (food.Own || EverydayFoods.For(plain) is not { } row
+                || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(EverydayFoods.Plain(name)) == row));
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
     private async Task<FoodMatch?> OwnFoodNamedAsync(string typed, CancellationToken ct)
@@ -640,7 +658,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
-        foreach (var s in new[] { local.Stripped, Plain(item) }.OfType<ParsedFoodItem>())
+        foreach (var s in new[] { local.Stripped, Plain(item) }.OfType<ParsedFoodItem>().Distinct())
         {
             if (!string.Equals(s.NameEn, item.NameEn, StringComparison.OrdinalIgnoreCase))
                 found.AddRange(await foods.SearchAsync(s.NameEn, ShortlistSize, ShortlistThreshold, ct));
@@ -988,7 +1006,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
                 {
                     if (key is not null && lastEstimates.TryGetValue(key, out var found))
                     {
-                        if (result[n].FoodItemId is { } id && millilitres.Contains(id) != found.Millilitres) break; // grams aren't ml
+                        // Grams aren't ml. A drink or a soup counts in ml also on a food stored per 100 g.
+                        if (result[n].FoodItemId is { } id && (result[n].Liquid || millilitres.Contains(id)) != found.Millilitres) break;
                         ApplyUsualAmount(items, result, n, found.Grams, found.Millilitres);
                         break;
                     }
@@ -1103,7 +1122,7 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             scored.AddRange(await ScoreLanguageAsync(item.NameOriginal, bulgarian: true, item.State, typed, ct, item.NameEn));
         if (ProductVariants.WithLatinBrands(item.NameOriginal) is { } latin)
-            scored.AddRange(await ScoreLanguageAsync(latin, bulgarian: true, item.State, typed, ct));
+            scored.AddRange(await ScoreLanguageAsync(latin, bulgarian: true, item.State, typed, ct, item.NameEn));
         return scored;
     }
 
@@ -1296,8 +1315,8 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
     /// <summary>
     /// The user's words appear in the food's name only after "with" or "с": a dish that food is served in, not that food.
     /// "Кебапче" is not a "Хот дог с кебапче", nor "луканка" a sandwich with it. All the item's names count, so one that
-    /// names the dish itself keeps it. So does a "with" of the user's own: then they named a dish, and its first word may
-    /// only be misspelled.
+    /// names the dish itself keeps it, also in brackets: "Potatoes baked with minced meat (moussaka)". So does a "with" of
+    /// the user's own: then they named a dish, and its first word may only be misspelled.
     /// </summary>
     private static bool IsOnlyServedWith(FoodMatch food, ParsedFoodItem item, string? reading)
     {
@@ -1306,11 +1325,12 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
         {
             var queryWords = Words(query).ToList();
             if (queryWords.Exists(Joins)) return false;
-            var words = Words(name).ToList();
+            var other = Brackets().Matches(name).Select(m => m.Value).Where(b => !Words(b).Any(Joins)).ToList();
+            var words = Words(Brackets().Replace(name, m => other.Contains(m.Value) ? " " : m.Value)).ToList();
             var company = words.FindIndex(Joins) is var i && i > 0 ? i : words.Count;
             var wanted = queryWords.Where(w => !Descriptors.Contains(w)).Select(Stem).ToHashSet();
             bool Meets(string word) => Forms(word).Any(wanted.Contains);
-            if (words[..company].Exists(Meets)) return false;
+            if (words[..company].Exists(Meets) || other.SelectMany(Words).Any(Meets)) return false;
             only |= words[company..].Exists(Meets);
         }
 
@@ -1318,6 +1338,9 @@ public class FoodMatcher(FoodItemService foods, IFoodMatchDecider decider, Repea
 
         static bool Joins(string word) => word is "with" or "с" or "със";
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\([^()]*\)")]
+    private static partial System.Text.RegularExpressions.Regex Brackets();
 
     /// <summary>A database food: the row takes its name, so the log says which food the numbers are (a namer may shorten it later).</summary>
     private static ConfirmItem Matched(ParsedFoodItem item, FoodMatch food, (decimal Grams, bool Guessed) portion, Confidence confidence, List<LocalText> notes, string? matchModel)

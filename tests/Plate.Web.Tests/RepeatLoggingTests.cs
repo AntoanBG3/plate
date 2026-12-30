@@ -457,5 +457,13 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
         await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Супа от леща", 330, est, null, EntrySource.Ai, Unit: FoodUnit.Millilitres)], default);
         var soup = new ParsedFoodItem("lentil soup", "супа от леща", 300, FoodState.NotApplicable, null, null, est, AmountGiven: false);
         (await s.Matcher.ResolveAsync("супа от леща", [soup], default)).Single().Notes.Should().NotContain(n => n.Format.StartsWith("Your usual amount"));
+
+        // Unless the row counts in ml too: the parser reads a soup as a liquid, also on a food stored per 100 g.
+        var liquid = (await s.Matcher.ResolveAsync("супа от леща", [soup with { Liquid = true }], default)).Single();
+        (liquid.FoodItemId.HasValue, liquid.Grams).Should().Be((true, 330m));
+        liquid.Notes.Should().Contain(n => n.Format == "Your usual amount, {0} ml");
+        await s.FoodLog.AddAsync([new NewEntry(Today, Meal.Lunch, "Гъбена супа", 280, est, null, EntrySource.Ai)], default);
+        var mushroom = new ParsedFoodItem("mushroom soup", "гъбена супа", 300, FoodState.NotApplicable, null, null, est, AmountGiven: false, Liquid: true);
+        (await s.Matcher.ResolveAsync("гъбена супа", [mushroom], default)).Single().Notes.Should().NotContain(n => n.Format.StartsWith("Your usual amount"));
     }
 }

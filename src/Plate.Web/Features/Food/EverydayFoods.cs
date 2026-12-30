@@ -84,21 +84,30 @@ internal static partial class EverydayFoods
             : throw new FormatException($"everyday-foods.csv: \"{field}\" has no usda: or reference: before the food's name.");
     }
 
-    /// <summary>
-    /// The row whose word this whole name is, in any number or ending; null when it says anything more. That it is
-    /// home-made or natural says nothing about which food it is: "домашна питка" is a "питка". The whole name comes first,
-    /// since "натурален шоколад" is dark chocolate.
-    /// </summary>
+    /// <summary>The row whose word this whole name is, in any number or ending; null when it says anything more.</summary>
     public static EverydayFood? Find(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? null
-        : ByWord.Value.GetValueOrDefault(Key(name)) ?? ByWord.Value.GetValueOrDefault(Key(Plain(name)));
+        string.IsNullOrWhiteSpace(name) ? null : ByWord.Value.GetValueOrDefault(Key(name));
 
-    /// <summary>The name without words that say how it was made and not what it is ("home-made", "натурален"); the name itself when nothing else is in it.</summary>
-    internal static string Plain(string name) =>
-        Filler().Replace(name, " ") is var rest && rest.Any(char.IsLetter) && rest != name ? string.Join(' ', rest.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', ',') : name;
+    /// <summary>
+    /// The name without words that say how it was made and not what it is ("home-made", "натурален"); the name itself when
+    /// nothing else is in it. Natural chocolate is the dark one, so there the word stays.
+    /// </summary>
+    internal static string Plain(string name)
+    {
+        var rest = HomeMade().Replace(name, " ");
+        if (!Chocolate().IsMatch(name)) rest = Natural().Replace(rest, " ");
+        return rest == name || !rest.Any(char.IsLetter) ? name
+            : string.Join(' ', rest.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', ',');
+    }
 
-    [GeneratedRegex(@"(?<!\p{L})(?:home[- ]?made|natural|(?:домаш|натурал)(?:ен|ния|ният|на|ната|но|ното|ни|ните))(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex Filler();
+    [GeneratedRegex(@"(?<!\p{L})(?:home[- ]?made|домаш(?:ен|ния|ният|на|ната|но|ното|ни|ните))(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HomeMade();
+
+    [GeneratedRegex(@"(?<!\p{L})(?:natural|натурал(?:ен|ния|ният|на|ната|но|ното|ни|ните))(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Natural();
+
+    [GeneratedRegex("шоколад|chocolate", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Chocolate();
 
     private static string Key(string name) => string.Join(' ', Words(name).Select(FoodMatcher.Stem));
 
@@ -126,7 +135,7 @@ internal static partial class EverydayFoods
             return null;
         }
 
-        if (typed != item.NameEn && row.Translations.SelectMany(Keys).Contains(Key(english)))
+        if (typed != english && row.Translations.SelectMany(Keys).Contains(Key(english)))
         {
             return row;
         }
@@ -152,7 +161,7 @@ internal static partial class EverydayFoods
         var reading = BulgarianLatin.ToCyrillic(item.NameOriginal);
         return ProductVariants.SpecificOilName(item, reading) is { } specific
             ? (specific, specific, reading)
-            : (string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal, Plain(item.NameEn), reading);
+            : (string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal, item.NameEn, reading);
     }
 
     private static bool Describes(EverydayFood row, FoodState state, string english)

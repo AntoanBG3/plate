@@ -24,6 +24,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("Biscoff spread", "biscoff spread", "Крем за мазане Lotus Biscoff | *")] // the brand comes after "за"
     [InlineData("Twix bar", "twix", "Бисквити Twix | *")] // and the spread of the same name stays behind the bar
     [InlineData("dark chocolate, Toblerone", "dark toblerone", "Черен шоколад Toblerone * | *")] // known by its Bulgarian package name
+    [InlineData("dark chocolate, Toblerone", "тъмен тоблерон", "Черен шоколад Toblerone * | *")]
     [InlineData("Milka chocolate", "шоколад милка", "*Milka*")] // a brand in Cyrillic
     [InlineData("Snickers bar", "сникърс", "*SNICKERS*")]
     [InlineData("Nutella hazelnut spread", "течен шоколад нутела", "Течен шоколад Nutella | *")]
@@ -48,6 +49,28 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
         (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("natural skyr", "натурален скир", "*атурален*")]
+    [InlineData("homemade brownie", "домашно брауни", "Брауни, домашно | *")]
+    [InlineData("homemade French dressing", "домашен френски дресинг", "Френски дресинг, домашен | *")]
+    [InlineData("homemade hummus", "домашен хумус", "Хумус, домашен | *")] // also beside an everyday word
+    [InlineData("homemade pumpkin pastry", "домашен тиквеник", "Тиквеник | *")] // no home-made one, so the plain one
+    [InlineData("homemade lasagna", "домашна лазаня", "Лазаня с кайма, домашна | *")]
+    public async Task A_food_that_is_home_made_or_natural_by_name_comes_before_the_plain_one(string english, string original, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Fact]
+    public async Task Natural_chocolate_with_something_in_it_is_not_milk_chocolate()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, "dark chocolate with hazelnuts", "натурален шоколад с лешници")).Should().NotContainEquivalentOf("млеч").And.NotContainEquivalentOf("milk");
     }
 
     [Theory]
@@ -89,13 +112,15 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         (await MatchAsync(s, english, original)).Should().NotMatchRegex("Хот дог|Сандвич|Палачинка|Принцеса|Лазаня|сарми");
     }
 
-    [Fact]
-    public async Task A_dish_whose_translation_starts_with_what_is_in_it_keeps_its_own_name()
+    [Theory]
+    [InlineData("мусака")]
+    [InlineData("moussaka")]
+    public async Task A_dish_whose_translation_starts_with_what_is_in_it_keeps_its_own_name(string typed)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.Db.FoodItems.Add(new FoodItem { Name = "Potatoes baked with minced meat (moussaka)", NameBg = "Мусака", Source = FoodSource.Reference, KcalPer100g = 130 });
         await s.Db.SaveChangesAsync();
 
-        (await MatchAsync(s, "moussaka", "мусака")).Should().StartWith("Мусака | Potatoes");
+        (await MatchAsync(s, "moussaka", typed)).Should().StartWith("Мусака | Potatoes");
     }
 }

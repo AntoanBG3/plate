@@ -68,17 +68,26 @@ public class EverydayFoodsTableTests
     [InlineData("peaches", "peach")]
     [InlineData("milk, whole", "milk")]
     [InlineData("супи", "soup")]
-    [InlineData("домашна питка", "bread roll")]
-    [InlineData("Домашни яйца", "egg")]
-    [InlineData("eggs, home-made", "egg")]
-    [InlineData("натурален шоколад", "dark chocolate")] // the whole name comes first
-    [InlineData("домашно", null)]
+    [InlineData("натурален шоколад", "dark chocolate")]
+    [InlineData("домашна питка", null)] // the matcher looks for a home-made one first
     [InlineData("chocolate milk", null)] // not milk chocolate
     [InlineData("пиле с ориз", null)]
     [InlineData("мляко 1,5%", null)]
     [InlineData("", null)]
     public void A_word_is_found_in_any_number_or_ending(string word, string? row) =>
         (EverydayFoods.Find(word)?.English[0]).Should().Be(row);
+
+    [Theory]
+    [InlineData("домашна питка", "питка")]
+    [InlineData("Домашни яйца", "яйца")]
+    [InlineData("eggs, home-made", "eggs")]
+    [InlineData("Натурално кисело мляко", "кисело мляко")]
+    [InlineData("натурален шоколад с лешници", "натурален шоколад с лешници")] // dark chocolate
+    [InlineData("домашен шоколад", "шоколад")]
+    [InlineData("домашно", "домашно")]
+    [InlineData("наденица", "наденица")]
+    public void Home_made_and_natural_are_left_out_of_a_plain_name(string name, string plain) =>
+        EverydayFoods.Plain(name).Should().Be(plain);
 
     [Theory]
     // The same row, the reading of Latin letters, or English that only has the food's own words.

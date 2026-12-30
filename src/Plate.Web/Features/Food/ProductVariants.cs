@@ -40,8 +40,7 @@ internal static partial class ProductVariants
     internal static bool Names(FoodMatch food, string query)
     {
         if (NamedBrand(food.Brand, query)) return true;
-        var words = Words(query);
-        return CyrillicBrands.Values.Any(mark => words.Contains(mark) && Words(food.NameBg ?? food.Name).Contains(mark));
+        return CyrillicBrands.Values.Any(mark => NamedBrand(mark, query) && NamedBrand(mark, food.NameBg ?? food.Name));
     }
 
     /// <summary>The words to look a food up by: the product type for a brand that names one, otherwise the text itself.</summary>
