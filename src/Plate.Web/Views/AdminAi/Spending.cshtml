@@ -1,0 +1,60 @@
+@model AdminSpending
+@using System.Globalization
+@{
+    ViewData["Title"] = "Spending";
+    ViewData["Place"] = AdminPlace.AI;
+    ViewData["BackUrl"] = "/admin/ai";
+    ViewData["BackLabel"] = "AI";
+    var s = Model.Month.Spending;
+    var (now, before) = (s.Month.ToString("MMM", CultureInfo.InvariantCulture), s.MonthBefore.ToString("MMM", CultureInfo.InvariantCulture));
+}
+<header class="page-head">
+    <h1 class="large-title">Spending</h1>
+</header>
+
+<section class="section">
+    <div class="list">
+        <div class="stat-grid">
+            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.Cost)</div><div class="stat-label">@now so far</div></div>
+            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.CostBeforeByNow)</div><div class="stat-label">@before by this day</div></div>
+            <div class="stat"><div class="stat-value">@AdminWords.Dollars(s.CostBefore)</div><div class="stat-label">all of @before</div></div>
+        </div>
+    </div>
+</section>
+
+@if (s.ByTask.Count == 0)
+{
+    <p class="empty">No calls in either month.</p>
+}
+@foreach (var (title, lines, name) in new (string, IReadOnlyList<Plate.Core.Admin.AiSpendLine>, Func<string, string>)[]
+{
+    ("By task", s.ByTask, AdminWords.OfTask),
+    ("By model", s.ByModel, id => Model.Names.GetValueOrDefault(id, id == Plate.Core.Admin.AiSpending.UnknownModel ? "Not known" : id)),
+})
+{
+    if (lines.Count == 0)
+    {
+        continue;
+    }
+
+    <section class="section">
+        <h2 class="section-title">@title</h2>
+        <div class="list">
+            <table class="data-table num admin-table">
+                <thead><tr><th scope="col"><span class="sr-only">@title</span></th><th scope="col">Calls</th><th scope="col">@now</th><th scope="col">@before</th></tr></thead>
+                <tbody>
+                    @foreach (var line in lines)
+                    {
+                        <tr>
+                            <th scope="row"><span class="admin-text">@name(line.Name)</span>@if (line.Failed > 0) {<span class="footnote" style="display: block">@line.Failed failed</span>}</th>
+                            <td>@line.Calls</td>
+                            <td>@AdminWords.Dollars(line.Cost)</td>
+                            <td>@AdminWords.Dollars(line.CostBefore)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+<p class="section-footer">US dollars, as OpenRouter reported them for each call. Calls and failures are this month's. Commands over SSH and accounts deleted since aren't in it.@(Model.Month.Recorded is { } first ? $" Recorded since {await When.DayAsync(first)}, so {before} isn't whole." : "")</p>

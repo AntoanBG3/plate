@@ -10,6 +10,9 @@ public static class AppVersion
 {
     public static string Current { get; } = Read();
 
+    /// <summary>When this process started: the deploy, or a restart since.</summary>
+    public static DateTimeOffset RunningSince { get; } = System.Diagnostics.Process.GetCurrentProcess().StartTime;
+
     private static string Read()
     {
         var value = typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";

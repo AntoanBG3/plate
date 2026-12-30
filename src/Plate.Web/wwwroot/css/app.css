@@ -1398,6 +1398,14 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-compare :is(th, td):last-child { padding-right: 0; }
 .admin-compare tbody td { color: var(--label); }
 .admin-compare .is-changed td:last-child { color: var(--warning); font-weight: var(--weight-semibold); }
+.admin .stat { min-width: 0; padding-inline: var(--s-2); }
+.admin .field-row.stacked select { margin: 0; text-align: left; text-align-last: left; }
+.admin .section + .search-field { margin-top: var(--s-6); }
+.section-footer + .admin-details { margin-top: var(--s-4); }
+.admin-table thead th:first-child { width: 42%; }
+.admin-table .admin-text { hyphens: auto; }
+/* What was saved and what a tried model gives, each beside its name. */
+.admin-sides { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
 .admin-after-list:not(:first-child) { margin-top: var(--s-3); }
 .admin .btn-plain.is-destructive { color: var(--destructive); }
 .admin-details .row-value { min-width: 0; }

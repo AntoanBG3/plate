@@ -1,30 +1,34 @@
+using System.Security.Claims;
 using Plate.Web.Data;
 using Plate.Web.Features;
 using Plate.Web.Features.Admin;
-using Plate.Web.Features.Feedback;
-using Plate.Web.Features.Localization;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Controllers;
 
-/// <summary>The admin area's System place and the audit log (SPEC 12). Admin views are English only.</summary>
+/// <summary>The admin area's System place, the app's use and the audit log (SPEC 12). Admin views are English only.</summary>
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AdminController(
     UserManager<AppUser> users,
-    FeedbackAdmin feedback,
+    SystemAdmin system,
+    UsageAdmin usage,
+    AdminTime times,
     AdminAuditLog audit,
     AppDbContext db,
     TimeProvider time) : Controller
 {
     [HttpGet("system")]
-    public async Task<IActionResult> System(CancellationToken ct) => View(await feedback.SystemAsync(HttpContext, time.GetUtcNow(), ct));
+    public async Task<IActionResult> System(CancellationToken ct)
+    {
+        ViewData["List"] = await system.ListAsync(HttpContext, null, ct);
+        return View();
+    }
 
     [HttpPost("lock")]
     public async Task<IActionResult> Lock(CancellationToken ct)
@@ -35,13 +39,34 @@ public class AdminController(
         return Redirect("/settings");
     }
 
+    [HttpGet("usage")]
+    public async Task<IActionResult> Usage(CancellationToken ct)
+    {
+        ViewData["List"] = await system.ListAsync(HttpContext, "usage", ct);
+        return View(await usage.ReadAsync(ct));
+    }
+
     [HttpGet("audit")]
     public async Task<IActionResult> Audit(CancellationToken ct)
     {
+        ViewData["List"] = await system.ListAsync(HttpContext, "audit", ct);
         var entries = await audit.RecentAsync(DateTimeOffset.MinValue, 200, ct);
         var ids = entries.Select(e => e.UserId).OfType<string>().Distinct().ToList();
-        ViewData["List"] = new AdminList(AdminSystemReport.List, await feedback.SystemAsync(HttpContext, time.GetUtcNow(), ct), "audit");
-        var emails = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email ?? "?", ct);
-        return View(entries.Select(e => new AdminAuditRow(e, e.UserId is { } id ? emails.GetValueOrDefault(id) : null)).ToList());
+        var emails = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email, ct);
+        var me = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var days = new List<AdminAuditDay>();
+        var rows = new List<AdminAuditRow>();
+        foreach (var e in entries)
+        {
+            var day = await times.DayOfAsync(e.At);
+            if (days.Count == 0 || days[^1].Day != day)
+            {
+                days.Add(new AdminAuditDay(day, rows = []));
+            }
+
+            rows.Add(new AdminAuditRow(e, e.Via == AdminVia.Cli ? "CLI" : e.UserId == me ? "you" : (e.UserId is { } id ? emails.GetValueOrDefault(id) : null) ?? "web"));
+        }
+
+        return View(days);
     }
 }

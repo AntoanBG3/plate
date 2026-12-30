@@ -1,0 +1,17 @@
+using Microsoft.EntityFrameworkCore;
+using Plate.Core.Admin;
+using Plate.Web.Data;
+using Plate.Web.ViewModels;
+
+namespace Plate.Web.Features.Admin;
+
+/// <summary>What the admin area's System place shows beside its pages (SPEC 12).</summary>
+public class SystemAdmin(AppDbContext db, UsageAdmin usage)
+{
+    /// <summary>The list its pages stand beside, which two controllers show.</summary>
+    private const string List = "~/Views/Admin/_System.cshtml";
+
+    /// <param name="open">The page that is open, by the last part of its address; null for the list alone.</param>
+    public async Task<AdminList> ListAsync(HttpContext http, string? open, CancellationToken ct) =>
+        new(List, new AdminSystem(await usage.WeekAsync(ct), await db.ErrorEvents.CountAsync(e => e.DealtWithAt == null, ct), AdminUnlock.Current(http)?.Expires), open);
+}

@@ -49,9 +49,12 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     [InlineData("/admin/invites", "People")]
     [InlineData("/admin/ai", "AI")]
     [InlineData("/admin/ai/eval", "AI")]
+    [InlineData("/admin/ai/spending", "AI")]
+    [InlineData("/admin/ai/key", "AI")]
     [InlineData("/admin/system", "System")]
     [InlineData("/admin/errors", "System")]
     [InlineData("/admin/changelog", "System")]
+    [InlineData("/admin/usage", "System")]
     [InlineData("/admin/audit", "System")]
     public async Task Every_page_shows_the_five_tabs_with_its_place_chosen(string path, string place)
     {

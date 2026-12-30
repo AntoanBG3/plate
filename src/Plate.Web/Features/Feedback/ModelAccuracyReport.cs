@@ -1,5 +1,6 @@
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Core.Text;
 using Plate.Web.Data;
 using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +49,6 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
             })
             .ToListAsync(ct);
         return ModelAccuracy.Summarize(runs.Select(r => new RunOutcome(
-            task == AiTask.Matcher ? r.MatchModel ?? AiTasks.Off : r.AiModel ?? "?", r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
+            task != AiTask.Matcher ? r.AiModel ?? "?" : r.MatchModel is { } matcher ? ModelId.WithoutDate(matcher) : AiTasks.Off, r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
     }
 }

@@ -17,7 +17,7 @@ namespace Plate.Web.Controllers;
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, AdminAuditLog audit, AnswerUndo undo, TimeProvider time) : Controller
+public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, SystemAdmin system, AdminAuditLog audit, AnswerUndo undo, TimeProvider time) : Controller
 {
     /// <summary>The area's first page: what waits for an answer, newest first.</summary>
     [HttpGet("")]
@@ -89,10 +89,10 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     public async Task<IActionResult> Error(int id, string? from, [FromQuery] AdminInboxFilter filter, CancellationToken ct)
     {
         var error = await admin.ErrorAsync(id, ct) ?? throw new NotFoundException();
-        var system = from == AdminErrorPage.FromSystem;
-        ViewData["List"] = system ? await SystemListAsync("errors", ct) : new AdminList("_Inbox", await InboxAsync(filter, ct), $"errors/{id}");
+        var fromSystem = from == AdminErrorPage.FromSystem;
+        ViewData["List"] = fromSystem ? await system.ListAsync(HttpContext, "errors", ct) : new AdminList("_Inbox", await InboxAsync(filter, ct), $"errors/{id}");
         var week = await admin.ErrorCountsSinceAsync([id], time.GetUtcNow().AddDays(-7), ct);
-        return View(new AdminErrorPage(error, week.GetValueOrDefault(id), await admin.ErrorReportsAsync(id, ct), system, filter));
+        return View(new AdminErrorPage(error, week.GetValueOrDefault(id), await admin.ErrorReportsAsync(id, ct), fromSystem, filter));
     }
 
     [HttpPost("errors/{id:int}/dealt-with")]
@@ -182,19 +182,16 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     [HttpGet("errors")]
     public async Task<IActionResult> Errors(string? since, CancellationToken ct)
     {
-        ViewData["List"] = await SystemListAsync("errors", ct);
+        ViewData["List"] = await system.ListAsync(HttpContext, "errors", ct);
         return View(new AdminErrorList(since ?? "7d", await admin.ErrorsAsync(Since(since ?? "7d"), ct)));
     }
 
     [HttpGet("changelog")]
     public async Task<IActionResult> Changelog(CancellationToken ct)
     {
-        ViewData["List"] = await SystemListAsync("changelog", ct);
+        ViewData["List"] = await system.ListAsync(HttpContext, "changelog", ct);
         return View(await admin.ChangelogAsync(50, ct));
     }
-
-    private async Task<AdminList> SystemListAsync(string open, CancellationToken ct) =>
-        new(AdminSystemReport.List, await admin.SystemAsync(HttpContext, time.GetUtcNow(), ct), open);
 
     [HttpPost("changelog")]
     [EnableRateLimiting(RateLimits.Admin)]

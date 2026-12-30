@@ -490,8 +490,26 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         // Most frequent in the period first; the lifetime count breaks ties.
         var errors = seen.OrderByDescending(e => inPeriod.GetValueOrDefault(e.Id)).ThenByDescending(e => e.Count).ToList();
         var runs = db.ParseRuns.IgnoreQueryFilters().Where(r => r.CreatedAt >= since);
-        var confirmedRuns = await runs.AsNoTracking()
-            .Where(r => r.ConfirmedAt != null)
+        var saved = await SavedParsesAsync(since, ct);
+        var ratings = AllFeedback.Where(f => f.Source == FeedbackSource.ParseRating && f.CreatedAt >= since);
+        return new Digest(since, reports, errors,
+            await runs.CountAsync(ct),
+            saved.Runs,
+            saved.Corrected,
+            await ratings.CountAsync(f => f.Rating == FeedbackRating.Up, ct),
+            await ratings.CountAsync(f => f.Rating == FeedbackRating.Down, ct),
+            await ActivityAsync(since, ct),
+            await db.AiCalls.IgnoreQueryFilters().MinAsync(c => (DateTimeOffset?)c.At, ct),
+            ParseTimes.Of(await runs.Where(r => r.TotalMs != null).Select(r => r.TotalMs!.Value).ToListAsync(ct)),
+            inPeriod,
+            saved.Foods);
+    }
+
+    /// <summary>How many parses were saved since a time, how many of them with a correction, and what was corrected food by food.</summary>
+    public async Task<(int Runs, int Corrected, ParseCorrectionBreakdown Foods)> SavedParsesAsync(DateTimeOffset since, CancellationToken ct)
+    {
+        var confirmedRuns = await db.ParseRuns.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.CreatedAt >= since && r.ConfirmedAt != null)
             .Select(r => new { r.Corrections, r.Parsed, r.Resolved, r.Saved, r.FromPhoto })
             .ToListAsync(ct);
         var itemOutcomes = new List<SavedItemOutcome>();
@@ -528,18 +546,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             }
         }
 
-        var ratings = AllFeedback.Where(f => f.Source == FeedbackSource.ParseRating && f.CreatedAt >= since);
-        return new Digest(since, reports, errors,
-            await runs.CountAsync(ct),
-            confirmedRuns.Count,
-            correctedRuns,
-            await ratings.CountAsync(f => f.Rating == FeedbackRating.Up, ct),
-            await ratings.CountAsync(f => f.Rating == FeedbackRating.Down, ct),
-            await ActivityAsync(since, ct),
-            await db.AiCalls.IgnoreQueryFilters().MinAsync(c => (DateTimeOffset?)c.At, ct),
-            ParseTimes.Of(await runs.Where(r => r.TotalMs != null).Select(r => r.TotalMs!.Value).ToListAsync(ct)),
-            inPeriod,
-            ParseCorrectionBreakdown.Summarize(itemOutcomes));
+        return (confirmedRuns.Count, correctedRuns, ParseCorrectionBreakdown.Summarize(itemOutcomes));
     }
 
     /// <summary>Per account: active days, food entries by source, sets, weigh-ins and AI calls with their cost (SPEC 11).</summary>

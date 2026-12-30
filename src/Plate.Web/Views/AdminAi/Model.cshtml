@@ -17,6 +17,20 @@
 }
 else
 {
+    @if (Model.Corrected is { TotalItems: > 0 } c)
+    {
+        <section class="section">
+            <h2 class="section-title">What was corrected</h2>
+            <div class="list">
+                @foreach (var (label, count) in new[] { ("Saved as suggested", c.Untouched), ("Another food, name or values", c.FoodErrors), ("Amount the parser guessed", c.GuessedAmountFixed), ("Amount the user had typed", c.StatedAmountFixed), ("Cooked or raw chosen when asked", c.StateChosen) })
+                {
+                    <div class="row"><span class="row-main">@label</span><span class="row-value num">@AdminWords.Percent((decimal)count / c.TotalItems)</span></div>
+                }
+            </div>
+            <p class="section-footer">Of the @AdminWords.Count(c.TotalItems, "food", "foods") saved in the last 30 days. A food can be in more than one line.</p>
+        </section>
+    }
+
     @if (AiTasks.HasEffort(Model.Task) && Model.Current != AiTasks.Off)
     {
         <section class="section" id="effort">

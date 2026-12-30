@@ -145,7 +145,7 @@ Production configuration comes from environment variables in `docker/.env` (see 
 | `CSP_ENFORCE` | No | `false` | Sends Content-Security-Policy in report-only mode when `false`; set to `true` once logs show no violations |
 | `TELEGRAM_BOT_TOKEN` | No | — | Telegram bot token for feedback, error, unlock, key-change, and invite alerts |
 | `TELEGRAM_CHAT_ID` | No | — | Telegram chat ID receiving alerts |
-| `DAILY_TOTALS` | No | `true` | Anonymous totals per day (features used, errors, outside calls, AI cost), shown by `admin totals`; `false` stops counting |
+| `DAILY_TOTALS` | No | `true` | Anonymous totals per day (features used, errors, outside calls, AI cost), shown by `admin totals` and under Admin → System; `false` stops counting |
 | `SLOW_REQUEST_APP_MS` | No | `1000` | Log a request that takes at least this long; `0` turns it off |
 | `SLOW_REQUEST_DB_MS` | No | `500` | Log a request whose queries take at least this long together; `0` turns it off |
 | `SLOW_REQUEST_AI_MS` | No | `20000` | Instead of `SLOW_REQUEST_APP_MS` for requests that wait for an AI model |
@@ -390,7 +390,7 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (key, models, reasoning effort, evaluation runs) and **System** (the week in numbers, error groups, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (spending, models with their correction rates, reasoning effort, trying a model on saved meals, the key) and **System** (use of the app, error groups, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 

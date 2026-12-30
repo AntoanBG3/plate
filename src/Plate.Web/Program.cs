@@ -136,6 +136,8 @@ builder.Services.AddScoped<FoodAdmin>();
 builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<PeopleAdmin>();
+builder.Services.AddScoped<UsageAdmin>();
+builder.Services.AddScoped<SystemAdmin>();
 builder.Services.AddScoped<UserDeleter>();
 builder.Services.AddScoped<UserEditor>();
 builder.Services.AddScoped<AiAdmin>();

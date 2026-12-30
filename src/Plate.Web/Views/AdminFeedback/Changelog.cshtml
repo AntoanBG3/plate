@@ -10,8 +10,9 @@
 </header>
 
 <section class="section">
-    <h2 class="section-title">Add a line</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/changelog" class="list">
+    <details class="list admin-more">
+    <summary class="row"><span class="row-main">Add a line</span>@Ui.Icon("chevron", "row-chevron")</summary>
+    <form method="post" asp-antiforgery="true" action="/admin/changelog">
         <partial name="_ChangelogFields" />
         <div class="field-row">
             <label for="feedbackId">Report # (optional)</label>
@@ -19,6 +20,7 @@
         </div>
         <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Add</button></div>
     </form>
+    </details>
     <p class="section-footer">Every user sees it once on Today, in their language.</p>
 </section>
 
