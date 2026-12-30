@@ -37,14 +37,14 @@
 </section>
 
 <section class="section">
-    <h2 class="section-title">Typed</h2>
+    <h2 class="section-title">Meals</h2>
     <div class="list">
         @foreach (var swap in pair.Swaps)
         {
             <a class="row row-link" href="@AdminReturn.To($"/admin/parses/{swap.RunId}", Context.Request)">
                 <span class="row-main">
-                    <span class="row-title admin-text" style="display: block">“@swap.Words”</span>
-                    <span class="row-sub" style="display: block">@(Model.People.GetValueOrDefault(swap.UserId) ?? "?") · @await When.AgoAsync(swap.At)</span>
+                    <span class="row-title admin-text" style="display: block">@(swap.FromPhoto ? swap.Words : $"“{swap.Words}”")</span>
+                    <span class="row-sub" style="display: block">@(swap.FromPhoto ? "from a photo · " : "")@(Model.People.GetValueOrDefault(swap.UserId) ?? "?") · @await When.AgoAsync(swap.At)</span>
                 </span>
                 @Ui.Icon("chevron", "row-chevron")
             </a>

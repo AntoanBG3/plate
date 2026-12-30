@@ -146,6 +146,15 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         var output = new StringWriter();
         (await Plate.Web.Cli.FeedbackCommand.RunAsync(app.Services, ["feedback", "swaps", "--since", "1d"], output)).Should().Be(0);
         output.ToString().Should().Contain($"2 by 2: {suggested.Name} (#{suggested.Id}) -> {chosen.Name} (#{chosen.Id}), parses {second.Id}, {first.Id}");
+
+        await using (var db = fixture.CreateContext(null))
+        {
+            await db.ParseRuns.IgnoreQueryFilters().Where(r => r.Id == first.Id).ExecuteUpdateAsync(r => r.SetProperty(x => x.FromPhoto, true));
+        }
+
+        pair = await PageAsync(admin, $"/admin/swaps/{key}");
+        Regex.Count(pair, "“извара”").Should().Be(1, "nobody typed what a photo was read as");
+        pair.Should().Contain("from a photo · ");
     }
 
     [Fact]
