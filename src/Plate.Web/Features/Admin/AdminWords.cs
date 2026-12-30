@@ -25,6 +25,7 @@ public static class AdminWords
     {
         InboxKind.RatedDown => "Meals rated down",
         InboxKind.RatedUp => "Meals rated up",
+        InboxKind.NewErrors => "Errors new in this version",
         _ => Of(kind),
     };
 
@@ -92,6 +93,9 @@ public static class AdminWords
 
     /// <summary>"1 meal", "12 meals".</summary>
     public static string Count(long count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+
+    /// <summary>A model without its provider, where two of them have to fit on a line: "gemini-helium".</summary>
+    public static string ModelName(string id) => id == AiTasks.Off ? "off" : id[(id.LastIndexOf('/') + 1)..];
 
     /// <summary>"once", "6 times".</summary>
     public static string Times(int count) => count == 1 ? "once" : $"{count} times";

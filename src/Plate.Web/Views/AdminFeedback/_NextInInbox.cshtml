@@ -3,13 +3,6 @@
 @{
     var content = Model.Inbox.Content;
     var items = content.Planned.Any(i => i.Path == Model.Open) ? content.Planned : content.Items;
-    var place = items.ToList().FindIndex(i => i.Path == Model.Open) + 1;
+    var next = AdminNext.Of([.. items.Select(i => i.Path)], Model.Open, path => $"/admin/{path}{Model.Inbox.Filter.Query}");
 }
-@if (place > 0 && items.Count > 1)
-{
-    <span class="footnote">@place of @items.Count</span>
-    @if (place < items.Count)
-    {
-        <a class="icon-btn" href="/admin/@items[place].Path@(Model.Inbox.Filter.Query)" aria-label="Next" data-replace>@Ui.Icon("chevron")</a>
-    }
-}
+<partial name="_AdminNext" model="next" />

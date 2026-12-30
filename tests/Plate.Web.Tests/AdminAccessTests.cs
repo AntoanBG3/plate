@@ -45,6 +45,7 @@ public class AdminAccessTests(PostgresFixture fixture) : IDisposable, IClassFixt
         "POST admin/foods/{id:int}/remove",
         "POST admin/invites/{id:int}/revoke",
         "POST admin/lock",
+        "POST admin/parses/{id:int}/again",
         "POST admin/undo/{name:guid}",
         "POST admin/users/reset-links/{id:int}/revoke",
         // The unlock itself.

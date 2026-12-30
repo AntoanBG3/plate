@@ -365,6 +365,43 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     }
 
     [Fact]
+    public async Task The_errors_that_are_new_in_the_running_version_are_listed_apart()
+    {
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        (await PageAsync(admin, "/admin/system")).Should().NotContain("New in this version");
+        var now = DateTimeOffset.UtcNow;
+        async Task<int> SeenAsync(string? first, string? last, string? dealtWithIn = null, bool dealtWith = false, DateTimeOffset? since = null, DateTimeOffset? lastSeen = null)
+        {
+            await using var db = fixture.CreateContext(null);
+            var error = new ErrorEvent
+            {
+                Fingerprint = Guid.NewGuid().ToString("N")[..16], Type = "TypeError", Message = "x", FirstSeenAt = since ?? now, LastSeenAt = lastSeen ?? now, Count = 1,
+                FirstVersion = first, LastVersion = last, DealtWithVersion = dealtWithIn, DealtWithAt = dealtWith ? now : null,
+            };
+            db.ErrorEvents.Add(error);
+            await db.SaveChangesAsync();
+            return error.Id;
+        }
+
+        var fresh = await SeenAsync(AppVersion.Current, AppVersion.Current);
+        var back = await SeenAsync("older", AppVersion.Current, "older");
+        var handled = await SeenAsync(null, null);
+        await SeenAsync("older", AppVersion.Current);
+        await SeenAsync("older", AppVersion.Current, AppVersion.Current, dealtWith: true);
+        await SeenAsync("older", "older", "older");
+        var before = AppVersion.RunningSince.ToUniversalTime().AddHours(-1);
+        var handledAgain = await SeenAsync(null, null, "older", since: before);
+        await SeenAsync(null, null, "older", since: before, lastSeen: before);
+        await SeenAsync(null, null, since: before);
+        await SeenAsync(AppVersion.Current, AppVersion.Current, AppVersion.Current, dealtWith: true);
+        await ReportAsync("A report is no error");
+
+        Rows(await PageAsync(admin, "/admin?kind=NewErrors")).Should().BeEquivalentTo($"errors/{fresh}", $"errors/{back}", $"errors/{handled}", $"errors/{handledAgain}");
+        Rows(await PageAsync(admin, "/admin?kind=NewErrors&status=all")).Should().HaveCount(5, "also the one dealt with that began in this version, not the older one dealt with in it");
+        Regex.Match(await PageAsync(admin, "/admin/system"), "href=\"/admin\\?kind=NewErrors\".*?</a>", RegexOptions.Singleline).Value.Should().Contain("New in this version").And.Contain("4 errors");
+    }
+
+    [Fact]
     public async Task An_error_opened_from_a_report_goes_back_there_and_can_be_opened_again_and_undone()
     {
         var admin = await AdminTests.UnlockedDevAsync(app);

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Plate.Core.Domain;
@@ -6,6 +7,7 @@ using Plate.Web.Features.Admin;
 using Plate.Web.Features.Diagnostics;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Localization;
+using Plate.Web.Integrations;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +19,7 @@ namespace Plate.Web.Controllers;
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, SystemAdmin system, AdminAuditLog audit, AnswerUndo undo, AiAdmin ai, TimeProvider time) : Controller
+public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, SystemAdmin system, AdminAuditLog audit, AnswerUndo undo, AiAdmin ai, OpenRouterSettings openRouter, EvalJobs evals, TimeProvider time) : Controller
 {
     /// <summary>The area's first page: what waits for an answer, newest first.</summary>
     [HttpGet("")]
@@ -161,7 +163,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     private async Task<AdminParseList> ParsesAsync(bool flagged, string? since, CancellationToken ct)
     {
         since ??= AdminParseList.DefaultSince;
-        return new AdminParseList(flagged, since, await admin.ParseRowsAsync(Since(since), flagged, 100, ct));
+        return new AdminParseList(flagged, since, await admin.ParseRowsAsync(Since(since), flagged, AdminParseList.Most, ct));
     }
 
     [HttpGet("parses/{id:int}")]
@@ -170,10 +172,51 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
         var run = await admin.ParseRunAsync(id, ct) ?? throw new NotFoundException();
         ViewData["List"] = new AdminList("_Parses", await ParsesAsync(flagged, since, ct), $"{id}");
         ViewData["FoodPages"] = await FoodPagesAsync(run, ct);
+        ViewData["Again"] = CanReadAgain(run) && await openRouter.GetKeyAsync(ct) is not null ? AgainOf(run) : null;
         return View(run);
     }
 
-    /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any.</summary>
+    /// <summary>A typed meal that was saved: a photo isn't kept, and without what was saved there is nothing to compare with.</summary>
+    private static bool CanReadAgain(ParseRunDetail run) => run is { FromPhoto: false, Saved: not null };
+
+    private AdminAgain AgainOf(ParseRunDetail run) =>
+        new(run.Id, evals.Single is { } job && job.Request.RunId == run.Id ? job : null,
+            evals.Current is { Running: true } || (evals.Single is { Running: true } other && other.Request.RunId != run.Id), ReportDetails.Then(run), Request.QueryString.ToString());
+
+    /// <summary>Reads one saved meal again with today's models, in the background. Nobody's log changes.</summary>
+    [HttpPost("parses/{id:int}/again")]
+    [EnableRateLimiting(RateLimits.Admin)]
+    public async Task<IActionResult> ReadAgain(int id, CancellationToken ct)
+    {
+        var run = await admin.ParseRunAsync(id, ct);
+        if (run is null || !CanReadAgain(run))
+        {
+            throw new NotFoundException();
+        }
+
+        if (await openRouter.GetKeyAsync(ct) is null)
+        {
+            throw new ValidationException("No OpenRouter key is set.");
+        }
+
+        if (!evals.TryStart(new EvalRequest(DateTimeOffset.UnixEpoch, false, 1, null, null, RunId: id), User.FindFirstValue(ClaimTypes.NameIdentifier)))
+        {
+            throw new ValidationException("An evaluation is already running.");
+        }
+
+        await audit.WriteAsync(AuditActions.Eval, null, $"meal #{id} again", ct);
+        return Redirect($"/admin/parses/{id}{Request.QueryString}");
+    }
+
+    /// <summary>The block of the page that shows it, polled while it runs.</summary>
+    [HttpGet("parses/{id:int}/again")]
+    public async Task<IActionResult> Again(int id, CancellationToken ct)
+    {
+        var run = await admin.ParseRunAsync(id, ct);
+        return run is not null && CanReadAgain(run) ? PartialView("_ParseAgain", AgainOf(run)) : throw new NotFoundException();
+    }
+
+    /// <summary>Regression cases as JSONL (SPEC 11). They hold what users typed: review them before committing any. Without what was logged after a meal, which is the account's food log.</summary>
     [HttpGet("parses/export")]
     [Authorize(Policy = AdminPolicy.Confirmed)]
     [EnableRateLimiting(RateLimits.Admin)]
@@ -184,7 +227,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
         var body = new StringBuilder();
         foreach (var c in cases)
         {
-            body.Append(JsonSerializer.Serialize(c, FeedbackJson.Options)).Append('\n');
+            body.Append(JsonSerializer.Serialize(c with { Later = null }, FeedbackJson.Options)).Append('\n');
         }
 
         return File(Encoding.UTF8.GetBytes(body.ToString()), "application/x-ndjson", $"parse-corrections-{time.GetUtcNow():yyyy-MM-dd}.jsonl");

@@ -1,0 +1,53 @@
+@model AdminSwap
+@{
+    var pair = Model.Pair;
+    ViewData["Title"] = "Swapped food";
+    ViewData["Place"] = AdminPlace.Food;
+    ViewData["BackUrl"] = "/admin/swaps";
+    ViewData["BackLabel"] = "Swaps";
+
+    void Food(string label, string name, int? id)
+    {
+        if (id is { } food && Model.FoodPages.ContainsKey(food))
+        {
+            <a class="row row-link" href="@AdminReturn.To($"/admin/foods/{food}", Context.Request)"><span class="row-main"><span class="footnote" style="display: block">@label</span><span class="admin-text">@name</span></span>@Ui.Icon("chevron", "row-chevron")</a>
+        }
+        else
+        {
+            <div class="row"><span class="row-main"><span class="footnote" style="display: block">@label</span><span class="admin-text">@name</span></span></div>
+        }
+    }
+}
+<header class="page-head">
+    <h1 class="large-title">@ViewData["Title"]</h1>
+    <p class="subhead">@AdminWords.Count(pair.Times, "time", "times") by @AdminWords.Count(pair.People, "person", "people")</p>
+</header>
+
+<section class="section">
+    <div class="list">
+        @{
+            Food("Suggested", AdminSwap.Before(pair), pair.Suggested.Id);
+            Food("Saved as", AdminSwap.After(pair), pair.Saved.Id);
+        }
+    </div>
+    @if (pair.Suggested.Id is { } seeded && !Model.FoodPages.ContainsKey(seeded))
+    {
+        <p class="section-footer">The suggested food can't be corrected here: it is somebody's own, removed, or from the seed files.</p>
+    }
+</section>
+
+<section class="section">
+    <h2 class="section-title">Meals</h2>
+    <div class="list">
+        @foreach (var swap in pair.Swaps)
+        {
+            <a class="row row-link" href="@AdminReturn.To($"/admin/parses/{swap.RunId}", Context.Request)">
+                <span class="row-main">
+                    <span class="row-title admin-text" style="display: block">@(swap.FromPhoto ? swap.Words : $"“{swap.Words}”")</span>
+                    <span class="row-sub" style="display: block">@(swap.FromPhoto ? "from a photo · " : "")@(Model.People.GetValueOrDefault(swap.UserId) ?? "?") · @await When.AgoAsync(swap.At)</span>
+                </span>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
+        }
+    </div>
+</section>

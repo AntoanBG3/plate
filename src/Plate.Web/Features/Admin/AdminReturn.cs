@@ -20,12 +20,12 @@ public static partial class AdminReturn
     /// <summary>The page this one was opened from, with the back link's words; null when it was opened from its list.</summary>
     public static (string Url, string Label)? Of(HttpRequest here) =>
         here.Query[Key].ToString() is var from && Opened().Match(from) is { Success: true } page
-            ? ("/admin/" + from, page.Groups[1].Value switch { "feedback" => "Report", "errors" => "Error", "parses" => "Parse", _ => "Label scan" })
+            ? ("/admin/" + from, (page.Groups[1].Value + page.Groups[2].Value) switch { "feedback" => "Report", "errors" => "Error", "parses" => "Parse", "swaps" => "Swap", _ => "Label scan" })
             : null;
 
     /// <summary>This page's own "from", for a form on it.</summary>
     public static string Query(HttpRequest here) => Of(here) is null ? "" : $"&{Key}={Uri.EscapeDataString(here.Query[Key].ToString())}";
 
-    [GeneratedRegex(@"^(feedback|errors|parses|labels)/\d+(\?.*)?$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^(?:(feedback|errors|parses|labels)/\d+|(swaps)/\d+/\d+)(\?.*)?$", RegexOptions.Singleline)]
     private static partial Regex Opened();
 }

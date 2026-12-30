@@ -132,7 +132,7 @@
                 <span class="row-icon neutral admin-icon-error">@Ui.Icon("alert")</span>
                 <span class="inbox-text">
                     <span class="feedback-head">
-                        <span class="footnote"><span class="sr-only">Error, </span>@AdminWords.Times(e.Count) · @await When.AgoAsync(e.LastSeenAt)@(f.Kind == InboxKind.Errors && e.LastVersion is { } v ? $" in {v}" : "")</span>
+                        <span class="footnote"><span class="sr-only">Error, </span>@AdminWords.Times(e.Count) · @await When.AgoAsync(e.LastSeenAt)@(f.Kind is InboxKind.Errors or InboxKind.NewErrors && e.LastVersion is { } v ? $" in {v}" : "")</span>
                         @if (e.State != ErrorState.Open)
                         {
                             <span class="chip@(e.State == ErrorState.CameBack ? " check" : " good")">@AdminWords.Of(e.State)</span>

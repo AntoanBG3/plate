@@ -8,6 +8,7 @@ using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
+using Plate.Web.ViewModels;
 using Plate.Web.Features.Food;
 
 namespace Plate.Web.Tests;
@@ -83,6 +84,38 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
     }
 
     [Fact]
+    public async Task Parses_and_label_scans_are_read_one_after_the_other_as_their_list_is_filtered()
+    {
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        Per100g oats = new(380, 13, 60, 7);
+        Task<ParseRun> Meal(ParseCorrection corrections) => RunAsync("oats", corrections, [Suggested("Oats", 50, oats, 1, "Oats")], [new(true, "Oats", 60, oats, 1, corrections)]);
+        var (last, kept, first) = (await Meal(ParseCorrection.GramsChanged), await Meal(ParseCorrection.None), await Meal(ParseCorrection.GramsChanged));
+        var scans = Enumerable.Range(0, 2).Select(i => new LabelScan { UserId = first.UserId, CreatedAt = DateTimeOffset.UtcNow.AddSeconds(i), Model = "some/reader", Error = "No table." }).ToList();
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.LabelScans.AddRange(scans);
+            await db.SaveChangesAsync();
+        }
+
+        static string Next(string url) => $"href=\"{url}\" aria-label=\"Next\"";
+        (await PageAsync(admin, $"/admin/parses/{first.Id}")).Should().Contain(Next($"/admin/parses/{last.Id}"), "the one saved as suggested isn't among the problems").And.MatchRegex(@">1 of \d+<");
+        (await PageAsync(admin, $"/admin/parses/{first.Id}?flagged=false")).Should().Contain(Next($"/admin/parses/{kept.Id}?flagged=false"));
+        (await PageAsync(admin, $"/admin/parses/{kept.Id}")).Should().NotContain("aria-label=\"Next\"", "it isn't in the list");
+        (await PageAsync(admin, $"/admin/parses/{first.Id}?from=swaps%2F1%2F2")).Should().NotContain("aria-label=\"Next\"", "it goes back to the swap");
+        (await PageAsync(admin, $"/admin/labels/{scans[1].Id}?show=Failed")).Should().Contain(Next($"/admin/labels/{scans[0].Id}?show=Failed"));
+    }
+
+    [Fact]
+    public void The_last_of_a_list_has_no_next_and_a_list_that_stops_says_so()
+    {
+        static string Url(string id) => "/" + id;
+        AdminNext.Of(["a", "b"], "b", Url).Should().Be(new AdminNext(2, "2", null));
+        AdminNext.Of(["a", "b"], "a", Url, most: 2).Should().Be(new AdminNext(1, "2+", "/b"));
+        AdminNext.Of(["a"], "a", Url).Should().BeNull();
+        AdminNext.Of(["a", "b"], "c", Url).Should().BeNull();
+    }
+
+    [Fact]
     public async Task A_label_scan_shows_what_was_read_beside_what_was_saved()
     {
         var scan = new LabelScan
@@ -110,6 +143,51 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         const string stored = """{"kcalPer100g":64,"proteinPer100g":3.4,"carbsPer100g":4.7,"fatPer100g":3.2,"saturatedFatPer100g":2,"fiberPer100g":null,"defaultServingGrams":150,"unit":"Millilitres"}""";
         JsonSerializer.Serialize(SavedLabelValues.From(food), LabelScanService.Json).Should().Be(stored);
         JsonSerializer.Deserialize<SavedLabelValues>(stored, LabelScanService.Json).Should().Be(SavedLabelValues.From(food));
+    }
+
+    [Fact]
+    public async Task A_food_swapped_for_the_same_other_one_is_counted_and_leads_to_the_meals_and_the_food()
+    {
+        FoodItem Food(string name, decimal kcal) => new() { Name = $"{name} {Guid.NewGuid():N}", Source = FoodSource.Manual, KcalPer100g = kcal };
+        var (suggested, chosen, cooked) = (Food("Skyr", 63), Food("Quark", 70), Food("Kefir", 41));
+        await using (var db = fixture.CreateContext(null))
+        {
+            db.FoodItems.AddRange(suggested, chosen, cooked);
+            await db.SaveChangesAsync();
+        }
+
+        Per100g skyr = new(63, 11, 4, 0.2m), quark = new(70, 12, 4, 0.2m);
+        ResolvedRow Row(string typed) => Suggested("Skyr", 100, skyr, suggested.Id, suggested.Name) with { Typed = typed };
+        SavedRow Saved(FoodItem food, ParseCorrection corrections) => new(true, "Quark", 100, quark, food.Id, corrections);
+        var first = await RunAsync("извара и чай", ParseCorrection.MatchChanged, [Row("извара")], [Saved(chosen, ParseCorrection.MatchChanged)]);
+        var second = await RunAsync("извара", ParseCorrection.MatchChanged, [Row("извара")], [Saved(chosen, ParseCorrection.MatchChanged)]);
+        await RunAsync("cooked", ParseCorrection.StateChanged, [Row("cooked")], [Saved(cooked, ParseCorrection.StateChanged)]);
+
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        var key = $"{suggested.Id}/{chosen.Id}";
+        var list = await PageAsync(admin, "/admin/swaps");
+        Regex.Match(list, $"href=\"/admin/swaps/{key}\".*?</a>", RegexOptions.Singleline).Value.Should().Contain(suggested.Name).And.Contain(chosen.Name).And.Contain(">2<");
+        list.Should().NotContain($"/{cooked.Id}\"", "cooked or raw was only answered");
+
+        var from = Uri.EscapeDataString($"swaps/{key}");
+        var pair = await PageAsync(admin, $"/admin/swaps/{key}");
+        pair.Should().Contain("2 times by 2 people").And.Contain("“извара”").And.Contain($"href=\"/admin/foods/{suggested.Id}?from={from}\"");
+        pair.IndexOf($"/admin/parses/{second.Id}?from={from}", StringComparison.Ordinal).Should().BePositive().And.BeLessThan(pair.IndexOf($"/admin/parses/{first.Id}?from={from}", StringComparison.Ordinal));
+        (await PageAsync(admin, $"/admin/parses/{first.Id}?from={from}")).Should().Contain($"class=\"topbar-back\" href=\"/admin/swaps/{key}\"").And.Contain("<span>Swap</span>");
+        (await admin.GetAsync($"/admin/swaps/{suggested.Id}/{cooked.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var output = new StringWriter();
+        (await Plate.Web.Cli.FeedbackCommand.RunAsync(app.Services, ["feedback", "swaps", "--since", "1d"], output)).Should().Be(0);
+        output.ToString().Should().Contain($"2 by 2: {suggested.Name} (#{suggested.Id}) -> {chosen.Name} (#{chosen.Id}), parses {second.Id}, {first.Id}");
+
+        await using (var db = fixture.CreateContext(null))
+        {
+            await db.ParseRuns.IgnoreQueryFilters().Where(r => r.Id == first.Id).ExecuteUpdateAsync(r => r.SetProperty(x => x.FromPhoto, true));
+        }
+
+        pair = await PageAsync(admin, $"/admin/swaps/{key}");
+        Regex.Count(pair, "“извара”").Should().Be(1, "nobody typed what a photo was read as");
+        pair.Should().Contain("from a photo · ");
     }
 
     [Fact]

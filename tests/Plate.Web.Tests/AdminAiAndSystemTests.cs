@@ -8,6 +8,7 @@ using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features.Admin;
 using Plate.Web.Features.Feedback;
+using Plate.Web.Features.Food;
 using Plate.Web.Integrations;
 
 namespace Plate.Web.Tests;
@@ -87,6 +88,68 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
 
         var page = Words(await PageAsync(await AdminTests.UnlockedDevAsync(app), "/admin/ai"));
         page.Should().Contain($"Food parser {OpenRouterOptions.DefaultModel} $", "another model's corrections don't count for the one in use");
+    }
+
+    [Fact]
+    public async Task A_model_page_compares_what_was_corrected_before_and_after_a_change()
+    {
+        var user = await fixture.CreateUserAsync();
+        var changed = DateTimeOffset.UtcNow.AddDays(-5);
+        IEnumerable<ParseRun> Runs(int count, int corrected, DateTimeOffset at, bool photo = false, bool confirmed = true, string? error = null) => Enumerable.Range(0, count).Select(i => new ParseRun
+        {
+            UserId = user, CreatedAt = at, ConfirmedAt = confirmed ? at : null, Text = "an apple", Parsed = "[]", Resolved = "[]", AiModel = "some/other", FromPhoto = photo, ParserError = error,
+            Corrections = i < corrected ? ParseCorrection.GramsChanged : ParseCorrection.None,
+        });
+        IEnumerable<ParseRun> AnsweredBefore(int count, DateTimeOffset at)
+        {
+            Per100g raw = new(120, 22, 0, 3), cooked = new(165, 31, 0, 4);
+            const ParseCorrection stored = ParseCorrection.MatchChanged | ParseCorrection.ValuesEdited;
+            foreach (var run in Runs(count, 0, at))
+            {
+                run.Corrections = stored;
+                run.Resolved = FeedbackJson.Write<IReadOnlyList<ResolvedRow>>([new("chicken", 100, raw, 1, "Chicken, raw", Confidence.High, [], null, null) { Choice = new StateChoice(FoodState.Raw, new ChoiceFood(2, "Chicken, cooked", cooked, FoodState.Cooked)) }]);
+                run.Saved = FeedbackJson.Write<IReadOnlyList<SavedRow>>([new(true, "chicken", 100, cooked, 2, stored)]);
+                yield return run;
+            }
+        }
+
+        AdminAudit Change(string action, string task, string detail, DateTimeOffset at) => new() { At = at, Via = AdminVia.Web, Action = action, Target = task, Detail = detail };
+        await using (var db = fixture.CreateContext(null))
+        {
+            await db.ParseRuns.IgnoreQueryFilters().ExecuteDeleteAsync();
+            await db.LabelScans.IgnoreQueryFilters().ExecuteDeleteAsync();
+            await db.AdminAudit.Where(a => a.Action == AuditActions.ModelSet || a.Action == AuditActions.EffortSet).ExecuteDeleteAsync();
+            db.ParseRuns.AddRange([
+                .. Runs(20, 10, changed.AddDays(-1)), .. Runs(22, 5, changed.AddDays(1)),
+                // One saved without a food it left out, and older ones where cooked or raw was only answered.
+                .. Runs(1, 0, changed.AddDays(1), error: "Skipped 1 item with impossible amounts or values."), .. AnsweredBefore(2, changed.AddDays(1)),
+                // None of these are typed meals that were saved.
+                .. Runs(9, 9, changed.AddDays(3), photo: true), .. Runs(3, 0, changed.AddDays(1), confirmed: false), .. Runs(2, 0, changed.AddDays(1), confirmed: false, error: "Timeout")]);
+            db.AdminAudit.AddRange(
+                Change(AuditActions.ModelSet, "parser", "meta/muse-ember -> openai/gpt-6-luna", changed),
+                Change(AuditActions.EffortSet, "parser", "lowest -> high", changed.AddMinutes(1)),
+                Change(AuditActions.ModelSet, "matcher", "off -> google/gemini-decision-2", changed.AddDays(2)),
+                Change(AuditActions.ModelSet, "parser", "a/long-gone -> meta/muse-ember", changed.AddDays(-100)));
+            await db.SaveChangesAsync();
+        }
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var report = scope.ServiceProvider.GetRequiredService<ModelAccuracyReport>();
+            var change = (await report.ChangesAsync(AiTask.Parser, default)).Should().ContainSingle().Subject;
+            (change.Before.Saved, change.Before.Corrected, change.After.Saved, change.After.Corrected).Should().Be((20, 10, 25, 5));
+            change.Others.Should().Equal("Food matcher");
+            var photos = (await report.ChangesAsync(AiTask.Matcher, default)).Should().ContainSingle().Subject;
+            (photos.Before.Saved, photos.After.Saved).Should().Be((45, 9), "the matcher works on typed meals and on photos");
+            (await report.ChangesAsync(AiTask.Weekly, default)).Should().BeEmpty();
+        }
+
+        using var listed = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["DailyTotals:Enabled"] = "false" }, services: s => s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => new StubOpenRouter()));
+        var admin = await AdminTests.UnlockedDevAsync(listed);
+        Words(await PageAsync(admin, "/admin/ai/model/parser")).Should().Contain("Before and after 50% to 20%")
+            .And.Contain("muse-ember to gpt-6-luna, effort lowest to high").And.Contain("Before 50% of 20 corrected After 20% of 25 corrected").And.Contain("Changed in this time too: food matcher");
+        Words(await PageAsync(admin, "/admin/ai/model/matcher")).Should().Contain("off to gemini-decision-2").And.Contain("9 of 9 corrected, too few to say");
+        (await PageAsync(admin, "/admin/ai/model/label")).Should().NotContain("Before and after", "nothing changed there");
     }
 
     [Fact]

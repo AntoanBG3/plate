@@ -27,6 +27,10 @@
             <span class="row-main">Version<span class="row-sub" style="display: block">running since @await When.ExactAsync(AppVersion.RunningSince)</span></span>
             <span class="row-value">@AppVersion.Current</span>
         </div>
+        @if (Model.NewErrors > 0)
+        {
+            Row("new-errors", "/admin?kind=NewErrors", "New in this version", AdminWords.Count(Model.NewErrors, "error", "errors"));
+        }
     </div>
 </section>
 

@@ -133,6 +133,7 @@ builder.Services.AddHttpClient(Plate.Web.Features.Push.PushSender.HttpClientName
 // The admin area (SPEC 12).
 builder.Services.AddScoped<AdminAuditLog>();
 builder.Services.AddScoped<FoodAdmin>();
+builder.Services.AddScoped<SwapAdmin>();
 builder.Services.AddScoped<InviteAdmin>();
 builder.Services.AddScoped<PasswordResetAdmin>();
 builder.Services.AddScoped<PeopleAdmin>();

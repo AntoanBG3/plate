@@ -8,6 +8,9 @@
     if (Model.Job?.Report is { } tried)
     {
         ViewData["Tried"] = (NameOf(Model.ParserModels, tried.ParserModel), NameOf(Model.MatcherModels, tried.MatcherModel));
+        // One that isn't in use and still listed can be picked from here, as in its picker.
+        ViewData["Use"] = new (Plate.Web.Integrations.AiTask Task, string Id, string Current, IReadOnlyList<Plate.Web.Integrations.OpenRouterModel> Models)[] { (Plate.Web.Integrations.AiTask.Parser, tried.ParserModel, Model.ParserModel, Model.ParserModels), (Plate.Web.Integrations.AiTask.Matcher, tried.MatcherModel, Model.MatcherModel, Model.MatcherModels) }
+            .Where(t => t.Id != t.Current && t.Models.Any(m => m.Id == t.Id)).Select(t => (t.Task, t.Id)).ToList();
     }
 }
 <header class="page-head">

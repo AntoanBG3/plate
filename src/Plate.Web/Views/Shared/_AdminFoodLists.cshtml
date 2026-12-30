@@ -1,6 +1,6 @@
 @model string
 <nav class="segmented admin-lists" aria-label="Food" data-replace>
-    @foreach (var (href, label) in new[] { ("/admin/food", "Foods"), ("/admin/parses", "Parses"), ("/admin/labels", "Labels") })
+    @foreach (var (href, label) in new[] { ("/admin/food", "Foods"), ("/admin/parses", "Parses"), ("/admin/swaps", "Swaps"), ("/admin/labels", "Labels") })
     {
         <a class="segment@(label == Model ? " is-active" : "")" href="@href" aria-current="@(label == Model ? "page" : null)">@label</a>
     }
