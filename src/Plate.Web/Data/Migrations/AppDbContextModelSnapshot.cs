@@ -1720,6 +1720,9 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<bool>("ShowWorkoutsOnToday")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("TargetRatePercentPerWeek")
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");

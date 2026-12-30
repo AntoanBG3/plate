@@ -1,0 +1,108 @@
+using System.Net;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Plate.Core.Training;
+
+namespace Plate.Web.Tests;
+
+/// <summary>Hiding workouts on Today (SPEC 7).</summary>
+public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
+{
+    private const string Section = "data-workout>";
+    private const string UpNext = "data-up-next";
+
+    private readonly AppFactory app = host.App;
+
+    private async Task<bool> ShownAsync(string userId)
+    {
+        await using var db = host.Db.CreateContext(userId);
+        return await db.Profiles.Select(p => p.ShowWorkoutsOnToday).SingleAsync();
+    }
+
+    private async Task HideAsync(string userId)
+    {
+        await using var db = host.Db.CreateContext(userId);
+        await db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.ShowWorkoutsOnToday, false));
+    }
+
+    private static async Task<string> TodayAsync(HttpClient client) => WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
+
+    [Fact]
+    public async Task Accounts_from_before_keep_workouts_on_Today()
+    {
+        await using var db = host.Db.CreateContext(null);
+        var added = await db.Database.SqlQuery<string>(
+            $"""SELECT column_default AS "Value" FROM information_schema.columns WHERE table_name = 'Profiles' AND column_name = 'ShowWorkoutsOnToday'""").SingleAsync();
+
+        added.Should().Be("true");
+    }
+
+    [Fact]
+    public async Task Someone_who_does_not_track_workouts_hides_them_and_can_undo_it()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        var (_, other) = await app.SignedInUserAsync();
+        (await TodayAsync(client)).Should().Contain(Section).And.Contain("I don't track workouts");
+
+        var token = await AppFactory.TokenAsync(client, "/today");
+        (await AppFactory.PostAsync(client, "/today/workouts/hide", token)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        (await TodayAsync(client)).Should().NotContain(Section).And.Contain("data-undo-url=\"/today/workouts/show\"");
+        (await TodayAsync(client)).Should().NotContain(Section).And.NotContain("data-undo-url");
+        (await ShownAsync(other)).Should().BeTrue();
+
+        await AppFactory.PostAsync(client, "/today/workouts/show", token);
+        (await TodayAsync(client)).Should().Contain(Section);
+    }
+
+    [Fact]
+    public async Task The_switch_in_Settings_hides_the_next_workout_but_not_one_in_progress_or_finished_today()
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var user = new UserScope(host.Db, userId);
+        var template = await user.Templates.CreateAsync("Upper A", default);
+        (await TodayAsync(client)).Should().Contain(UpNext);
+
+        var token = await AppFactory.TokenAsync(client, "/settings/training");
+        var form = new Dictionary<string, string> { ["autosave"] = "true", ["showWorkoutsOnToday"] = "false" };
+        (await AppFactory.PostAsync(client, "/settings/training", token, form)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await TodayAsync(client)).Should().NotContain(Section).And.NotContain("Upper A");
+
+        // A Settings page opened before the switch existed doesn't send it.
+        form.Remove("showWorkoutsOnToday");
+        await AppFactory.PostAsync(client, "/settings/training", token, form);
+        (await ShownAsync(userId)).Should().BeFalse();
+
+        var session = await user.Sessions.StartAsync(template.Id, default);
+        (await TodayAsync(client)).Should().Contain(Section).And.Contain("Resume workout");
+        await user.Sessions.FinishAsync(session.Id, default);
+        (await TodayAsync(client)).Should().Contain("data-done-today").And.NotContain(UpNext);
+    }
+
+    [Fact]
+    public async Task Making_a_template_brings_workouts_back()
+    {
+        var (_, userId) = await app.SignedInUserAsync();
+        await HideAsync(userId);
+        int id;
+        await using (var user = new UserScope(host.Db, userId))
+        {
+            id = (await user.Templates.CreateAsync("Upper A", default)).Id;
+        }
+        (await ShownAsync(userId)).Should().BeTrue("a new template");
+
+        await HideAsync(userId);
+        await using (var user = new UserScope(host.Db, userId))
+        {
+            await user.Templates.DuplicateAsync(id, name => name + " (copy)", default);
+        }
+        (await ShownAsync(userId)).Should().BeTrue("a copy");
+
+        await HideAsync(userId);
+        await using (var user = new UserScope(host.Db, userId))
+        {
+            await user.Templates.CreateFromStarterPlanAsync(StarterPlans.FullBody2Id, name => name, default);
+        }
+        (await ShownAsync(userId)).Should().BeTrue("a starting plan");
+    }
+}

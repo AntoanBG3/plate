@@ -29,8 +29,18 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         var maxOrder = await db.Templates.MaxAsync(t => (int?)t.SortOrder, ct) ?? -1;
         var template = new WorkoutTemplate { UserId = userId, Name = CleanName(name), SortOrder = maxOrder + 1 };
         db.Templates.Add(template);
+        await ShowWorkoutsAsync(ct);
         await db.SaveChangesAsync(ct);
         return template;
+    }
+
+    /// <summary>Whoever makes a template trains with the app: Today suggests workouts again if they were hidden (SPEC 7).</summary>
+    private async Task ShowWorkoutsAsync(CancellationToken ct)
+    {
+        if (await db.Profiles.SingleOrDefaultAsync(p => !p.ShowWorkoutsOnToday, ct) is { } profile)
+        {
+            profile.ShowWorkoutsOnToday = true;
+        }
     }
 
     /// <summary>Creates the templates of a built-in starter plan (SPEC 5.11), named with <paramref name="localize"/>.</summary>
@@ -81,6 +91,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             created.Add(template);
         }
 
+        await ShowWorkoutsAsync(ct);
         await db.SaveChangesAsync(ct);
         return created;
     }
@@ -116,6 +127,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             }).ToList(),
         };
         db.Templates.Add(copy);
+        await ShowWorkoutsAsync(ct);
         await db.SaveChangesAsync(ct);
         return copy;
     }

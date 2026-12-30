@@ -151,6 +151,9 @@
   "A timed exercise has no strength estimate.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "A workout in progress or finished today always shows.": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "A workout or template uses this exercise. Archive it instead.": [
     "src/Plate.Web/Features/Training/ExerciseService.cs"
   ],
@@ -1803,6 +1806,9 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "I don't track workouts": [
+    "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
   "Idea": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -3366,6 +3372,9 @@
   "Show me how": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Show workouts on Today": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Side plank": [
     "exercise"
   ],
@@ -4115,6 +4124,7 @@
   "Today": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
+    "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_Layout.cshtml",
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -4475,6 +4485,9 @@
   ],
   "Workouts": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "Workouts are hidden on Today.": [
+    "extra"
   ],
   "Workouts in the last 4 weeks: {0}. The World Health Organization recommends strength training on 2 or more days a week.": [
     "src/Plate.Core/Analysis/Recommendations.cs"

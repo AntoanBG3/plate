@@ -6,6 +6,7 @@ using Plate.Web.Features;
 using Plate.Web.Features.Analysis;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Food;
+using Plate.Web.Features.Localization;
 using Plate.Web.Features.Profile;
 using Plate.Web.Features.Training;
 using Plate.Web.ViewModels;
@@ -32,7 +33,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             ? CutCheck.For(profile, today, await bodyweights.WeighInsAsync(ct), (await food.WeekCardAsync(today, dailyTargets, ct))?.Week, dailyTargets.Macros)
             : [];
         var active = await sessions.GetActiveAsync(ct);
-        var list = await templates.ListAsync(ct);
+        var list = profile.ShowWorkoutsOnToday ? await templates.ListAsync(ct) : [];
         // One query serves both the next template (after the last one finished) and "Done today" (finished on the
         // user's day, in their time zone). Only when the recent ones are all freestyle is the last template looked up.
         var recent = await sessions.RecentFinishedAsync(5, ct);
@@ -66,7 +67,8 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             CutCheck.OnBreak(profile, today) ? profile.DietBreakUntil : null,
             await summaries.StateAsync(ct),
             doneToday,
-            Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), cutChecks, CutCheck.Dismissed(profile, today))));
+            Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), cutChecks, CutCheck.Dismissed(profile, today), profile.ShowWorkoutsOnToday),
+            profile.ShowWorkoutsOnToday));
     }
 
     /// <summary>Writes last week's summary when Today had none to show (SPEC 6.5); empty when it can't.</summary>
@@ -106,6 +108,22 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
     {
         var today = await profiles.TodayAsync(ct);
         await profiles.UpdateAsync(p => p.CutCheckDismissedUntil = CutCheck.DismissedUntil(today), ct);
+        return Redirect("/today");
+    }
+
+    /// <summary>"I don't track workouts": Today stops suggesting them, until Settings, Undo or a new template says otherwise.</summary>
+    [HttpPost("workouts/hide")]
+    public async Task<IActionResult> HideWorkouts(CancellationToken ct)
+    {
+        await profiles.UpdateAsync(p => p.ShowWorkoutsOnToday = false, ct);
+        TempData.Undo("Workouts are hidden on Today.", "/today/workouts/show");
+        return Redirect("/today");
+    }
+
+    [HttpPost("workouts/show")]
+    public async Task<IActionResult> ShowWorkouts(CancellationToken ct)
+    {
+        await profiles.UpdateAsync(p => p.ShowWorkoutsOnToday = true, ct);
         return Redirect("/today");
     }
 

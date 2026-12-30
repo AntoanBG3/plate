@@ -363,4 +363,16 @@ public class RecommendationsTests
         First(Person(Goal.Cut, 0.5m, -0.5m) with { Macros = Macros, FatG = 20, FiberG = 5, SaturatedFatG = 60 }).Should().BeNull("Today has the meters for these");
         First(Person(Goal.Bulk, 0.25m, 0.25m) with { ProteinG = 100 }).Should().Be(RecommendationKind.ProteinLow, "there are no check-ins while bulking");
     }
+
+    [Fact]
+    public void Today_says_nothing_about_training_when_workouts_are_hidden_there()
+    {
+        var x = Person(Goal.Bulk, 0.25m, 0.25m) with { Workouts = 2 };
+        RecommendationKind? First(RecommendationInput input) => Recommendations.ForToday(Recommendations.For(input), [], dismissed: false, workouts: false)?.Kind;
+
+        Kinds(x).Should().Contain(RecommendationKind.TrainMoreOften, "the analysis still says it");
+        First(x).Should().BeNull();
+        First(x with { ProteinG = 100 }).Should().Be(RecommendationKind.ProteinLow);
+        Recommendations.ForToday([new Recommendation(RecommendationKind.MuscleNeglected, new("a"), new("b"))], [], dismissed: false, workouts: false).Should().BeNull();
+    }
 }

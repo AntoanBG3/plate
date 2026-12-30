@@ -33,7 +33,12 @@ public record TodayViewModel(
     DateOnly? DietBreakUntil,
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
     IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
-    Plate.Core.Analysis.Recommendation? Advice = null);
+    Plate.Core.Analysis.Recommendation? Advice = null,
+    bool SuggestWorkouts = true)
+{
+    /// <summary>A workout in progress or finished today shows also when the account has workouts hidden.</summary>
+    public bool ShowWorkouts => SuggestWorkouts || ActiveSession is not null || DoneToday is { Count: > 0 };
+}
 
 public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
 

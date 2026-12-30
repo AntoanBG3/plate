@@ -205,6 +205,8 @@ else if (Model.Weekly.CanWrite)
     </section>
 }
 
+@if (Model.ShowWorkouts)
+{
 <section class="section wide" data-workout>
     <h2 class="section-title">@L["Workout"]</h2>
     @if (Model.ActiveSession is { } active)
@@ -264,10 +266,14 @@ else if (Model.Weekly.CanWrite)
             <div class="empty-actions">
                 <a class="btn btn-primary btn-block" href="/train/plans">@L["Pick a starting plan"]</a>
                 <a class="btn btn-tinted btn-block" href="/train/templates">@L["Create a template"]</a>
+                <form method="post" asp-antiforgery="true" action="/today/workouts/hide">
+                    <button type="submit" class="btn btn-destructive btn-block">@L["I don't track workouts"]</button>
+                </form>
             </div>
         </div>
     }
 </section>
+}
 
 <section class="section" data-body>
     <h2 class="section-title">@L["Body"]</h2>

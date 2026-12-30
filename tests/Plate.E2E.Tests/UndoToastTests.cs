@@ -59,6 +59,28 @@ public class UndoToastTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Workouts_hidden_on_Today_come_back_with_Undo(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync("/today");
+        var section = phone.Page.Locator("[data-workout]");
+        var buttons = await phone.Page.Locator(".empty-actions .btn").AllAsync();
+        var boxes = await Task.WhenAll(buttons.Select(Phone.BoxAsync));
+        boxes.Should().HaveCount(3);
+        boxes.Select(b => (b.X, b.Width, b.Height)).Distinct().Should().ContainSingle("the three buttons are alike");
+        (boxes[2].Y - boxes[1].Y).Should().BeApproximately(boxes[1].Y - boxes[0].Y, 0.5f, "and evenly spaced");
+
+        await phone.NavigateByAsync(() => buttons[2].TapAsync(), "/today");
+        (await section.CountAsync()).Should().Be(0);
+
+        await phone.NavigateByAsync(() => phone.TapAsync("#toast:not([hidden]) .toast-action button"), "/today");
+        (await section.CountAsync()).Should().Be(1);
+        phone.ShouldHaveNoErrors();
+    }
+
     [Fact]
     public async Task A_toast_shown_while_the_last_one_fades_stays()
     {
