@@ -74,6 +74,35 @@ public class NotificationsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
+    [Fact]
+    public async Task Today_suggests_notifications_after_the_Home_Screen_card_and_turns_them_on()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium, 320);
+        await phone.WithTargetsAsync(app, bulgarian: true);
+        await phone.Page.AddInitScriptAsync(FakePush);
+        await phone.Page.AddInitScriptAsync("Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36', configurable: true });");
+        var card = phone.Page.Locator("[data-module=push-card]");
+
+        await phone.GoAsync("/today");
+        await phone.TapAsync("[data-install-dismiss]");
+        (await card.IsVisibleAsync()).Should().BeFalse("one suggestion at a time");
+        await phone.GoAsync("/today");
+        await card.WaitForAsync();
+        await phone.FitsAsync("/today", "[data-module=push-card] .btn, .empty-actions .btn");
+
+        await phone.NavigateByAsync(() => card.Locator("[data-push-on]").TapAsync(), "/settings/notifications");
+        (await phone.Page.Locator("[data-push-switch]").IsCheckedAsync()).Should().BeTrue();
+        await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
+        (await db.PushSubscriptions.CountAsync()).Should().Be(1);
+
+        // Turning them off again is a choice, so Today leaves it at that.
+        await phone.Page.Locator("[data-push-switch]").TapAsync();
+        await phone.Page.Locator("[data-push-test]").WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
+        await phone.GoAsync("/today");
+        (await card.IsVisibleAsync()).Should().BeFalse();
+        phone.ShouldHaveNoErrors();
+    }
+
     [Theory]
     [InlineData(E2EFixture.WebKit, 390)]
     public async Task A_browser_without_push_says_what_to_do(string browser, int width)

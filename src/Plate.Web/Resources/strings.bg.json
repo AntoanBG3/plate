@@ -1516,5 +1516,13 @@
   "So it can be corrected for everyone.": "За да може да се поправи за всички.",
   "So that nobody else holding your phone can add one.": "За да не може друг, който държи телефона ти, да добави свой.",
   "Continue": "Продължи",
-  "Contains information from {0}, which is made available under the {1}.": "Съдържа информация от {0}, която се предоставя при условията на {1}."
+  "Contains information from {0}, which is made available under the {1}.": "Съдържа информация от {0}, която се предоставя при условията на {1}.",
+  "I don't track workouts": "Не записвам тренировки",
+  "Workouts are hidden on Today.": "Тренировките са скрити от екрана „Днес“.",
+  "Show workouts on Today": "Показвай тренировките на екрана „Днес“",
+  "A workout in progress or finished today always shows.": "Започната или завършена днес тренировка се показва винаги.",
+  "Turn on notifications": "Включи известията",
+  "Turn on": "Включи",
+  "A reminder to weigh in, and an alert when your rest is over while the phone is locked.": "Напомняне да се измериш и сигнал, когато почивката свърши при заключен телефон.",
+  "A reminder to weigh in, on the days and at the time you choose.": "Напомняне да се измериш в дните и часа, които избереш."
 }

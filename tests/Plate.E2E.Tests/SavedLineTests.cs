@@ -49,14 +49,15 @@ public class SavedLineTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     /// <summary>
-    /// A card with a footnote keeps it: the line came between the two and was drawn over the footnote. No card of these
-    /// pages has one now, so the test adds it.
+    /// A card with a footnote keeps it: the line came between the two and was drawn over the footnote. Where the
+    /// card has none of its own, the test adds it.
     /// </summary>
     [Theory]
     [InlineData(E2EFixture.Chromium, "/settings/notifications", "[name=weighInReminder]", 1, true)]
     [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1, true)]
     [InlineData(E2EFixture.WebKit, "/settings/notifications", "[name=weighInReminder]", 1, false)]
-    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=trackRpe]", 3, false)]
+    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=trackRpe]", 4, false)]
+    [InlineData(E2EFixture.Chromium, "/settings/training", "[name=showWorkoutsOnToday]", 1, true)]
     public async Task Saved_sits_midway_between_a_card_or_its_footnote_and_a_title_with_an_explanation(string browser, string path, string field, int section, bool footnote)
     {
         await using var phone = await app.SignedInPhoneAsync(browser);
@@ -67,6 +68,7 @@ public class SavedLineTests(E2EFixture app) : IClassFixture<E2EFixture>
         {
             await phone.Page.Locator($"{card} .list").EvaluateAsync("""
                 card => {
+                    if (card.nextElementSibling?.matches(".section-footer")) return;
                     const note = document.createElement("p");
                     note.className = "section-footer";
                     note.textContent = "A footnote under the card.";

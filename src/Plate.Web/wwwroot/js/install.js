@@ -95,9 +95,12 @@
     }
 
     // The Today card: phones only, never in the installed app, and gone for good once dismissed on this device.
+    const offered = () => !["standalone", "other"].includes(platform()) && !dismissed();
+
+    window.gymInstallOffered = offered; // push.js: its card waits until this one is gone
+
     window.gymModule("install-card", (card) => {
-        const current = platform();
-        if (current === "standalone" || current === "other" || dismissed()) {
+        if (!offered()) {
             card.hidden = true;
             return;
         }

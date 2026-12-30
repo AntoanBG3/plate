@@ -127,7 +127,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
             "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv",
             "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
             "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv", "push_subscriptions.csv");
-        files["profile.csv"].Should().Contain(",goal_weight_kg,goal_changed_on,weigh_in_reminder,weigh_in_reminder_time,weigh_in_reminder_days,weigh_in_reminded_on,rest_alerts,track_rpe\r\n").And.EndWith(",78.5,,false,07:30,All,,true,false\r\n");
+        files["profile.csv"].Should().Contain(",goal_weight_kg,goal_changed_on,weigh_in_reminder,weigh_in_reminder_time,weigh_in_reminder_days,weigh_in_reminded_on,rest_alerts,track_rpe,show_workouts_on_today\r\n").And.EndWith(",78.5,,false,07:30,All,,true,false,true\r\n");
         files["bodyweight.csv"].Should().Be("date,weight_kg,waist_cm\r\n2026-10-01,82.4,\r\n2026-10-02,82.1,88.5\r\n");
         files["food_log.csv"].Should().StartWith("date,meal,description,status,grams,kcal,protein_g,carbs_g,fat_g,fiber_g,saturated_fat_g,source,ai_model,match_model,created_at_utc,unit,parse_run_id,parse_item_index\r\n");
         files["food_log.csv"].Should().Contain("2026-10-01,Breakfast,\"Баница, 2 парчета\",,200,640,20,60,35,,,Ai,test,typesafe/jev-1.13-20260917,");

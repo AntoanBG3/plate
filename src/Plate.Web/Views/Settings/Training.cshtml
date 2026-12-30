@@ -13,6 +13,18 @@
       data-autosave data-status-near hx-post="/settings/training" hx-trigger="change delay:500ms, submit" hx-sync="this:replace" hx-swap="none">
     <input type="hidden" name="autosave" value="true" />
     <section class="section">
+        <h2 class="section-title">@L["Today"]</h2>
+        <div class="list">
+            <label class="field-row switch-row">
+                <span>@L["Show workouts on Today"]</span>
+                <input type="checkbox" class="switch" name="showWorkoutsOnToday" value="true" checked="@Model.ShowWorkoutsOnToday" />
+                <input type="hidden" name="showWorkoutsOnToday" value="false" />
+            </label>
+        </div>
+        <p class="section-footer">@L["A workout in progress or finished today always shows."]</p>
+    </section>
+
+    <section class="section">
         <h2 class="section-title">
             <span class="section-title-group">
                 <span>@L["Progression"]</span>

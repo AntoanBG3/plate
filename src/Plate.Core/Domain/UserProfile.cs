@@ -73,6 +73,12 @@ public class UserProfile
     /// <summary>Shows a field for how hard each set was (RPE) while training.</summary>
     public bool TrackRpe { get; set; }
 
+    /// <summary>
+    /// Whether Today suggests workouts (SPEC 7). Off for people who don't train with the app; one in progress or finished
+    /// today shows either way.
+    /// </summary>
+    public bool ShowWorkoutsOnToday { get; set; } = true;
+
     public Theme Theme { get; set; } = Theme.Dark;
     public Language Language { get; set; } = Language.English;
 

@@ -8,6 +8,8 @@
     // here, so signing in with another account on the same phone doesn't turn them on for it.
     const KEY = "plate.push." + encodeURIComponent(owner);
     const CHECKED = "plate.push.checked." + encodeURIComponent(owner);
+    // "Not now" on the Today card, a refusal, or turning notifications off here: the card isn't shown again.
+    const DISMISSED = "plate.push.card.dismissed." + encodeURIComponent(owner);
     const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
     const get = (store, key) => {
@@ -147,6 +149,7 @@
                     draw(await turnOn(el.dataset.key));
                 } else {
                     await turnOff();
+                    set(local, DISMISSED, "1"); // a choice, so Today doesn't suggest it
                     draw(false);
                 }
             } catch (error) {
@@ -172,6 +175,44 @@
         };
         toggle.addEventListener("change", change);
         button.addEventListener("click", sendTest);
+    });
+
+    // The Today card for people who don't know there are notifications: on phones and in the installed app, where they can
+    // be turned on and aren't. One suggestion at a time, so it waits for the Add to Home Screen card to go.
+    window.gymModule("push-card", (card) => {
+        const here = ["standalone", "android"].includes(window.gymPlatform?.() || "");
+        if (!supported || !here || window.gymInstallOffered?.() || Notification.permission === "denied"
+            || get(local, KEY) || get(local, DISMISSED)) {
+            card.hidden = true;
+            return;
+        }
+        card.hidden = false;
+        const on = card.querySelector("[data-push-on]");
+        const no = card.querySelector("[data-push-dismiss]");
+        const dismiss = () => {
+            set(local, DISMISSED, "1");
+            card.hidden = true;
+        };
+        const accept = async () => {
+            on.disabled = no.disabled = true; // "Not now" can't take back what is on its way
+            try {
+                if (!await turnOn(card.dataset.key)) {
+                    dismiss();
+                    return;
+                }
+                card.hidden = true;
+                // The weigh-in reminder is off until chosen, and is on that page.
+                const page = "/settings/notifications";
+                window.gymNav ? window.gymNav(page) : (location.href = page);
+            } catch (error) {
+                window.gymToast(t("Couldn't turn notifications on. Try again."));
+                window.gymReport?.("push", error);
+            } finally {
+                on.disabled = no.disabled = false;
+            }
+        };
+        on.addEventListener("click", accept);
+        no.addEventListener("click", dismiss);
     });
 
     // ---- rest over (session.js calls these) ----

@@ -252,7 +252,8 @@ public static class Recommendations
     /// </summary>
     /// <param name="checks">The check-ins on Today.</param>
     /// <param name="dismissed">The check-ins are dismissed for the week.</param>
-    public static Recommendation? ForToday(IEnumerable<Recommendation> all, IReadOnlyCollection<CutCheckIn> checks, bool dismissed)
+    /// <param name="workouts">Today shows workouts; without them it says nothing about training either.</param>
+    public static Recommendation? ForToday(IEnumerable<Recommendation> all, IReadOnlyCollection<CutCheckIn> checks, bool dismissed, bool workouts = true)
     {
         bool Said(CutCheckKind kind) => dismissed || checks.Any(c => c.Kind == kind);
         return all.FirstOrDefault(r => r.Kind switch
@@ -260,6 +261,7 @@ public static class Recommendations
             RecommendationKind.OnTrack or RecommendationKind.FatLow or RecommendationKind.FiberLow or RecommendationKind.SaturatedFatHigh => false,
             RecommendationKind.LosingTooFast => !Said(CutCheckKind.TooFast),
             RecommendationKind.ProteinLow => !Said(CutCheckKind.ProteinLow),
+            RecommendationKind.TrainMoreOften or RecommendationKind.MuscleNeglected => workouts,
             _ => true,
         });
     }

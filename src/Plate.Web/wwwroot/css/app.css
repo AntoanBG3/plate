@@ -125,7 +125,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .page-head.has-info > .large-title { min-width: 0; }
 
 .section { margin-top: var(--s-7); }
-.page-head + .section, .page-head + :is(form, .columns) > .section:first-child, .page-head + [hidden] + .columns > .section:first-child, .page-head + form > [type="hidden"] + .section, .page-head + [data-module="install-guide"] > .section, .page > .section:first-child { margin-top: 0; }
+.page-head + .section, .page-head + :is(form, .columns) > .section:first-child, .page-head + [hidden] + [hidden] + .columns > .section:first-child, .page-head + form > [type="hidden"] + .section, .page-head + [data-module="install-guide"] > .section, .page > .section:first-child { margin-top: 0; }
 .section-title {
     display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3);
     margin: 0 0 var(--s-2);
@@ -1795,7 +1795,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     :root { --gap: var(--s-6); }
     body:not(.no-tabs) { --page-w: 960px; }
     .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); margin: var(--gap) 0 calc(-1 * var(--gap)); }
-    .page-head + .columns, .page-head + [hidden] + .columns { margin-top: 0; }
+    .page-head + .columns, .page-head + [hidden] + [hidden] + .columns { margin-top: 0; }
     .fd-head + .columns { margin-top: var(--s-5); }
     .wide > .stack > form:has(> .btn:first-child) { margin-top: 0; }
     .fa-head .large-title, .review-title { font-size: var(--text-large-title); line-height: 1.2; letter-spacing: 0.011em; }

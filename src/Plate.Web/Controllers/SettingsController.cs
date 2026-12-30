@@ -120,11 +120,13 @@ public class SettingsController(
             p.BarWeightKg = form.BarWeightKg ?? Plate.Core.Domain.UserProfile.DefaultBarWeightKg;
             p.PlatesKg = (form.PlatesKg ?? []).Distinct().OrderDescending().ToList();
             p.TrackRpe = form.TrackRpe;
+            // A page opened before this switch existed doesn't send it.
+            p.ShowWorkoutsOnToday = form.ShowWorkoutsOnToday ?? p.ShowWorkoutsOnToday;
         }, ct);
         return Saved(autosave, "/settings/training");
     }
 
-    public record TrainingForm(decimal? DefaultWeightIncrementKg, int? DefaultWorkingSets, int? DefaultRestSeconds, decimal? BarWeightKg, List<decimal>? PlatesKg, bool TrackRpe = false);
+    public record TrainingForm(decimal? DefaultWeightIncrementKg, int? DefaultWorkingSets, int? DefaultRestSeconds, decimal? BarWeightKg, List<decimal>? PlatesKg, bool TrackRpe = false, bool? ShowWorkoutsOnToday = null);
 
     [HttpGet("notifications")]
     public async Task<IActionResult> Notifications(CancellationToken ct)

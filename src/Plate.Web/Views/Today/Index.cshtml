@@ -60,6 +60,21 @@
     </div>
 </section>
 
+@* Shown by push.js where notifications can be turned on and aren't, until dismissed; never together with the card above. *@
+<section class="card card-pad install-card" data-module="push-card" data-key="@ViewData["PushKey"]" hidden>
+    <span class="row-icon">@Ui.Icon("bell")</span>
+    <div class="install-card-main">
+        <h2 class="section-title" style="margin: 0">@L["Turn on notifications"]</h2>
+        <p>@(Model.SuggestWorkouts
+            ? L["A reminder to weigh in, and an alert when your rest is over while the phone is locked."]
+            : L["A reminder to weigh in, on the days and at the time you choose."])</p>
+        <div class="install-card-actions">
+            <button type="button" class="btn btn-primary" data-push-on>@L["Turn on"]</button>
+            <button type="button" class="btn btn-plain" data-push-dismiss>@L["Not now"]</button>
+        </div>
+    </div>
+</section>
+
 <div class="columns">
 <section class="section" style="margin-top: 0">
 <h2 class="section-title wide-only">@L["Food today"]</h2>
@@ -205,6 +220,8 @@ else if (Model.Weekly.CanWrite)
     </section>
 }
 
+@if (Model.ShowWorkouts)
+{
 <section class="section wide" data-workout>
     <h2 class="section-title">@L["Workout"]</h2>
     @if (Model.ActiveSession is { } active)
@@ -264,10 +281,14 @@ else if (Model.Weekly.CanWrite)
             <div class="empty-actions">
                 <a class="btn btn-primary btn-block" href="/train/plans">@L["Pick a starting plan"]</a>
                 <a class="btn btn-tinted btn-block" href="/train/templates">@L["Create a template"]</a>
+                <form method="post" asp-antiforgery="true" action="/today/workouts/hide">
+                    <button type="submit" class="btn btn-destructive btn-block">@L["I don't track workouts"]</button>
+                </form>
             </div>
         </div>
     }
 </section>
+}
 
 <section class="section" data-body>
     <h2 class="section-title">@L["Body"]</h2>
