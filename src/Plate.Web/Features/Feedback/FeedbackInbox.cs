@@ -33,11 +33,14 @@ public record InboxItem(FeedbackRow? Report, string? Meal, ErrorEvent? Error)
 /// <param name="Planned">Beside what waits: reports that are planned.</param>
 public record InboxContent(IReadOnlyList<InboxItem> Items, IReadOnlyList<InboxItem> Planned)
 {
-    /// <summary>The next one to answer after this one: the one under it, or the first when it was the last or isn't here.</summary>
-    public InboxItem? After(string path)
+    /// <summary>The next one to answer after this one: the one under it, or the first when it was the last or is a planned one.</summary>
+    /// <param name="at">Its time, for the place of one that left the list by being opened (a new one among the new ones).</param>
+    public InboxItem? After(string path, DateTimeOffset at)
     {
-        var at = Items.ToList().FindIndex(i => i.Path == path);
-        return at >= 0 && at + 1 < Items.Count ? Items[at + 1] : Items.FirstOrDefault(i => i.Path != path);
+        var others = Items.Where(i => i.Path != path).ToList();
+        var place = Items.ToList().FindIndex(i => i.Path == path);
+        var next = place >= 0 ? others.Skip(place).FirstOrDefault() : Planned.Any(i => i.Path == path) ? null : others.FirstOrDefault(i => i.At < at);
+        return next ?? others.FirstOrDefault();
     }
 }
 

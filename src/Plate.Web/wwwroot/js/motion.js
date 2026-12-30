@@ -577,8 +577,10 @@
         const tr = trigger.getBoundingClientRect();
         const width = pop.offsetWidth;
         const height = pop.offsetHeight;
-        // Centre under the trigger, clamped inside the viewport gutters; flip above near the bottom bar.
-        const left = Math.max(gutter, Math.min(window.innerWidth - gutter - width, tr.left + tr.width / 2 - width / 2));
+        // Centre under the trigger, clamped inside the viewport gutters and beside the navigation of a wide screen; flip
+        // above near the bottom bar.
+        const main = trigger.closest("main");
+        const left = Math.max(gutter + (main ? Math.max(0, main.getBoundingClientRect().left) : 0), Math.min(window.innerWidth - gutter - width, tr.left + tr.width / 2 - width / 2));
         const below = window.innerHeight - 64 - tr.bottom;
         const above = tr.top - 56;
         const top = below < height + 8 && above > below

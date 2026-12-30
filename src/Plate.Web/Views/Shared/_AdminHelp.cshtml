@@ -1,0 +1,6 @@
+@model (string About, string Text)
+@* The "?" beside a heading or a label: what one needs to read once, not on every visit. *@
+<span class="info-wrap">
+    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="About @Model.About">@Ui.Icon("help", "icon-sm")</button>
+    <span class="info-popover" role="region">@Model.Text</span>
+</span>

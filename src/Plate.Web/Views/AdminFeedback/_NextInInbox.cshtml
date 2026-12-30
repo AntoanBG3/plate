@@ -1,0 +1,15 @@
+@model (AdminInbox Inbox, string Open)
+@* Where the open one stands in the Inbox as it is filtered, and the way to the next without answering this one. *@
+@{
+    var content = Model.Inbox.Content;
+    var items = content.Planned.Any(i => i.Path == Model.Open) ? content.Planned : content.Items;
+    var place = items.ToList().FindIndex(i => i.Path == Model.Open) + 1;
+}
+@if (place > 0 && items.Count > 1)
+{
+    <span class="footnote">@place of @items.Count</span>
+    @if (place < items.Count)
+    {
+        <a class="icon-btn" href="/admin/@items[place].Path@(Model.Inbox.Filter.Query)" aria-label="Next" data-replace>@Ui.Icon("chevron")</a>
+    }
+}

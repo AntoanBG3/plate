@@ -8,16 +8,16 @@
     var chips = new (string Name, string? Label)[]
     {
         ("q", string.IsNullOrWhiteSpace(f.Q) ? null : $"“{f.Q.Trim()}”"),
-        ("status", waiting ? null : f.Status == InboxFilter.All ? "Answered too" : Enum.TryParse<FeedbackStatus>(f.Status, true, out var chosen) ? AdminWords.Of(chosen) : f.Status),
+        ("status", waiting ? null : f.Status == InboxFilter.All ? "Done too" : Enum.TryParse<FeedbackStatus>(f.Status, true, out var chosen) ? AdminWords.Of(chosen) : f.Status),
         ("kind", f.Kind is { } kind ? AdminWords.OfKind(kind) : null),
         ("area", f.Area is { } area ? AdminWords.Of(area) : null),
         ("person", person),
         ("since", f.Since is null or AdminInboxFilter.LastYear ? null : AdminWords.Period(f.Since)),
     }.Where(c => c.Label is not null).ToList();
 }
-<details class="admin-find">
+<details class="admin-find" id="find">
     <summary>
-        <span class="admin-count">@(waiting ? items.Count == 1 ? "1 needs you" : $"{items.Count} need you" : items.Count == 1 ? "1 found" : $"{items.Count} found")</span>
+        <span class="admin-count">@(waiting && chips.Count == 0 ? items.Count == 1 ? "1 needs you" : $"{items.Count} need you" : items.Count == 1 ? "1 found" : $"{items.Count} found")</span>
         <span class="btn-plain">Filter</span>
     </summary>
     <form method="get" action="/admin" class="admin-filters" role="search" data-soft-get>
@@ -28,7 +28,7 @@
         <div class="filter-bar">
             <select class="select" name="status" aria-label="Status">
                 <option value="">Waiting</option>
-                <option value="@InboxFilter.All" selected="@(f.Status == InboxFilter.All)">Answered too</option>
+                <option value="@InboxFilter.All" selected="@(f.Status == InboxFilter.All)">Done too</option>
                 @foreach (var s in Enum.GetValues<FeedbackStatus>())
                 {
                     <option value="@s" selected="@(string.Equals($"{s}", f.Status, StringComparison.OrdinalIgnoreCase))">@AdminWords.Of(s)</option>
@@ -60,9 +60,9 @@
         </div>
         <div class="filter-bar">
             <select class="select" name="since" aria-label="Period">
-                @foreach (var s in new[] { "", "90d", "30d", "7d" })
+                @foreach (var s in new[] { "", "90d", "30d", "7d", "1d" })
                 {
-                    <option value="@s" selected="@(s == (f.Since ?? ""))">@(s.Length == 0 ? "Last year" : AdminWords.Period(s))</option>
+                    <option value="@s" selected="@(s == (f.Since ?? ""))">@AdminWords.Period(s.Length == 0 ? "365d" : s)</option>
                 }
             </select>
             <button type="submit" class="btn btn-secondary">Show</button>
@@ -114,16 +114,16 @@
 }
 @if (Model.Content.Planned is { Count: > 0 } planned)
 {
-    <details class="list admin-more admin-planned" open="@planned.Any(p => p.Path == open)">
+    <details class="list admin-more admin-planned" id="planned" open="@planned.Any(p => p.Path == open)">
         <summary class="row"><span class="row-main">Planned</span><span class="row-value">@planned.Count</span>@Ui.Icon("chevron", "row-chevron")</summary>
         @foreach (var item in planned)
         {
-            await RowAsync(item);
+            await RowAsync(item, inPlanned: true);
         }
     </details>
 }
 @{
-    async Task RowAsync(InboxItem item)
+    async Task RowAsync(InboxItem item, bool inPlanned = false)
     {
         var isOpen = open == item.Path;
         <a class="feedback-item inbox-item row-link@(isOpen ? " is-open" : "")" href="/admin/@item.Path@f.Query" aria-current="@(isOpen ? "true" : null)">
@@ -132,13 +132,13 @@
                 <span class="row-icon neutral admin-icon-error">@Ui.Icon("alert")</span>
                 <span class="inbox-text">
                     <span class="feedback-head">
-                        <span class="footnote">Error · @AdminWords.Times(e.Count) · @await When.AgoAsync(e.LastSeenAt)</span>
+                        <span class="footnote"><span class="sr-only">Error, </span>@AdminWords.Times(e.Count) · @await When.AgoAsync(e.LastSeenAt)@(f.Kind == InboxKind.Errors && e.LastVersion is { } v ? $" in {v}" : "")</span>
                         @if (e.State != ErrorState.Open)
                         {
-                            <span class="chip@(e.State == ErrorState.CameBack ? " check" : "")">@AdminWords.Of(e.State)</span>
+                            <span class="chip@(e.State == ErrorState.CameBack ? " check" : " good")">@AdminWords.Of(e.State)</span>
                         }
                     </span>
-                    <span class="feedback-message">@e.Type: @e.Message</span>
+                    <span class="feedback-message">@foreach (var part in AdminWords.Parts(e.Type)) {@part<wbr />}: @e.Message</span>
                 </span>
             }
             else if (item.Report is { } r)
@@ -147,8 +147,8 @@
                 <span class="row-icon neutral">@Ui.Icon(!rated ? "feedback" : r.Rating == FeedbackRating.Down ? "thumb-down" : "thumb-up")</span>
                 <span class="inbox-text">
                     <span class="feedback-head">
-                        <span class="footnote">@r.Reporter · @(rated ? $"Meal rated {AdminWords.Of(r.Rating ?? FeedbackRating.Down).ToLowerInvariant()}" : AdminWords.Of(r.Area)) · @await When.AgoAsync(r.CreatedAt)</span>
-                        @if (r.Status != FeedbackStatus.Seen)
+                        <span class="footnote">@if (rated) {<span class="sr-only">Meal rated @AdminWords.Of(r.Rating ?? FeedbackRating.Down).ToLowerInvariant(), </span>}@r.Reporter · @(rated ? "" : $"{AdminWords.Of(r.Area)} · ")@await When.AgoAsync(r.CreatedAt)</span>
+                        @if (r.Status != FeedbackStatus.Seen && !inPlanned)
                         {
                             <span class="chip@(r.Status == FeedbackStatus.New ? " ai" : r.Status == FeedbackStatus.Fixed ? " good" : r.Status == FeedbackStatus.NeedsInfo ? " check" : "")">@AdminWords.Of(r.Status)</span>
                         }

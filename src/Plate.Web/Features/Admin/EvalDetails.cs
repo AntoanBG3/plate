@@ -12,7 +12,7 @@ public static class EvalDetails
     {
         if (c.Error is { } error)
         {
-            return error;
+            return AdminWords.OfFailure(error);
         }
 
         if (Agrees(c))

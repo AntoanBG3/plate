@@ -13,12 +13,12 @@
     @switch (Model.State)
     {
         case TokenPageState.Invalid:
-            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["This invite is no longer valid. Ask Antoan for a new one."]</span></div>
+            <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["This invite is no longer valid. Ask Antoan for a new one."]</span></div>
             break;
 
         case TokenPageState.SignedIn:
-            <div class="banner is-info" role="status" style="margin-top: var(--s-5); text-align: left">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this invite."]</span></div>
-            <a href="/settings" class="btn btn-secondary btn-block" style="margin-top: var(--s-5)">@L["Settings"]</a>
+            <div class="banner is-info" role="status">@Ui.Icon("info")<span>@L["You are already signed in. Log out first to use this invite."]</span></div>
+            <a href="/settings" class="btn btn-secondary btn-block">@L["Settings"]</a>
             break;
 
         default:
@@ -39,7 +39,7 @@
                         <input id="password" type="password" name="password" autocomplete="new-password" minlength="12" placeholder="@L["Password, 12+ characters"]" required />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-5)">@L["Create account"]</button>
+                <button type="submit" class="btn btn-primary btn-block">@L["Create account"]</button>
             </form>
             <p class="section-footer">@L["Your email is only for signing in. Nothing is ever sent to it."]</p>
             break;

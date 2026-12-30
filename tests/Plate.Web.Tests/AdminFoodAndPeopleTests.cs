@@ -64,7 +64,7 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         Compared(page).Should().Equal(
             $"Food: Bread, white > {food.Name} *", "Amount: 30 g > 60 g *", "Energy: 87 kcal > 150 kcal *",
             "kcal/100 g: 290 > 250 *", "Carbs/100 g: 50 g > 48 g *", "Fat/100 g: 4 g > 3.3 g *");
-        page.Should().Contain("some/parser, 0.9\u00a0s").And.Contain("1.1\u00a0s").And.Contain("Another food, other amount");
+        page.Should().Contain("some/parser, 0.9\u00a0s").And.Contain("1.1\u00a0s").And.Contain($"href=\"/admin/foods/{food.Id}?from=parses%2F{run.Id}\"", "the food it was saved as can be corrected from here");
     }
 
     [Fact]
@@ -129,6 +129,12 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         var token = await AppFactory.TokenAsync(admin, path);
         var saved = await AppFactory.PostAsync(admin, path, token, new() { ["name"] = food.Name, ["unit"] = "Grams", ["kcal"] = "40", ["protein"] = "2", ["carbs"] = "3", ["fat"] = "1" });
         AppFactory.IsRedirectTo(saved, "/admin/food?q=ayran%20x").Should().BeTrue();
+
+        // Opened from another page, both lead back to that one.
+        var opened = await PageAsync(admin, $"/admin/foods/{food.Id}?from=parses%2F7");
+        var remove = $"/admin/foods/{food.Id}/remove?&from=parses%2F7";
+        opened.Should().Contain($"action=\"{remove}\"");
+        AppFactory.IsRedirectTo(await AppFactory.PostAsync(admin, remove, token), "/admin/parses/7").Should().BeTrue();
     }
 
     [Fact]

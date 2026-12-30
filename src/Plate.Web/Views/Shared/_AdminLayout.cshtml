@@ -1,4 +1,4 @@
-@* Every admin page (SPEC 12): the place and the five tabs, then the page's list. What a row opens is a page of its own
+@* Every admin page (SPEC 12): the five tabs, then the page's list. What a row opens is a page of its own
    on a phone, and stands beside the list from 1024 px, where the list keeps its scroll position (nav.js). *@
 @inject Plate.Web.Features.Feedback.FeedbackAdmin Feedback
 @{
@@ -9,6 +9,7 @@
     ViewData["Depth"] = opened ? 1 : 0;
     if (!opened)
     {
+        ViewData["Title"] = "Admin";
         ViewData["BackUrl"] = "/settings";
         ViewData["BackLabel"] = "Settings";
     }
@@ -16,18 +17,14 @@
     var justFixed = TempData[AdminList.FixedKey] as int?;
     var anyNew = await Feedback.AnyNewAsync(Context.RequestAborted);
 }
+@section TopbarTrailing { @await RenderSectionAsync("TopbarTrailing", required: false) }
 <div class="admin@(opened ? " has-opened" : "")">
-    <header class="page-head">
-        @if (opened)
-        {
-            <p class="large-title">@place</p>
-        }
-        else
-        {
-            <h1 class="large-title">@place</h1>
-        }
-    </header>
-    <nav class="mode-tabs" aria-label="Admin">
+    @if (!opened)
+    {
+        @* The tab says it already. *@
+        <h1 class="sr-only">@place</h1>
+    }
+    <nav class="mode-tabs" aria-label="Admin" data-replace>
         @foreach (var p in Enum.GetValues<AdminPlace>())
         {
             <a class="mode-tab@(p == place ? " is-active" : "")" href="@(p == AdminPlace.Inbox ? "/admin" : $"/admin/{p.ToString().ToLowerInvariant()}")" aria-current="@(p == place ? "page" : null)"><span>@p@if (p == AdminPlace.Inbox && anyNew) {<i class="admin-new"><span class="sr-only">, something new</span></i>}@if (p == place) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
@@ -37,10 +34,7 @@
     {
         @* After "Fixed" the next report is open already, so the way to announce the fix comes along. *@
         <div class="list admin-fixed">
-            <a class="row row-link" href="/admin/feedback/@done?tell=1#whats-new">
-                <span class="row-main">Tell everyone that #@done is fixed<span class="row-sub" style="display: block">Add it to What's new</span></span>
-                @Ui.Icon("chevron", "row-chevron")
-            </a>
+            <a class="row row-link" href="/admin/feedback/@done?tell=1"><span class="row-main">Add the last fix to What's new</span>@Ui.Icon("chevron", "row-chevron")</a>
         </div>
     }
     @if (list is null)
@@ -50,8 +44,8 @@
     else
     {
         <div class="admin-split">
-            <div class="admin-list" data-keep-scroll="@list.View"><partial name="@list.View" model="list.Model" /></div>
-            <div class="admin-opened">
+            <div class="admin-list" role="region" aria-label="List" data-keep-scroll="@list.View"><partial name="@list.View" model="list.Model" /></div>
+            <div class="admin-opened" role="region" aria-label="@(opened ? "Opened" : null)" tabindex="@(opened ? "-1" : null)">
                 @if (opened)
                 {
                     @RenderBody()

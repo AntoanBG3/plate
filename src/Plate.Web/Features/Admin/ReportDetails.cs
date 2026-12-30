@@ -19,10 +19,11 @@ public record ComparedValue(string Label, string Suggested, string Saved)
 
 /// <summary>One food of a parse: what was suggested, and what was saved.</summary>
 /// <param name="Suggested">The food, the amount and its energy, in one line.</param>
-/// <param name="Outcome">"Saved as suggested", "Left out", "Not saved"; or what was changed.</param>
+/// <param name="Outcome">"Saved as suggested", "Left out" or what was changed; empty when the meal wasn't saved.</param>
 /// <param name="Rated">Whether the report is about this food.</param>
 /// <param name="Values">Both sides of a food that was saved with changes; empty for any other.</param>
-public record ParsedFood(string Name, string Suggested, string Outcome, bool Changed, bool Rated, IReadOnlyList<ComparedValue> Values);
+/// <param name="Foods">The foods it was suggested and saved as, once each, for links to the ones that have a page.</param>
+public record ParsedFood(string Name, string Suggested, string Outcome, bool Changed, bool Rated, IReadOnlyList<ComparedValue> Values, IReadOnlyList<int> Foods);
 
 /// <summary>What came with a report, as labelled rows for its page (SPEC 12). The stored JSON is copied from the page as it is.</summary>
 public static class ReportDetails
@@ -31,13 +32,16 @@ public static class ReportDetails
     public static string Device(JsonNode? context) =>
         string.Join(" · ", new[] { DeviceName(Text(context?["userAgent"])), Text(context?["version"]) }.OfType<string>());
 
+    /// <summary>The page the report was written on.</summary>
+    public static string? Page(JsonNode? context) => Text(context?["page"]);
+
     /// <summary>The phone, the browser and the app as they were when the report was written.</summary>
     public static List<DetailRow> Phone(JsonNode? context)
     {
         var rows = new List<DetailRow>();
         foreach (var (key, label) in new[]
         {
-            ("page", "Page"), ("version", "App version"), ("viewport", "Screen"), ("standalone", "Installed"), ("language", "Language"),
+            ("viewport", "Screen"), ("standalone", "Installed"), ("language", "Language"),
             ("theme", "Theme"), ("localTime", "Their time"), ("traceId", "Trace"), ("userAgent", "Browser"),
         })
         {
@@ -71,8 +75,9 @@ public static class ReportDetails
             var row = saved?.ElementAtOrDefault(i);
             var changed = row is { Included: true } && row.Corrections != ParseCorrection.None;
             return new ParsedFood(s.Description, $"{s.MatchedName ?? Estimate}, {Grams(s.Grams)}, {Energy(s.Per100, s.Grams)}",
-                row is null ? "Not saved" : !row.Included ? "Left out" : changed ? AdminWords.OfCorrections(row.Corrections) : "Saved as suggested",
-                row is { Included: false } || changed, ratedItem == i, changed ? Compare(s, row!, run.SavedFoods) : []);
+                row is null ? "" : !row.Included ? "Left out" : changed ? AdminWords.OfCorrections(row.Corrections) : "Saved as suggested",
+                row is { Included: false } || changed, ratedItem == i, changed ? Compare(s, row!, run.SavedFoods) : [],
+                [.. new[] { s.FoodItemId, row is { Included: true } ? row.FoodItemId : null }.OfType<int>().Distinct()]);
         })];
     }
 

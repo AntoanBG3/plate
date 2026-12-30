@@ -77,7 +77,7 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
             person = (await db.LabelScans.IgnoreQueryFilters().FirstAsync(s => s.Id == scan)).UserId;
         }
 
-        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/errors", "/admin/changelog", "/admin/audit" })
+        foreach (var path in new[] { "/admin/feedback/1", "/admin/errors/1", $"/admin/parses/{parse}", $"/admin/labels/{scan}", $"/admin/foods/{food}", $"/admin/users/{person}", "/admin/invites", "/admin/ai/eval", "/admin/ai/model/parser", "/admin/ai/spending", "/admin/ai/key", "/admin/usage", "/admin/services", "/admin/changelog", "/admin/audit" })
         {
             await phone.FitsAsync(path, ".topbar-back, main .admin-opened .btn");
         }
@@ -135,6 +135,120 @@ public class AdminPagesTests(E2EFixture app) : IClassFixture<E2EFixture>
         new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin?area=CaloriesAndMaintenance", "what was left empty stays out of the address");
         await phone.NavigateByAsync(() => phone.TapAsync(".admin-chip"));
         new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_leads_to_the_same_place_in_a_list_its_form_filtered(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        await phone.TapAsync(".admin-find > summary");
+        await phone.Page.Locator("select[name=status]").SelectOptionAsync("all");
+        await phone.Page.Locator(".admin-find input[name=q]").FillAsync("calories on Today");
+        await phone.NavigateByAsync(() => phone.TapAsync(".admin-find button[type=submit]"));
+        var row = phone.Page.Locator(".admin-list a.feedback-item", new() { HasText = "Report 20:" });
+        await row.ScrollIntoViewIfNeededAsync();
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(500);
+        await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
+        phone.ShouldHaveNoErrors();
+    }
+
+    /// <summary>The planned ones are folded in the list: unfolded, they are so again after Back.</summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_from_a_planned_report_leads_to_its_place_among_the_planned_ones(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        await using (var db = app.Db.CreateContext(null))
+        {
+            var reporter = await db.Users.Select(u => u.Id).FirstAsync();
+            db.Feedback.AddRange(Enumerable.Range(1, 15).Select(i => new Feedback
+            {
+                ClientId = Guid.NewGuid(), UserId = reporter, CreatedAt = DateTimeOffset.UtcNow.AddDays(-9).AddHours(-i), Status = FeedbackStatus.Planned, Area = FeedbackArea.Templates, Message = $"Plan {i}: folders",
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        try
+        {
+            await phone.GoAsync("/admin");
+            await phone.TapAsync("#find > summary");
+            await phone.TapAsync("#planned > summary");
+            var row = phone.Page.Locator("#planned a.feedback-item", new() { HasText = "Plan 12:" });
+            await row.ScrollIntoViewIfNeededAsync();
+            var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+            await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+            await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+            await ShouldBeThereAsync();
+            await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("() => history.forward()"));
+            await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("() => history.back()"));
+            await ShouldBeThereAsync();
+            phone.ShouldHaveNoErrors();
+
+            async Task ShouldBeThereAsync()
+            {
+                (await phone.Page.Locator("#planned").GetAttributeAsync("open")).Should().NotBeNull();
+                (await phone.Page.Locator("#find").GetAttributeAsync("open")).Should().NotBeNull();
+                (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
+            }
+        }
+        finally
+        {
+            await using var db = app.Db.CreateContext(null);
+            await db.Feedback.IgnoreQueryFilters().Where(f => f.Status == FeedbackStatus.Planned).ExecuteDeleteAsync();
+        }
+    }
+
+    /// <summary>What an action left to say stands as far from the bar above it as from the words under it.</summary>
+    [Theory]
+    [InlineData(E2EFixture.WebKit, 390)]
+    [InlineData(E2EFixture.Chromium, 1280)]
+    public async Task A_notice_isnt_against_the_bar(string browser, int width)
+    {
+        await using var phone = await UnlockedAsync(browser, width);
+        foreach (var path in new[] { "/admin/people", "/settings", "/train/templates" })
+        {
+            await phone.GoAsync(path);
+            var gaps = await phone.Page.EvaluateAsync<double[]>("""
+                () => {
+                    const main = document.getElementById("main");
+                    main.insertAdjacentHTML("afterbegin", '<div class="banner is-success" style="animation: none"><span>Saved.</span></div>');
+                    const words = document.createRange();
+                    words.selectNodeContents(main.querySelector(".mode-tab.is-active span, .large-title"));
+                    const box = main.querySelector(".banner").getBoundingClientRect();
+                    return [box.top - document.querySelector(".topbar").getBoundingClientRect().bottom, words.getBoundingClientRect().top - box.bottom];
+                }
+                """);
+            gaps[0].Should().BeGreaterThanOrEqualTo(12, path);
+            gaps[1].Should().BeApproximately(gaps[0] + 4, 5, path);
+        }
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_from_the_third_report_in_a_row_leads_to_the_list_where_it_was(string browser)
+    {
+        await using var phone = await UnlockedAsync(browser, 390);
+        var row = phone.Page.Locator(".admin-list a.feedback-item", new() { HasText = "Report 20:" });
+        await row.ScrollIntoViewIfNeededAsync();
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(500);
+        // Not a tap, which may scroll first.
+        await phone.NavigateByAsync(() => row.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar [aria-label=Next]"));
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar [aria-label=Next]"));
+        (await phone.Page.Locator(".admin-opened .admin-text").First.InnerTextAsync()).Should().StartWith("Report 22:");
+
+        await phone.NavigateByAsync(() => phone.TapAsync(".topbar-back"));
+        new Uri(phone.Page.Url).PathAndQuery.Should().Be("/admin");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 2);
         phone.ShouldHaveNoErrors();
     }
 

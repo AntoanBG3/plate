@@ -14,19 +14,19 @@ namespace Plate.Web.Controllers;
 public class AdminLabelsController(LabelScanReport labels, FoodAdmin foods, TimeProvider time) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> List(string? since, bool edited, bool failed, CancellationToken ct) => View(await ScansAsync(since, edited, failed, ct));
+    public async Task<IActionResult> List(string? since, CancellationToken ct, LabelScanFilter show = LabelScanFilter.Problems) => View(await ScansAsync(since, show, ct));
 
-    private async Task<AdminLabelList> ScansAsync(string? since, bool edited, bool failed, CancellationToken ct)
+    private async Task<AdminLabelList> ScansAsync(string? since, LabelScanFilter show, CancellationToken ct)
     {
         since ??= AdminLabelList.DefaultSince;
-        return new AdminLabelList(since, edited, failed, await labels.ListAsync(Since(since), edited, failed, 100, ct));
+        return new AdminLabelList(since, show, await labels.ListAsync(Since(since), show, 100, ct));
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Scan(int id, string? since, bool edited, bool failed, CancellationToken ct)
+    public async Task<IActionResult> Scan(int id, string? since, CancellationToken ct, LabelScanFilter show = LabelScanFilter.Problems)
     {
         var scan = await labels.GetAsync(id, ct) ?? throw new NotFoundException();
-        ViewData["List"] = new AdminList("_Labels", await ScansAsync(since, edited, failed, ct), $"{id}");
+        ViewData["List"] = new AdminList("_Labels", await ScansAsync(since, show, ct), $"{id}");
         return View(new AdminLabelScan(scan, AdminUnlock.Current(HttpContext)?.IsConfirmed(time.GetUtcNow()) == true,
             scan.FoodItemId is { } food && await foods.HasPageAsync(food, ct) ? food : null));
     }

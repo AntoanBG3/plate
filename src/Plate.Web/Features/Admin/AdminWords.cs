@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Web.Data;
 using Plate.Web.Features.Counting;
 using Plate.Web.Features.Feedback;
 using Plate.Web.Features.Localization;
@@ -37,15 +39,10 @@ public static class AdminWords
         return words.Length == 0 ? "" : char.ToUpperInvariant(words[0]) + words[1..];
     }
 
-    /// <summary>What somebody wrote; for a rating without words, what was typed and what was wrong with it.</summary>
+    /// <summary>What somebody wrote, or for a rating without words what was wrong; then the meal that was rated.</summary>
     public static string OfReport(FeedbackRow report, string? meal)
     {
-        if (report.Message is not null)
-        {
-            return report.Message;
-        }
-
-        var words = string.Join(": ", new[] { meal is null ? null : $"“{meal}”", report.Reasons == ParseReason.None ? null : Of(report.Reasons).ToLowerInvariant() }.OfType<string>());
+        var words = string.Join(": ", new[] { report.Message ?? (report.Reasons == ParseReason.None ? null : Of(report.Reasons)), meal is null ? null : $"“{meal}”" }.OfType<string>());
         return words.Length > 0 ? words : "No message";
     }
 
@@ -99,9 +96,58 @@ public static class AdminWords
     /// <summary>"once", "6 times".</summary>
     public static string Times(int count) => count == 1 ? "once" : $"{count} times";
 
-    /// <summary>"Shared food change" for the audit log's shared-food-change.</summary>
-    public static string OfAction(string action) =>
-        action.Length == 0 ? "" : char.ToUpperInvariant(action[0]) + action[1..].Replace('-', ' ');
+    /// <summary>"Invalid", "Operation", "Exception": the parts a long name of the code may be broken between.</summary>
+    public static string[] Parts(string name) => Regex.Split(name, "(?<=[a-z])(?=[A-Z])");
+
+    /// <summary>An entry of the audit log: "Invite made: Ivan from the gym", and what else there is to say about it.</summary>
+    public static (string What, string? Detail) OfAudit(AdminAudit entry)
+    {
+        var (target, detail) = (entry.Target, entry.Detail?.Replace(" -> ", " to "));
+        string With(string words) => target is null ? words : $"{words}: {target}";
+        string Task(string of) => target is null ? $"Model {of}" : $"{OfTask(target)}: {of}";
+        return entry.Action switch
+        {
+            AuditActions.Unlock => ("Unlocked", detail),
+            AuditActions.UnlockFailed => ("Failed unlock", detail),
+            AuditActions.Lock => ("Locked", detail),
+            AuditActions.KeySet => ("OpenRouter key saved", detail),
+            AuditActions.KeyTest => (Task("checked"), detail),
+            AuditActions.KeyRemove => ("OpenRouter key removed", detail),
+            AuditActions.ModelSet => (Task("another model"), detail),
+            AuditActions.EffortSet => (Task("another effort"), detail),
+            // "feedback #2" and "NeedsInfo, reply" as they are stored.
+            AuditActions.Status when target is not null => ((target.StartsWith("feedback") ? "Report" + target["feedback".Length..] : char.ToUpperInvariant(target[0]) + target[1..]),
+                detail?.Replace(nameof(FeedbackStatus.NeedsInfo), Of(FeedbackStatus.NeedsInfo)).Replace(nameof(FeedbackStatus.WontFix), Of(FeedbackStatus.WontFix))),
+            AuditActions.ChangelogAdd => ("What's new posted", detail),
+            AuditActions.ChangelogRemove => ("What's new removed", detail),
+            AuditActions.Eval => ("Model tried", detail),
+            AuditActions.ExportCases => ("Regression cases downloaded", detail),
+            AuditActions.RoleGrant => (With("Role given"), detail),
+            AuditActions.RoleRevoke => (With("Role taken away"), detail),
+            // The target of an invite and the detail of a reset link are ids that no page shows.
+            AuditActions.InviteCreate => (detail is null ? "Invite made" : $"Invite made: {detail}", null),
+            AuditActions.InviteRevoke => (detail is null ? "Invite revoked" : $"Invite revoked: {detail}", null),
+            AuditActions.InviteRedeem => (With("Invite used"), detail),
+            AuditActions.PasswordReset => (With("Password reset"), detail),
+            AuditActions.PasswordResetLinkCreate => (With("Reset link made"), null),
+            AuditActions.PasswordResetLinkRevoke => (With("Reset link revoked"), null),
+            AuditActions.PasswordResetLinkUse => (With("Reset link used"), null),
+            AuditActions.UserUpdate => (With("Account changed"), detail),
+            AuditActions.UserDelete => (detail is null ? "Account deleted" : $"Account deleted: {detail}", null),
+            AuditActions.LabelPhotoDownload => (With("Photo opened"), detail),
+            AuditActions.BarcodeRefresh => (With("Product fetched again"), detail),
+            AuditActions.CategoryFill => ("Food categories filled in", detail),
+            AuditActions.WarmShortNames => (With("Food names translated"), detail),
+            AuditActions.SharedFoodChange => (With("Shared food changed"), detail),
+            AuditActions.SharedFoodUnshare => (With("Food no longer shared"), detail),
+            AuditActions.SharedFoodRemove => (With("Shared food removed"), detail),
+            { Length: > 0 } other => (With(char.ToUpperInvariant(other[0]) + other[1..].Replace('-', ' ')), detail),
+            _ => (With(""), detail),
+        };
+    }
+
+    /// <summary>Why a model gave nothing, without the advice that is for somebody who was adding food.</summary>
+    public static string OfFailure(string error) => error.Replace(" Enter the food by hand.", "").Replace(" Въведи храната ръчно.", "");
 
     /// <summary>"7 days" for the filters' 7d.</summary>
     public static string Period(string since) => since switch

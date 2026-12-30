@@ -1,18 +1,29 @@
 @model List<ParsedFood>
+@* What was suggested for each food and what became of it, with the way to the foods that can be corrected (FoodPages). *@
+@{
+    var pages = ViewData["FoodPages"] as IReadOnlyDictionary<int, string>;
+}
 @foreach (var food in Model)
 {
-    <div class="row@(food.Rated ? " is-rated" : "")">
+    <div class="row">
         <div class="row-main">
-            <span class="row-title" style="display: block">@food.Name@if (food.Rated) {<text> </text><span class="chip check">This one</span>}</span>
+            <span class="row-title" style="display: block">@food.Name</span>
             @if (food.Values.Count == 0)
             {
                 <span class="row-sub admin-text" style="display: block">@food.Suggested</span>
+                @if (food.Outcome.Length > 0)
+                {
+                    <span class="row-sub@(food.Changed ? " is-changed" : "")" style="display: block">@food.Outcome</span>
+                }
             }
-            <span class="row-sub@(food.Changed ? " is-changed" : "")" style="display: block">@food.Outcome</span>
-            @if (food.Values.Count > 0)
+            else
             {
                 <partial name="_AdminCompare" model='("Suggested", food.Values)' />
             }
         </div>
     </div>
+    @foreach (var id in food.Foods.Where(id => pages?.ContainsKey(id) == true))
+    {
+        <a class="row row-link" href="@AdminReturn.To($"/admin/foods/{id}", Context.Request)"><span class="row-main">Correct “@pages![id]”</span>@Ui.Icon("chevron", "row-chevron")</a>
+    }
 }

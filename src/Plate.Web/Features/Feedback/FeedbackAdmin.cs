@@ -18,17 +18,18 @@ public record FeedbackDetail(FeedbackRow Row, string? Reply, string? FixedInVers
 
 public record ParseRunDetail(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, string? AiModel, string? MatchModel, int ParserMs, int MatchMs,
     string? ParserError, JsonNode? Parsed, JsonNode? Resolved, JsonNode? Saved, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt,
-    IReadOnlyList<(int? Item, FeedbackRating? Rating, ParseReason Reasons, string? Message)> Ratings, int? NamerMs = null, int? TotalMs = null, int? EstimateMs = null,
+    IReadOnlyList<(int Id, int? Item, FeedbackRating? Rating, ParseReason Reasons, string? Message)> Ratings, int? NamerMs = null, int? TotalMs = null, int? EstimateMs = null,
     bool FromPhoto = false, IReadOnlyDictionary<int, string>? SavedFoods = null);
 
 /// <summary>A report as it was before an answer, and when that was given.</summary>
-public record ReportBefore(int Id, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
+public record ReportBefore(int Id, DateTimeOffset CreatedAt, FeedbackStatus Status, string? Reply, DateTimeOffset? StatusChangedAt, string? FixedInVersion, DateTimeOffset AnsweredAt);
 
 /// <summary>An error as it was before it was marked dealt with (<paramref name="AnsweredAt"/>) or opened again (null).</summary>
 public record ErrorBefore(int Id, DateTimeOffset? DealtWithAt, string? DealtWithVersion, DateTimeOffset? AnsweredAt);
 
 /// <summary>A parse run in a list.</summary>
-public record ParseRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt, int Ratings);
+/// <param name="Rated">Down when any of its ratings is.</param>
+public record ParseRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Text, ParseCorrection Corrections, DateTimeOffset? ConfirmedAt, FeedbackRating? Rated);
 
 /// <summary>What the user's actions say about one parsed item.</summary>
 public static class EvalVerdict
@@ -244,7 +245,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             return null;
         }
 
-        var before = new ReportBefore(id, f.Status, f.Reply, f.StatusChangedAt, f.FixedInVersion, Now());
+        var before = new ReportBefore(id, f.CreatedAt, f.Status, f.Reply, f.StatusChangedAt, f.FixedInVersion, Now());
         f.Status = status;
         if (!string.IsNullOrWhiteSpace(reply))
         {
@@ -334,7 +335,7 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
             .ExecuteUpdateAsync(u => u.SetProperty(f => f.Status, FeedbackStatus.Seen), ct);
         if (changed > 0)
         {
-            await audit.WriteAsync(AuditActions.Status, $"feedback #{id}", "Seen (opened)", ct);
+            await audit.WriteAsync(AuditActions.Status, $"feedback #{id}", AdminAuditLog.Opened, ct);
         }
     }
 
@@ -349,11 +350,11 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var ratings = await AllFeedback.AsNoTracking()
             .Where(f => f.ParseRunId == id)
             .OrderBy(f => f.CreatedAt)
-            .Select(f => new { f.ParseItemIndex, f.Rating, f.Reasons, f.Message })
+            .Select(f => new { f.Id, f.ParseItemIndex, f.Rating, f.Reasons, f.Message })
             .ToListAsync(ct);
         return new ParseRunDetail(run.Id, run.CreatedAt, await ReporterAsync(run.UserId, ct), run.Text, run.AiModel, run.MatchModel, run.ParserMs, run.MatchMs,
             run.ParserError, JsonNode.Parse(run.Parsed), JsonNode.Parse(run.Resolved), run.Saved is null ? null : JsonNode.Parse(run.Saved),
-            run.Corrections, run.ConfirmedAt, ratings.Select(r => (r.ParseItemIndex, r.Rating, r.Reasons, r.Message)).ToList(), run.NamerMs, run.TotalMs, run.EstimateMs, run.FromPhoto,
+            run.Corrections, run.ConfirmedAt, ratings.Select(r => (r.Id, r.ParseItemIndex, r.Rating, r.Reasons, r.Message)).ToList(), run.NamerMs, run.TotalMs, run.EstimateMs, run.FromPhoto,
             await SavedFoodsAsync(run, ct));
     }
 
@@ -389,7 +390,8 @@ public class FeedbackAdmin(AppDbContext db, TimeProvider time, AdminAuditLog aud
         var ratings = AllFeedback;
         return await Latest(since, flaggedOnly, limit)
             .Select(r => new ParseRow(r.Id, r.CreatedAt, names.Where(p => p.UserId == r.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? "?",
-                r.Text, r.Corrections, r.ConfirmedAt, ratings.Count(f => f.ParseRunId == r.Id)))
+                r.Text, r.Corrections, r.ConfirmedAt, ratings.Any(f => f.ParseRunId == r.Id && f.Rating == FeedbackRating.Down) ? FeedbackRating.Down
+                    : ratings.Any(f => f.ParseRunId == r.Id && f.Rating == FeedbackRating.Up) ? FeedbackRating.Up : null))
             .ToListAsync(ct);
     }
 

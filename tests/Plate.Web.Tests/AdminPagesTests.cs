@@ -33,6 +33,7 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     [InlineData("/admin/foods", "/admin/food")]
     [InlineData("/admin/foods?q=rye%20bread", "/admin/food?q=rye%20bread")]
     [InlineData("/admin/users", "/admin/people")]
+    [InlineData("/admin/errors", "/admin?status=all&kind=Errors")]
     [InlineData("/admin/users/some-id/reset-link", "/admin/users/some-id")]
     public async Task The_earlier_addresses_lead_to_the_new_places(string from, string to)
     {
@@ -52,9 +53,9 @@ public class AdminPagesTests(PostgresFixture fixture) : IDisposable, IClassFixtu
     [InlineData("/admin/ai/spending", "AI")]
     [InlineData("/admin/ai/key", "AI")]
     [InlineData("/admin/system", "System")]
-    [InlineData("/admin/errors", "System")]
     [InlineData("/admin/changelog", "System")]
     [InlineData("/admin/usage", "System")]
+    [InlineData("/admin/services", "System")]
     [InlineData("/admin/audit", "System")]
     public async Task Every_page_shows_the_five_tabs_with_its_place_chosen(string path, string place)
     {

@@ -238,7 +238,9 @@
     document.addEventListener("pointerdown", (event) => {
         const link = event.target.closest("a[href]");
         // Before the passkey (passkey.js) the answer would be the unlock page, shown again after it.
-        const url = link?.hasAttribute("data-passkey") ? null : eligibleLink(link, event);
+        const wanted = link?.hasAttribute("data-passkey") ? null : eligibleLink(link, event);
+        // Opening a report marks it seen, so only a tap may ask for it, not a finger that goes on to scroll.
+        const url = wanted && /^\/admin\/feedback\/\d/.test(wanted.pathname) ? null : wanted;
         // An unsaved edit on this page is sent first (go), so a page fetched now could miss it.
         if (url && !(prefetched && prefetched.url === url.href) && !document.querySelector(".is-dirty")) {
             dropPrefetch();
@@ -367,12 +369,23 @@
             const row = el.querySelector(".is-open");
             if (kept.has(el.dataset.keepScroll)) {
                 el.scrollTop = kept.get(el.dataset.keepScroll);
-            } else if (row) {
-                el.scrollTop = row.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3;
+            }
+            const box = el.getBoundingClientRect(), at = row && row.getBoundingClientRect();
+            if (row && (at.bottom > box.bottom || at.bottom < box.top)) {
+                el.scrollTop += at.top - box.top - el.clientHeight / 3;
             }
         });
     }
     placeLists(new Map());
+
+    // What was unfolded in a list, by id: it comes back folded, and too short for the place the user was at.
+    const unfolded = () => Array.from(document.querySelectorAll("details[id][open]"), (el) => el.id);
+    const unfold = (ids) => ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el?.tagName === "DETAILS") {
+            el.open = true;
+        }
+    });
 
     // A form sent back with an error keeps the user's place (keepScroll), which can leave the message above the
     // screen while they look at the Save button, as if nothing happened. Bring the first visible error into view.
@@ -412,7 +425,7 @@
         }
     }
 
-    async function swapIn(doc, finalUrl, { push, isBack, scrollY, instant, same, swap, posted, isCurrent }) {
+    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, isCurrent }) {
         if (!isCurrent()) {
             return;
         }
@@ -470,11 +483,14 @@
             document.querySelectorAll("head [data-page-head]").forEach((el) => el.remove());
             doc.querySelectorAll("head [data-page-head]").forEach((el) => document.head.appendChild(el));
             document.title = doc.title;
+            // "from" is the page before this one in the history, for the admin area's back link.
             if (push) {
-                history.pushState({ gym: true }, "", finalUrl);
+                history.pushState({ gym: true, from: location.href }, "", finalUrl);
             } else {
-                history.replaceState({ gym: true }, "", finalUrl);
+                // Gone back to, a page keeps what was remembered, for the next time.
+                history.replaceState(Object.assign({}, isBack ? history.state : { from: history.state?.from }, { gym: true }), "", finalUrl);
             }
+            unfold(open);
             window.scrollTo(0, scrollY || 0);
             placeLists(lists);
             scrollToFocus();
@@ -486,7 +502,9 @@
             // A form sent back with an error marks the field to fix with autofocus, which a swap doesn't apply by itself.
             // Pages merely opened keep focus on main, so a link never pops up the keyboard.
             const field = posted && document.querySelector("#main [autofocus]");
-            (field || document.getElementById("main")).focus({ preventScroll: true });
+            // Beside its list, what a row opened is what comes next, not the list again.
+            const opened = document.querySelector(".admin-list")?.checkVisibility() && document.querySelector(".admin-opened[tabindex]");
+            (field || opened || document.getElementById("main")).focus({ preventScroll: true });
             document.dispatchEvent(new CustomEvent("gym:page", { detail: { nav } }));
         };
 
@@ -513,7 +531,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -524,8 +542,9 @@
     } } = {}) {
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
-        // Remember where we were, for Back.
-        history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY }), "");
+        // Remember where we were, for Back. After Back or Forward the entry is already the page being gone to.
+        const travel = isBack && !push;
+        if (!travel) history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY, open: unfolded() }), "");
         const slow = setTimeout(() => {
             if (isCurrent()) {
                 root.classList.add("is-navigating");
@@ -655,7 +674,7 @@
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
-            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, instant, same, swap, posted, isCurrent });
+            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, isCurrent });
         } catch (error) {
             if (!isCurrent()) {
                 return;
@@ -691,6 +710,12 @@
             return;
         }
         event.preventDefault();
+        // Back to an admin list that is the page before this one: as the phone's own Back, so it keeps its place. By the
+        // path alone, since a form writes the same filters in another order than the link.
+        if (a.closest(".topbar-back") && isAdmin(url) && history.state?.from && new URL(history.state.from).pathname === url.pathname) {
+            history.back();
+            return;
+        }
         if (a.closest(".tabbar")) {
             markActiveTab(url.pathname.split("/")[1] || "today");
         }
@@ -725,6 +750,7 @@
                 return sent;
             } : null,
             keepScroll: true,
+            push: !form.hasAttribute("data-replace"),
             // A form that changes the whole look (the theme) comes back without a page transition.
             instant: form.hasAttribute("data-instant"),
             // No answer: the change may or may not have been saved, so say so instead of sending it again.
@@ -742,6 +768,6 @@
     window.addEventListener("popstate", (event) => {
         const state = event.state || {};
         // After an iOS edge swipe the browser has already animated the page away; a second slide would replay it.
-        go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });
+        go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, open: state.open, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });
     });
 })();

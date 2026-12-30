@@ -41,26 +41,10 @@
             {
                 <div class="row">
                     <span class="row-main">@AdminWords.OfTotal(f.Name)<span class="meter small" aria-hidden="true" style="display: block"><i style="--p: @Math.Min(1, (double)f.Count / whole).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)"></i></span></span>
-                    <span class="row-value num">@f.Count</span>
+                    <span class="row-value num meter-value">@f.Count</span>
                 </div>
             }
         </div>
         <p class="section-footer">Times something was saved in the last @UsageAdmin.TotalDays days, over all accounts. A dictated meal counts under Voice and under Typed.</p>
-    </section>
-}
-@if (Model.Services.Count > 0)
-{
-    <section class="section">
-        <h2 class="section-title">Outside services</h2>
-        <div class="list">
-            @foreach (var s in Model.Services)
-            {
-                <div class="row">
-                    <span class="row-main">@AdminWords.OfTotal(s.Name)<span class="row-sub" style="display: block">@(s.Failures == 0 ? "none failed" : $"{s.Failures} failed"), @ReportDetails.Took(null, (int)(s.DurationMs / Math.Max(1, s.Count))) on average</span></span>
-                    <span class="row-value num">@s.Count</span>
-                </div>
-            }
-        </div>
-        <p class="section-footer">Requests in the last @UsageAdmin.TotalDays days.</p>
     </section>
 }

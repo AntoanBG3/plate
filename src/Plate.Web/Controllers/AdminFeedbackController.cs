@@ -17,7 +17,7 @@ namespace Plate.Web.Controllers;
 [Route("admin")]
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, SystemAdmin system, AdminAuditLog audit, AnswerUndo undo, TimeProvider time) : Controller
+public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, FoodAdmin foods, SystemAdmin system, AdminAuditLog audit, AnswerUndo undo, AiAdmin ai, TimeProvider time) : Controller
 {
     /// <summary>The area's first page: what waits for an answer, newest first.</summary>
     [HttpGet("")]
@@ -49,12 +49,18 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     [HttpGet("feedback/{id:int}")]
     public async Task<IActionResult> Report(int id, [FromQuery] AdminInboxFilter filter, CancellationToken ct)
     {
+        // Among the new ones only, this one leaves the list by being opened: its place and the next one are from before that.
+        var before = Query(filter).Status == nameof(FeedbackStatus.New) ? await InboxAsync(filter, ct) : null;
         await admin.MarkSeenAsync(id, ct);
         var detail = await admin.ShowAsync(id, ct) ?? throw new NotFoundException();
-        ViewData["List"] = new AdminList("_Inbox", await InboxAsync(filter, ct), $"feedback/{id}");
+        ViewData["List"] = new AdminList("_Inbox", before ?? await InboxAsync(filter, ct), $"feedback/{id}");
         ViewData["FoodId"] = await foods.AttachedAsync(detail.Context, ct);
+        ViewData["FoodPages"] = await FoodPagesAsync(detail.ParseRun, ct);
         return View(detail);
     }
+
+    private async Task<IReadOnlyDictionary<int, string>> FoodPagesAsync(ParseRunDetail? run, CancellationToken ct) =>
+        await foods.PagesAsync(run is null ? [] : ReportDetails.Foods(run, null).SelectMany(f => f.Foods), ct);
 
     /// <summary>Answers a report and goes on to the next one in the Inbox as it was filtered.</summary>
     [HttpPost("feedback/{id:int}/status")]
@@ -72,7 +78,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
             version = AppVersion.Current;
         }
 
-        var next = (await inbox.ReadAsync(Query(filter), ct)).After($"feedback/{id}");
+        var waiting = await inbox.ReadAsync(Query(filter), ct);
         var before = await admin.SetStatusAsync(id, status, reply, version, ct) ?? throw new NotFoundException();
         Offer($"{AdminWords.Of(status)}{(string.IsNullOrWhiteSpace(reply) || reply.Trim() == before.Reply ? "" : ", with your reply")}.",
             new GivenAnswer($"/admin/feedback/{id}{filter.Query}", Report: before, Reply: reply));
@@ -81,44 +87,48 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
             TempData[AdminList.FixedKey] = id;
         }
 
-        return Next(next, filter);
+        return Next(waiting.After($"feedback/{id}", before.CreatedAt), filter);
     }
 
-    /// <summary>An error group, beside the Inbox or, opened from System, beside that place's list.</summary>
     [HttpGet("errors/{id:int}")]
-    public async Task<IActionResult> Error(int id, string? from, [FromQuery] AdminInboxFilter filter, CancellationToken ct)
+    public async Task<IActionResult> Error(int id, [FromQuery] AdminInboxFilter filter, CancellationToken ct)
     {
         var error = await admin.ErrorAsync(id, ct) ?? throw new NotFoundException();
-        var fromSystem = from == AdminErrorPage.FromSystem;
-        ViewData["List"] = fromSystem ? await system.ListAsync(HttpContext, "errors", ct) : new AdminList("_Inbox", await InboxAsync(filter, ct), $"errors/{id}");
+        ViewData["List"] = new AdminList("_Inbox", await InboxAsync(filter, ct), $"errors/{id}");
         var week = await admin.ErrorCountsSinceAsync([id], time.GetUtcNow().AddDays(-7), ct);
-        return View(new AdminErrorPage(error, week.GetValueOrDefault(id), await admin.ErrorReportsAsync(id, ct), fromSystem, filter));
+        return View(new AdminErrorPage(error, week.GetValueOrDefault(id), await admin.ErrorReportsAsync(id, ct)));
     }
 
     [HttpPost("errors/{id:int}/dealt-with")]
     [EnableRateLimiting(RateLimits.Admin)]
-    public Task<IActionResult> DealtWith(int id, string? from, [FromQuery] AdminInboxFilter filter, CancellationToken ct) => SetErrorAsync(id, true, from, filter, ct);
+    public Task<IActionResult> DealtWith(int id, [FromQuery] AdminInboxFilter filter, CancellationToken ct) => SetErrorAsync(id, true, filter, ct);
 
     [HttpPost("errors/{id:int}/reopen")]
     [EnableRateLimiting(RateLimits.Admin)]
-    public Task<IActionResult> Reopen(int id, string? from, [FromQuery] AdminInboxFilter filter, CancellationToken ct) => SetErrorAsync(id, false, from, filter, ct);
+    public Task<IActionResult> Reopen(int id, [FromQuery] AdminInboxFilter filter, CancellationToken ct) => SetErrorAsync(id, false, filter, ct);
 
-    private async Task<IActionResult> SetErrorAsync(int id, bool dealtWith, string? from, AdminInboxFilter filter, CancellationToken ct)
+    private async Task<IActionResult> SetErrorAsync(int id, bool dealtWith, AdminInboxFilter filter, CancellationToken ct)
     {
-        var next = (await inbox.ReadAsync(Query(filter), ct)).After($"errors/{id}");
+        var waiting = await inbox.ReadAsync(Query(filter), ct);
+        var error = await admin.ErrorAsync(id, ct) ?? throw new NotFoundException();
         var before = await admin.SetErrorAsync(id, dealtWith, ct) ?? throw new NotFoundException();
-        var page = AdminErrorPage.Url(id, from == AdminErrorPage.FromSystem, filter);
+        var page = $"/admin/errors/{id}{filter.Query}";
         Offer(dealtWith ? "Dealt with." : "Open again.", new GivenAnswer(page, Error: before));
-        return !dealtWith ? Redirect(page) : from == AdminErrorPage.FromSystem ? Redirect("/admin/errors") : Next(next, filter);
+        return dealtWith ? Next(waiting.After($"errors/{id}", error.LastSeenAt), filter) : Redirect(page);
     }
 
-    /// <summary>Takes back an answer given a moment ago and returns to its page, with the reply that was typed.</summary>
+    /// <summary>Takes back an answer or a picked model from a moment ago and returns to its page, with the reply that was typed.</summary>
     [HttpPost("undo/{name:guid}")]
     [EnableRateLimiting(RateLimits.Admin)]
     public async Task<IActionResult> Undo(Guid name, CancellationToken ct)
     {
         var given = undo.Take(name) ?? throw new NotFoundException();
-        var undone = given.Report is { } report ? await admin.UndoStatusAsync(report, ct) : await admin.UndoErrorAsync(given.Error!, ct);
+        var undone = given switch
+        {
+            { Report: { } report } => await admin.UndoStatusAsync(report, ct),
+            { Model: { } model } => await ai.UndoModelAsync(model, ct),
+            _ => await admin.UndoErrorAsync(given.Error!, ct),
+        };
         if (!undone)
         {
             TempData.Info(new Core.Text.LocalText("It has changed again since, so nothing was undone."));
@@ -159,6 +169,7 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
     {
         var run = await admin.ParseRunAsync(id, ct) ?? throw new NotFoundException();
         ViewData["List"] = new AdminList("_Parses", await ParsesAsync(flagged, since, ct), $"{id}");
+        ViewData["FoodPages"] = await FoodPagesAsync(run, ct);
         return View(run);
     }
 
@@ -179,17 +190,14 @@ public class AdminFeedbackController(FeedbackAdmin admin, FeedbackInbox inbox, F
         return File(Encoding.UTF8.GetBytes(body.ToString()), "application/x-ndjson", $"parse-corrections-{time.GetUtcNow():yyyy-MM-dd}.jsonl");
     }
 
+    /// <summary>The errors' earlier list: they are the Inbox's, with those dealt with.</summary>
     [HttpGet("errors")]
-    public async Task<IActionResult> Errors(string? since, CancellationToken ct)
-    {
-        ViewData["List"] = await system.ListAsync(HttpContext, "errors", ct);
-        return View(new AdminErrorList(since ?? "7d", await admin.ErrorsAsync(Since(since ?? "7d"), ct)));
-    }
+    public IActionResult OldErrors() => Redirect(AdminInbox.ErrorsUrl);
 
     [HttpGet("changelog")]
     public async Task<IActionResult> Changelog(CancellationToken ct)
     {
-        ViewData["List"] = await system.ListAsync(HttpContext, "changelog", ct);
+        ViewData["List"] = await system.ListAsync("changelog", ct);
         return View(await admin.ChangelogAsync(50, ct));
     }
 

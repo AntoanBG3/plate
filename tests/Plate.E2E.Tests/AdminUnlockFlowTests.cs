@@ -93,8 +93,6 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var phone = await DevAsync(E2EFixture.Chromium, 390);
         await phone.GoAsync("/admin/unlock?returnUrl=%2Fadmin%2Fpeople");
         await phone.Page.WaitForURLAsync("**/admin/people");
-        await PasskeyWasUsedAsync(phone, TimeSpan.FromMinutes(20));
-        await phone.GoAsync("/admin/people");
 
         string id;
         await using (var db = app.Db.CreateContext(null))
@@ -102,7 +100,11 @@ public class AdminUnlockFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
             id = await db.Users.Where(u => u.Email == targetEmail).Select(u => u.Id).SingleAsync();
         }
 
-        await phone.NavigateByAsync(() => phone.Page.Locator($".row-link[href='/admin/users/{id}']").TapAsync());
+        // With a link open already, another one asks first.
+        await phone.GoAsync($"/admin/users/{id}");
+        await phone.NavigateByAsync(() => phone.TapAsync("form[action$='/reset-link'] button"));
+        await PasskeyWasUsedAsync(phone, TimeSpan.FromMinutes(20));
+        await phone.GoAsync($"/admin/users/{id}");
         await phone.TapAsync("form[action$='/reset-link'] button");
         var sheet = phone.Page.Locator("#confirm-sheet");
         await sheet.Locator(".sheet-panel").WaitForAsync();

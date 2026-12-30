@@ -390,7 +390,7 @@ ssh -t wizard docker exec -it plate-app dotnet Plate.Web.dll delete-user --email
 
 ### Admin
 
-The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (spending, models with their correction rates, reasoning effort, trying a model on saved meals, the key) and **System** (use of the app, error groups, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
+The web admin area at `/admin` (**Settings → Admin**) has five tabs: **Inbox** (reports, meals rated down and errors that wait for an answer, answered there with Undo), **Food** (corrections to shared foods, parse runs, label scans), **People** (accounts, one-time password reset links for non-`Dev` accounts, invites), **AI** (spending, models with their correction rates, reasoning effort, trying a model on saved meals, the key) and **System** (use of the app, open errors, outside services, What's new entries, the audit log, Lock now). On a wide screen, what you open stands beside its list. Accounts without the `Dev` role receive `404`.
 
 Access requires all three layers:
 
@@ -412,7 +412,7 @@ CF_ACCESS_AUD=<aud-tag>
 
    Restart with `docker compose -f docker/docker-compose.yml up -d`. Plate validates `Cf-Access-Jwt-Assertion` itself and disables `/admin` in Production until both variables are set. Verify that `curl -sI https://plate.peychev.uk/admin` redirects to Cloudflare Access.
 
-3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. The Admin row in Settings asks for it at the tap. The unlock lasts 12 hours after the last admin page (7 days maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. Changing the key, reset links, account changes, invites and downloads ask for a passkey again unless one was used in the last 10 minutes. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
+3. **Passkey unlock:** `/admin/unlock` requires user-verified Face ID / Touch ID from one of your account's passkeys. **Admin** in the top bar of Settings asks for it at the tap. The unlock lasts 12 hours after the last admin page (7 days maximum), sends a Telegram notice, and ends on Lock now, log out, or password change. Changing the key, reset links, account changes, invites and downloads ask for a passkey again unless one was used in the last 10 minutes. If the Cloudflare Access login does not return to the installed home-screen app on iOS, open `https://plate.peychev.uk/admin` in Safari.
 
 ### AI models, label photos and voice input
 

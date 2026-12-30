@@ -17,7 +17,7 @@ namespace Plate.Web.Controllers;
 [Authorize(Policy = AdminPolicy.Name)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelAccuracyReport accuracy, FeedbackAdmin feedback, UsageAdmin usage, EvalJobs evals,
-    AdminAuditLog audit, Localizer localizer, TimeProvider time) : Controller
+    AnswerUndo undo, AdminAuditLog audit, Localizer localizer, TimeProvider time) : Controller
 {
     /// <summary>The page the key is on, and where its forms lead back to.</summary>
     private const string KeyPage = "/admin/ai/key";
@@ -146,14 +146,17 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
             return NotFound();
         }
 
-        await ai.SetModelAsync(t, modelId ?? "", ct);
+        var picked = modelId ?? "";
+        var before = await ai.SetModelAsync(t, picked, ct);
+        // The default picked by its own name is a change too: from then on a new default doesn't count.
+        var back = before.Saved.Before == picked ? null : undo.Keep(new GivenAnswer("/admin/ai", Model: before));
         if (await openRouter.GetKeyAsync(ct) is null || (t != AiTask.Parser && modelId == AiTasks.Off))
         {
-            TempData.Notice("Model saved.");
+            Done("Model saved.", back);
         }
         else
         {
-            Report(await ai.TestAsync(t, ct), t switch
+            var works = t switch
             {
                 AiTask.Parser => "Model saved: food parsing works.",
                 AiTask.Matcher => "Model saved: food matching works.",
@@ -163,7 +166,13 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
                 AiTask.Transcriber => "Model saved: voice input works.",
                 AiTask.Photo => "Model saved: meal photos work.",
                 _ => "Model saved: label reading works.",
-            }, "Model saved, but it doesn't work yet: {0}");
+            };
+            var error = await ai.TestAsync(t, ct);
+            Done(error is null ? works : "Model saved.", back);
+            if (error is not null)
+            {
+                Report(error, works, "It doesn't work yet: {0}");
+            }
         }
 
         return Redirect("/admin/ai");
@@ -222,6 +231,19 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         return Redirect("/admin/ai/eval");
     }
 
+    /// <summary>Says that a pick was saved, with Undo in the toast when it changed something.</summary>
+    private void Done(string text, string? back)
+    {
+        if (back is null)
+        {
+            TempData.Notice(text);
+        }
+        else
+        {
+            TempData.Undo(new LocalText(text), back);
+        }
+    }
+
     private void Report(LocalText? error, string works, string fails)
     {
         if (error is null)
@@ -231,7 +253,7 @@ public class AdminAiController(OpenRouterSettings openRouter, AiAdmin ai, ModelA
         else
         {
             // The error is a whole sentence, translated here because TempData carries plain text.
-            TempData.Error(new LocalText(fails, localizer[error]));
+            TempData.Error(new LocalText(fails, AdminWords.OfFailure(localizer[error])));
         }
     }
 }

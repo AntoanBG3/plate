@@ -104,6 +104,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .topbar:not(.is-compact):not(.always-title) { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, max-content); }
 .topbar-leading { justify-self: start; display: flex; min-width: 0; max-width: 100%; }
 .topbar-trailing { justify-self: end; display: flex; align-items: center; gap: var(--s-1); }
+.topbar-trailing > .footnote:last-child { margin-right: var(--s-2); }
 .topbar-back {
     display: flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 var(--s-2) 0 var(--s-1);
     color: var(--accent-text); white-space: nowrap; overflow: hidden; min-width: 0; max-width: 100%;
@@ -339,17 +340,26 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .mode-bar { position: absolute; z-index: 1; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px var(--s-2); border-radius: 999px; font-size: var(--text-caption); font-weight: var(--weight-semibold); white-space: nowrap; background: var(--fill); color: var(--label-2); }
-.chip.good { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
-.chip.check { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+.chip.good { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.chip.check { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); }
 .chip.ai { background: var(--accent-soft); color: var(--accent-text); }
 
 /* ---------- banners, toast, empty states ---------- */
 
 .banner {
-    display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4);
+    display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); margin-bottom: var(--s-5);
     border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-card); font-size: var(--text-subhead);
 }
-.banner .icon { width: 20px; height: 20px; margin-top: 1px; color: var(--label-2); }
+/* What an action left to say, first on its page: as far from the words of the top bar as from what follows it. */
+.page > .banner { margin-top: var(--s-3); }
+.page > .banner + .banner { margin-top: calc(-1 * var(--s-3)); }
+.page > .banner + .section, .page > .banner + [hidden] + .section { margin-top: 0; }
+/* The words of tabs start lower in their box than a title does. */
+.page > .banner ~ .admin > .mode-tabs { margin-top: calc(-1 * var(--s-2)); }
+/* The admin lists have the bar's edge above them from the start, which is nearer than its words. */
+.page > .banner:has(~ .admin:not(.has-opened)) { margin-top: var(--s-4); }
+.page > .banner ~ .admin:not(.has-opened) > .mode-tabs { margin-top: -15px; }
+.banner .icon { width: 20px; height: 1lh; color: var(--label-2); }
 .banner.is-error .icon { color: var(--destructive); }
 .banner.is-success .icon { color: var(--success); }
 .banner.is-pending .icon { color: var(--accent); }
@@ -479,6 +489,8 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .auth-icon { width: 72px; height: 72px; border-radius: 16px; margin: 0 auto var(--s-5); box-shadow: var(--shadow-float); }
 .auth .subhead { margin-top: var(--s-1); }
 .auth-form { margin-top: var(--s-7); text-align: left; }
+.auth-form > .list + .btn { margin-top: var(--s-5); }
+.auth .banner { margin-top: var(--s-5); text-align: left; }
 .auth .banner + .auth-form { margin-top: 0; }
 .auth .section-footer { margin-top: var(--s-4); text-wrap: balance; }
 .auth-lang { display: flex; justify-content: center; gap: var(--s-2); margin-top: var(--s-4); }
@@ -1038,7 +1050,7 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
     mask-image: linear-gradient(to bottom, var(--fade-start, #000) 0, #000 16px, #000 calc(100% - 16px), var(--fade-end, #000) 100%);
 }
 /* The app's "are you sure" sheet (site.js). */
-.confirm-text { margin: var(--s-2) var(--s-2) var(--s-5); font-size: var(--text-body); text-align: center; color: var(--label); }
+.confirm-text { overflow-wrap: anywhere; margin: var(--s-2) var(--s-2) var(--s-5); font-size: var(--text-body); text-align: center; color: var(--label); }
 .menu .icon { width: 20px; height: 20px; }
 /* A list's overflow clip would hide a menu that drops below its row, so round the end rows instead. */
 .list:has(.menu-wrap) { overflow: visible; }
@@ -1334,28 +1346,31 @@ html.is-navigating #main:not(:has(form.is-busy)) { opacity: 0.72; transition: op
 .install-card-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
 
 /* ---------- admin (SPEC 12) ---------- */
-.admin > .page-head { margin-bottom: var(--s-4); }
+.admin > .mode-tabs { margin-top: var(--s-1); }
 .admin-new { position: absolute; top: 12px; right: -10px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .admin-lists { margin-bottom: var(--s-3); }
 .admin-filters { margin-bottom: var(--s-4); }
 .admin-filters .filter-bar:first-child { margin-top: 0; }
-.admin-filters .filter-bar:has(.plate-choice + .plate-choice) { grid-template-columns: minmax(0, 1fr) auto auto; }
-.admin-filters .plate-choice span { width: 100%; font-weight: var(--weight-regular); font-size: var(--text-subhead); }
-.admin-filters .plate-choice { display: grid; }
+.admin-filters .btn { min-height: var(--tap); padding-block: 0; }
 :is(.admin-list, .admin-lists + *, .admin-filters + *) > .section:first-child, .admin-lists + .section { margin-top: 0; }
 /* On a phone what a row opens is a page of its own, without the list and the tabs. */
 @media (max-width: 1023.98px) {
-    .admin.has-opened > :is(.page-head, .mode-tabs), .admin.has-opened .admin-list, .admin-none { display: none; }
+    .admin.has-opened > .mode-tabs, .admin.has-opened .admin-list, .admin-none { display: none; }
+    .admin.has-opened > .admin-fixed { margin-top: var(--s-2); }
 }
 @media (min-width: 1024px) {
     body:not(.no-tabs):has(.admin-split) { --page-w: 1180px; }
     .admin-split { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: var(--gap); align-items: start; }
-    /* As high as the screen leaves under the title and the tabs. The padding keeps the cards' shadows from being cut. */
+    /* As high as the screen leaves under the tabs. The padding keeps the cards' shadows from being cut. */
     .admin-list {
-        position: sticky; top: calc(env(safe-area-inset-top) + 44px); max-height: calc(100dvh - env(safe-area-inset-top) - 188px); overflow-y: auto; overscroll-behavior: contain;
+        position: sticky; top: calc(env(safe-area-inset-top) + 44px); max-height: calc(100dvh - env(safe-area-inset-top) - 140px); overflow-y: auto; overscroll-behavior: contain;
         margin: -8px; padding: 8px;
     }
-    .admin-list .is-open { background: var(--accent-soft); }
+    .admin-list .row-link.is-open, .admin-list .row-link.is-open:hover, .admin-invite[aria-current] { background: var(--accent-soft); }
+    .admin-invite[aria-current] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    /* The opened page starts level with its list, and its title is a step below a page's. */
+    .admin-opened > .page-head { margin-top: 0; }
+    .admin-opened .large-title { font-size: var(--text-title-1); }
     .admin-none { padding: var(--s-9) var(--s-5); text-align: center; color: var(--label-2); }
 }
 .admin-pre {
@@ -1375,7 +1390,7 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-chip > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 6px var(--s-3); border-radius: 999px; background: var(--fill-strong); font-size: var(--text-subhead); overflow-wrap: anywhere; }
 .admin-chip .icon { flex: none; width: 12px; height: 12px; }
 .inbox-item { grid-template-columns: 30px minmax(0, 1fr); gap: var(--s-3); }
-.list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { left: calc(var(--s-4) + 30px + var(--s-3)); }
+.list > .inbox-item + .inbox-item::before, .admin-planned > .inbox-item::before { content: ""; position: absolute; top: 0; right: 0; border-top: 0.5px solid var(--separator); left: calc(var(--s-4) + 30px + var(--s-3)); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text .chip { flex: none; }
 .inbox-text time { white-space: nowrap; }
@@ -1389,9 +1404,22 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-more > summary .row-chevron { transition: transform var(--dur-small) var(--ease-out); }
 .admin-more[open] > summary .row-chevron { transform: rotate(90deg); }
 :is(.admin-find, .admin-more) > summary::-webkit-details-marker { display: none; }
+/* What ends a form that is folded in a row: a note, and the button as wide as the ones outside. */
+.admin-form-end { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); border-top: 0.5px solid var(--separator); }
+.admin-submit { margin-top: var(--s-4); }
+.admin-picked { color: var(--accent); flex: none; }
+.admin-search { margin-top: var(--s-5); }
+.admin-search:first-child, .admin-details:empty + .admin-search { margin-top: 0; }
+.admin-values { margin-top: var(--s-7); }
+.admin .meter-value { min-width: 4ch; }
+/* The word ends where a row's value does. */
+.admin :is(.row, .feedback-head) .btn-plain.is-destructive { margin-right: calc(-1 * var(--s-2)); }
+/* Its tap area may reach past the line of words it stands on. */
+.admin .feedback-head .btn-plain.is-destructive { margin-block: -10px; }
+.admin-opened:focus { outline: none; }
 .admin-more > .admin-pre { margin: 0; border-radius: 0; box-shadow: none; border-top: 0.5px solid var(--separator); }
 .admin-details button.row { width: 100%; text-align: left; }
-:is(.admin-details, .admin-foods) .row-sub.is-changed { color: var(--warning); }
+.admin .row-sub.is-changed { color: var(--warning); }
 .admin-compare { width: 100%; margin-top: var(--s-2); border-collapse: collapse; table-layout: fixed; font-size: var(--text-footnote); line-height: 1.38; }
 .admin-compare :is(th, td) { padding: 3px var(--s-2) 3px 0; text-align: left; vertical-align: top; font-weight: var(--weight-regular); color: var(--label-2); overflow-wrap: anywhere; hyphens: auto; }
 .admin-compare :is(th, td):first-child { width: 30%; }
@@ -1400,9 +1428,11 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-compare .is-changed td:last-child { color: var(--warning); font-weight: var(--weight-semibold); }
 .admin .stat { min-width: 0; padding-inline: var(--s-2); }
 .admin .field-row.stacked select { margin: 0; text-align: left; text-align-last: left; }
-.admin .section + .search-field { margin-top: var(--s-6); }
 .section-footer + .admin-details { margin-top: var(--s-4); }
+.list:has(> .admin-table) { overflow-x: auto; }
 .admin-table thead th:first-child { width: 42%; }
+.admin-table tfoot tr { border-top: 0.5px solid var(--separator); }
+.admin-table tfoot :is(th, td) { font-weight: var(--weight-semibold); }
 .admin-table .admin-text { hyphens: auto; }
 /* What was saved and what a tried model gives, each beside its name. */
 .admin-sides { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
@@ -1412,11 +1442,12 @@ details > .admin-pre { margin-top: var(--s-2); }
 .admin-answer { padding: var(--s-1) var(--s-4) var(--s-4); overflow: visible; }
 .admin-answer-head { display: flex; align-items: center; justify-content: space-between; }
 .admin-answer-head .menu-wrap { margin-right: -11px; }
-.admin-answer .btn-row { gap: var(--s-2); margin-top: var(--s-3); }
+.admin-answer .btn-row { flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.admin-answer .btn-row .btn { flex: 1 1 max-content; }
+.admin-answer .textarea::placeholder { color: var(--label-2); }
 .admin-answer .btn { min-width: 0; padding-inline: var(--s-1); font-size: var(--text-subhead); white-space: nowrap; }
 .admin-shot { display: block; }
 .admin-shot img { display: block; width: 100%; height: auto; }
-details > summary.section-title { cursor: pointer; }
 a.feedback-item { color: var(--label); text-decoration: none; }
 .field-row input.check-input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; }
 
@@ -1801,6 +1832,10 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     .mode-tabs { gap: var(--s-6); }
     .mode-tab, .mode-tab:first-child, .mode-tab:last-child { flex: none; }
     .mode-tab::before { content: none !important; }
+    /* Short words such as "AI" are wide enough to click: the space between the words belongs to the tabs. */
+    .admin > .mode-tabs { gap: 0; }
+    .admin .mode-tab { padding-inline: var(--s-3); }
+    .admin .mode-tab:first-child { margin-left: calc(-1 * var(--s-3)); }
     .review-bar { margin-inline: 0; padding-inline: 0; }
 
     /* A chart is as high as its card leaves it. */

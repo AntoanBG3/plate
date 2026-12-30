@@ -3,16 +3,16 @@
     var foods = ReportDetails.Foods(Model, null);
     ViewData["Title"] = Model.FromPhoto ? "Meal from a photo" : "Typed meal";
     ViewData["Place"] = AdminPlace.Food;
-    ViewData["BackUrl"] = "/admin/parses" + ((AdminParseList)((AdminList)ViewData["List"]!).Model).Query;
-    ViewData["BackLabel"] = "Parses";
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin/parses" + ((AdminParseList)((AdminList)ViewData["List"]!).Model).Query, "Parses");
+    ViewData["BackUrl"] = back.Url;
+    ViewData["BackLabel"] = back.Label;
 }
 <header class="page-head">
     <h1 class="large-title">@ViewData["Title"]</h1>
-    <p class="subhead">@Model.Reporter · @await When.ExactAsync(Model.CreatedAt)</p>
+    <p class="subhead">#@Model.Id · @Model.Reporter · @await When.ExactAsync(Model.CreatedAt)</p>
 </header>
 
 <section class="section">
-    <h2 class="section-title">Parse #@Model.Id</h2>
     <div class="list">
         <div class="feedback-item">
             @if (!string.IsNullOrWhiteSpace(Model.Text))
@@ -21,9 +21,9 @@
             }
             <p class="footnote">@if (Model.ConfirmedAt is null) {<span class="chip">Not saved</span>} else if (Model.Corrections == Plate.Core.Nutrition.ParseCorrection.None) {<span class="chip good">Saved as suggested</span>} else {<span class="chip check">Saved with changes</span>}</p>
         </div>
-        @foreach (var (item, rating, reasons, message) in Model.Ratings)
+        @foreach (var (id, item, rating, reasons, message) in Model.Ratings)
         {
-            <div class="row">
+            <a class="row row-link" href="@AdminReturn.To($"/admin/feedback/{id}", Context.Request)">
                 <span class="row-main">
                     <span class="row-title" style="display: block">@(item is { } n && foods.ElementAtOrDefault(n) is { } rated ? rated.Name : "The meal") was rated @AdminWords.Of(rating ?? FeedbackRating.Down).ToLowerInvariant()</span>
                     @if (reasons != ParseReason.None || message is not null)
@@ -31,7 +31,8 @@
                         <span class="row-sub admin-text" style="display: block">@string.Join(": ", new[] { reasons == ParseReason.None ? null : AdminWords.Of(reasons), message }.OfType<string>())</span>
                     }
                 </span>
-            </div>
+                @Ui.Icon("chevron", "row-chevron")
+            </a>
         }
     </div>
 </section>

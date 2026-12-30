@@ -5,7 +5,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Features.Feedback;
 
-public record LabelScanRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Model, int LatencyMs, string? Error, bool Saved, bool Edited, int PhotoCount);
+/// <param name="Food">The name of the food it was saved as, while there is one.</param>
+public record LabelScanRow(int Id, DateTimeOffset CreatedAt, string Reporter, string Model, int LatencyMs, string? Error, bool Saved, bool Edited, int PhotoCount, string? Food = null);
+
+/// <summary>Which scans a list has.</summary>
+public enum LabelScanFilter
+{
+    All,
+
+    /// <summary>Failed, or saved with changes.</summary>
+    Problems,
+    Edited,
+    Failed,
+}
 
 public record LabelScanDetail(LabelScanRow Scan, string? Reading, string? Values, string? Saved, int? FoodItemId);
 
@@ -20,18 +32,19 @@ public class LabelScanReport(AppDbContext db, AdminAuditLog audit)
 {
     private IQueryable<LabelScan> Scans => db.LabelScans.IgnoreQueryFilters().AsNoTracking();
 
-    public async Task<List<LabelScanRow>> ListAsync(DateTimeOffset since, bool editedOnly, bool failedOnly, int limit, CancellationToken ct)
+    public async Task<List<LabelScanRow>> ListAsync(DateTimeOffset since, LabelScanFilter which, int limit, CancellationToken ct)
     {
         var names = db.Profiles.IgnoreQueryFilters();
         var photos = db.LabelScanPhotos.IgnoreQueryFilters();
+        var foods = db.FoodItems.IgnoreQueryFilters();
         return await Scans
             .Where(s => s.CreatedAt >= since)
-            .Where(s => !editedOnly || s.Edited)
-            .Where(s => !failedOnly || s.Error != null)
+            .Where(s => which == LabelScanFilter.All || (s.Edited && which != LabelScanFilter.Failed) || (s.Error != null && which != LabelScanFilter.Edited))
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(limit)
             .Select(s => new LabelScanRow(s.Id, s.CreatedAt, names.Where(p => p.UserId == s.UserId).Select(p => p.DisplayName).FirstOrDefault() ?? "?",
-                s.Model, s.LatencyMs, s.Error, s.FoodItemId != null || s.Saved != null, s.Edited, photos.Count(p => p.LabelScanId == s.Id)))
+                s.Model, s.LatencyMs, s.Error, s.FoodItemId != null || s.Saved != null, s.Edited, photos.Count(p => p.LabelScanId == s.Id),
+                foods.Where(f => f.Id == s.FoodItemId).Select(f => f.Name).FirstOrDefault()))
             .ToListAsync(ct);
     }
 

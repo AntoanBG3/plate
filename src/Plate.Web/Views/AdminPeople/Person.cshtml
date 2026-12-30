@@ -12,21 +12,6 @@
     <p class="subhead admin-text">@p.Email · @(p.LastActive is { } day ? $"active {await When.DayAsync(day)}" : "nothing logged yet")</p>
 </header>
 
-@if (Model.Created is { } created)
-{
-    <section class="section">
-        <h2 class="section-title">New reset link</h2>
-        <div class="list" data-module="invite-link" data-link="@created.Link">
-            <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
-            <div class="row invite-actions">
-                <button type="button" class="btn btn-secondary" data-copy>Copy</button>
-                <button type="button" class="btn btn-primary" data-share hidden>Share</button>
-            </div>
-        </div>
-        <p class="section-footer">Shown only now; only its hash is stored. Valid until @await When.ExactAsync(created.ExpiresAt) for @p.Email. Send it yourself: the app sends no email.</p>
-    </section>
-}
-
 <section class="section">
     <div class="list">
         <div class="row"><span class="row-main">Passkeys</span><span class="row-value">@(passkeys == 0 ? "none" : passkeys)</span></div>
@@ -45,43 +30,69 @@
     <h2 class="section-title">Forgotten password</h2>
     @if (p.OpenReset is { } reset)
     {
-        <div class="list">
+        var ends = await When.ExactAsync(reset.ExpiresAt);
+        <div class="list" data-module="@(Model.Created is null ? null : "invite-link")" data-link="@Model.Created?.Link">
+            @if (Model.Created is { } created)
+            {
+                <div class="row"><span class="row-main admin-text invite-link">@created.Link</span></div>
+                <div class="row invite-actions">
+                    <button type="button" class="btn btn-secondary" data-copy>Copy</button>
+                    <button type="button" class="btn btn-primary" data-share hidden>Share</button>
+                </div>
+            }
             <div class="row">
                 <span class="row-main">
-                    <span class="row-title" style="display: block">A reset link is open</span>
-                    <span class="row-sub" style="display: block">until @await When.ExactAsync(reset.ExpiresAt)</span>
+                    <span class="row-title" style="display: block">@(Model.Created is null ? "A reset link is open" : "Copy it now")</span>
+                    <span class="row-sub" style="display: block">@if (Model.Created is not null) {<text>It isn't shown again. Works </text>}until @ends</span>
                 </span>
-                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@reset.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once." data-confirm-action="Revoke">
+                <form method="post" asp-antiforgery="true" action="/admin/users/reset-links/@reset.Id/revoke" data-confirm="Revoke this reset link? It will stop working at once." data-confirm-action="Revoke" data-replace>
                     <button type="submit" class="btn btn-plain is-destructive">Revoke</button>
                 </form>
             </div>
         </div>
     }
-    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a @(p.OpenReset is null ? "" : "new ")@(PasswordResetRules.ExpiryHours)-hour password reset link for @p.Email?@(p.OpenReset is null ? "" : " The open link will stop working.")" class="admin-after-list">
-        <button type="submit" class="btn btn-secondary btn-block">@(p.OpenReset is null ? "Make a reset link" : "Make a new link")</button>
-    </form>
-    <p class="section-footer">It works once, for @PasswordResetRules.ExpiryHours hours, and sets a new password. Passkeys stay.</p>
+    @* A link just made is copied first. Two forms, since an attribute without a value is written as an empty one here,
+       which would ask an empty question. *@
+    @if (p.OpenReset is null)
+    {
+        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-replace>
+            <button type="submit" class="btn btn-secondary btn-block">Make a reset link</button>
+        </form>
+    }
+    else if (Model.Created is null)
+    {
+        <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/reset-link" data-passkey="confirmed" data-confirm="Make a new link? The open one will stop working." data-confirm-action="Make a new link" data-replace class="admin-after-list">
+            <button type="submit" class="btn btn-secondary btn-block">Make a new link</button>
+        </form>
+    }
+    @if (Model.Created is null)
+    {
+        <p class="section-footer">It works once, for @PasswordResetRules.ExpiryHours hours, and sets a new password. Passkeys stay.</p>
+    }
 </section>
 
 <section class="section">
-    <h2 class="section-title">Name and email</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id" data-passkey="confirmed">
-        <div class="list">
-            <div class="field-row is-wide"><label for="name">Name</label><input id="name" type="text" name="name" value="@p.Name" maxlength="@ProfileLimits.MaxNameLength" required autocomplete="off" /></div>
-            <div class="field-row is-wide"><label for="email">Email</label><input id="email" type="email" name="email" value="@p.Email" maxlength="@Plate.Web.Features.Users.UserCreator.MaxEmailLength" required autocomplete="off" /></div>
-        </div>
-        <p class="section-footer">They sign in with this email. Their password and passkeys stay the same.</p>
-        <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--s-4)">Save</button>
-    </form>
-</section>
-
-<section class="section">
-    <h2 class="section-title">Delete account</h2>
-    <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/delete" data-passkey="confirmed" data-confirm="Delete @p.Email and all their data? This can't be undone." data-confirm-action="Delete">
-        <div class="list">
-            <div class="field-row is-wide"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" placeholder="@p.Email" required autocomplete="off" /></div>
-        </div>
-        <p class="section-footer">Deletes the account with its workouts, food log, measurements, feedback and screenshots. Foods it shared stay for everyone. The nightly backups keep it for 14 days.</p>
-        <button type="submit" class="btn btn-destructive btn-block" style="margin-top: var(--s-4)">Delete account</button>
-    </form>
+    <div class="admin-details">
+        <details class="list admin-more">
+            <summary class="row"><span class="row-main">Change name or email</span>@Ui.Icon("chevron", "row-chevron")</summary>
+            <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id" data-passkey="confirmed">
+                <div class="field-row is-wide"><label for="name">Name</label><input id="name" type="text" name="name" value="@p.Name" maxlength="@ProfileLimits.MaxNameLength" required autocomplete="off" /></div>
+                <div class="field-row is-wide"><label for="email">Email</label><input id="email" type="email" name="email" value="@p.Email" maxlength="@Plate.Web.Features.Users.UserCreator.MaxEmailLength" required autocomplete="off" /></div>
+                <div class="admin-form-end">
+                    <p class="footnote">They sign in with this email. Their password and passkeys stay the same.</p>
+                    <button type="submit" class="btn btn-primary btn-block">Save</button>
+                </div>
+            </form>
+        </details>
+        <details class="list admin-more">
+            <summary class="row"><span class="row-main">Delete account</span>@Ui.Icon("chevron", "row-chevron")</summary>
+            <form method="post" asp-antiforgery="true" action="/admin/users/@p.Id/delete" data-passkey="confirmed" data-confirm="Delete @p.Email and all their data? This can't be undone." data-confirm-action="Delete" data-replace>
+                <div class="field-row is-wide"><label for="confirm-email">Type the email</label><input id="confirm-email" type="email" name="email" required autocomplete="off" /></div>
+                <div class="admin-form-end">
+                    <p class="footnote">Deletes the account with its workouts, food log, measurements, feedback and screenshots. Foods it shared stay for everyone. The nightly backups keep it for 14 days.</p>
+                    <button type="submit" class="btn btn-destructive btn-block">Delete account</button>
+                </div>
+            </form>
+        </details>
+    </div>
 </section>

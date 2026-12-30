@@ -59,8 +59,8 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
 
         var page = await PageAsync(admin, "/admin/ai/spending");
         Rows(page).Should().Equal(
-            "Food parser | 1 | $1.50 | $0", "Food names | 1 | $0.25 | $0", "Food matcher 1 failed | 2 | <$0.01 | $0", "Weekly summary | 0 | $0 | $0.75",
-            "meta/muse-ember | 2 | $1.75 | $0", "google/gemini-decision-2 1 failed | 2 | <$0.01 | $0", "openai/gpt-6-luna | 0 | $0 | $0.75");
+            "Food parser | 1 | $1.50 | $0", "Food names | 1 | $0.25 | $0", "Food matcher 1 failed | 2 | <$0.01 | $0", "Weekly summary | 0 | $0 | $0.75", "All | 4 | $1.75 | $0.75",
+            "meta/muse-ember | 2 | $1.75 | $0", "google/gemini-decision-2 1 failed | 2 | <$0.01 | $0", "openai/gpt-6-luna | 0 | $0 | $0.75", "All | 4 | $1.75 | $0.75");
         page.Should().NotContain("Recorded since", "the first call is from before last month");
     }
 
@@ -79,9 +79,14 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
             await db.SaveChangesAsync();
         }
 
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var stats = (await scope.ServiceProvider.GetRequiredService<ModelAccuracyReport>().ForAsync(AiTask.Matcher, default))[AiTasks.DefaultModel(AiTask.Matcher)];
+            (stats.Enough, stats.CorrectionRate, stats.DownRate).Should().Be((true, 0.25m, 0m));
+        }
+
         var page = Words(await PageAsync(await AdminTests.UnlockedDevAsync(app), "/admin/ai"));
-        page.Should().Contain($"Food matcher {AiTasks.DefaultModel(AiTask.Matcher)} 25% corrected, 0% rated wrong");
-        page.Should().Contain($"Food parser {OpenRouterOptions.DefaultModel} Food matcher", "another model's corrections don't count for the one in use");
+        page.Should().Contain($"Food parser {OpenRouterOptions.DefaultModel} $", "another model's corrections don't count for the one in use");
     }
 
     [Fact]
@@ -144,14 +149,20 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
 
         var admin = await AdminTests.UnlockedDevAsync(app);
         var system = Words(await PageAsync(admin, "/admin/system"));
-        system.Should().Contain("3 people 2 meals 1 workout").And.Contain("Errors 1 open").And.Contain("Lock now").And.MatchRegex(@"Version running since \d+ \w+ \d{4}, \d\d:\d\d");
+        system.Should().Contain("3 people 2 meals 1 workout").And.Contain("Errors 1 open").And.Contain("Outside services 1 of 4 failed").And.Contain("Lock now").And.MatchRegex(@"Version running since \d+ \w+ \d{4}, \d\d:\d\d");
 
         var page = await PageAsync(admin, "/admin/usage");
         page.Should().NotContain("Secret");
         Rows(page).Should().HaveCount(UsageAdmin.Weeks);
         Rows(page)[..3].Should().Equal(
             $"{AdminWords.Days(today.AddDays(-6), today)} | 3 | 2 | 1", $"{AdminWords.Days(today.AddDays(-13), today.AddDays(-7))} | 1 | 1 | 0", $"{AdminWords.Days(today.AddDays(-20), today.AddDays(-14))} | 0 | 0 | 0");
-        Words(page).Should().Contain("Barcode 7 ", "the 28 days that end today").And.Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4");
+        Words(page).Should().Contain("Barcode 7 ", "the 28 days that end today");
+        Words(await PageAsync(admin, "/admin/services")).Should().Contain("Open Food Facts 1 failed, 1.5\u00a0s on average 4").And.NotContain("DAILY_TOTALS");
+
+        await using var off = new AppFactory(fixture, settings: new Dictionary<string, string?> { ["DailyTotals:Enabled"] = "false" });
+        var uncounted = await AdminTests.UnlockedDevAsync(off);
+        Words(await PageAsync(uncounted, "/admin/system")).Should().Contain("Outside services not counted");
+        Words(await PageAsync(uncounted, "/admin/services")).Should().Contain("Counting is turned off (DAILY_TOTALS), so what follows is from before that.");
     }
 
     [Fact]
@@ -169,9 +180,11 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
             await db.SaveChangesAsync();
         }
 
-        var page = Words(await PageAsync(admin, "/admin/audit"));
-        page.Should().Contain("5 Mar 2025 Model set: parser a -> b 01:00 · CLI 4 Mar 2025 Lock 23:00 · you", "16:00 in UTC is the next day in Tokyo");
-        page.Should().Contain("Today").And.Contain("· you").And.NotContain($"· {email}", "the reader is \"you\"");
+        var changes = Words(await PageAsync(admin, "/admin/audit"));
+        changes.Should().Contain("5 Mar 2025 Food parser: another model 01:00 · a to b · over SSH").And.NotContain("4 Mar 2025", "a lock changes nothing");
+        var page = Words(await PageAsync(admin, "/admin/audit?all=true"));
+        page.Should().Contain("5 Mar 2025 Food parser: another model 01:00 · a to b · over SSH 4 Mar 2025 Locked 23:00", "16:00 in UTC is the next day in Tokyo");
+        page.Should().Contain("Today").And.NotContain($"· {email}", "only others are named");
     }
 
     [Fact]
@@ -185,8 +198,18 @@ public class AdminAiAndSystemTests(AppFixture shared) : IClassFixture<AppFixture
         EvalDetails.Agrees(other).Should().BeFalse();
         EvalDetails.Outcome(other).Should().Be("0 of 1 food, 0 of 1 amount, 1 too many, 140 kcal instead of 150");
         EvalDetails.Foods(other.Fresh).Should().Be("Bread, 30 g (Bread, white)\nJam, 20 g (AI estimate)");
-        EvalDetails.Outcome(other with { Error = "No answer." }).Should().Be("No answer.");
+        EvalDetails.Outcome(other with { Error = "No answer. Enter the food by hand." }).Should().Be("No answer.");
     }
+
+    [Theory]
+    [InlineData("invite-create", "5", "Ivan from the gym", "Invite made: Ivan from the gym", null)]
+    [InlineData("reset-link-revoke", "a@b.bg", "2", "Reset link revoked: a@b.bg", null)]
+    [InlineData("status", "feedback #2", "NeedsInfo, reply", "Report #2", "Needs info, reply")]
+    [InlineData("status", "error #3", "Dealt with", "Error #3", "Dealt with")]
+    [InlineData("effort-set", "label", "lowest -> low", "Label reader: another effort", "lowest to low")]
+    [InlineData("something-new", "x", null, "Something new: x", null)]
+    public void An_audit_entry_is_in_words(string action, string target, string? detail, string what, string? more) =>
+        AdminWords.OfAudit(new AdminAudit { Action = action, Target = target, Detail = detail }).Should().Be((what, more));
 
     [Theory]
     [InlineData("2026-12-24", "2026-12-30", "24 to 30 Dec")]

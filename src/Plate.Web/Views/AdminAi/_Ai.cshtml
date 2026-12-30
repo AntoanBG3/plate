@@ -6,6 +6,8 @@
     var spending = Model.Month.Spending;
     var before = spending.MonthBefore.ToString("MMMM", CultureInfo.InvariantCulture);
     var key = Model.Status.Key;
+    // The food names are the parser's model too, and so are part of what it costs.
+    decimal CostOf(AiTask task) => spending.ByTask.Where(t => t.Name == AiTasks.Slug(task) || (task == AiTask.Parser && t.Name == "namer")).Sum(t => t.Cost);
 }
 <section class="section">
     <h2 class="section-title">Spending</h2>
@@ -31,16 +33,18 @@
                 <span class="row-main">
                     <span class="row-title">@AiTasks.Title(task.Task)</span>
                     <span class="row-sub admin-text" style="display: block">@(off ? AiTasks.OffLabel(task.Task) : task.ModelInfo?.Name ?? task.Model)@(AiTasks.HasEffort(task.Task) && !off && task.ModelInfo is { Efforts.Count: > 0 } info ? $", effort {info.EffortFor(task.Effort)}" : "")</span>
-                    @if (Model.Rates.GetValueOrDefault(task.Task) is { } rates)
+                    @* The matcher is left out: an entry counts as corrected for both of them, whichever was wrong. *@
+                    @if (task.Task != AiTask.Matcher && Model.Rates.GetValueOrDefault(task.Task) is { } rates)
                     {
                         <span class="row-sub" style="display: block">@AdminWords.OfRates(task.Task, rates)</span>
                     }
                 </span>
+                <span class="row-value num">@AdminWords.Dollars(CostOf(task.Task))</span>
                 @Ui.Icon("chevron", "row-chevron")
             </a>
         }
     </div>
-    <p class="section-footer">Shared by all accounts. How often a model was corrected is over the last 90 days, once it has @Plate.Core.Nutrition.ModelAccuracy.MinRuns entries.</p>
+    <p class="section-footer">The cost is this month's. Corrected and rated wrong are over the last 90 days, from @Plate.Core.Nutrition.ModelAccuracy.MinRuns entries on.</p>
 </section>
 
 <section class="section">

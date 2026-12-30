@@ -55,12 +55,17 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
         var plain = await ScanAsync(model);
         var edited = await ScanAsync(model, edited: true);
 
-        var all = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d"));
+        var all = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d&show=All"));
         all.Should().Contain($"/admin/labels/{plain.Id}").And.Contain($"/admin/labels/{edited.Id}");
         all.IndexOf($"/admin/labels/{edited.Id}", StringComparison.Ordinal).Should().BeLessThan(all.IndexOf($"/admin/labels/{plain.Id}", StringComparison.Ordinal), "newest first");
 
-        var only = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d&edited=true"));
-        only.Should().Contain($"/admin/labels/{edited.Id}").And.NotContain($"/admin/labels/{plain.Id}?");
+        var failed = await ScanAsync(model, error: "No nutrition table");
+        foreach (var (query, hasEdited, hasFailed) in new[] { ("since=7d", true, true), ("since=7d&show=Edited", true, false), ("since=7d&show=Failed", false, true) })
+        {
+            var only = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/labels?{query}"));
+            only.Should().NotContain($"/admin/labels/{plain.Id}?", "it was saved as read");
+            (only.Contains($"/admin/labels/{edited.Id}?"), only.Contains($"/admin/labels/{failed.Id}?")).Should().Be((hasEdited, hasFailed), query);
+        }
 
         using var scope = app.Services.CreateScope();
         var row = (await scope.ServiceProvider.GetRequiredService<LabelScanReport>().GetAsync(plain.Id, default))!.Scan;
@@ -91,7 +96,7 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
         var admin = await AdminTests.UnlockedDevAsync(app);
         var scan = await ScanAsync(Unique("gone"), photos: 0);
 
-        WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/labels/{scan.Id}")).Should().Contain("Photos deleted after 30 days.");
+        WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/labels/{scan.Id}")).Should().Contain("Its photos were deleted after 30 days.");
         (await admin.GetAsync($"/admin/labels/{scan.Id}/photo")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
@@ -183,7 +188,7 @@ public class AdminLabelsTests(AppFixture host) : IClassFixture<AppFixture>
         (await admin.GetByteArrayAsync($"/admin/labels/{scan.Id}/photo")).Should().Equal([.. Photo, 0]);
         (await admin.GetAsync($"/admin/labels/{scan.Id}/photo/4")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        var list = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d"));
+        var list = WebUtility.HtmlDecode(await admin.GetStringAsync("/admin/labels?since=7d&show=All"));
         list.Should().Contain("3 photos");
         await using var db = fixture.CreateContext(null);
         (await db.AdminAudit.AnyAsync(a => a.Action == AuditActions.LabelPhotoDownload && a.Target == $"label scan #{scan.Id} photo 3")).Should().BeTrue();

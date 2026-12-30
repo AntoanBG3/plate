@@ -11,9 +11,11 @@ namespace Plate.Web.Features.Admin;
 public record CountedTotal(string Name, long Count, long Failures, long DurationMs);
 
 /// <param name="Foods">The ways of adding food that were used, the most used first.</param>
-/// <param name="Services">The requests to outside services.</param>
 /// <param name="Counting">False when the daily totals are turned off, so nothing new is counted.</param>
-public record AppUsage(IReadOnlyList<UseWeek> Weeks, IReadOnlyList<CountedTotal> Foods, IReadOnlyList<CountedTotal> Services, bool Counting);
+public record AppUsage(IReadOnlyList<UseWeek> Weeks, IReadOnlyList<CountedTotal> Foods, bool Counting);
+
+/// <param name="Counting">As in <see cref="AppUsage"/>.</param>
+public record ServiceUsage(IReadOnlyList<CountedTotal> Services, bool Counting);
 
 /// <param name="Recorded">The first day calls were recorded, when that is after the start of last month.</param>
 public record MonthSpending(AiSpending Spending, DateOnly? Recorded);
@@ -33,17 +35,21 @@ public class UsageAdmin(AppDbContext db, UserTime zone, DailyTotals totals, Time
     /// <summary>The last seven days, for the System place.</summary>
     public async Task<UseWeek> WeekAsync(CancellationToken ct) => (await WeeksAsync(1, ct))[0];
 
-    public async Task<AppUsage> ReadAsync(CancellationToken ct)
+    public async Task<AppUsage> ReadAsync(CancellationToken ct) =>
+        new(await WeeksAsync(Weeks, ct), await TotalsAsync(TotalKind.Feature, ct), totals.Enabled);
+
+    /// <summary>The requests to outside services, with how many failed, the most asked first.</summary>
+    public async Task<ServiceUsage> ServicesAsync(CancellationToken ct) => new(await TotalsAsync(TotalKind.External, ct), totals.Enabled);
+
+    private async Task<List<CountedTotal>> TotalsAsync(TotalKind kind, CancellationToken ct)
     {
         // The totals' days are UTC ones.
         var from = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime).AddDays(1 - TotalDays);
-        var counted = await db.DailyTotals.AsNoTracking().Where(t => t.Day >= from && (t.Kind == TotalKind.Feature || t.Kind == TotalKind.External))
-            .GroupBy(t => new { t.Kind, t.Name })
-            .Select(g => new { g.Key.Kind, Total = new CountedTotal(g.Key.Name, g.Sum(t => t.Count), g.Sum(t => t.Failures), g.Sum(t => t.DurationMs)) })
+        var counted = await db.DailyTotals.AsNoTracking().Where(t => t.Day >= from && t.Kind == kind)
+            .GroupBy(t => t.Name)
+            .Select(g => new CountedTotal(g.Key, g.Sum(t => t.Count), g.Sum(t => t.Failures), g.Sum(t => t.DurationMs)))
             .ToListAsync(ct);
-        List<CountedTotal> Of(TotalKind kind) =>
-            [.. counted.Where(c => c.Kind == kind).Select(c => c.Total).OrderByDescending(t => t.Count).ThenBy(t => t.Name, StringComparer.Ordinal)];
-        return new AppUsage(await WeeksAsync(Weeks, ct), Of(TotalKind.Feature), Of(TotalKind.External), totals.Enabled);
+        return [.. counted.OrderByDescending(t => t.Count).ThenBy(t => t.Name, StringComparer.Ordinal)];
     }
 
     private async Task<List<UseWeek>> WeeksAsync(int weeks, CancellationToken ct)

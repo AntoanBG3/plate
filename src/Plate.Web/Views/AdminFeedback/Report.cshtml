@@ -6,21 +6,25 @@
     var rated = r.Source == FeedbackSource.ParseRating;
     var title = rated ? $"Meal rated {AdminWords.Of(r.Rating ?? FeedbackRating.Down).ToLowerInvariant()}" : AdminWords.Of(r.Area);
     var language = Model.Context?["language"]?.ToString();
-    var place = inbox.Content.Items.ToList().FindIndex(i => i.Path == $"feedback/{r.Id}") + 1;
     var typed = TempData[AdminList.TypedReplyKey] as string;
     var tell = r.Status == FeedbackStatus.Fixed && Context.Request.Query["tell"] == "1";
+    var foods = Model.ParseRun is { } parse ? ReportDetails.Foods(parse, Model.ParseItemIndex) : [];
+    // What a rating is about comes first: one food, or the whole meal when it names none.
+    var about = !rated ? [] : foods.Any(f => f.Rated) ? foods.Where(f => f.Rated).ToList() : foods;
+    var others = foods.Except(about).ToList();
     ViewData["Title"] = title;
     ViewData["Place"] = AdminPlace.Inbox;
-    ViewData["BackUrl"] = "/admin" + inbox.Filter.Query;
-    ViewData["BackLabel"] = "Inbox";
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin" + inbox.Filter.Query, "Inbox");
+    ViewData["BackUrl"] = back.Url;
+    ViewData["BackLabel"] = back.Label;
 }
+@section TopbarTrailing { <partial name="_NextInInbox" model='(inbox, $"feedback/{r.Id}")' /> }
 <header class="page-head">
     <h1 class="large-title">@title</h1>
-    <p class="subhead">@r.Reporter · @await When.ExactAsync(r.CreatedAt)@(language is null ? "" : $" · writes in {language}")</p>
+    <p class="subhead">@(rated ? "" : $"{AdminWords.Of(r.Kind)} ")#@r.Id · @r.Reporter · @await When.ExactAsync(r.CreatedAt)</p>
 </header>
 
 <section class="section">
-    <h2 class="section-title">@(rated ? "Meal" : AdminWords.Of(r.Kind)) #@r.Id @if (place > 0) {<span class="section-aside">@place of @inbox.Content.Items.Count</span>}</h2>
     <div class="list">
         <div class="feedback-item">
             @if (rated && Model.ParseRun is { } typedMeal)
@@ -39,7 +43,11 @@
             {
                 <p class="footnote">@AdminWords.Of(r.Reasons)</p>
             }
-            <p class="footnote"><span class="chip@(r.Status == FeedbackStatus.Fixed ? " good" : r.Status == FeedbackStatus.NeedsInfo ? " check" : "")">@AdminWords.Of(r.Status)</span>@if (Model.StatusChangedAt is { } changed) {<text> since @await When.ExactAsync(changed)</text>}@(Model.FixedInVersion is { } v ? $", fixed in {v}" : "")</p>
+            @* Opening a report makes it Seen, so that one says nothing. *@
+            @if (r.Status != FeedbackStatus.Seen)
+            {
+                <p class="footnote"><span class="chip@(r.Status == FeedbackStatus.New ? " ai" : r.Status == FeedbackStatus.Fixed ? " good" : r.Status == FeedbackStatus.NeedsInfo ? " check" : "")">@AdminWords.Of(r.Status)</span>@if (Model.StatusChangedAt is { } changed) {<text> since @await When.ExactAsync(changed)</text>}@(Model.FixedInVersion is { } v ? $", in {v}" : "")</p>
+            }
         </div>
         @if (Model.Screenshot is { } shot)
         {
@@ -47,20 +55,29 @@
                 <img src="/admin/feedback/@r.Id/screenshot" width="@shot.Width" height="@shot.Height" alt="Screenshot attached to report @r.Id" loading="lazy" />
             </a>
         }
+        @if (rated && Model.ParseRun is { } run)
+        {
+            <partial name="_ParsedFoods" model="about" />
+            <a class="row row-link" href="@AdminReturn.To($"/admin/parses/{run.Id}", Context.Request)"><span class="row-main">The whole meal</span>@Ui.Icon("chevron", "row-chevron")</a>
+        }
+        @if (!rated && ReportDetails.Page(Model.Context) is { } address)
+        {
+            <div class="row"><span class="row-main">Page</span><span class="row-value admin-text">@address</span></div>
+        }
         @if (ViewData["FoodId"] is int foodId)
         {
-            <a class="row row-link" href="/admin/foods/@foodId">
-                <span class="row-main">Open the food</span>
-                @Ui.Icon("chevron", "row-chevron")
-            </a>
+            <a class="row row-link" href="@AdminReturn.To($"/admin/foods/{foodId}", Context.Request)"><span class="row-main">Open the food</span>@Ui.Icon("chevron", "row-chevron")</a>
         }
     </div>
 </section>
 
 <section class="section">
-    <form method="post" asp-antiforgery="true" action="/admin/feedback/@r.Id/status@(inbox.Filter.Query)" class="list admin-answer">
+    <form method="post" asp-antiforgery="true" action="/admin/feedback/@r.Id/status@(inbox.Filter.Query)" class="list admin-answer" data-replace>
         <div class="admin-answer-head">
-            <label for="reply" class="footnote">Reply to @r.Reporter@(language is null ? "" : $", in {language}")</label>
+            <span class="info-row">
+                <label for="reply" class="footnote">Reply to @r.Reporter@(language is null ? "" : $", in {language}")</label>
+                <partial name="_AdminHelp" model='("replies", $"{r.Reporter} sees a reply after {(int)Feedback.ReplyHold.TotalSeconds} seconds, so Undo takes it back unread.")' />
+            </span>
             <div class="menu-wrap">
                 <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="Other answers">@Ui.Icon("more")</button>
                 <div class="menu" role="menu">
@@ -81,57 +98,66 @@
             <button type="submit" class="btn btn-secondary" name="answer" value="@FeedbackStatus.WontFix">Won't do</button>
         </div>
     </form>
-    <p class="section-footer">Saves the reply and opens the next one. @r.Reporter sees a reply after @((int)Feedback.ReplyHold.TotalSeconds) seconds, so Undo takes it back unread.</p>
 </section>
 
-@if (r.Status == FeedbackStatus.Fixed)
-{
-    <details class="section" id="whats-new" open="@tell">
-        <summary class="section-title">Add to What's new</summary>
-        <form method="post" asp-antiforgery="true" action="/admin/changelog" class="list">
-            <partial name="_ChangelogFields" />
-            <div class="row"><button type="submit" class="btn btn-plain" style="padding: 0">Add</button></div>
-            <input type="hidden" name="feedbackId" value="@r.Id" />
-            <input type="hidden" name="version" value="@(Model.FixedInVersion ?? Plate.Web.Features.Diagnostics.AppVersion.Current)" />
-        </form>
-        <p class="section-footer">Every user sees it once on Today; @r.Reporter sees "You reported this".</p>
-    </details>
-}
-
 <section class="section">
-    <h2 class="section-title">What came with it</h2>
     <div class="admin-details" data-module="copy-text">
-        @if (Model.ParseRun is { } run)
+        @if (r.Status == FeedbackStatus.Fixed)
         {
-            var foods = ReportDetails.Foods(run, Model.ParseItemIndex);
-            <details class="list admin-more" open="@rated">
-                <summary class="row"><span class="row-main">How it was read</span><span class="row-value">@(foods.Count == 1 ? "1 food" : $"{foods.Count} foods")</span>@Ui.Icon("chevron", "row-chevron")</summary>
-                <partial name="_ParsedFoods" model="foods" />
-                @if (run.ParserError is { } failed)
-                {
-                    <div class="row"><span class="row-main admin-text">@failed</span></div>
-                }
-                <a class="row row-link" href="/admin/parses/@run.Id"><span class="row-main">Open parse @run.Id</span>@Ui.Icon("chevron", "row-chevron")</a>
+            @if (tell)
+            {
+                <div hidden data-scroll-to="whats-new"></div>
+            }
+            <details class="list admin-more" id="whats-new" open="@tell">
+                <summary class="row"><span class="row-main">Add to What's new</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                <form method="post" asp-antiforgery="true" action="/admin/changelog">
+                    <partial name="_ChangelogFields" />
+                    <div class="admin-form-end">
+                        <p class="footnote">Every user sees it once on Today; @r.Reporter sees "You reported this".</p>
+                        <button type="submit" class="btn btn-primary btn-block">Post</button>
+                    </div>
+                    <input type="hidden" name="feedbackId" value="@r.Id" />
+                    <input type="hidden" name="version" value="@(Model.FixedInVersion ?? Plate.Web.Features.Diagnostics.AppVersion.Current)" />
+                </form>
             </details>
+        }
+        @if (!rated && Model.ParseRun is { } attached)
+        {
+            <details class="list admin-more">
+                <summary class="row"><span class="row-main">How it was read</span><span class="row-value">@AdminWords.Count(foods.Count, "food", "foods")</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                <partial name="_ParsedFoods" model="foods" />
+                <a class="row row-link" href="@AdminReturn.To($"/admin/parses/{attached.Id}", Context.Request)"><span class="row-main">The whole meal</span>@Ui.Icon("chevron", "row-chevron")</a>
+            </details>
+        }
+        else if (others.Count > 0)
+        {
+            <details class="list admin-more">
+                <summary class="row"><span class="row-main">Its other foods</span><span class="row-value">@others.Count</span>@Ui.Icon("chevron", "row-chevron")</summary>
+                <partial name="_ParsedFoods" model="others" />
+            </details>
+        }
+        @if (Model.ParseRun?.ParserError is { } failed)
+        {
+            <div class="list"><div class="row"><span class="row-main"><span class="footnote" style="display: block">It failed</span><span class="admin-text">@failed</span></span></div></div>
         }
         @if (Model.Error is { } error)
         {
             <div class="list">
-                <a class="row row-link" href="/admin/errors/@error.Id@(inbox.Filter.Query)">
+                <a class="row row-link" href="@AdminReturn.To($"/admin/errors/{error.Id}", Context.Request)">
                     <span class="row-main"><span class="row-title" style="display: block">The error</span><span class="row-sub admin-text" style="display: block">@error.Type: @error.Message</span></span>
                     @Ui.Icon("chevron", "row-chevron")
                 </a>
             </div>
         }
-        @if (ReportDetails.About(Model.Context) is { Count: > 0 } about)
+        @if (ReportDetails.About(Model.Context) is { Count: > 0 } onScreen)
         {
             <details class="list admin-more">
                 <summary class="row"><span class="row-main">What was on screen</span>@Ui.Icon("chevron", "row-chevron")</summary>
-                <partial name="_DetailRows" model="about" />
+                <partial name="_DetailRows" model="onScreen" />
             </details>
         }
         <details class="list admin-more">
-            <summary class="row"><span class="row-main">Phone</span><span class="row-value">@ReportDetails.Device(Model.Context)</span>@Ui.Icon("chevron", "row-chevron")</summary>
+            <summary class="row"><span class="row-main">Device</span><span class="row-value">@ReportDetails.Device(Model.Context)</span>@Ui.Icon("chevron", "row-chevron")</summary>
             <partial name="_DetailRows" model="ReportDetails.Phone(Model.Context)" />
         </details>
         <div class="list">

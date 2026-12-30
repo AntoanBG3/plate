@@ -124,13 +124,34 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
 
         var page = await PageAsync(admin, "/admin");
         Rows(page).Should().Equal($"feedback/{fresh}", $"errors/{error}", $"feedback/{rated}", $"feedback/{asked}", $"errors/{back}");
-        page.Should().Contain("5 need you").And.Contain("“two eggs and toast”: wrong amount").And.Contain("Came back").And.Contain("6 times");
+        page.Should().Contain("5 need you").And.Contain("Wrong amount: “two eggs and toast”").And.Contain("Came back").And.Contain("6 times");
         page.Split("admin-planned")[1].Should().Contain($"/admin/feedback/{planned}\"").And.Contain("<span class=\"row-value\">1</span>");
         page.Should().NotContain("Last 24 hours");
 
         Rows(await PageAsync(admin, "/admin?status=all")).Should().HaveCount(9).And.Contain($"errors/{dealtWith}").And.Contain($"feedback/{planned}");
         Rows(await PageAsync(admin, "/admin?kind=RatedUp")).Should().ContainSingle();
-        (await PageAsync(admin, $"/admin/feedback/{asked}")).Should().Contain("4 of 5");
+        (await PageAsync(admin, $"/admin/feedback/{asked}")).Should().Contain("4 of 5").And.Contain($"href=\"/admin/errors/{back}\" aria-label=\"Next\"");
+        (await PageAsync(admin, $"/admin/errors/{back}")).Should().Contain("5 of 5").And.NotContain("aria-label=\"Next\"", "it is the last one");
+        var later = await ReportAsync("Dark charts", FeedbackStatus.Planned, 2);
+        (await PageAsync(admin, $"/admin/feedback/{planned}")).Should().Contain("1 of 2").And.Contain($"href=\"/admin/feedback/{later}\" aria-label=\"Next\"", "the planned ones are read in a row too");
+    }
+
+    [Fact]
+    public async Task Among_the_new_ones_an_opened_report_keeps_its_place_and_the_way_to_the_next()
+    {
+        var admin = await AdminTests.UnlockedDevAsync(app);
+        var first = await ReportAsync("First", FeedbackStatus.New, 1);
+        var second = await ReportAsync("Second", FeedbackStatus.New, 2);
+
+        (await PageAsync(admin, $"/admin/feedback/{first}?status=New")).Should().Contain("1 of 2").And.Contain($"href=\"/admin/feedback/{second}?status=New\" aria-label=\"Next\"");
+        (await FeedbackAsync(first)).Status.Should().Be(FeedbackStatus.Seen);
+        Rows(await PageAsync(admin, "/admin?status=New")).Should().Equal($"feedback/{second}");
+
+        // An answer to the one in the middle goes on to the one the page named as the next.
+        var third = await ReportAsync("Third", FeedbackStatus.New, 3);
+        await ReportAsync("Newest", FeedbackStatus.New, 0);
+        (await PageAsync(admin, $"/admin/feedback/{second}?status=New")).Should().Contain("2 of 3").And.Contain($"href=\"/admin/feedback/{third}?status=New\" aria-label=\"Next\"");
+        (await AnswerAsync(admin, second, FeedbackStatus.Fixed, query: "?status=New")).Headers.Location!.ToString().Should().Be($"/admin/feedback/{third}?status=New");
     }
 
     [Fact]
@@ -163,14 +184,18 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     [Fact]
     public void The_next_one_is_the_one_under_it_and_after_the_last_the_first()
     {
-        InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id });
-        var content = new InboxContent([Item(1), Item(2), Item(3)], [Item(4)]);
+        var noon = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+        InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id, LastSeenAt = noon.AddHours(-id) });
+        var content = new InboxContent([Item(1), Item(3), Item(5)], [Item(4)]);
+        string After(int id) => content.After($"errors/{id}", noon.AddHours(-id))!.Path;
 
-        content.After("errors/1")!.Path.Should().Be("errors/2");
-        content.After("errors/2")!.Path.Should().Be("errors/3");
-        content.After("errors/3")!.Path.Should().Be("errors/1");
-        content.After("errors/4")!.Path.Should().Be("errors/1", "a planned one isn't in line");
-        new InboxContent([Item(1)], []).After("errors/1").Should().BeNull();
+        After(1).Should().Be("errors/3");
+        After(3).Should().Be("errors/5");
+        After(5).Should().Be("errors/1");
+        After(4).Should().Be("errors/1", "a planned one isn't in line");
+        After(2).Should().Be("errors/3", "one that left the list by being opened keeps its place");
+        After(6).Should().Be("errors/1");
+        new InboxContent([Item(1)], []).After("errors/1", noon).Should().BeNull();
     }
 
     [Fact]
@@ -267,7 +292,7 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         (await PageAsync(admin, $"/admin/feedback/{id}")).Should().NotContain("textEn");
 
         var (_, page) = await FollowAsync(admin, await AnswerAsync(admin, id, FeedbackStatus.Fixed));
-        page.Should().Contain($"/admin/feedback/{id}?tell=1#whats-new").And.Contain("Another");
+        page.Should().Contain($"/admin/feedback/{id}?tell=1\"").And.Contain("Another");
         (await PageAsync(admin, $"/admin/feedback/{next}")).Should().NotContain("tell=1", "it is said once");
         (await PageAsync(admin, $"/admin/feedback/{id}?tell=1")).Should().Contain("textEn");
 
@@ -340,20 +365,28 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     }
 
     [Fact]
-    public async Task An_error_opened_from_System_goes_back_there_and_can_be_opened_again_and_undone()
+    public async Task An_error_opened_from_a_report_goes_back_there_and_can_be_opened_again_and_undone()
     {
         var admin = await AdminTests.UnlockedDevAsync(app);
         var id = await ErrorAsync("x is undefined");
         var report = await ReportAsync("I saw an error", change: f => f.ErrorEventId = id);
-        (await PageAsync(admin, "/admin/errors")).Should().Contain($"/admin/errors/{id}?from=system");
-        var page = await PageAsync(admin, $"/admin/errors/{id}?from=system");
-        page.Should().Contain("class=\"topbar-back\" href=\"/admin/errors\"").And.Contain($"/admin/feedback/{report}\"").And.Contain("I saw an error");
+        var link = $"/admin/errors/{id}?from={Uri.EscapeDataString($"feedback/{report}")}";
+        (await PageAsync(admin, $"/admin/feedback/{report}")).Should().Contain($"href=\"{link}\"");
+        var page = await PageAsync(admin, link);
+        page.Should().Contain($"class=\"topbar-back\" href=\"/admin/feedback/{report}\"").And.Contain("<span>Report</span>").And.Contain("I saw an error");
+        page.Should().Contain($"<a class=\"row row-link\" href=\"/admin/feedback/{report}\">", "a link to where it was opened from is that page itself");
+
+        // The other way round the report goes back to the error.
+        var opened = $"/admin/feedback/{report}?from={Uri.EscapeDataString($"errors/{id}")}";
+        (await PageAsync(admin, $"/admin/errors/{id}")).Should().Contain($"href=\"{opened}\"");
+        (await PageAsync(admin, opened)).Should().Contain($"class=\"topbar-back\" href=\"/admin/errors/{id}\"").And.Contain("<span>Error</span>");
+        (await PageAsync(admin, $"/admin/errors/{id}?from=https://example.com")).Should().Contain("class=\"topbar-back\" href=\"/admin\"", "only the area's own pages are gone back to");
 
         var token = AppFactory.Token(page, "error");
-        var dealt = await AppFactory.PostAsync(admin, $"/admin/errors/{id}/dealt-with?from=system", token);
-        dealt.Headers.Location!.ToString().Should().Be("/admin/errors");
+        var dealt = await AppFactory.PostAsync(admin, $"/admin/errors/{id}/dealt-with", token);
+        dealt.Headers.Location!.ToString().Should().Be($"/admin/feedback/{report}", "it is next in the Inbox");
         var (undo, _) = await FollowAsync(admin, dealt);
-        (await AppFactory.PostAsync(admin, undo, token)).Headers.Location!.ToString().Should().Be($"/admin/errors/{id}?from=system");
+        (await AppFactory.PostAsync(admin, undo, token)).Headers.Location!.ToString().Should().Be($"/admin/errors/{id}");
         (await ErrorRowAsync(id)).State.Should().Be(ErrorState.Open);
 
         await AppFactory.PostAsync(admin, $"/admin/errors/{id}/dealt-with", token);
@@ -392,9 +425,10 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
              "about":{"kind":"foodItem","name":"Айран","proteinPer100g":2.5,"brand":null,"shared":true,"sets":[{"reps":8}]}}
             """);
         ReportDetails.Device(context).Should().Be("iPhone · aea2209");
+        ReportDetails.Page(context).Should().Be("/food/add");
         ReportDetails.Phone(context).Should().BeEquivalentTo(new DetailRow[]
         {
-            new("Page", "/food/add"), new("App version", "aea2209"), new("Screen", "390x844"), new("Installed", "yes"), new("Their time", "29 Dec 2026, 18:10"),
+            new("Screen", "390x844"), new("Installed", "yes"), new("Their time", "29 Dec 2026, 18:10"),
             new("Browser", "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X)", true), new("Recent errors", "TypeError: x (/food)\nno page", true),
         }, o => o.WithStrictOrdering());
         ReportDetails.About(context).Should().Equal(new("Name", "Айран"), new("Protein per 100 g", "2.5"), new("Brand", "none"), new("Shared", "yes"), new("Sets", "[{\"reps\":8}]", true));

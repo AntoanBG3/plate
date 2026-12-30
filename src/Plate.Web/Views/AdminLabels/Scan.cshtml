@@ -5,16 +5,16 @@
     ViewData["Title"] = "Label scan";
     var list = (AdminLabelList)((AdminList)ViewData["List"]!).Model;
     ViewData["Place"] = AdminPlace.Food;
-    ViewData["BackUrl"] = "/admin/labels" + list.Query;
-    ViewData["BackLabel"] = "Labels";
+    var back = AdminReturn.Of(Context.Request) ?? ("/admin/labels" + list.Query, "Labels");
+    ViewData["BackUrl"] = back.Url;
+    ViewData["BackLabel"] = back.Label;
 }
 <header class="page-head">
     <h1 class="large-title">Label scan</h1>
-    <p class="subhead">@scan.Reporter · @await When.ExactAsync(scan.CreatedAt)</p>
+    <p class="subhead">#@scan.Id · @scan.Reporter · @await When.ExactAsync(scan.CreatedAt)</p>
 </header>
 
 <section class="section">
-    <h2 class="section-title">Scan #@scan.Id</h2>
     <div class="list">
         <div class="feedback-item">
             <p class="footnote">@if (scan.Error is not null) {<span class="chip check">Failed</span>} else if (!scan.Saved) {<span class="chip">Not saved</span>} else if (scan.Edited) {<span class="chip check">Saved with changes</span>} else {<span class="chip good">Saved as read</span>}</p>
@@ -45,7 +45,7 @@
         }
         @if (Model.FoodId is { } food)
         {
-            <a class="row row-link" href="/admin/foods/@food"><span class="row-main">Open the food</span>@Ui.Icon("chevron", "row-chevron")</a>
+            <a class="row row-link" href="@AdminReturn.To($"/admin/foods/{food}", Context.Request)"><span class="row-main">Open the food</span>@Ui.Icon("chevron", "row-chevron")</a>
         }
     </div>
 </section>
@@ -65,7 +65,7 @@
     }
     else
     {
-        <p class="footnote">Photos deleted after 30 days.</p>
+        <p class="section-footer">Its photos were deleted after 30 days.</p>
     }
 </section>
 
