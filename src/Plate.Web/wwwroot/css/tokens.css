@@ -43,7 +43,7 @@
     --chart-2: #338ced;
     --chart-3: #00a888;
 
-    --shadow-card: none;
+    --shadow-card: 0 0 #0000; /* not none, which makes a list of shadows invalid and drops the borders and focus rings after it */
     --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
     --scrim: rgb(0 0 0 / 0.5);
 
