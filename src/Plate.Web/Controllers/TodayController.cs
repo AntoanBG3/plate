@@ -115,7 +115,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
         return Redirect("/today");
     }
 
-    /// <summary>"I don't track workouts": Today stops suggesting them, until Settings, Undo or a new template says otherwise.</summary>
+    /// <summary>"I don't track workouts": Today stops suggesting them, until Settings, Undo, a new template or a started workout says otherwise.</summary>
     [HttpPost("workouts/hide")]
     public async Task<IActionResult> HideWorkouts(CancellationToken ct)
     {

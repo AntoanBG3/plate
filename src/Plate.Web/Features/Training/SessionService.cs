@@ -105,6 +105,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         }
 
         db.Sessions.Add(session);
+        await db.ShowWorkoutsOnTodayAsync(ct);
         try
         {
             await db.SaveChangesAsync(ct);

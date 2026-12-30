@@ -74,9 +74,26 @@ public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
         (await ShownAsync(userId)).Should().BeFalse();
 
         var session = await user.Sessions.StartAsync(template.Id, default);
+        await HideAsync(userId);
         (await TodayAsync(client)).Should().Contain(Section).And.Contain("Resume workout");
         await user.Sessions.FinishAsync(session.Id, default);
         (await TodayAsync(client)).Should().Contain("data-done-today").And.NotContain(UpNext);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Starting_a_workout_brings_workouts_back(bool fromTemplate)
+    {
+        var (client, userId) = await app.SignedInUserAsync();
+        await using var user = new UserScope(host.Db, userId);
+        int? templateId = fromTemplate ? (await user.Templates.CreateAsync("Upper A", default)).Id : null;
+        await HideAsync(userId);
+
+        await AppFactory.PostAsync(client, "/train/start", await AppFactory.TokenAsync(client, "/train"), templateId is { } id ? new() { ["templateId"] = $"{id}" } : null);
+
+        (await user.Sessions.GetActiveAsync(default))!.TemplateId.Should().Be(templateId);
+        (await ShownAsync(userId)).Should().BeTrue();
     }
 
     [Fact]
