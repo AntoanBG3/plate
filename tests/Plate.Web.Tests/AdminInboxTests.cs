@@ -182,7 +182,7 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
     }
 
     [Fact]
-    public void The_next_one_is_the_one_under_it_and_after_the_last_the_first()
+    public void The_next_one_is_the_one_under_it_and_after_the_lastSeenthe_first()
     {
         var noon = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
         InboxItem Item(int id) => new(null, null, new ErrorEvent { Id = id, LastSeenAt = noon.AddHours(-id) });
@@ -370,12 +370,12 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         var admin = await AdminTests.UnlockedDevAsync(app);
         (await PageAsync(admin, "/admin/system")).Should().NotContain("New in this version");
         var now = DateTimeOffset.UtcNow;
-        async Task<int> SeenAsync(string? first, string? last, string? dealtWithIn = null, bool dealtWith = false, DateTimeOffset? since = null)
+        async Task<int> SeenAsync(string? first, string? last, string? dealtWithIn = null, bool dealtWith = false, DateTimeOffset? since = null, DateTimeOffset? lastSeen = null)
         {
             await using var db = fixture.CreateContext(null);
             var error = new ErrorEvent
             {
-                Fingerprint = Guid.NewGuid().ToString("N")[..16], Type = "TypeError", Message = "x", FirstSeenAt = since ?? now, LastSeenAt = now, Count = 1,
+                Fingerprint = Guid.NewGuid().ToString("N")[..16], Type = "TypeError", Message = "x", FirstSeenAt = since ?? now, LastSeenAt = lastSeen ?? now, Count = 1,
                 FirstVersion = first, LastVersion = last, DealtWithVersion = dealtWithIn, DealtWithAt = dealtWith ? now : null,
             };
             db.ErrorEvents.Add(error);
@@ -388,12 +388,15 @@ public class AdminInboxTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         var handled = await SeenAsync(null, null);
         await SeenAsync("older", AppVersion.Current);
         await SeenAsync("older", "older", "older");
-        await SeenAsync(null, null, since: AppVersion.RunningSince.ToUniversalTime().AddHours(-1));
+        var before = AppVersion.RunningSince.ToUniversalTime().AddHours(-1);
+        var handledAgain = await SeenAsync(null, null, "older", since: before);
+        await SeenAsync(null, null, "older", since: before, lastSeen: before);
+        await SeenAsync(null, null, since: before);
         await SeenAsync(AppVersion.Current, AppVersion.Current, AppVersion.Current, dealtWith: true);
         await ReportAsync("A report is no error");
 
-        Rows(await PageAsync(admin, "/admin?kind=NewErrors")).Should().BeEquivalentTo($"errors/{fresh}", $"errors/{back}", $"errors/{handled}");
-        Regex.Match(await PageAsync(admin, "/admin/system"), "href=\"/admin\\?kind=NewErrors\".*?</a>", RegexOptions.Singleline).Value.Should().Contain("New in this version").And.Contain("3 errors");
+        Rows(await PageAsync(admin, "/admin?kind=NewErrors")).Should().BeEquivalentTo($"errors/{fresh}", $"errors/{back}", $"errors/{handled}", $"errors/{handledAgain}");
+        Regex.Match(await PageAsync(admin, "/admin/system"), "href=\"/admin\\?kind=NewErrors\".*?</a>", RegexOptions.Singleline).Value.Should().Contain("New in this version").And.Contain("4 errors");
     }
 
     [Fact]

@@ -20,7 +20,7 @@ public class SwapAdmin(AppDbContext db, TimeProvider time)
     {
         var runs = await db.ParseRuns.IgnoreQueryFilters().AsNoTracking()
             .Where(r => r.CreatedAt >= since && r.Saved != null && (r.Corrections & ParseCorrection.MatchChanged) != 0)
-            .Select(r => new { r.Id, r.UserId, r.CreatedAt, r.Resolved, r.Saved })
+            .Select(r => new { r.Id, r.UserId, r.CreatedAt, r.Resolved, r.Saved, r.FromPhoto })
             .ToListAsync(ct);
         var items = runs.SelectMany(r => (FeedbackJson.Read<List<ResolvedRow>>(r.Resolved) ?? [])
             .Zip(FeedbackJson.Read<List<SavedRow>>(r.Saved) ?? [], (suggested, saved) => (Run: r, Suggested: suggested, Saved: saved))).ToList();
@@ -38,7 +38,7 @@ public class SwapAdmin(AppDbContext db, TimeProvider time)
             var choseState = s.Choice is { } choice && saved.FoodItemId == choice.Other.Id && s.FoodItemId != choice.Other.Id;
             if (FoodSwaps.IsSwap(new SavedItemOutcome(saved.Corrections, true, choseState), before, after))
             {
-                swaps.Add(new FoodSwap(run.Id, run.UserId, run.CreatedAt, s.Typed ?? s.Description, before, after));
+                swaps.Add(new FoodSwap(run.Id, run.UserId, run.CreatedAt, s.Typed ?? s.Description, before, after, run.FromPhoto));
             }
         }
 

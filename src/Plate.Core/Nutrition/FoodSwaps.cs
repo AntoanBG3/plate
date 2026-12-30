@@ -5,8 +5,8 @@ namespace Plate.Core.Nutrition;
 public record SwapFood(int? Id, string? Name, Per100g Per100);
 
 /// <summary>One suggested food that was saved as another.</summary>
-/// <param name="Words">What was typed for it.</param>
-public record FoodSwap(int RunId, string UserId, DateTimeOffset At, string Words, SwapFood Suggested, SwapFood Saved);
+/// <param name="Words">What was typed for it, or what a photo of the meal was read as.</param>
+public record FoodSwap(int RunId, string UserId, DateTimeOffset At, string Words, SwapFood Suggested, SwapFood Saved, bool FromPhoto = false);
 
 /// <summary>A pair of foods the matcher got wrong the same way, with each time it did, newest first.</summary>
 public record SwappedFoods(SwapFood Suggested, SwapFood Saved, IReadOnlyList<FoodSwap> Swaps)
