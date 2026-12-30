@@ -936,7 +936,7 @@ If Cloudflare Access is ever added in front of the whole app (it covers only `/a
 
 ## 10. Deployment
 
-**Standalone installs.** The [self-hosting stack](docs/self-hosting.md) uses its own Compose project, private network, database and keys. Bind only to loopback. `Plate:PublicUrl` is an HTTPS origin or HTTP localhost. Its host controls the host filter and passkey domain, its scheme controls secure cookies and its origin includes the port in invite links, push identification and OpenRouter attribution. Accept one standard forwarded hop from a configured proxy. `Plate:TimeZone` defaults new accounts to UTC in this stack. Without these options the original tunnel, cookies, passkey settings and Europe/Sofia default still apply.
+**Standalone installs.** The [self-hosting stack](docs/self-hosting.md) uses its own Compose project, private network, database and keys. Bind only to loopback. `Plate:PublicUrl` is an HTTPS origin or HTTP localhost. Its host controls the host filter and passkey domain, its scheme controls secure cookies and its origin includes the port in invite links, push identification and OpenRouter attribution. On localhost, include the port in the sign-in and anti-forgery cookie names so the development session stays signed in. Accept one standard forwarded hop from a configured proxy. `Plate:TimeZone` defaults new accounts to UTC in this stack. Without these options the original tunnel, cookies, passkey settings and Europe/Sofia default still apply.
 
 **Original deployment.**
 

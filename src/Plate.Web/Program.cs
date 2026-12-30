@@ -259,6 +259,10 @@ builder.Services
 // tests also run over http://localhost (no trusted certificate), so they turn this off with Auth:HostCookies.
 var hostCookies = instance.PublicUrl is { } site ? site.Scheme == "https"
     : config.GetValue("Auth:HostCookies", !builder.Environment.IsDevelopment());
+// Browsers share cookies across ports. A standalone localhost install must not replace the developer's login.
+var cookiePrefix = instance.PublicUrl is { Host: "localhost" } local
+    ? $"{(hostCookies ? "__Host-" : "")}plate.{local.Port}"
+    : hostCookies ? "__Host-gym" : "gym";
 // The passkey relying party: the public host name in production; unset locally, where the request's host is used.
 builder.Services.Configure<IdentityPasskeyOptions>(o =>
 {
@@ -273,7 +277,7 @@ builder.Services.Configure<IdentityPasskeyOptions>(o =>
 
 builder.Services.ConfigureApplicationCookie(o =>
 {
-    o.Cookie.Name = hostCookies ? "__Host-gym.auth" : "gym.auth";
+    o.Cookie.Name = cookiePrefix + ".auth";
     o.Cookie.Path = "/";
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Lax;
@@ -418,7 +422,7 @@ builder.Services.AddAntiforgery(o =>
 {
     o.HeaderName = "RequestVerificationToken";
     o.SuppressXFrameOptionsHeader = true; // SecurityHeadersMiddleware sends DENY
-    o.Cookie.Name = hostCookies ? "__Host-gym.af" : "gym.af";
+    o.Cookie.Name = cookiePrefix + ".af";
     o.Cookie.SecurePolicy = hostCookies ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
 });
 

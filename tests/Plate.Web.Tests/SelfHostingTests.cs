@@ -27,8 +27,11 @@ public class SelfHostingTests(PostgresFixture db) : IClassFixture<PostgresFixtur
         options.BaseAddress = origin;
         using var client = app.CreateClient(options);
         var (email, password) = await app.CreateUserAsync();
+        var prefix = secure ? "__Host-gym" : "plate.8888";
+        var form = await client.GetAsync("/account/login");
+        form.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(prefix + ".af="));
         var login = await AppFactory.LoginAsync(client, email, password);
-        login.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(secure ? "__Host-gym.auth=" : "gym.auth="));
+        login.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(prefix + ".auth="));
         (await client.GetAsync("/today")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await client.GetAsync("https://other.example.org/account/login")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
