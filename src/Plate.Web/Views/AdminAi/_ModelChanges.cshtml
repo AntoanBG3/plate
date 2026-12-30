@@ -5,7 +5,7 @@
 @{
     var changes = Model.Changes!;
     var label = Model.Task == AiTask.Label;
-    string Side(ChangeSide side) => side.Rate is { } rate ? $"{AdminWords.Percent(rate)} of {side.Saved} corrected" : $"too few to say ({side.Saved})";
+    string Side(ChangeSide side) => side.Rate is { } rate ? $"{AdminWords.Percent(rate)} of {side.Saved} corrected" : $"{side.Corrected} of {side.Saved} corrected, too few to say";
 }
 <details class="list admin-more" id="changes">
     <summary class="row"><span class="row-main">Before and after</span><span class="row-value">@(changes[0] is { Before.Rate: { } was, After.Rate: { } now } ? $"{AdminWords.Percent(was)} to {AdminWords.Percent(now)}" : "")</span>@Ui.Icon("chevron", "row-chevron")</summary>
@@ -26,5 +26,5 @@
             </span>
         </div>
     }
-    <div class="row"><span class="row-main footnote">How many of the saved @(label ? "scans" : "meals") were corrected first, up to @((int)ModelChanges.Side.TotalDays) days on each side and only until the next change. Under @ModelChanges.MinSaved say nothing yet, a few percent can be chance, and a new version of the app can change them too.</span></div>
+    <div class="row"><span class="row-main footnote">How many of the saved @(label ? "scans" : "meals") were corrected first, up to @((int)ModelChanges.Side.TotalDays) days on each side and only until the next change. Under @ModelChanges.MinSaved say nothing yet, a few percent can be chance, and a new version of the app can change them too, also by another default model, which isn't listed here.</span></div>
 </details>

@@ -46,13 +46,14 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
         var saved = task == AiTask.Label
             ? await db.LabelScans.IgnoreQueryFilters().Where(s => s.CreatedAt >= savedSince && (s.FoodItemId != null || s.Saved != null))
                 .Select(s => new SavedOutcome(s.CreatedAt, s.Edited)).ToListAsync(ct)
-            : (await db.ParseRuns.IgnoreQueryFilters().Where(r => r.CreatedAt >= savedSince && r.ConfirmedAt != null && r.ParserError == null)
+            : (await db.ParseRuns.IgnoreQueryFilters().Where(r => r.CreatedAt >= savedSince && r.ConfirmedAt != null)
                 .Where(r => task == AiTask.Matcher || r.FromPhoto == (task == AiTask.Photo))
-                .Select(r => new { r.CreatedAt, r.Corrections }).ToListAsync(ct))
-                .ConvertAll(r => new SavedOutcome(r.CreatedAt, ParseCorrections.HasError(r.Corrections)));
+                .Select(r => new { r.CreatedAt, r.Corrections, Resolved = (r.Corrections & ParseCorrection.MatchChanged) != 0 ? r.Resolved : null, Saved = (r.Corrections & ParseCorrection.MatchChanged) != 0 ? r.Saved : null })
+                .ToListAsync(ct))
+                .ConvertAll(r => new SavedOutcome(r.CreatedAt, Corrected(r.Corrections, r.Resolved, r.Saved)));
         return ModelChanges.Compare(
             changes.Where(c => c.Task == task).Select(c => new SettingChange(c.At, c.Action == AuditActions.EffortSet ? Effort : Model, c.Sides[0], c.Sides[1])),
-            changes.Where(c => beside.Contains(c.Task!.Value)).Select(c => new SettingChange(c.At, AiTasks.Title(c.Task!.Value), c.Sides[0], c.Sides[1])),
+            changes.Where(c => beside.Contains(c.Task!.Value)).Select(c => (AiTasks.Title(c.Task!.Value), new SettingChange(c.At, c.Action, c.Sides[0], c.Sides[1]))),
             saved, now).FindAll(c => c.At >= now - Window);
     }
 
@@ -77,7 +78,8 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
 
         var feedback = db.Feedback.IgnoreQueryFilters();
         var runs = await db.ParseRuns.IgnoreQueryFilters()
-            .Where(r => r.CreatedAt >= since && r.ParserError == null)
+            // A parse with a warning (a food left out for impossible values) could still be saved.
+            .Where(r => r.CreatedAt >= since && (r.ParserError == null || r.ConfirmedAt != null))
             // The matcher works on both; the parser and the photo model each answer for their own.
             .Where(r => task == AiTask.Matcher || r.FromPhoto == (task == AiTask.Photo))
             .Select(r => new
@@ -86,10 +88,15 @@ public class ModelAccuracyReport(AppDbContext db, TimeProvider time)
                 r.MatchModel,
                 Confirmed = r.ConfirmedAt != null,
                 r.Corrections,
+                Resolved = (r.Corrections & ParseCorrection.MatchChanged) != 0 ? r.Resolved : null,
+                Saved = (r.Corrections & ParseCorrection.MatchChanged) != 0 ? r.Saved : null,
                 RatedDown = feedback.Any(f => f.ParseRunId == r.Id && f.Rating == FeedbackRating.Down),
             })
             .ToListAsync(ct);
         return ModelAccuracy.Summarize(runs.Select(r => new RunOutcome(
-            task != AiTask.Matcher ? r.AiModel ?? "?" : r.MatchModel is { } matcher ? ModelId.WithoutDate(matcher) : AiTasks.Off, r.Confirmed, ParseCorrections.HasError(r.Corrections), r.RatedDown)));
+            task != AiTask.Matcher ? r.AiModel ?? "?" : r.MatchModel is { } matcher ? ModelId.WithoutDate(matcher) : AiTasks.Off, r.Confirmed, Corrected(r.Corrections, r.Resolved, r.Saved), r.RatedDown)));
     }
+
+    /// <summary>The rows are only needed for a changed food, which older runs also have when cooked or raw was answered.</summary>
+    private static bool Corrected(ParseCorrection corrections, string? resolved, string? saved) => SavedParse.Corrected(corrections, SavedParse.Items(null, resolved, saved, false));
 }

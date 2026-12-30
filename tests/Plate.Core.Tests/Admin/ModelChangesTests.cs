@@ -71,10 +71,20 @@ public class ModelChangesTests
     [Fact]
     public void The_other_settings_that_changed_in_the_time_compared_are_named_once()
     {
-        SettingChange Other(double daysAgo, string name) => new(Ago(daysAgo), name, "x", "y");
+        (string, SettingChange) Other(double daysAgo, string name, string to = "y") => (name, new(Ago(daysAgo), "model", "x", to));
 
-        var change = ModelChanges.Compare([Model(20, "a", "b")], [Other(55, "Too early"), Other(30, "Food matcher"), Other(10, "Food matcher"), Other(5, "Food estimator")], [], Now).Single();
+        var change = ModelChanges.Compare([Model(20, "a", "b")], [Other(55, "Too early"), Other(30, "Food matcher"), Other(10, "Food matcher"), Other(5, "Food estimator"), Other(4, "Meal photos", "x"), Other(3, "Voice"), Undone(2.9, "Voice")], [.. Saved(20, 1), .. Saved(6, 1)], Now).Single();
 
-        change.Others.Should().Equal("Food matcher", "Food estimator");
+        change.Others.Should().Equal(["Food matcher", "Food estimator"], "one picked again or taken back at once changed nothing");
+
+        static (string, SettingChange) Undone(double daysAgo, string name) => (name, new(Ago(daysAgo), "model", "y", "x"));
+    }
+
+    [Fact]
+    public void The_same_one_picked_again_later_doesnt_move_the_change()
+    {
+        var change = Compare([Model(29, "a", "b"), Model(1, "b", "b")], Saved(35, 1)).Should().ContainSingle().Subject;
+
+        (change.At, change.Before.Saved, change.After.Saved).Should().Be((Ago(29), 1, 0));
     }
 }
