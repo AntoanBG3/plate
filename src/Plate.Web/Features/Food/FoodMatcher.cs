@@ -140,6 +140,9 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         // The same niches in the Bulgarian names (the English ones above don't appear in them).
         "консерв", "замразен", "сушен", "на прах", "бебешк", "ресторант", "панир", "с кожа"];
 
+    // How USDA names what the industry took out of a food, which nobody does at home.
+    private static readonly string[] Lightened = ["diet", "free", "reduced", "low "];
+
     /// <param name="Reading">The Cyrillic reading of a name typed in Latin letters, when it was searched too (<see cref="BulgarianLatin"/>).</param>
     /// <param name="Stripped">The item as it was matched when that isn't as typed: without cutting words or "home-made", or read as Cyrillic.</param>
     /// <param name="Default">The food the item's bare everyday word means (<see cref="EverydayFoods"/>), or the account's own of that name; it leads <paramref name="Ranked"/>.</param>
@@ -543,10 +546,14 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
 
         var uncut = StripPreparation(item);
-        // "Нарязана домашна наденица" is the account's "Домашна наденица" before it is any plain sausage.
-        if (rank && usual is null && uncut is not null && Plain(item) is not null && local.Default is null)
+        // "Нарязана домашна луканка" is the account's or the catalogue's "Домашна луканка" before it is any sliced one.
+        if (rank && usual is null && uncut is not null && Plain(uncut) is { } neither && local.Default is null)
         {
             local = await WithOwnAsync(local, uncut, rankDepth, ct);
+            if (local.Default is null && await WithoutCuttingAsync(local, uncut) is { Supported: true, Best: { } whole } homeMade && IsHomeMade(whole.Food) && IsItself(homeMade, neither))
+            {
+                return homeMade;
+            }
         }
 
         // "Домашен тиквеник": no food is home-made or natural by name, so the plain one is what was meant. Only then, since
@@ -557,7 +564,11 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
-            if (retried.Default is not null || !local.Supported && retried is { Supported: true, Best: { } found } && (IsHomeMade(found.Food) || IsNamedFirst(found.Food, plain))) local = retried;
+            if (retried is { Supported: true, Best: { Food: var found } } && !IsTooDenseFor(item, found)
+                && (retried.Default is not null || !local.Supported && CanStandIn(found, item) && (IsHomeMade(found) || CleanFallback(plain, retried.Ranked))))
+            {
+                local = retried;
+            }
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
@@ -586,10 +597,12 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         return local;
 
         // An everyday word also gets the retry when the match is another food that only shares the cutting word ("sliced
-        // sausage" met a liver sausage sold sliced), but then only its default counts.
+        // sausage" met a liver sausage sold sliced), but then only its default counts. So does what is left of "настъргано
+        // домашно сирене", which without "домашно" alone met a grated parmesan.
         async Task<Candidates> WithoutCuttingAsync(Candidates written, ParsedFoodItem stripped)
         {
-            if (written.Supported && !SharesOnlyTheCut(written, stripped)) return written;
+            var guessed = written is { Stripped: not null, Default: null } && EverydayFoods.For(stripped) is not null;
+            if (written.Supported && !guessed && !SharesOnlyTheCut(written, stripped)) return written;
             var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth);
             var retried = new Candidates(item, usual, fallback, [], Stripped: stripped);
             // Not for poultry cuts and ground meat: "sliced chicken breast" is as often a deli meat as the plain cut.
@@ -631,12 +644,25 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             && (food.Own || EverydayFoods.For(plain) is not { } row
                 || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(Uncooked(EverydayFoods.Plain(name))) == row));
 
-    /// <summary>The food's main words have one of the item's: "olive" is not "Oil, corn, peanut, and olive", which only has it further on.</summary>
-    private static bool IsNamedFirst(FoodMatch food, ParsedFoodItem item)
+    /// <summary>
+    /// A home-made or natural food may be counted as this one: it is home-made by name itself, or plain. A shop's product, a
+    /// restaurant's dish, a diet version or another niche entry that nobody named is worse than an estimate: home-made pizza
+    /// is no "School Lunch, pizza, ...".
+    /// </summary>
+    private static bool CanStandIn(FoodMatch food, ParsedFoodItem item)
     {
-        var typed = Words(item.NameOriginal).Select(Stem).ToHashSet();
-        return HeadMatches(food, item.NameEn) || Head((food.NameBg ?? "").ToLowerInvariant()).SelectMany(Forms).Any(typed.Contains);
+        if (food.Own || IsHomeMade(food)) return true;
+        var typed = Typed(item);
+        if (food.Source != nameof(FoodSource.Usda)) return !FoodItemService.IsProduct(food) || ProductVariants.Names(food, typed);
+        return !NamesOtherBrand(food, typed) && !Niche.Concat(Lightened).Any(n => food.Name.Contains(n, StringComparison.OrdinalIgnoreCase) && !typed.Contains(n.Trim(), StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// A drink or a soup is mostly water, so for one a food with over 30 g of protein, carbs and fat in 100 g is its powder,
+    /// its concentrate or a cake: "Cocoa, dry powder" isn't a cup of "домашно какао".
+    /// </summary>
+    private static bool IsTooDenseFor(ParsedFoodItem item, FoodMatch food) =>
+        item.Liquid && !food.Own && food.Category != nameof(FoodCategory.FatsAndOils) && food.ProteinPer100g + food.CarbsPer100g + food.FatPer100g > 30;
 
     /// <summary>The food is home-made or natural by name.</summary>
     private static bool IsHomeMade(FoodMatch food) => new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Plain(name) != name);
@@ -1521,9 +1547,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             score -= 0.2;
         }
 
-        // USDA writes brands in capitals ("UNCLE BENS"); a brand nobody wrote is not the plain food.
-        if (!bulgarian && System.Text.RegularExpressions.Regex.IsMatch(food.Name, @"\b\p{Lu}{3,}\b")
-            && !System.Text.RegularExpressions.Regex.Matches(food.Name, @"\b\p{Lu}{3,}\b").Any(m => query.Contains(m.Value, StringComparison.OrdinalIgnoreCase)))
+        // A brand nobody wrote is not the plain food.
+        if (!bulgarian && NamesOtherBrand(food, query))
         {
             score -= 0.15;
         }
@@ -1559,6 +1584,13 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         // Shorter names are usually the plain version of a food rather than a niche variant.
         return score + ProductVariants.Adjustment(name, food.Brand, query) - name.Length / 2000.0;
     }
+
+    /// <summary>USDA writes brands in capitals ("UNCLE BENS"), and none of this food's is in the text.</summary>
+    private static bool NamesOtherBrand(FoodMatch food, string text) =>
+        Capitals().Matches(food.Name) is { Count: > 0 } brands && !brands.Any(m => text.Contains(m.Value, StringComparison.OrdinalIgnoreCase));
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b\p{Lu}{3,}\b")]
+    private static partial System.Text.RegularExpressions.Regex Capitals();
 
     /// <summary>
     /// The text to look candidates up by: the food words without "cooked", "raw" and the like. With them, every cooked
