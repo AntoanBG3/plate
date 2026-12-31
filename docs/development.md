@@ -103,7 +103,7 @@ These are separate from the original host's deployment. Pushing to `main` does n
 
 From a clean checkout of a tested commit, run `tools/package-self-host.sh /tmp/plate-release` on a Linux AMD64 Docker host. It builds from tracked source, runs the image smoke test, then writes a compressed archive and `SHA256SUMS`. Test the extracted setup with an empty database. Attach both files to a GitHub Release targeting that commit. The quickstart follows the latest release, so keep both filenames stable.
 
-The [demo](https://antoanbg3.github.io/plate/) is a static example. It shares Plate's styles, logo and selected icons. The sample meals, sets and chart are independent of the app, so check the demo when these screens change. Run `node tools/build-demo.mjs /tmp/plate-demo-site` with a new output directory, then open its `index.html`. The two languages are defined alongside the sample screens in `demo/demo.js`.
+The [demo](https://antoanbg3.github.io/plate/) is a static example. It shares Plate's styles, logo and selected icons. The sample meals, sets and chart are independent of the app, so check the demo when these screens change. Run `node tools/build-demo.mjs /tmp/plate-demo-site` with a new output directory, then open its `index.html`. The two languages are defined alongside the sample screens in `demo/demo.js`. Its link preview uses the app's `wwwroot/icons/preview.jpg`.
 
 To update GitHub Pages, clone the `gh-pages` branch in a separate directory. Copy only the generated files, including `.nojekyll`, to the root of that branch. Remove any obsolete assets, inspect the diff, commit and push. Never copy a running site's HTML, session data or environment files.
 

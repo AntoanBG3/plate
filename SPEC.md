@@ -1252,7 +1252,7 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 - **Done when:** a fresh install serves login, accepts a new account and keeps its keys and database across setup runs. HTTPS hosts can issue invites for their own domain.
 
 ### Phase 32: Public demo
-- GitHub Pages serves a static, bilingual sample of Today, Train, Food, Progress and Settings. Sample data lives only in the current page. No demo accounts, API requests, service worker or changes to the deployment on wizard.
+- GitHub Pages serves a static, bilingual sample of Today, Train, Food, Progress and Settings. Sample data lives only in the current page. No demo accounts, API requests, service worker or changes to the deployment on wizard. The page has a description and a link preview, and search engines may index it.
 - **Done when:** a visitor can log a set, see the rest timer and volume, change a meal portion, see today's totals update and reset all changes by reloading.
 
 ### Later
