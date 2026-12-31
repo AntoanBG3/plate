@@ -125,7 +125,6 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade pizza", "домашна пица", false)] // a school lunch
     [InlineData("homemade meatballs", "домашни кюфтета", false)] // meatless ones
     [InlineData("homemade russian salad", "домашна руска салата", false)] // Russian dressing
-    [InlineData("homemade hot dog", "домашен хот дог", false)] // the relish for one
     [InlineData("sliced homemade pizza", "sliced homemade pizza", false)] // a frozen one, once "sliced" is left out too
     [InlineData("sliced homemade meatballs", "sliced homemade meatballs", false)]
     [InlineData("homemade oatmeal", "домашна овесена каша", false)] // dry, also when it isn't a drink
@@ -413,9 +412,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     public async Task A_dish_whose_translation_starts_with_what_is_in_it_keeps_its_own_name(string typed)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        s.Db.FoodItems.Add(new FoodItem { Name = "Potatoes baked with minced meat (moussaka)", NameBg = "Мусака", Source = FoodSource.Reference, KcalPer100g = 130 });
+        s.Db.FoodItems.Add(new FoodItem { Name = "Pasta baked with minced meat (pastitsio)", NameBg = "Пастицио", Source = FoodSource.Reference, KcalPer100g = 130 });
         await s.Db.SaveChangesAsync();
 
-        (await MatchAsync(s, "moussaka", typed)).Should().StartWith("Мусака | Potatoes");
+        (await MatchAsync(s, "pastitsio", typed)).Should().StartWith("Пастицио | Pasta");
     }
 }

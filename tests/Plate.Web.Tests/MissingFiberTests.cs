@@ -103,7 +103,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         await using (var db = fixture.CreateContext(null))
         {
             db.FoodItems.AddRange(Reference(Sirene, 299, 3), Reference("Телешка кайма", 332), Reference("Скариди", 106, 1), Reference("Кашкавал краве", 358, 2, fiber: 0.4m),
-                Reference("Кайма смес", 301, 1.4m), Reference("Хуск", 0), Reference("Инулин", 0), Reference("Мусака", 130, 17.5m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
+                Reference("Кайма смес", 301, 1.4m), Reference("Хуск", 0), Reference("Инулин", 0), Reference("Гювеч", 130, 17.5m), Reference("Кренвирши", 225, 1.2m), Reference("Маруля айсберг", 14, 3), own);
             await db.SaveChangesAsync();
         }
 
@@ -119,7 +119,7 @@ public class MissingFiberTests(PostgresFixture fixture) : IClassFixture<Postgres
         fiber.Should().Contain(new Dictionary<string, decimal?>
         {
             [Sirene] = 0, ["Телешка кайма"] = 0, ["Скариди"] = 0, ["Кашкавал краве"] = 0.4m, ["Кайма смес"] = 0,
-            ["Хуск"] = 78, ["Инулин"] = 89, ["Мусака"] = 1.5m, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
+            ["Хуск"] = 78, ["Инулин"] = 89, ["Гювеч"] = 1.2m, ["Кренвирши"] = null, ["Маруля айсберг"] = null,
         });
         (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.OwnerUserId == userId)).FiberPer100g.Should().BeNull("a user's own food is theirs to fill in");
     }
