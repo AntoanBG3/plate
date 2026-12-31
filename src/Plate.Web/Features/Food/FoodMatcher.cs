@@ -221,7 +221,9 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             nearby?.Add(row.Ranked.Take(TraceSize).Select(t => new NearbyFood(t.Food.DisplayName, t.Food.Per100)).ToList());
             result.Add(chosen);
         }
-        await OfferStatesAsync(items, result, ct);
+        var dishes = candidates.SelectMany(c => c.Ranked.Select(r => r.Food).Concat(c.Shortlist).Append(c.Usual))
+            .Where(f => f?.Category == nameof(FoodCategory.Dishes)).Select(f => f!.Id).ToHashSet();
+        await OfferStatesAsync(items, result, dishes, ct);
         if (repeat is not null) await UseLastAmountsAsync(items, result, ct);
         return result;
     }
@@ -246,7 +248,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// own or usual food, the row starts on the food that fits the reading; "Ориз Басмати" at 357 kcal for "200 г басмати
     /// ориз" made a 714 kcal row.
     /// </summary>
-    private async Task OfferStatesAsync(List<ParsedFoodItem> items, List<ConfirmItem> result, CancellationToken ct)
+    /// <param name="dishes">The foods among the matches that are dishes: a cooked one with a staple in it ("Спанак с ориз") was not weighed as dry rice.</param>
+    private async Task OfferStatesAsync(List<ParsedFoodItem> items, List<ConfirmItem> result, HashSet<int> dishes, CancellationToken ct)
     {
         var found = new Dictionary<(string, FoodState, int?), FoodMatch?>();
         // A recipe named after a staple ("Ориз с пиле") is a dish, not rice that was weighed cooked or dry.
@@ -312,7 +315,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
                 }
             }
 
-            if (current == FoodState.NotApplicable)
+            if (current == FoodState.NotApplicable || current == FoodState.Cooked && dishes.Contains(id))
             {
                 continue;
             }

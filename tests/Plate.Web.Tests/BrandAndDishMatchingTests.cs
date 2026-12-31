@@ -96,6 +96,26 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
+    [InlineData("pork with cabbage and rice", "свинско със зеле и ориз")]
+    [InlineData("spinach with rice", "спанак с ориз")]
+    [InlineData("cabbage rolls with minced meat and rice", "зелеви сарми с кайма и ориз")]
+    [InlineData("stuffed zucchini with minced meat and rice", "пълнени тиквички с кайма и ориз")]
+    [InlineData("spaghetti bolognese", "спагети болонезе")] // a shop's ready dish
+    public async Task A_weighed_dish_with_rice_or_pasta_in_it_does_not_become_the_dry_staple(string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+
+        foreach (var state in new[] { FoodState.Raw, FoodState.Cooked, FoodState.NotApplicable })
+        {
+            var row = (await s.Matcher.ResolveAsync(original, [new ParsedFoodItem(english, original, 200, state, null, null, new Per100g(999, 0, 0, 0), GramsStated: true)], default)).Single();
+
+            row.MatchedName.Should().NotBeNull();
+            (row.Per100.Kcal, row.Choice).Should().Match<(decimal Kcal, StateChoice? Choice)>(r => r.Kcal < 200 && r.Choice == null, "{0} g of {1} read as {2}", row.Grams, row.MatchedName, state);
+        }
+    }
+
+    [Theory]
     [InlineData("nuts with honey", "орехи с мед")]
     [InlineData("tomatoes with white cheese", "домати със сирене")]
     [InlineData("tomatoes with feta", "домати със сирене")]
