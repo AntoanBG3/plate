@@ -96,6 +96,22 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
+    [InlineData("хлебче за хот дог")]
+    [InlineData("питка за хот дог")]
+    [InlineData("hot dog bun")]
+    public async Task A_hot_dog_bun_is_not_the_whole_hot_dog(string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var bun = new ParsedFoodItem("hot dog bun", original, 60, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0), 1, true, CountUnit.Piece);
+
+        var row = (await s.Matcher.ResolveAsync(original, [bun], default)).Single();
+
+        ((await s.Db.FoodItems.SingleAsync(f => f.Id == row.FoodItemId)).Name, row.Grams).Should().Be(("Rolls, hamburger or hotdog, plain", 60m));
+        (await MatchAsync(s, "hot dog with kebapche", "хот дог с кебапче")).Should().StartWith("Хот дог с кебапче | ");
+    }
+
+    [Theory]
     [InlineData("pork with cabbage and rice", "свинско със зеле и ориз")]
     [InlineData("spinach with rice", "спанак с ориз")]
     [InlineData("cabbage rolls with minced meat and rice", "зелеви сарми с кайма и ориз")]

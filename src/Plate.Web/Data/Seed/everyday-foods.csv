@@ -57,7 +57,7 @@ bread,wholemeal bread|whole wheat bread|wholegrain bread|whole grain bread|brown
 bread,rye bread,ръжен хляб,"usda:Bread, rye",,
 bread,toast|toasted bread,препечен хляб|препечена филия,"usda:Bread, white, commercially prepared, toasted",,
 bread,pita|pita bread,пита|арабска питка|арабски хляб,"usda:Bread, pita, white, enriched",,
-bread,bread roll|bun|burger bun|hamburger bun|~pitka|~pitka bread,хлебче|питка|хлебче за бургер,"usda:Rolls, hamburger or hotdog, plain",,
+bread,bread roll|bun|burger bun|hamburger bun|hot dog bun|hotdog bun|hot dog roll|~pitka|~pitka bread,хлебче|питка|хлебче за бургер|питка за бургер|бургер хлебче|хлебче за хот дог|хлебче за хотдог|питка за хот дог|хот дог хлебче,"usda:Rolls, hamburger or hotdog, plain",,
 bread,tortilla|wrap|flour tortilla,тортила|тортиля,"usda:Tortillas, ready-to-bake or -fry, flour, refrigerated",,
 bread,croissant|butter croissant,кроасан,"usda:Croissants, butter",,
 bread,breadcrumbs|bread crumbs,галета,"usda:Bread, crumbs, dry, grated, plain",,

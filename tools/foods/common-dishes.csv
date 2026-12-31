@@ -50,7 +50,7 @@ generic,,Сандвич с лютеница и луканка,Sandwich with lyut
 generic,,Сандвич със сирене и домат,Sandwich with white cheese and tomato,,203,7.8,22.4,9.1,195,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,5.1,195,estimate,Dishes
 generic,,Принцеса с кайма,"Printsesa, toast with minced meat",,320,16.2,27.3,15.7,110,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,5.6,110,estimate,Dishes
 generic,,Принцеса с кашкавал,"Printsesa, toast with yellow cheese",,300,16.5,28.2,13.2,110,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,7.2,110,estimate,Dishes
-generic,,Хот дог с кебапче,Hot dog bun with kebapche,,213,13.3,18.6,9.3,205,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.1,3.3,205,estimate,Dishes
+generic,,Хот дог с кебапче,Hot dog with kebapche,,213,13.3,18.6,9.3,205,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.1,3.3,205,estimate,Dishes
 generic,,Кренвиршка с кашкавал в тесто,"Frankfurter roll with yellow cheese, baked in dough",,321,10.9,25.3,19.3,115,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",0.8,6.1,115,estimate,Dishes
 generic,,Кесадия с моцарела,Quesadilla with mozzarella cheese,,317,15.1,29.8,14.9,175,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",2,8.2,175,estimate,Dishes
 generic,,"Пица със салам, домашна","Pizza with salami, homemade",,271,11.9,29.7,11.2,300,"Worked out from its ingredients in USDA FoodData Central, see tools/foods/common-dishes.json",1.3,4.8,,estimate,Dishes
