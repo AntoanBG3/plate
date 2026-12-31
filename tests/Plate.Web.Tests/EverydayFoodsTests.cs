@@ -34,6 +34,17 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
     [InlineData("turkey, skinless", "пуешко", FoodState.Raw, "Turkey, whole, meat only, raw")] // was turkey egg
     [InlineData("milk, 3.6% fat", "мляко", FoodState.NotApplicable, "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D")]
     [InlineData("cooking cream", "сметана за готвене", FoodState.NotApplicable, "Cream, fluid, light (coffee cream or table cream)")]
+    [InlineData("espresso", "еспресо", FoodState.NotApplicable, "Beverages, coffee, brewed, espresso, restaurant-prepared")]
+    [InlineData("baked potatoes", "печени картофи", FoodState.Cooked, "Potatoes, baked, flesh and skin, without salt")]
+    [InlineData("olives", "маслини", FoodState.NotApplicable, "Olives, ripe, canned (small-extra large)")]
+    [InlineData("egg whites", "яйчени белтъци", FoodState.NotApplicable, "Egg, white, raw, fresh")]
+    [InlineData("rice cakes", "оризовки", FoodState.NotApplicable, "Snacks, rice cakes, brown rice, plain, unsalted")]
+    [InlineData("frankfurter", "кренвирши", FoodState.NotApplicable, "Frankfurter, meat")]
+    [InlineData("pork neck", "свински врат", FoodState.Cooked, "Pork, fresh, shoulder, (Boston butt), blade (steaks), separable lean and fat, cooked, braised")]
+    [InlineData("brown rice", "кафяв ориз", FoodState.Cooked, "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)")]
+    [InlineData("pistachios", "шам фъстък", FoodState.NotApplicable, "Nuts, pistachio nuts, dry roasted, with salt added")]
+    [InlineData("sparkling water", "газирана вода", FoodState.NotApplicable, "Beverages, carbonated, club soda")]
+    [InlineData("rakia", "ракия", FoodState.NotApplicable, "Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof")]
     public async Task A_bare_word_gets_its_everyday_food_with_and_without_the_model(string english, string original, FoodState state, string expected)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

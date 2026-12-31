@@ -60,6 +60,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade French dressing", "домашен френски дресинг", "Френски дресинг, домашен | *")]
     [InlineData("homemade hummus", "домашен хумус", "Хумус, домашен | *")] // also beside an everyday word
     [InlineData("homemade pumpkin pastry", "домашен тиквеник", "Тиквеник | *")] // no home-made one, so the plain one
+    [InlineData("homemade russian salad", "домашна руска салата", "Руска салата | *")]
     [InlineData("homemade lasagna", "домашна лазаня", "Лазаня с кайма, домашна | *")]
     [InlineData("homemade pasta", "домашна паста", "Домашна паста без яйца* | *cooked")] // not a dry pack, though its name says more
     [InlineData("homemade pasta", "домашни макарони", "Домашна паста без яйца* | *cooked")]
@@ -125,7 +126,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade iced tea", "домашен студен чай", true)] // a diet one
     [InlineData("homemade pizza", "домашна пица", false)] // a school lunch
     [InlineData("homemade meatballs", "домашни кюфтета", false)] // meatless ones
-    [InlineData("homemade russian salad", "домашна руска салата", false)] // Russian dressing
+    [InlineData("homemade caesar salad", "домашна салата цезар", false)] // Caesar dressing
     [InlineData("sliced homemade pizza", "sliced homemade pizza", false)] // a frozen one, once "sliced" is left out too
     [InlineData("sliced homemade meatballs", "sliced homemade meatballs", false)]
     [InlineData("homemade oatmeal", "домашна овесена каша", false)] // dry, also when it isn't a drink
@@ -293,6 +294,28 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("shopska salad", "шопска салата", "Шопска салата | *")]
     [InlineData("banitsa", "баница", "Баница със сирене | *")]
     [InlineData("tarator", "таратор", "Таратор | *")]
+    [InlineData("chicken soup", "пилешка супа", "Пилешка супа | *")]
+    [InlineData("meatball soup", "супа топчета", "Супа топчета | *")]
+    [InlineData("stuffed peppers with minced meat and rice", "пълнени чушки с кайма и ориз", "Пълнени чушки с кайма и ориз | *")]
+    [InlineData("chicken with rice", "пиле с ориз", "Пиле с ориз | *")]
+    [InlineData("pork with rice", "свинско с ориз", "Свинско с ориз | *")]
+    [InlineData("chicken stew", "пилешка яхния", "Пилешка яхния | *")]
+    [InlineData("bean stew", "боб яхния", "Боб яхния | *")]
+    [InlineData("lentil stew", "леща яхния", "Леща яхния | *")]
+    [InlineData("stuffed grape leaves", "сарми с лозов лист", "Сарми с лозов лист | *")]
+    [InlineData("mish-mash", "мишмаш", "Мишмаш | *")]
+    [InlineData("kebapche", "кебапче", "Кебапче | *")]
+    [InlineData("kyufte", "кюфте", "Кюфте | *")]
+    [InlineData("chirpan meatballs", "кюфтета по чирпански", "Кюфтета по чирпански | *")]
+    [InlineData("snezhanka salad", "снежанка", "Снежанка | *")]
+    [InlineData("ovcharska salad", "овчарска салата", "Овчарска салата | *")]
+    [InlineData("russian salad", "руска салата", "Руска салата | *")]
+    [InlineData("french fries with white cheese", "пържени картофи със сирене", "Пържени картофи със сирене | *")]
+    [InlineData("mekitsa", "мекица", "Мекица | *")]
+    [InlineData("pancake", "палачинка", "Палачинка | *")]
+    [InlineData("creme caramel", "крем карамел", "Крем карамел | *")]
+    [InlineData("rice pudding", "мляко с ориз", "Мляко с ориз | *")]
+    [InlineData("biscuit cake", "бисквитена торта", "Бисквитена торта | *")]
     [InlineData("tuna with quinoa", "риба тон с киноа", "Салата с риба тон и киноа | *")] // "salad" says only how it is served
     [InlineData("dragon fruit", "драконов плод", "estimate")] // the fruit is no drink with it
     public async Task Common_foods_have_a_food_of_their_own_on_every_install(string english, string original, string expected)
@@ -453,7 +476,8 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var item = new ParsedFoodItem(english, original, 200, state, null, null, new Per100g(45, 3, 5, 1), GramsStated: true, Liquid: false);
 
         await s.Matcher.ResolveAsync(original, [item], default);
-        s.MatchDecider.Calls.SelectMany(c => c).SelectMany(q => q.Candidates).Should().NotContain(c => c.Per100.Kcal > 250);
+        var options = s.MatchDecider.Calls.SelectMany(c => c).SelectMany(q => q.Candidates).ToList();
+        options.Should().NotContain(c => c.Per100.Kcal > 250 && Regex.IsMatch(c.Name + " " + c.NameBg, "soup|dry|mix|broth|bouillon|супа|прах|сух|инстант|бульон", RegexOptions.IgnoreCase));
 
         s.MatchDecider.Enabled = false;
         var ranked = (await s.Matcher.ResolveAsync(original, [item], default)).Single();

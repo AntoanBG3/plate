@@ -24,8 +24,8 @@ public class MixedScriptFixupTests(PostgresFixture fixture) : IClassFixture<Post
         var fixedFood = await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == food.Id);
         (fixedFood.Name, fixedFood.NameBg, fixedFood.Brand).Should().Be(("Картофен чипс Test", "Картофен чипс Test", "Mousse Co"));
         (await db.FoodItems.IgnoreQueryFilters().CountAsync()).Should().Be(before, "the seed found every food already there");
-        (await db.FoodItems.IgnoreQueryFilters().CountAsync(f => f.Name == "Mousse strawberry banana apple carrot" || f.Name == "Мousse strawberry banana apple carrot"))
-            .Should().Be(1);
+        (await db.FoodItems.IgnoreQueryFilters().Where(f => f.Barcode == "3800018644343").Select(f => f.Name).ToListAsync())
+            .Should().ContainSingle().Which.Should().Be("Strawberry, banana, apple and carrot fruit mousse");
     }
 
     [Fact]
