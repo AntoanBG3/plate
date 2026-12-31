@@ -279,6 +279,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("Нарязан тиквеник", "sliced pumpkin pastry", "нарязан тиквеник")]
     [InlineData("Домашна наденица", "sliced homemade sausage", "нарязана домашна наденица")] // before the plain sausage
     [InlineData("Домашен хляб", "sliced homemade bread", "нарязан домашен хляб")]
+    [InlineData("Шунка", "sliced homemade ham", "нарязана домашна шунка")] // before a shared sliced ham
     [InlineData("Domashen bob", "homemade beans", "domashen bob")]
     public async Task The_accounts_own_food_of_exactly_that_name_wins(string own, string english, string original)
     {
