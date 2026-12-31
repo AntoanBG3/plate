@@ -26,6 +26,7 @@ public record BenchCase(
 /// A parsed item and which shared foods are right for it: a name matching <paramref name="Accept"/> (English or Bulgarian
 /// name), not <paramref name="Reject"/>, with energy in <paramref name="Kcal"/>. No accept pattern means no food in the
 /// catalogue is this item, so "no match" is right; <paramref name="NoneOk"/> makes "no match" right as well as a food.
+/// <paramref name="Liquid"/> is optional: a drink or a soup, whose grams are ml.
 /// </summary>
 public record BenchItem(
     [property: JsonPropertyName("nameEn")] string NameEn,
@@ -35,7 +36,8 @@ public record BenchItem(
     [property: JsonPropertyName("accept")] string? Accept,
     [property: JsonPropertyName("reject")] string? Reject,
     [property: JsonPropertyName("kcal")] decimal[]? Kcal,
-    [property: JsonPropertyName("noneOk")] bool NoneOk)
+    [property: JsonPropertyName("noneOk")] bool NoneOk,
+    [property: JsonPropertyName("liquid")] bool Liquid = false)
 {
     public bool Right(string name, string? nameBg, decimal kcal) =>
         Accept is not null
@@ -47,7 +49,7 @@ public record BenchItem(
 
     public ParsedFoodItem Parsed() => new(NameEn, NameOriginal, Grams,
         State switch { "raw" => FoodState.Raw, "cooked" => FoodState.Cooked, _ => FoodState.NotApplicable },
-        null, null, new Per100g(100, 5, 15, 3), AmountGiven: true, GramsStated: true);
+        null, null, new Per100g(100, 5, 15, 3), AmountGiven: true, GramsStated: true, Liquid: Liquid);
 }
 
 /// <summary>What one model did with one item in one repetition.</summary>
