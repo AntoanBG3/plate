@@ -31,7 +31,7 @@ meat,pork chop|pork steak,свинска пържола|свински пърж�
 meat,pork tenderloin|pork fillet,свинско филе|свинско бонфиле,"usda:Pork, fresh, loin, tenderloin, separable lean only, raw","usda:Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",
 meat,pork belly,свински гърди,"usda:Pork, belly, with skin, raw",,
 meat,beef|beef meat|~veal,телешко|телешко месо|говеждо|говеждо месо,"usda:Beef, chuck for stew, separable lean and fat, all grades, raw","usda:Beef, chuck for stew, separable lean and fat, all grades, cooked, braised",
-meat,boiled beef|~boiled veal,варено телешко|варено говеждо,"usda:Beef, chuck for stew, separable lean and fat, all grades, cooked, braised",,
+meat,boiled beef|~boiled veal|~beef|~veal,варено телешко|варено говеждо,"usda:Beef, chuck for stew, separable lean and fat, all grades, cooked, braised",,
 meat,veal|veal meat,,"usda:Veal, composite of trimmed retail cuts, separable lean and fat, raw","usda:Veal, composite of trimmed retail cuts, separable lean and fat, cooked",
 meat,lamb|lamb meat,агнешко|агнешко месо,"usda:Lamb, leg, shank half, separable lean and fat, trimmed to 1/4"" fat, choice, raw","usda:Lamb, leg, shank half, separable lean and fat, trimmed to 1/4"" fat, choice, cooked, roasted",
 meat,duck,патица|патешко|патешко месо,"usda:Duck, domesticated, meat only, raw","usda:Duck, domesticated, meat only, cooked, roasted",

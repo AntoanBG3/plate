@@ -374,7 +374,11 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("boiled beef", "vareno teleshko", false, "vareno", "* | Beef, chuck for stew*braised")]
     [InlineData("boiled beef", "vareno teleshko", false, "варено", "* | Beef, chuck for stew*braised")] // the parser may answer in Cyrillic
     [InlineData("boiled veal", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
+    [InlineData("beef", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
+    [InlineData("veal", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
     [InlineData("beef", "телешко варено", false, "варено", "Супа телешко варено | *")]
+    [InlineData("veal", "телешко варено", false, "варено", "Супа телешко варено | *")]
+    [InlineData("boiled beef soup", "телешко", false, "варено", "Супа телешко варено | *")]
     [InlineData("boiled eggs", "варени яйца", false, "варено", "* | Egg, whole, cooked, hard-boiled")] // or in another number
     [InlineData("toast", "препечена филия", false, "препечено", "* | Bread, white, commercially prepared, toasted*")]
     [InlineData("french fries", "пържени картофи", false, "fried", "* | Fast foods, potato, french fried*")] // or in English
@@ -426,9 +430,47 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var item = new ParsedFoodItem(english, original, 300, FoodState.NotApplicable, null, null, new Per100g(20, 0, 0, 0), Liquid: true);
 
         (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
-        s.MatchDecider.Calls.Single()[0].Candidates.Should().NotContain(c => c.Per100.Kcal > 300 && Regex.IsMatch(c.Name + " " + c.NameBg, "whey|protein|casein|instant|суроватъч|протеин|изолат|казеин|разтворим|бульон", RegexOptions.IgnoreCase));
+        s.MatchDecider.Calls.SelectMany(c => c).SelectMany(q => q.Candidates).Should().NotContain(c => c.Per100.Kcal > 300 && Regex.IsMatch(c.Name + " " + c.NameBg, "whey|protein|casein|instant|суроватъч|протеин|изолат|казеин|разтворим|бульон|cocoa butter|какаово масло", RegexOptions.IgnoreCase));
         s.MatchDecider.Enabled = false;
-        (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
+        var ranked = (await s.Matcher.ResolveAsync(original, [item], default)).Single();
+        ranked.Per100.Kcal.Should().BeLessThan(150);
+        (ranked.MatchedName + " " + ranked.MatchedNameEn).Should().NotMatchRegex("(?i)cheese|сирене");
+    }
+
+    [Theory]
+    [InlineData("chicken soup", "супа с пиле", FoodState.Cooked)]
+    [InlineData("chicken soup", "супа с пиле", FoodState.NotApplicable)]
+    [InlineData("chicken soup", "супа от пиле", FoodState.Cooked)]
+    [InlineData("chicken soup", "супа пиле", FoodState.Cooked)]
+    [InlineData("chicken noodle soup", "пилешка супа с фиде", FoodState.Cooked)]
+    [InlineData("chicken soup", "chicken soup", FoodState.Cooked)]
+    [InlineData("mushroom soup", "гъбена супа", FoodState.Cooked)]
+    [InlineData("onion soup", "лучена супа", FoodState.Cooked)]
+    public async Task A_weighed_soup_is_not_a_dry_soup_mix(string english, string original, FoodState state)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(english, original, 200, state, null, null, new Per100g(45, 3, 5, 1), GramsStated: true, Liquid: false);
+
+        await s.Matcher.ResolveAsync(original, [item], default);
+        s.MatchDecider.Calls.SelectMany(c => c).SelectMany(q => q.Candidates).Should().NotContain(c => c.Per100.Kcal > 250);
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync(original, [item], default)).Single();
+        ranked.Per100.Kcal.Should().BeLessThan(150);
+    }
+
+    [Theory]
+    [InlineData("cocoa butter", "какаово масло", true, "* | Oil, cocoa butter")]
+    [InlineData("dry chicken noodle soup mix", "пилешка супа на прах", false, "* | Soup, chicken noodle, dry, mix")]
+    [InlineData("mushroom soup powder", "гъбена супа на прах", false, "Гъбена супа на прах | *")]
+    [InlineData("instant potato soup", "инстантна картофена супа", false, "* | Potato soup, instant, dry mix")]
+    [InlineData("soup crackers", "soup crackers", false, "* | Crackers, saltines*")]
+    [InlineData("soup noodles", "фиде за супа", false, "* | Soup, ramen noodle, any flavor, dry")]
+    public async Task Explicit_fats_and_dry_soup_mixes_still_match(string english, string original, bool liquid, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original, liquid)).Should().Match(expected);
     }
 
     [Theory]

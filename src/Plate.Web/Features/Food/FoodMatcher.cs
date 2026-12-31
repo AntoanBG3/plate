@@ -149,7 +149,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// <param name="Vague">The item is only a word no single food stands for ("салата"): it becomes an estimate, unless the decider picks one of the account's own dishes of that kind, which are then its whole shortlist.</param>
     /// <param name="RuledOut">The best food as written is another thing than the item's everyday word ("Оризови крекери, натурални" for "натурално ориз"), so it doesn't count when nothing better was found either. Nor does anything for a drink whose everyday word is only a powder.</param>
     private sealed record Candidates(ParsedFoodItem Item, FoodMatch? Usual, List<(FoodMatch Food, double Score)> Ranked, List<FoodMatch> Shortlist,
-        string? Reading = null, ParsedFoodItem? Stripped = null, FoodMatch? Default = null, bool Vague = false, bool RuledOut = false)
+        string? Reading = null, ParsedFoodItem? Stripped = null, FoodMatch? Default = null, bool Vague = false, bool RuledOut = false,
+        FoodMatch? ExcludedSource = null)
     {
         // The oil rules read the same names as the ranking and Identity: "нарязано олио" is an unspecified oil once
         // the retry has dropped the cutting word, not before.
@@ -517,7 +518,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         if (food is not null && IsPowderFor(named, food, reading))
         {
             if (local.Stripped is not null) return local;
-            var prepared = (row.Cooked is null ? EverydayFoods.Sibling(row) : row)?.Pick(FoodState.Cooked, everyday);
+            var prepared = (row.Cooked is null ? EverydayFoods.Siblings(row) : [row])
+                .Select(r => r.Pick(FoodState.Cooked, everyday)).FirstOrDefault(f => f is not null);
             if (prepared is null && food.Category == nameof(FoodCategory.Drinks)) return local with { RuledOut = true };
             food = prepared ?? food;
         }
@@ -558,7 +560,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         var rank = usual is null || rankDepth >= TraceSize;
         if (askModel) rankDepth = Math.Max(rankDepth, ShortlistBest);
         var scored = rank ? await ScoreAsync(item, ct) : [];
-        var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth) : [], []);
+        FoodMatch? source = null;
+        var local = new Candidates(item, usual, rank ? Top(scored, item, rankDepth, out source) : [], [], ExcludedSource: source);
         if (usual is null)
         {
             local = await WithOwnAsync(local, item, rankDepth, ct);
@@ -589,7 +592,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         // "Натурален скир" and "Домашно кисело мляко" are foods of their own beside a plain "Скир" and the everyday yogurt.
         if (rank && usual is null && Plain(item) is { } plain && !IsItself(local, plain))
         {
-            var retried = new Candidates(item, usual, Top(await ScoreAsync(plain, ct), plain, rankDepth), [], Stripped: plain);
+            var retried = new Candidates(item, usual, Top(await ScoreAsync(plain, ct), plain, rankDepth, out var plainSource), [], Stripped: plain, ExcludedSource: plainSource);
             retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
@@ -617,7 +620,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             scored.AddRange(ProductVariants.IsUnspecifiedOil(item, reading)
                 ? await ScoreUnspecifiedOilAsync(item, Typed(item, reading) + " " + item.Preparation, ct)
                 : await ScoreLanguageAsync(reading, bulgarian: true, item.State, Typed(item, reading) + " " + item.Preparation, ct));
-            local = new Candidates(item, usual, Top(scored, item, rankDepth, reading), [], reading);
+            local = new Candidates(item, usual, Top(scored, item, rankDepth, out var cyrillicSource, reading), [], reading, ExcludedSource: cyrillicSource);
         }
 
         return local;
@@ -629,8 +632,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         {
             var guessed = written is { Stripped: not null, Default: null } && EverydayFoods.For(stripped) is not null;
             if (written.Supported && !guessed && !SharesOnlyTheCut(written, stripped)) return written;
-            var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth);
-            var retried = new Candidates(item, usual, fallback, [], Stripped: stripped);
+            var fallback = Top(await ScoreAsync(stripped, ct), stripped, rankDepth, out var strippedSource);
+            var retried = new Candidates(item, usual, fallback, [], Stripped: stripped, ExcludedSource: strippedSource);
             // Not for poultry cuts and ground meat: "sliced chicken breast" is as often a deli meat as the plain cut.
             if (FoodStates.Meat(stripped.NameEn) is null && FoodStates.Meat(stripped.NameOriginal) is null)
             {
@@ -700,7 +703,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// </summary>
     private static bool IsDryFor(ParsedFoodItem item, FoodMatch food, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday)
     {
-        if (item.Liquid && food.Category != nameof(FoodCategory.FatsAndOils) && Solids(food) > 30) return true;
+        if ((item.Liquid || IsSoup(item)) && food.Category != nameof(FoodCategory.FatsAndOils) && Solids(food) > 30) return true;
         if (item.State == FoodState.Raw) return false;
         return EverydayFoods.For(item)?.Pick(FoodState.Cooked, everyday) is { } cooked && cooked.KcalPer100g * 2 < food.KcalPer100g
             || (FoodStates.Staple(food.Name) ?? FoodStates.Staple(food.NameBg)) is not null && FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g) == FoodState.Raw;
@@ -738,10 +741,13 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private async Task<Candidates> WithShortlistAsync(Candidates local, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday, CancellationToken ct)
     {
         var typed = Typed(local.Item, local.Reading);
-        var reading = BulgarianLatin.ToCyrillic(local.Item.NameOriginal);
-        var closest = Shortlist((await ClosestAsync(local, ct)).Where(f => !IsPowderFor(local.Item, f, reading) && !IsItsBroth(f, typed)), typed);
+        var named = local.Stripped ?? local.Item;
+        var reading = BulgarianLatin.ToCyrillic(named.NameOriginal);
+        var closest = Shortlist((await ClosestAsync(local, ct))
+            .Where(f => !IsOnlyItsSource(f, named, typed, reading) && !ExcludedAsStandIn(f, local.ExcludedSource, named, typed, reading)), typed);
         var wanted = local.Ranked.Take(ShortlistBest).Select(r => r.Food)
-            .Concat(MentionedEveryday(local.Item).Select(r => r.Pick(EverydayFoods.State(local.Item), everyday)).OfType<FoodMatch>().Where(f => !IsPowderFor(local.Item, f, reading)));
+            .Concat(MentionedEveryday(local.Item).Select(r => r.Pick(EverydayFoods.State(local.Item), everyday)).OfType<FoodMatch>()
+                .Where(f => !IsOnlyItsSource(f, named, typed, reading)));
         return local with { Shortlist = Complete(closest, local.Default, wanted, typed) };
     }
 
@@ -1358,18 +1364,17 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     }
 
     /// <summary>Rank's candidates, best first.</summary>
-    private static List<(FoodMatch Food, double Score)> Top(List<(FoodMatch Food, double Score)> scored, ParsedFoodItem item, int take, string? reading = null)
+    private static List<(FoodMatch Food, double Score)> Top(List<(FoodMatch Food, double Score)> scored, ParsedFoodItem item, int take, out FoodMatch? excludedSource, string? reading = null)
     {
         var typed = Typed(item, reading);
         var cyrillic = BulgarianLatin.ToCyrillic(item.NameOriginal);
-        bool IsOnlyItsSource(FoodMatch food) => IsPowderFor(item, food, cyrillic) || IsItsBroth(food, typed);
         var sorted = scored.Where(x => !IsOnlyServedWith(x.Food, item, reading) && !IsRawCutFor(item, x.Food)).OrderByDescending(x => x.Score).ToList();
-        // When the best is only what the drink is made from, the next one is no better for it: after cocoa powder came cocoa
-        // butter. Only the same kind of food ("Soup, ...") or one called what was typed takes its place, and for a drink
-        // nothing as dense as the powder: not a cocoa cake.
-        var source = sorted.Count > 0 && IsOnlyItsSource(sorted[0].Food) ? sorted[0].Food : null;
-        sorted.RemoveAll(x => IsOnlyItsSource(x.Food) || source is not null && !x.Food.Own
-            && (item.Liquid && Solids(x.Food) > 30 || !IsCalled(x.Food, item, cyrillic) && !SameKind(x.Food, source)));
+        // When the best is only what the drink or soup is made from, the next one is no better for it: after cocoa powder came
+        // cocoa butter, and after chicken broth came dry noodle mix. Only the same kind of food ("Soup, ...") or one called
+        // what was typed takes its place, no denser than a drink or soup, and for a drink powder only another drink.
+        excludedSource = sorted.Count > 0 && IsOnlyItsSource(sorted[0].Food, item, typed, cyrillic) ? sorted[0].Food : null;
+        var source = excludedSource;
+        sorted.RemoveAll(x => IsOnlyItsSource(x.Food, item, typed, cyrillic) || ExcludedAsStandIn(x.Food, source, item, typed, cyrillic));
         var bestById = sorted.GroupBy(x => x.Food.Id).ToDictionary(g => g.Key, g => g.First().Score);
         // A stable sort keeps the first of equal scores first, as MaxBy did. Same-named products are grouped before
         // taking, so Rank's pick is the group's representative, not whichever brand sorted first. Each representative
@@ -1469,20 +1474,62 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private static bool IsRawCutFor(ParsedFoodItem item, FoodMatch food) =>
         food.Own && FoodStates.IsPlainMeat(food.Name) && RepeatLoggingService.Contradicts(item, food);
 
+    private static bool IsOnlyItsSource(FoodMatch food, ParsedFoodItem item, string typed, string? cyrillic) =>
+        IsPowderFor(item, food, cyrillic) || IsItsBroth(food, typed);
+
+    private static bool ExcludedAsStandIn(FoodMatch food, FoodMatch? source, ParsedFoodItem item, string typed, string? cyrillic) =>
+        source is not null && !food.Own
+        && ((item.Liquid || IsSoup(item, cyrillic)) && Solids(food) > 30
+            || item.Liquid && !IsSoup(item, cyrillic) && !Broth().IsMatch(typed) && !IsDrink(food) && !SameKind(food, source)
+            || !IsCalled(food, item, cyrillic) && !SameKind(food, source));
+
+    private static bool IsDrink(FoodMatch food) =>
+        food.Category == nameof(FoodCategory.Drinks)
+        || food.Name.StartsWith("Milk,", StringComparison.OrdinalIgnoreCase)
+        || DrinkWord().IsMatch(food.Name + " " + food.NameBg);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:beverage|drink|shake|smoothie|напитк\p{L}*|шейк\p{L}*|смути)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex DrinkWord();
+
+    private static bool IsSoup(ParsedFoodItem item, string? reading = null)
+    {
+        return SaysSoup(item.NameOriginal) || SaysSoup(item.NameEn) || reading is not null && SaysSoup(reading);
+
+        static bool SaysSoup(string name) => !string.IsNullOrWhiteSpace(name)
+            && SoupWord().IsMatch(ForUse().Split(name)[0])
+            && !SoupModifier().IsMatch(name);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s+(?:for|за)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex ForUse();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\bsoup\s+(?:crackers?|noodles?|croutons?|bones?|dumplings?|spoons?|paste|base|seasoning)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex SoupModifier();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:soups?|суп(?:а|и|ата|ите)|чорб(?:а|и|ата|ите))\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex SoupWord();
+
     /// <summary>
-    /// The item is a drink or a soup in ml and the food is what it is made from, with over 30 g of protein, carbs and fat in
-    /// 100 g: "Cocoa, dry powder", a stock cube, a frozen concentrate, instant coffee, a protein, or a shop's drink with over
-    /// 75 g, which no drink has. Not when the user wrote that it is the powder; the parser's English may say so by itself.
+    /// The item is a drink (in ml) or a soup (in ml, or named as one) and the food is what it is made from, with over 30 g
+    /// of protein, carbs and fat in 100 g: "Cocoa, dry powder", a stock cube, a dry soup mix, a frozen concentrate, instant
+    /// coffee, a protein, or a shop's drink or soup packet with over 75 g / 70 g, which no prepared drink or soup has. Not
+    /// when the user wrote that it is the powder (or weighed an instant soup in grams); the parser's English may say so by itself.
     /// </summary>
     private static bool IsPowderFor(ParsedFoodItem item, FoodMatch food, string? reading = null)
     {
         var solids = Solids(food);
         var written = string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal + " " + reading;
-        if (!item.Liquid || food.Own || solids <= 30 || Powder().IsMatch(written)) return false;
+        var drinkOrSoup = item.Liquid || IsSoup(item, reading) && !Instant().IsMatch(written);
+        if (!drinkOrSoup || food.Own || solids <= 30 || Powder().IsMatch(written)) return false;
         var names = food.Name + " | " + food.NameBg;
         return Powder().IsMatch(names) && !Prepared().IsMatch(food.Name) || Broth().IsMatch(names)
-            || SoldAsPowder().IsMatch(names) || solids > 75 && food.Category == nameof(FoodCategory.Drinks);
+            || SoldAsPowder().IsMatch(names)
+            || solids > 75 && food.Category == nameof(FoodCategory.Drinks)
+            || solids > 70 && food.Category == nameof(FoodCategory.Dishes) && SoupWord().IsMatch(names);
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:instant|инстантн\p{L}*|разтворим\p{L}*)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex Instant();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|powder|powdered|cubed|cubes?|mix|concentrate|на прах|сух[аои]?|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Powder();

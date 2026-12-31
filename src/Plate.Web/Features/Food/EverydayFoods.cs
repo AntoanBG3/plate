@@ -141,7 +141,7 @@ internal static partial class EverydayFoods
         }
 
         // "Какао" is the powder, "какао" the parser calls hot cocoa is the drink: that row takes "cocoa" for its own too.
-        return Find(english) is { } other ? (other.Food == row.Food ? row : typed != english && other == Sibling(row) ? other : null)
+        return Find(english) is { } other ? (other.Food == row.Food ? row : typed != english && Siblings(row).Contains(other) ? other : null)
             : string.IsNullOrWhiteSpace(english) || Describes(row, State(item), english) ? row : null;
     }
 
@@ -163,8 +163,8 @@ internal static partial class EverydayFoods
         return FoodMatcher.Words(preparation).Select(FoodMatcher.Stem).Any(w => !said.Contains(w) && !Warmth.Contains(w) && !Cooked.Any(way => way.Contains(w) && way.Any(said.Contains)));
     }
 
-    /// <summary>The row that takes a word of this one for its own English ("~"): hot cocoa for cocoa, the soup for boiled beef.</summary>
-    public static EverydayFood? Sibling(EverydayFood row) => Rows.FirstOrDefault(other => other.Translations.Intersect(row.English).Any());
+    /// <summary>The rows that take a word of this one for their own English ("~"): hot cocoa for cocoa, boiled beef and the soup for beef.</summary>
+    public static IEnumerable<EverydayFood> Siblings(EverydayFood row) => Rows.Where(other => other != row && other.Translations.Intersect(row.English).Any());
 
     /// <summary>The parser's state, or what its English name says when it gave none ("potatoes, boiled" for "картофи").</summary>
     public static FoodState State(ParsedFoodItem item) =>
@@ -175,7 +175,7 @@ internal static partial class EverydayFoods
     {
         var (typed, english, reading) = Names(item);
         var rows = new[] { Find(typed) ?? Find(reading), Find(english) }.OfType<EverydayFood>().ToList();
-        return rows.Concat(rows.Select(Sibling).OfType<EverydayFood>()).Distinct();
+        return rows.Concat(rows.SelectMany(Siblings)).Distinct();
     }
 
     /// <summary>An oil phrase that only says "oil" leaves the other name to decide: "vegetable oil" for "масло" is butter.</summary>
