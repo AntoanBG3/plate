@@ -58,6 +58,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade hummus", "домашен хумус", "Хумус, домашен | *")] // also beside an everyday word
     [InlineData("homemade pumpkin pastry", "домашен тиквеник", "Тиквеник | *")] // no home-made one, so the plain one
     [InlineData("homemade lasagna", "домашна лазаня", "Лазаня с кайма, домашна | *")]
+    [InlineData("homemade pasta", "домашна паста", "Домашна паста без яйца* | *cooked")] // not a dry pack, though its name says more
+    [InlineData("homemade pasta", "домашни макарони", "Домашна паста без яйца* | *cooked")]
+    [InlineData("omelette", "домашен омлет", "* | Egg, whole, cooked, omelet")] // but not the omelette with cheese
     public async Task A_food_that_is_home_made_or_natural_by_name_comes_before_the_plain_one(string english, string original, string expected)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -122,6 +125,12 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade pizza", "домашна пица", false)] // a school lunch
     [InlineData("homemade meatballs", "домашни кюфтета", false)] // meatless ones
     [InlineData("homemade russian salad", "домашна руска салата", false)] // Russian dressing
+    [InlineData("homemade hot dog", "домашен хот дог", false)] // the relish for one
+    [InlineData("sliced homemade pizza", "sliced homemade pizza", false)] // a frozen one, once "sliced" is left out too
+    [InlineData("sliced homemade meatballs", "sliced homemade meatballs", false)]
+    [InlineData("homemade oatmeal", "домашна овесена каша", false)] // dry, also when it isn't a drink
+    [InlineData("homemade lentils", "домашна леща", false)]
+    [InlineData("homemade spaghetti", "домашни спагети", false)]
     [InlineData("olive, natural", "натурална стадионна маслина", false)] // an oil blend
     public async Task A_home_made_food_is_not_counted_as_a_powder_or_somebody_elses_product(string english, string original, bool liquid)
     {
@@ -135,6 +144,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("home-made chili", "домашно чили")]
     [InlineData("home-made chili", "home-made chili")]
     [InlineData("home made chilli", "home made chilli")]
+    [InlineData("chilli", "домашно чили")] // the parser leaves "home-made" out of its English
+    [InlineData("chilli", "domashno chili")]
+    [InlineData("chilli", "home-made chilli")]
     public async Task Home_made_chili_is_a_dish_and_not_peppers_however_it_is_spelled(string english, string original)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

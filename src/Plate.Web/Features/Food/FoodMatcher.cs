@@ -564,11 +564,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
-            if (retried is { Supported: true, Best: { Food: var found } } && !IsTooDenseFor(item, found)
-                && (retried.Default is not null || !local.Supported && CanStandIn(found, item) && (IsHomeMade(found) || CleanFallback(plain, retried.Ranked))))
-            {
-                local = retried;
-            }
+            if ((retried.Default is not null || !local.Supported) && CanStandIn(retried, plain)) local = retried;
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
@@ -612,7 +608,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
                 retried = await WithEverydayAsync(retried, stripped, rankDepth, askModel, everyday, ct);
             }
 
-            return retried.Vague || retried.Default is not null || !written.Supported && CleanFallback(stripped, fallback) ? retried : written;
+            var accepted = retried.Default is not null || !written.Supported && CleanFallback(stripped, fallback);
+            return retried.Vague || accepted && (stripped == uncut || CanStandIn(retried, stripped)) ? retried : written;
         }
     }
 
@@ -636,33 +633,47 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
     /// <summary>
     /// The match as written is the home-made or natural food the item names. Beside an everyday word it has to be that
-    /// word and nothing more than how it was cooked: "Печен боб, домашен" is "домашен боб", but "Домашна паста без яйца"
-    /// has both words of "домашни яйца" and is not eggs.
+    /// word and nothing more than how it was cooked and what is in it: "Печен боб, домашен" is "домашен боб" and "Домашна
+    /// паста с яйца, варена" is "домашна паста", but "Домашна паста без яйца" has both words of "домашни яйца" and is not eggs.
     /// </summary>
     private static bool IsItself(Candidates local, ParsedFoodItem plain) =>
         local.Default is not null || local.Supported && local.Best is { Food: var food }
             && (food.Own || EverydayFoods.For(plain) is not { } row
-                || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Find(Uncooked(EverydayFoods.Plain(name))) == row));
+                || new[] { food.Name, food.NameBg }.OfType<string>().Any(name => IsWord(name, row) || IsHomeMade(food) && IsWord(Company().Split(name)[0], row)));
+
+    private static bool IsWord(string name, EverydayFood row) => EverydayFoods.Find(Uncooked(EverydayFoods.Plain(name))) == row;
 
     /// <summary>
-    /// A home-made or natural food may be counted as this one: it is home-made by name itself, or plain. A shop's product, a
-    /// restaurant's dish, a diet version or another niche entry that nobody named is worse than an estimate: home-made pizza
-    /// is no "School Lunch, pizza, ...".
+    /// A home-made or natural item may be counted as what its name without that word found: an everyday word's food, the
+    /// account's own, one that is home-made by name, or a plain food that is named after it. A shop's product, a restaurant's
+    /// dish, a diet version or another niche entry that nobody named is worse than an estimate: home-made pizza is no
+    /// "School Lunch, pizza, ...", and a home-made hot dog no "Pickle relish, hot dog".
     /// </summary>
-    private static bool CanStandIn(FoodMatch food, ParsedFoodItem item)
+    /// <param name="plain">The item without "home-made", and without its cutting words when those were left out too.</param>
+    private static bool CanStandIn(Candidates retried, ParsedFoodItem plain)
     {
-        if (food.Own || IsHomeMade(food)) return true;
-        var typed = Typed(item);
-        if (food.Source != nameof(FoodSource.Usda)) return !FoodItemService.IsProduct(food) || ProductVariants.Names(food, typed);
-        return !NamesOtherBrand(food, typed) && !Niche.Concat(Lightened).Any(n => food.Name.Contains(n, StringComparison.OrdinalIgnoreCase) && !typed.Contains(n.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (retried is not { Supported: true, Best: { Food: var food } } || IsDryFor(plain, food)) return false;
+        if (retried.Default is not null || food.Own || IsHomeMade(food)) return true;
+        var typed = Typed(retried.Item);
+        return (FoodItemService.IsProduct(food) ? ProductVariants.Names(food, typed)
+                : food.Source != nameof(FoodSource.Usda) || !NamesOtherBrand(food, typed)
+                    && !Niche.Concat(Lightened).Any(n => food.Name.Contains(n, StringComparison.OrdinalIgnoreCase) && !typed.Contains(n.Trim(), StringComparison.OrdinalIgnoreCase)))
+            && (HeadMatches(food, plain.NameEn) || HeadMatches(food, plain.NameOriginal, bulgarian: true))
+            && CleanFallback(plain, retried.Ranked);
     }
 
     /// <summary>
-    /// A drink or a soup is mostly water, so for one a food with over 30 g of protein, carbs and fat in 100 g is its powder,
-    /// its concentrate or a cake: "Cocoa, dry powder" isn't a cup of "домашно какао".
+    /// What is made at home is ready to eat, so it isn't the dry staple unless the item is raw: "домашна паста" is not a pack
+    /// of pasta. A drink or a soup is mostly water, so a food with over 30 g of protein, carbs and fat in 100 g is its powder,
+    /// its concentrate or a cake.
     /// </summary>
-    private static bool IsTooDenseFor(ParsedFoodItem item, FoodMatch food) =>
-        item.Liquid && !food.Own && food.Category != nameof(FoodCategory.FatsAndOils) && food.ProteinPer100g + food.CarbsPer100g + food.FatPer100g > 30;
+    private static bool IsDryFor(ParsedFoodItem item, FoodMatch food) =>
+        !food.Own && (item.Liquid && food.Category != nameof(FoodCategory.FatsAndOils) && food.ProteinPer100g + food.CarbsPer100g + food.FatPer100g > 30
+            || item.State != FoodState.Raw && (FoodStates.Staple(food.Name) ?? FoodStates.Staple(food.NameBg)) is not null
+                && FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g) == FoodState.Raw);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s+(?:with|without|с|със|без)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex Company();
 
     /// <summary>The food is home-made or natural by name.</summary>
     private static bool IsHomeMade(FoodMatch food) => new[] { food.Name, food.NameBg }.OfType<string>().Any(name => EverydayFoods.Plain(name) != name);
