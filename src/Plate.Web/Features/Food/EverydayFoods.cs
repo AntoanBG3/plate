@@ -145,16 +145,18 @@ internal static partial class EverydayFoods
             : string.IsNullOrWhiteSpace(english) || Describes(row, State(item), english) ? row : null;
     }
 
+    // One way of cooking in the words the parser gives for it, as FoodMatcher.Stem leaves them ("fri" is from "fries").
+    private static readonly string[][] Cooked = [["варен", "сварен", "boiled"], ["пържен", "изпържен", "fried", "fri"], ["печен", "изпечен", "запечен", "baked", "roasted"], ["препечен", "toast", "toasted"]];
+
     /// <summary>
-    /// The preparation has a word that none of the names has in any ending, nor one for the same state in the other language:
-    /// "варено" and "boiled" say nothing new about "варени яйца", "пържени в еър фрайър" does about "пържени картофи".
+    /// The preparation has a word that none of the names has, in any ending or in the other language: "варено" and "boiled"
+    /// say nothing new about "варени яйца", but "печени" and "в еър фрайър" do about "пържени картофи".
     /// </summary>
     private static bool SaysMore(string? preparation, string typed, string english, string? reading)
     {
         if (string.IsNullOrWhiteSpace(preparation) || FoodMatcher.IsOnlyCutting(preparation)) return false;
         var said = FoodMatcher.Words($"{typed} {english} {reading}").Select(FoodMatcher.Stem).ToHashSet();
-        var state = FoodStates.Stated(typed) ? FoodStates.StatedState(typed) : FoodStates.StatedState(reading);
-        return FoodMatcher.Words(preparation).Any(w => !said.Contains(FoodMatcher.Stem(w)) && !(FoodStates.Stated(w) && FoodStates.StatedState(w) == state));
+        return FoodMatcher.Words(preparation).Select(FoodMatcher.Stem).Any(w => !said.Contains(w) && !Cooked.Any(way => way.Contains(w) && way.Any(said.Contains)));
     }
 
     /// <summary>The row that takes a word of this one for its own English ("~"): hot cocoa for cocoa, the soup for boiled beef.</summary>

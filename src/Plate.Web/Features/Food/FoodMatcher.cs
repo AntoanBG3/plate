@@ -716,7 +716,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private static string Uncooked(string name) => string.Join(' ', name.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Where(w => !FoodStates.Stated(w)));
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
-    /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled. Its "Пилешко филе по ловджийски" is: a name that says more than the cut is a dish's.</param>
+    /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled. Its "Пилешко филе по ловджийски" is: a name that says more than the cut is a dish's, unless its category is Meat.</param>
     private async Task<FoodMatch?> OwnFoodNamedAsync(ParsedFoodItem item, string typed, CancellationToken ct)
     {
         if (!string.IsNullOrWhiteSpace(item.Preparation) && !IsOnlyCutting(item.Preparation) && !typed.Contains(item.Preparation.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -727,7 +727,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
         bool Same(string? name) => string.Equals(name?.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
         return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg))
-            && !RepeatLoggingService.Contradicts(item, f, dish: !FoodStates.IsPlainMeat(typed) && FoodStates.Meat(typed) is not null));
+            && !RepeatLoggingService.Contradicts(item, f, dish: f.Category != nameof(FoodCategory.Meat) && !FoodStates.IsPlainMeat(typed)));
     }
 
     private Task<List<FoodMatch>> SearchNamedAsync(string typed, CancellationToken ct) => foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true);

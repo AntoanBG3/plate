@@ -190,8 +190,8 @@ public static partial class FoodStates
         cut is not null && cut.StartsWith("ground ", StringComparison.Ordinal);
 
     // What a plain cut's name may say beside the animal and the part; Bulgarian ones are word beginnings.
-    private static readonly HashSet<string> CutDetails = ["meat", "boneless", "skinless", "skin", "bone", "lean", "fat", "fresh", "only", "with", "without", "and", "no", "in", "on", "без", "с", "със", "и"];
-    private static readonly string[] CutDetailsBg = ["месо", "обезкост", "кост", "кожа", "мазнин", "масленост", "постн", "прясн", "охладен"];
+    private static readonly HashSet<string> CutDetails = ["meat", "boneless", "skinless", "skin", "bone", "lean", "fat", "free", "fresh", "frozen", "only", "with", "without", "and", "no", "in", "on", "off", "без", "с", "със", "и"];
+    private static readonly string[] CutDetailsBg = ["месо", "обезкост", "кост", "кожа", "мазнин", "масленост", "обезмаслен", "постн", "прясн", "пресн", "пресен", "охладен", "замразен"];
 
     /// <summary>
     /// The name is a cut or a ground meat (<see cref="Meat"/>) and nothing more: "Chicken breast, boneless" and "Телешка

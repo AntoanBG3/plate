@@ -19,6 +19,8 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
     [InlineData("Spaghetti, spinach, dry", "Спагети със спанак, сухи", 372, null, "cooked spaghetti", "сварени спагети", FoodState.Cooked, null, true)]
     [InlineData("Пилешко филе с подправки", "Пилешко филе с подправки", 107, FoodCategory.Meat, "grilled chicken breast", "пилешко филе", FoodState.Cooked, "на скара", true)]
     [InlineData("Пилешко филе Градус", "Пилешко филе Градус", 107, FoodCategory.Meat, "grilled chicken breast", "пилешко филе", FoodState.Cooked, "на скара", true)]
+    [InlineData("Instant noodles Maggi with chicken", "Инстантни нудли Maggi с пиле", 461, FoodCategory.Dishes, "cooked noodles", "нудли", FoodState.Cooked, "сварени", true)] // the dry packet
+    [InlineData("Pasta mix, classic beef, unprepared", "Паста микс с телешко, полуфабрикат, сух", 354, FoodCategory.Dishes, "cooked pasta", "pasta", FoodState.Cooked, "boiled", true)]
     [InlineData("White beans with vegetables", "Бял боб със зеленчуци", 75, FoodCategory.Dishes, "raw white beans", "суров бял боб", FoodState.Raw, null, true)]
     [InlineData("Chicken breast with potatoes", "Пилешко филе с картофи", 140, FoodCategory.Dishes, "chicken breast", "пилешко филе", FoodState.Cooked, null, false)] // a plate of food
     [InlineData("Chicken breast with potatoes, raw", "Пилешко филе с картофи, сурово", 100, FoodCategory.Dishes, "chicken breast", "пилешко филе", FoodState.Cooked, null, true)] // unless it says raw
@@ -27,6 +29,14 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
         var item = new ParsedFoodItem(english, typed, 200, state, preparation, null, new Per100g(150, 5, 20, 2));
 
         RepeatLoggingService.Contradicts(item, new FoodItem { Name = name, NameBg = nameBg, KcalPer100g = kcal, Category = category, Source = FoodSource.Reference }).Should().Be(contradicts);
+    }
+
+    [Fact]
+    public void A_remembered_recipe_is_not_dry_however_rich_it_is()
+    {
+        var item = new ParsedFoodItem("cooked pasta", "сварена паста", 300, FoodState.Cooked, null, null, new Per100g(150, 5, 20, 2));
+
+        RepeatLoggingService.Contradicts(item, new FoodItem { Name = "Паста карбонара", KcalPer100g = 270, Source = FoodSource.Recipe }).Should().BeFalse();
     }
 
     private static async Task<int> SharedFoodAsync(UserScope s, string query) =>
