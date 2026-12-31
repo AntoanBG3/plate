@@ -53,11 +53,11 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
         {"data":[
           {"id":"liquid/d1","name":"LiquidAI: d1","created":{{{DaysAgo(40)}}},"expiration_date":"2026-11-20",
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.00000002","completion":"0"}},
-          {"id":"example/decider-1.14","name":"Example: Decider 1.14","created":{{{DaysAgo(26)}}},
+          {"id":"sample/decider-1.14","name":"Sample: Decider 1.14","created":{{{DaysAgo(26)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
-          {"id":"~example/decider-latest","name":"Example: Decider Latest","created":{{{DaysAgo(53)}}},
+          {"id":"~sample/decider-latest","name":"Sample: Decider Latest","created":{{{DaysAgo(53)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
-          {"id":"example/decider-1.13","name":"Example: Decider 1.13","created":{{{DaysAgo(53)}}},
+          {"id":"sample/decider-1.13","name":"Sample: Decider 1.13","created":{{{DaysAgo(53)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
           {"id":"openai/gpt-x","name":"OpenAI: GPT X","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000001","completion":"0.000004"}}
         ]}
@@ -249,8 +249,8 @@ public class OpenRouterCatalogTests
         var models = (await catalog.ListDecisionsAsync(default))!;
 
         stub.CatalogQueries.Should().Equal("?output_modalities=decisions");
-        models.Select(m => m.Id).Should().Equal("liquid/d1", "example/decider-1.14", "example/decider-1.13");
-        models[1].Should().Match<OpenRouterModel>(m => m.Provider == "Example" && m.Name == "Decider 1.14" && m.PromptPerMillion == 0.042m && m.CompletionPerMillion == 0);
+        models.Select(m => m.Id).Should().Equal("liquid/d1", "sample/decider-1.14", "sample/decider-1.13");
+        models[1].Should().Match<OpenRouterModel>(m => m.Provider == "Sample" && m.Name == "Decider 1.14" && m.PromptPerMillion == 0.042m && m.CompletionPerMillion == 0);
         models[0].Expires.Should().Be(new DateOnly(2026, 11, 20));
 
         // The two lists are cached apart.
@@ -532,14 +532,14 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
         try
         {
             (await Store(s).ListModelsAsync(AiTask.Matcher, default))!.Select(m => m.Id)
-                .Should().Equal(AiTasks.Off, "liquid/d1", "example/decider-1.14", "example/decider-1.13");
+                .Should().Equal(AiTasks.Off, "liquid/d1", "sample/decider-1.14", "sample/decider-1.13");
             (await Store(s).PickerModelsAsync(AiTask.Matcher, default))!.Select(m => m.Id)
-                .Should().Equal(AiTasks.Off, "example/decider-1.14", "example/decider-1.13");
+                .Should().Equal(AiTasks.Off, "sample/decider-1.14", "sample/decider-1.13");
 
-            await Store(s).SetModelAsync(AiTask.Matcher, "example/decider-1.14", default);
-            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be("example/decider-1.14");
+            await Store(s).SetModelAsync(AiTask.Matcher, "sample/decider-1.14", default);
+            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be("sample/decider-1.14");
 
-            await Store(s, stub: new StubOpenRouter { ModelsDown = true }).Invoking(x => x.SetModelAsync(AiTask.Matcher, "example/decider-1.13", default))
+            await Store(s, stub: new StubOpenRouter { ModelsDown = true }).Invoking(x => x.SetModelAsync(AiTask.Matcher, "sample/decider-1.13", default))
                 .Should().ThrowAsync<ValidationException>();
             (await Store(s, stub: new StubOpenRouter { ModelsDown = true }).PickerModelsAsync(AiTask.Matcher, default)).Should().BeNull();
         }
@@ -623,7 +623,7 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     [InlineData(AiTask.Parser, "meta/plain")]
     [InlineData(AiTask.Parser, StubDecisionsApi.ModelId)]
     [InlineData(AiTask.Matcher, "openai/gpt-x")]
-    [InlineData(AiTask.Matcher, "~example/decider-latest")]
+    [InlineData(AiTask.Matcher, "~sample/decider-latest")]
     public async Task Only_listed_models_can_be_picked_per_task(AiTask task, string id)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());

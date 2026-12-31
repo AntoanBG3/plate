@@ -21,14 +21,14 @@ public class FoodMatchRequestTests
         [new MatchCandidate(13, "Rice, white, cooked", null, null, new Per100g(130, 2.7m, 28, 0.3m))]);
 
     private static JsonNode Answers(string answers) =>
-        JsonNode.Parse("""{"model":"example/decider-1.13-20260917","answers":{""" + answers + """},"usage":{"input_tokens":900,"cost":0.00004}}""")!;
+        JsonNode.Parse("""{"model":"sample/decider-1.13-20260917","answers":{""" + answers + """},"usage":{"input_tokens":900,"cost":0.00004}}""")!;
 
     [Fact]
     public void One_request_holds_every_item_with_a_none_option()
     {
         var body = OpenRouterFoodMatchDecider.Body(StubDecisionsApi.ModelId, "200 г пилешко филе на скара и ориз", [Chicken, Rice]);
 
-        body["model"]!.GetValue<string>().Should().Be("example/decider-1.13");
+        body["model"]!.GetValue<string>().Should().Be("sample/decider-1.13");
         body["state"]!["diary_entry"]!.GetValue<string>().Should().Be("200 г пилешко филе на скара и ориз");
         var food = body["state"]!["foods"]!["i0"]!;
         food["as_written"]!.GetValue<string>().Should().Be("пилешко филе");
@@ -63,7 +63,7 @@ public class FoodMatchRequestTests
             "i1":{"type":"choice","choice":"none","confidence":0.7,"probabilities":{"f13":0.2,"none":0.8}}
             """), [Chicken, Rice])!;
 
-        result.Model.Should().Be("example/decider-1.13-20260917");
+        result.Model.Should().Be("sample/decider-1.13-20260917");
         result.Items.Should().Equal(new MatchDecision(12, 0.91m), new MatchDecision(null, 0.7m));
     }
 
@@ -95,10 +95,10 @@ public class FoodMatchRequestTests
 internal sealed class StubDecisionsApi(HttpStatusCode status = HttpStatusCode.OK, string? body = null, TimeSpan? delay = null) : HttpMessageHandler
 {
     /// <summary>Any decision model's id: nothing here calls a real one.</summary>
-    public const string ModelId = "example/decider-1.13";
+    public const string ModelId = "sample/decider-1.13";
 
     public const string BananaPick = """
-        {"model":"example/decider-1.13-20260917","answers":{"i0":{"type":"choice","choice":"f1","confidence":0.97,"probabilities":{"f1":0.98,"f2":0.01,"none":0.01}}},"usage":{"input_tokens":300,"cost":0.0000126}}
+        {"model":"sample/decider-1.13-20260917","answers":{"i0":{"type":"choice","choice":"f1","confidence":0.97,"probabilities":{"f1":0.98,"f2":0.01,"none":0.01}}},"usage":{"input_tokens":300,"cost":0.0000126}}
         """;
 
     public int Calls { get; private set; }
@@ -150,7 +150,7 @@ public class FoodMatchCallTests
         stub.SentKey.Should().Be("sk-or-v1-key");
         stub.SentBody!["model"]!.GetValue<string>().Should().Be(StubDecisionsApi.ModelId);
         result!.Items.Should().Equal(new MatchDecision(1, 0.97m));
-        result.Model.Should().Be("example/decider-1.13-20260917");
+        result.Model.Should().Be("sample/decider-1.13-20260917");
     }
 
     [Theory]

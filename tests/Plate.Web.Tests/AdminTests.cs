@@ -405,16 +405,16 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             // Undo puts the model from before back, unless another one was picked since; picking the same one again offers none.
             var undo = await PickAsync(StubDecisionsApi.ModelId);
             (await PickAsync(StubDecisionsApi.ModelId)).Should().BeEmpty();
-            await PickAsync("example/decider-1.14");
+            await PickAsync("sample/decider-1.14");
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
-            (await ModelAsync()).Should().Be("example/decider-1.14");
+            (await ModelAsync()).Should().Be("sample/decider-1.14");
             undo = await PickAsync(StubDecisionsApi.ModelId);
             AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, undo, stubToken), "/admin/ai").Should().BeTrue();
-            (await ModelAsync()).Should().Be("example/decider-1.14");
+            (await ModelAsync()).Should().Be("sample/decider-1.14");
 
             // The same model picked again after another one is a later choice.
             undo = await PickAsync(StubDecisionsApi.ModelId);
-            await PickAsync("example/decider-1.14");
+            await PickAsync("sample/decider-1.14");
             await PickAsync(StubDecisionsApi.ModelId);
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
             (await ModelAsync()).Should().Be(StubDecisionsApi.ModelId);
@@ -425,7 +425,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
                 await db.AppSettings.Where(x => x.Name == AiTasks.SettingName(AiTask.Matcher)).ExecuteDeleteAsync();
             }
 
-            undo = await PickAsync("example/decider-1.14");
+            undo = await PickAsync("sample/decider-1.14");
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
             await using (var db = fixture.CreateContext(null))
             {
