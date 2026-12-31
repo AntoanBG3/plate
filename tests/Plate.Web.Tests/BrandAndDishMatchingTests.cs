@@ -421,6 +421,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("cocoa", "топло какао")] // nor its butter
     [InlineData("cocoa", "какао с вода")]
     [InlineData("cocoa", "какао без захар")]
+    [InlineData("milk with cocoa", "мляко с какао")]
     [InlineData("instant coffee", "разтворимо кафе")]
     [InlineData("vegetable broth", "зеленчуков бульон")]
     [InlineData("mushroom broth", "гъбен бульон")]
@@ -462,6 +463,8 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [Theory]
     [InlineData("cocoa butter", "какаово масло", true, "* | Oil, cocoa butter")]
     [InlineData("dry chicken noodle soup mix", "пилешка супа на прах", false, "* | Soup, chicken noodle, dry, mix")]
+    [InlineData("dried chicken noodle soup", "dried chicken noodle soup", false, "* | Soup, chicken noodle, dry, mix")]
+    [InlineData("dried onion soup", "dried onion soup", false, "* | Soup, onion, dry, mix")]
     [InlineData("mushroom soup powder", "гъбена супа на прах", false, "Гъбена супа на прах | *")]
     [InlineData("instant potato soup", "инстантна картофена супа", false, "* | Potato soup, instant, dry mix")]
     [InlineData("soup crackers", "soup crackers", false, "* | Crackers, saltines*")]
@@ -471,6 +474,22 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
         (await MatchAsync(s, english, original, liquid)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("dry chicken soup", "суха пилешка супа", "Soup, chicken noodle, dry, mix")]
+    [InlineData("chicken soup powder", "пилешка супа на прах", "Soup, chicken noodle, dry, mix")]
+    [InlineData("instant chicken soup", "инстантна пилешка супа", "Soup, chicken noodle, dry, mix")]
+    [InlineData("dried chicken noodle soup", "dried chicken noodle soup", "Soup, chicken noodle, dry, mix")]
+    [InlineData("dehydrated onion soup", "dehydrated onion soup", "Soup, onion, dry, mix")]
+    public async Task Explicit_dry_or_instant_soups_keep_the_dry_mix_on_the_shortlist(string english, string original, string expectedCandidate)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(english, original, 20, FoodState.NotApplicable, null, null, new Per100g(350, 10, 60, 5), GramsStated: true, Liquid: false);
+
+        await s.Matcher.ResolveAsync(original, [item], default);
+
+        s.MatchDecider.Calls.Single()[0].Candidates.Should().Contain(c => c.Name == expectedCandidate);
     }
 
     [Theory]

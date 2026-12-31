@@ -703,7 +703,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// </summary>
     private static bool IsDryFor(ParsedFoodItem item, FoodMatch food, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday)
     {
-        if ((item.Liquid || IsSoup(item)) && food.Category != nameof(FoodCategory.FatsAndOils) && Solids(food) > 30) return true;
+        if (ExpectsPrepared(item) && food.Category != nameof(FoodCategory.FatsAndOils) && Solids(food) > 30) return true;
         if (item.State == FoodState.Raw) return false;
         return EverydayFoods.For(item)?.Pick(FoodState.Cooked, everyday) is { } cooked && cooked.KcalPer100g * 2 < food.KcalPer100g
             || (FoodStates.Staple(food.Name) ?? FoodStates.Staple(food.NameBg)) is not null && FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g) == FoodState.Raw;
@@ -1479,9 +1479,16 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
     private static bool ExcludedAsStandIn(FoodMatch food, FoodMatch? source, ParsedFoodItem item, string typed, string? cyrillic) =>
         source is not null && !food.Own
-        && ((item.Liquid || IsSoup(item, cyrillic)) && Solids(food) > 30
-            || item.Liquid && !IsSoup(item, cyrillic) && !Broth().IsMatch(typed) && !IsDrink(food) && !SameKind(food, source)
+        && (ExpectsPrepared(item, cyrillic) && (Solids(food) > 30
+                || item.Liquid && !IsSoup(item, cyrillic) && !Broth().IsMatch(typed) && !IsDrink(food) && !SameKind(food, source))
             || !IsCalled(food, item, cyrillic) && !SameKind(food, source));
+
+    /// <summary>The item is a prepared drink or soup, not an explicit dry mix, powder, or weighed instant soup.</summary>
+    private static bool ExpectsPrepared(ParsedFoodItem item, string? reading = null)
+    {
+        var written = string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal + " " + reading;
+        return (item.Liquid || IsSoup(item, reading) && !Instant().IsMatch(written)) && !Powder().IsMatch(written);
+    }
 
     private static bool IsDrink(FoodMatch food) =>
         food.Category == nameof(FoodCategory.Drinks)
@@ -1518,9 +1525,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private static bool IsPowderFor(ParsedFoodItem item, FoodMatch food, string? reading = null)
     {
         var solids = Solids(food);
-        var written = string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal + " " + reading;
-        var drinkOrSoup = item.Liquid || IsSoup(item, reading) && !Instant().IsMatch(written);
-        if (!drinkOrSoup || food.Own || solids <= 30 || Powder().IsMatch(written)) return false;
+        if (food.Own || solids <= 30 || !ExpectsPrepared(item, reading)) return false;
         var names = food.Name + " | " + food.NameBg;
         return Powder().IsMatch(names) && !Prepared().IsMatch(food.Name) || Broth().IsMatch(names)
             || SoldAsPowder().IsMatch(names)
@@ -1531,7 +1536,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:instant|инстантн\p{L}*|разтворим\p{L}*)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Instant();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|powder|powdered|cubed|cubes?|mix|concentrate|на прах|сух[аои]?|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|dried|dehydrated|powder|powdered|cubed|cubes?|mix|concentrate|на прах|сух[аои]?|сушен\p{L}*|дехидратир\p{L}*|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Powder();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\bnot )\b(?:prepared|reconstituted|diluted)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
