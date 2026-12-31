@@ -129,9 +129,10 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
         await using (var db = fixture.CreateContext(null))
         {
             // Seeded by a file without the two columns: the serving was there, the piece weight and basis were not.
-            db.FoodItems.Add(new FoodItem { Name = $"Pastry {tag}", NameBg = $"Закуска {tag}, Пекарна Лидл", Source = FoodSource.Reference, KcalPer100g = 233, DefaultServingGrams = 90 });
-            // Another file's dish of the same name, with values of its own.
+            db.FoodItems.Add(new FoodItem { Name = $"Pastry {tag}", NameBg = $"Закуска {tag}, Пекарна Лидл", Source = FoodSource.Reference, KcalPer100g = 233, ProteinPer100g = 7.6m, CarbsPer100g = 23.3m, FatPer100g = 11.9m, DefaultServingGrams = 90 });
+            // Another file's dishes of the same names, with values of their own; the second one's energy happens to agree.
             db.FoodItems.Add(new FoodItem { Name = $"Stew {tag}", NameBg = $"Яхния {tag}", Source = FoodSource.Reference, KcalPer100g = 93 });
+            db.FoodItems.Add(new FoodItem { Name = $"Sandwich {tag}", NameBg = $"Сандвич {tag}", Source = FoodSource.Reference, KcalPer100g = 272, ProteinPer100g = 10, CarbsPer100g = 33, FatPer100g = 11.1m, DefaultServingGrams = 210 });
             await db.SaveChangesAsync();
         }
 
@@ -140,7 +141,8 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
             $"generic,,\"Закуска {tag}, Пекарна Лидл\",Pastry {tag},Lidl,233,7.6,23.3,11.9,90,https://example.test (estimate),1.3,6.1,90,estimate",
             $"generic,,\"Кифла {tag}, Пекарна Лидл\",Roll {tag},Lidl,260,8,50,2,60,https://example.test,,,60,label",
             $"generic,,Хляб {tag},Bread {tag},,250,8,50,1,,https://example.test,,,,",
-            $"generic,,Яхния {tag},Potato stew {tag},,84,1.4,12.1,3.6,350,https://example.test,,,150,estimate");
+            $"generic,,Яхния {tag},Potato stew {tag},,84,1.4,12.1,3.6,350,https://example.test,,,150,estimate",
+            $"generic,,Сандвич {tag},Sandwich with ham {tag},,272,14.6,26.4,11.8,155,https://example.test,,,155,estimate");
         await using (var db = fixture.CreateContext(null))
         {
             await BgFoodSeed.SeedAsync(db, csv, default);
@@ -149,11 +151,12 @@ public class FoodSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixt
 
         await using var check = fixture.CreateContext(null);
         var foods = await check.FoodItems.IgnoreQueryFilters().Where(f => f.Name.EndsWith(tag)).ToDictionaryAsync(f => f.Name);
-        foods.Should().HaveCount(4);
+        foods.Should().HaveCount(5);
         foods[$"Pastry {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == 90 && f.ValuesEstimated);
         foods[$"Roll {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == 60 && !f.ValuesEstimated && f.DefaultServingGrams == 60);
         foods[$"Bread {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == null && !f.ValuesEstimated);
         foods[$"Stew {tag}"].Should().Match<FoodItem>(f => f.KcalPer100g == 93 && f.PieceGrams == null && !f.ValuesEstimated && f.DefaultServingGrams == null);
+        foods[$"Sandwich {tag}"].Should().Match<FoodItem>(f => f.PieceGrams == null && !f.ValuesEstimated && f.DefaultServingGrams == 210);
     }
 
     [Fact]
