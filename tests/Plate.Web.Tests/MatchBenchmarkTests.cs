@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FluentAssertions;
+using Plate.Core.Nutrition;
 using Plate.Web.Cli;
 using Plate.Web.Features.Feedback;
 
@@ -37,12 +38,12 @@ public class MatchBenchmarkTests(PostgresFixture fixture) : IClassFixture<Postgr
     }
 
     [Fact]
-    public void A_case_can_say_the_item_is_a_drink()
+    public void A_case_can_say_the_item_is_a_drink_and_how_it_was_cooked()
     {
         const string item = """{"nameEn":"cocoa","nameOriginal":"какао","state":"na","grams":200,"accept":"cocoa","noneOk":false""";
 
-        JsonSerializer.Deserialize<BenchItem>(item + ""","liquid":true}""")!.Parsed().Liquid.Should().BeTrue();
-        JsonSerializer.Deserialize<BenchItem>(item + "}")!.Parsed().Liquid.Should().BeFalse();
+        JsonSerializer.Deserialize<BenchItem>(item + ""","liquid":true,"preparation":"варено"}""")!.Parsed().Should().Match<ParsedFoodItem>(i => i.Liquid && i.Preparation == "варено");
+        JsonSerializer.Deserialize<BenchItem>(item + "}")!.Parsed().Should().Match<ParsedFoodItem>(i => !i.Liquid && i.Preparation == null);
     }
 
     [Fact]
