@@ -49,7 +49,7 @@ public class EverydayFoodsTableTests
     {
         foreach (var row in EverydayFoods.Rows.Where(r => r.Cooked is not null))
         {
-            if (row.English[0] != "cocoa") FoodStates.FromName(row.Cooked!.Value.Name).Should().Be(FoodState.Cooked, row.English[0]); // cocoa's is the drink
+            FoodStates.FromName(row.Cooked!.Value.Name).Should().Be(FoodState.Cooked, row.English[0]);
             FoodStates.FromName(row.Food!.Value.Name).Should().NotBe(FoodState.Cooked, "{0} read as raw needs its food", row.English[0]);
         }
 

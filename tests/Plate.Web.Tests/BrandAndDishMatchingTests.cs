@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Web.Data;
 using Plate.Web.Features.Food;
+using Plate.Web.Integrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
@@ -10,10 +12,10 @@ namespace Plate.Web.Tests;
 public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     /// <summary>The Bulgarian and English names of the food the ranking picks, or "estimate".</summary>
-    private static async Task<string> MatchAsync(UserScope s, string english, string original, bool liquid = false)
+    private static async Task<string> MatchAsync(UserScope s, string english, string original, bool liquid = false, FoodState state = FoodState.NotApplicable, string? preparation = null)
     {
         s.MatchDecider.Enabled = false;
-        var item = new ParsedFoodItem(english, original, 100, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0), Liquid: liquid);
+        var item = new ParsedFoodItem(english, original, 100, state, preparation, null, new Per100g(999, 0, 0, 0), Liquid: liquid);
         var row = (await s.Matcher.ResolveAsync(original, [item], default)).Single();
         return row.FoodItemId is { } id
             ? await s.Db.FoodItems.Where(f => f.Id == id).Select(f => f.NameBg + " | " + f.Name).SingleAsync()
@@ -299,11 +301,13 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         (await MatchAsync(s, english, original)).Should().Match(expected);
     }
 
-    [Fact]
-    public async Task The_accounts_own_chili_is_its_home_made_one()
+    [Theory]
+    [InlineData("Чили")]
+    [InlineData("Chili")]
+    public async Task The_accounts_own_chili_is_its_home_made_one(string name)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var mine = await s.Foods.CreateManualAsync("Чили", null, new Per100g(123, 1, 2, 3), null, share: false, default);
+        var mine = await s.Foods.CreateManualAsync(name, null, new Per100g(123, 1, 2, 3), null, share: false, default);
 
         foreach (var withDecider in new[] { false, true })
         {
@@ -325,6 +329,82 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var item = new ParsedFoodItem("chicken breast", "пилешко филе", 200, state, preparation, null, new Per100g(999, 0, 0, 0));
 
         ((await s.Matcher.ResolveAsync("пилешко филе", [item], default)).Single().FoodItemId == mine.Id).Should().Be(wins);
+    }
+
+    [Theory]
+    [InlineData("Chicken breast curry", false)]
+    [InlineData("Пилешко филе със сметана", false)]
+    [InlineData("Телешка кайма със зеленчуци", false)]
+    [InlineData("Пилешко филе с картофи", true)]
+    [InlineData("Пилешко филе по ловджийски", true)]
+    public async Task An_own_dish_named_after_its_meat_is_not_raw_meat(string name, bool recipe)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var per100 = new Per100g(160, 15, 6, 8);
+        var mine = recipe
+            ? await new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods).SaveAsync(null, name, null, [new("Месо", 500, null, per100)], default)
+            : await s.Foods.CreateManualAsync(name, null, per100, null, share: false, default);
+        var item = new ParsedFoodItem(name.Any(c => c > 127) ? "chicken breast dish" : name, name, 300, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
+
+        (await s.Matcher.ResolveAsync(name, [item], default)).Single().FoodItemId.Should().Be(mine.Id);
+        if (recipe) RepeatLoggingService.Contradicts(item, mine).Should().BeFalse("a remembered recipe is no raw meat either");
+    }
+
+    [Theory]
+    [InlineData("boiled beef", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
+    [InlineData("boiled beef", "vareno teleshko", false, "vareno", "* | Beef, chuck for stew*braised")]
+    [InlineData("boiled beef", "телешко варено", false, "варено", "Супа телешко варено | *")]
+    [InlineData("beef soup", "телешко варено", true, "варено", "Супа телешко варено | *")]
+    public async Task A_cooking_word_that_is_part_of_the_everyday_word_changes_nothing(string english, string original, bool liquid, string preparation, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original, liquid, FoodState.Cooked, preparation)).Should().Match(expected);
+    }
+
+    [Theory]
+    [InlineData("cocoa powder", "какао на прах", false, FoodState.Cooked)]
+    [InlineData("hot cocoa", "какао на прах", false, FoodState.NotApplicable)]
+    [InlineData("cocoa", "kakao na prah", true, FoodState.NotApplicable)]
+    [InlineData("natural cocoa", "натурално какао", false, FoodState.NotApplicable)]
+    [InlineData("homemade cocoa", "домашно какао на прах", false, FoodState.NotApplicable)]
+    public async Task Cocoa_powder_stays_the_powder(string english, string original, bool liquid, FoodState state)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original, liquid, state)).Should().MatchRegex("Cocoa, dry powder|^Какао на прах");
+    }
+
+    [Theory]
+    [InlineData("protein", "протеин")]
+    [InlineData("whey protein", "суроватъчен протеин")]
+    [InlineData("instant coffee", "разтворимо кафе")]
+    [InlineData("vegetable broth", "зеленчуков бульон")]
+    [InlineData("mushroom broth", "гъбен бульон")]
+    public async Task A_drink_or_a_broth_is_not_counted_as_what_it_is_made_from(string english, string original)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var item = new ParsedFoodItem(english, original, 300, FoodState.NotApplicable, null, null, new Per100g(20, 0, 0, 0), Liquid: true);
+
+        (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
+        s.MatchDecider.Enabled = false;
+        (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
+    }
+
+    [Theory]
+    [InlineData("natural honey", "natural honey", true, "* | Honey")] // no granola with honey, and honey is dense without being a powder
+    [InlineData("homemade honey", "домашен мед", true, "* | Honey")]
+    [InlineData("icing sugar", "пудра захар", true, "* | Sugars, powdered")] // by the cup, but no drink
+    [InlineData("nuts", "ядки", true, "* | Nuts, mixed nuts, dry roasted*")]
+    [InlineData("natural rice", "natural rice", false, "estimate")] // no rice crackers, natural by name
+    [InlineData("canned chicken", "canned chicken", false, "* | Chicken, canned, no broth")]
+    [InlineData("consomme", "консоме", true, "* | Soup, beef broth, bouillon, consomme, *")]
+    public async Task What_was_ruled_out_or_left_out_is_only_what_nobody_meant(string english, string original, bool liquid, string expected)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        (await MatchAsync(s, english, original, liquid)).Should().Match(expected);
     }
 
     [Theory]
