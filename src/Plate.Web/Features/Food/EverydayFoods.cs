@@ -124,12 +124,12 @@ internal static partial class EverydayFoods
     /// the word itself, or its Cyrillic reading when typed in Latin letters. The parser's English has to mean the same
     /// food: a word of the same row, or only words the row's own names have ("bread, white" for "хляб"). "soy milk" for
     /// "мляко" and "chicken breast" for "пилешко" know more than the word, so there is no default. A preparation turns it
-    /// off too, unless it is only how the food was cut.
+    /// off too, unless it is only how the food was cut or already in the name: the parser gives "варено" for "варено телешко".
     /// </summary>
     public static EverydayFood? For(ParsedFoodItem item)
     {
         var (typed, english, reading) = Names(item);
-        if (ProductVariants.IsUnspecifiedOil(item, reading) || !string.IsNullOrWhiteSpace(item.Preparation) && !FoodMatcher.IsOnlyCutting(item.Preparation)
+        if (ProductVariants.IsUnspecifiedOil(item, reading) || SaysMore(item.Preparation, typed, english, reading)
             || (Find(typed) ?? Find(reading)) is not { } row)
         {
             return null;
@@ -140,19 +140,42 @@ internal static partial class EverydayFoods
             return row;
         }
 
-        return Find(english) is { } other ? (other.Food == row.Food ? row : null)
+        // "Какао" is the powder, "какао" the parser calls hot cocoa is the drink: that row takes "cocoa" for its own too.
+        return Find(english) is { } other ? (other.Food == row.Food ? row : typed != english && Siblings(row).Contains(other) ? other : null)
             : string.IsNullOrWhiteSpace(english) || Describes(row, State(item), english) ? row : null;
     }
+
+    // One way of cooking in the words the parser gives for it, as FoodMatcher.Stem leaves them ("fri" is from "fries").
+    private static readonly string[][] Cooked = [["варен", "сварен", "boiled"], ["пържен", "изпържен", "fried", "fri"], ["печен", "изпечен", "запечен", "baked", "roasted"], ["препечен", "toast", "toasted"]];
+
+    // How warm it was served, by the same stems. It is the same food.
+    private static readonly HashSet<string> Warmth = ["горещ", "топл", "топъл", "студен", "hot", "warm", "cold", "iced"];
+
+    /// <summary>
+    /// The preparation has a word that none of the names has, in any ending or in the other language: "варено" and "boiled"
+    /// say nothing new about "варени яйца", nor "горещо" about "какао", but "печени" and "в еър фрайър" do about "пържени
+    /// картофи".
+    /// </summary>
+    private static bool SaysMore(string? preparation, string typed, string english, string? reading)
+    {
+        if (string.IsNullOrWhiteSpace(preparation) || FoodMatcher.IsOnlyCutting(preparation)) return false;
+        var said = FoodMatcher.Words($"{typed} {english} {reading}").Select(FoodMatcher.Stem).ToHashSet();
+        return FoodMatcher.Words(preparation).Select(FoodMatcher.Stem).Any(w => !said.Contains(w) && !Warmth.Contains(w) && !Cooked.Any(way => way.Contains(w) && way.Any(said.Contains)));
+    }
+
+    /// <summary>The rows that take a word of this one for their own English ("~"): hot cocoa for cocoa, boiled beef and the soup for beef.</summary>
+    public static IEnumerable<EverydayFood> Siblings(EverydayFood row) => Rows.Where(other => other != row && other.Translations.Intersect(row.English).Any());
 
     /// <summary>The parser's state, or what its English name says when it gave none ("potatoes, boiled" for "картофи").</summary>
     public static FoodState State(ParsedFoodItem item) =>
         item.State == FoodState.NotApplicable ? FoodStates.FromName(item.NameEn) : item.State;
 
-    /// <summary>The rows either name is a word of, also where <see cref="For"/> finds them at odds: their foods belong among the decider's options.</summary>
+    /// <summary>The rows either name is a word of, also where <see cref="For"/> finds them at odds, and their siblings: their foods belong among the decider's options.</summary>
     public static IEnumerable<EverydayFood> Mentioned(ParsedFoodItem item)
     {
         var (typed, english, reading) = Names(item);
-        return new[] { Find(typed) ?? Find(reading), Find(english) }.OfType<EverydayFood>().Distinct();
+        var rows = new[] { Find(typed) ?? Find(reading), Find(english) }.OfType<EverydayFood>().ToList();
+        return rows.Concat(rows.SelectMany(Siblings)).Distinct();
     }
 
     /// <summary>An oil phrase that only says "oil" leaves the other name to decide: "vegetable oil" for "масло" is butter.</summary>
@@ -195,8 +218,9 @@ internal static partial class EverydayFoods
     private static IEnumerable<string> Words(string name)
     {
         name = OneSpace(name);
-        if (HomeMade().IsMatch(name)) name = "домашен " + HomeMade().Replace(name, " ").Trim(' ', ',');
-        return FoodMatcher.Words(name.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : name)
+        var plain = HomeMade().Replace(name, " ").Trim(' ', ',');
+        var spoken = plain.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : plain;
+        return FoodMatcher.Words(HomeMade().IsMatch(name) ? "домашен " + spoken : spoken)
             .Select(w => w.Trim(Punctuation)).Where(w => w.Length > 0);
     }
 

@@ -171,9 +171,15 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
     /// raw fillet confirmed for "пилешко филе". For meats and staples, the parser's unstated default (raw for meat,
     /// cooked or dry for staples) never blocks a remembered cooked/raw choice.
     /// </summary>
-    internal static bool Contradicts(ParsedFoodItem item, FoodItem food) => Contradicts(item, food.Name, food.NameBg, food.KcalPer100g);
+    internal static bool Contradicts(ParsedFoodItem item, FoodItem food) =>
+        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == FoodSource.Recipe, food.Category == FoodCategory.Dishes);
 
-    internal static bool Contradicts(ParsedFoodItem item, string name, string? nameBg, decimal kcal)
+    internal static bool Contradicts(ParsedFoodItem item, FoodMatch food) =>
+        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == nameof(FoodSource.Recipe), food.Category == nameof(FoodCategory.Dishes));
+
+    /// <param name="recipe">It is eaten as it is, so only its name says that it is raw or dry, not the meat or staple in it.</param>
+    /// <param name="dish">The same for the meat in it. A dish of a staple may still be a dry packet: instant noodles.</param>
+    private static bool Contradicts(ParsedFoodItem item, string name, string? nameBg, decimal kcal, bool recipe, bool dish)
     {
         var typed = item.NameOriginal + " " + item.Preparation;
         var staple = FoodStates.Staple(item.NameEn) ?? FoodStates.Staple(item.NameOriginal);
@@ -202,6 +208,8 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
             : meat is not null && (FoodStates.Meat(name) == meat || FoodStates.Meat(nameBg) == meat)
                 ? FoodStates.OfMeat(name, nameBg)
                 : FoodStates.FromName(name, nameBg);
+
+        if (foodState == FoodState.Raw && (recipe || dish && staple is null)) foodState = FoodStates.StatedState($"{name} {nameBg}");
 
         return (itemState, foodState) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw);
     }

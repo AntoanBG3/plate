@@ -93,6 +93,7 @@ public class EverydayFoodsTableTests
         }
 
         EverydayFoods.Find("домашното чили")!.Vague.Should().BeTrue();
+        EverydayFoods.Find("drink, cocoa, homemade").Should().Be(EverydayFoods.Find("homemade cocoa drink")).And.NotBeNull();
     }
 
     [Theory]
