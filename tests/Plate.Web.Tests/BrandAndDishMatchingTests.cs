@@ -464,7 +464,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("cocoa butter", "какаово масло", true, "* | Oil, cocoa butter")]
     [InlineData("dry chicken noodle soup mix", "пилешка супа на прах", false, "* | Soup, chicken noodle, dry, mix")]
     [InlineData("dried chicken noodle soup", "dried chicken noodle soup", false, "* | Soup, chicken noodle, dry, mix")]
+    [InlineData("dried chicken noodle soup", "изсушена пилешка супа с фиде", false, "* | Soup, chicken noodle, dry, mix")]
     [InlineData("dried onion soup", "dried onion soup", false, "* | Soup, onion, dry, mix")]
+    [InlineData("dried onion soup", "изсушена лучена супа", false, "* | Soup, onion, dry, mix")]
     [InlineData("mushroom soup powder", "гъбена супа на прах", false, "Гъбена супа на прах | *")]
     [InlineData("instant potato soup", "инстантна картофена супа", false, "* | Potato soup, instant, dry mix")]
     [InlineData("soup crackers", "soup crackers", false, "* | Crackers, saltines*")]
@@ -481,6 +483,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("chicken soup powder", "пилешка супа на прах", "Soup, chicken noodle, dry, mix")]
     [InlineData("instant chicken soup", "инстантна пилешка супа", "Soup, chicken noodle, dry, mix")]
     [InlineData("dried chicken noodle soup", "dried chicken noodle soup", "Soup, chicken noodle, dry, mix")]
+    [InlineData("dried chicken noodle soup", "изсушена пилешка супа с фиде", "Soup, chicken noodle, dry, mix")]
+    [InlineData("freeze-dried chicken noodle soup", "лиофилизирана пилешка супа с фиде", "Soup, chicken noodle, dry, mix")]
+    [InlineData("dried onion soup", "изсушена лучена супа", "Soup, onion, dry, mix")]
     [InlineData("dehydrated onion soup", "dehydrated onion soup", "Soup, onion, dry, mix")]
     public async Task Explicit_dry_or_instant_soups_keep_the_dry_mix_on_the_shortlist(string english, string original, string expectedCandidate)
     {
@@ -488,8 +493,11 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var item = new ParsedFoodItem(english, original, 20, FoodState.NotApplicable, null, null, new Per100g(350, 10, 60, 5), GramsStated: true, Liquid: false);
 
         await s.Matcher.ResolveAsync(original, [item], default);
-
         s.MatchDecider.Calls.Single()[0].Candidates.Should().Contain(c => c.Name == expectedCandidate);
+
+        s.MatchDecider.Enabled = false;
+        var ranked = (await s.Matcher.ResolveAsync(original, [item], default)).Single();
+        ranked.Per100.Kcal.Should().BeGreaterThan(250, "an explicit dry or instant soup weighed in grams is never a prepared liquid soup");
     }
 
     [Theory]

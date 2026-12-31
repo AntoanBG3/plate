@@ -1479,15 +1479,19 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
     private static bool ExcludedAsStandIn(FoodMatch food, FoodMatch? source, ParsedFoodItem item, string typed, string? cyrillic) =>
         source is not null && !food.Own
-        && (ExpectsPrepared(item, cyrillic) && (Solids(food) > 30
-                || item.Liquid && !IsSoup(item, cyrillic) && !Broth().IsMatch(typed) && !IsDrink(food) && !SameKind(food, source))
+        && ((ExpectsPrepared(item, cyrillic)
+                ? Solids(food) > 30
+                    || item.Liquid && !IsSoup(item, cyrillic) && !Broth().IsMatch(typed) && !IsDrink(food) && !SameKind(food, source)
+                : IsSoup(item, cyrillic) && Solids(source) > 30 && Solids(food) <= 30)
             || !IsCalled(food, item, cyrillic) && !SameKind(food, source));
 
     /// <summary>The item is a prepared drink or soup, not an explicit dry mix, powder, or weighed instant soup.</summary>
     private static bool ExpectsPrepared(ParsedFoodItem item, string? reading = null)
     {
         var written = string.IsNullOrWhiteSpace(item.NameOriginal) ? item.NameEn : item.NameOriginal + " " + reading;
-        return (item.Liquid || IsSoup(item, reading) && !Instant().IsMatch(written)) && !Powder().IsMatch(written);
+        if (item.Liquid) return !Powder().IsMatch(written);
+        var soupText = written + " " + item.NameEn;
+        return IsSoup(item, reading) && !Powder().IsMatch(soupText) && !Instant().IsMatch(soupText);
     }
 
     private static bool IsDrink(FoodMatch food) =>
@@ -1536,7 +1540,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:instant|инстантн\p{L}*|разтворим\p{L}*)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Instant();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|dried|dehydrated|powder|powdered|cubed|cubes?|mix|concentrate|на прах|сух[аои]?|сушен\p{L}*|дехидратир\p{L}*|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|dried|dehydrated|freeze[- ]?dried|powder|powdered|cubed|cubes?|mix|concentrate|на прах|прахообраз\p{L}*|сух[аои]?|(?:из)?сушен\p{L}*|лиофилизир\p{L}*|дехидратир\p{L}*|обезводнен\p{L}*|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Powder();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\bnot )\b(?:prepared|reconstituted|diluted)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
