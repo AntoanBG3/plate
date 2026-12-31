@@ -189,6 +189,25 @@ public static partial class FoodStates
     public static bool IsGroundMeat(string? cut) =>
         cut is not null && cut.StartsWith("ground ", StringComparison.Ordinal);
 
+    // What a plain cut's name may say beside the animal and the part; Bulgarian ones are word beginnings.
+    private static readonly HashSet<string> CutDetails = ["meat", "boneless", "skinless", "skin", "bone", "lean", "fat", "fresh", "only", "with", "without", "and", "no", "in", "on", "без", "с", "със", "и"];
+    private static readonly string[] CutDetailsBg = ["месо", "обезкост", "кост", "кожа", "мазнин", "масленост", "постн", "прясн", "охладен"];
+
+    /// <summary>
+    /// The name is a cut or a ground meat (<see cref="Meat"/>) and nothing more: "Chicken breast, boneless" and "Телешка
+    /// кайма 20% мазнини", but not "Chicken breast curry" or "Пилешко филе по ловджийски", which are dishes, nor a brand's.
+    /// </summary>
+    public static bool IsPlainMeat(string? name)
+    {
+        return Meat(name) is not null && name!.ToLowerInvariant().Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries).All(IsPartOfTheCut);
+
+        static bool IsPartOfTheCut(string word) =>
+            !word.Any(char.IsLetter) || Stated(word) || CutDetails.Contains(word) || GroundWordsEn.Contains(word) || GroundWordsBg.Contains(word)
+            || MeatsEn.Any(m => m.Animal.Contains(word) || m.Part.Contains(word)) || GroundMeats.Any(m => m.AnimalEn.Contains(word))
+            || CutDetailsBg.Concat(MeatsBg.SelectMany(m => m.Animal.Concat(m.Part))).Concat(GroundMeats.SelectMany(m => m.AnimalBg))
+                .Any(start => word.StartsWith(start, StringComparison.Ordinal));
+    }
+
     /// <summary>
     /// The lean percentage named on a ground meat ("80% lean", "80/20", "20% fat", "20% мазнини" -> 80;
     /// "fat free" / "обезмаслена" -> 100), or null when unspecified.

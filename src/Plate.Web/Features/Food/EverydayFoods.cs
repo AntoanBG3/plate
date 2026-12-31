@@ -129,7 +129,7 @@ internal static partial class EverydayFoods
     public static EverydayFood? For(ParsedFoodItem item)
     {
         var (typed, english, reading) = Names(item);
-        if (ProductVariants.IsUnspecifiedOil(item, reading) || SaysMore(item.Preparation, typed, english)
+        if (ProductVariants.IsUnspecifiedOil(item, reading) || SaysMore(item.Preparation, typed, english, reading)
             || (Find(typed) ?? Find(reading)) is not { } row)
         {
             return null;
@@ -145,9 +145,17 @@ internal static partial class EverydayFoods
             : string.IsNullOrWhiteSpace(english) || Describes(row, State(item), english) ? row : null;
     }
 
-    private static bool SaysMore(string? preparation, string typed, string english) =>
-        preparation?.Trim() is { Length: > 0 } how && !FoodMatcher.IsOnlyCutting(how)
-        && !typed.Contains(how, StringComparison.OrdinalIgnoreCase) && !english.Contains(how, StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// The preparation has a word that none of the names has in any ending, nor one for the same state in the other language:
+    /// "варено" and "boiled" say nothing new about "варени яйца", "пържени в еър фрайър" does about "пържени картофи".
+    /// </summary>
+    private static bool SaysMore(string? preparation, string typed, string english, string? reading)
+    {
+        if (string.IsNullOrWhiteSpace(preparation) || FoodMatcher.IsOnlyCutting(preparation)) return false;
+        var said = FoodMatcher.Words($"{typed} {english} {reading}").Select(FoodMatcher.Stem).ToHashSet();
+        var state = FoodStates.Stated(typed) ? FoodStates.StatedState(typed) : FoodStates.StatedState(reading);
+        return FoodMatcher.Words(preparation).Any(w => !said.Contains(FoodMatcher.Stem(w)) && !(FoodStates.Stated(w) && FoodStates.StatedState(w) == state));
+    }
 
     /// <summary>The row that takes a word of this one for its own English ("~"): hot cocoa for cocoa, the soup for boiled beef.</summary>
     public static EverydayFood? Sibling(EverydayFood row) => Rows.FirstOrDefault(other => other.Translations.Intersect(row.English).Any());

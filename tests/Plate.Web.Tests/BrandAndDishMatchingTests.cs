@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
@@ -318,26 +319,30 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
-    [InlineData(FoodState.Cooked, "на скара", false)]
-    [InlineData(FoodState.Cooked, null, false)]
-    [InlineData(FoodState.Raw, null, true)]
-    public async Task An_own_raw_food_with_an_English_name_is_not_the_cooked_one(FoodState state, string? preparation, bool wins)
+    [InlineData("Chicken breast", FoodState.Cooked, "на скара", false)]
+    [InlineData("Chicken breast", FoodState.Cooked, null, false)]
+    [InlineData("Chicken breast, boneless, skinless", FoodState.Cooked, null, false)]
+    [InlineData("Chicken fillet", FoodState.Cooked, null, false)]
+    [InlineData("Chicken breast", FoodState.Raw, null, true)]
+    public async Task An_own_raw_food_with_an_English_name_is_not_the_cooked_one(string name, FoodState state, string? preparation, bool wins)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Enabled = false;
-        var mine = await s.Foods.CreateManualAsync("Chicken breast", null, new Per100g(120, 22, 0, 3), null, share: false, default);
+        var mine = await s.Foods.CreateManualAsync(name, null, new Per100g(120, 22, 0, 3), null, share: false, default);
         var item = new ParsedFoodItem("chicken breast", "пилешко филе", 200, state, preparation, null, new Per100g(999, 0, 0, 0));
 
         ((await s.Matcher.ResolveAsync("пилешко филе", [item], default)).Single().FoodItemId == mine.Id).Should().Be(wins);
     }
 
     [Theory]
-    [InlineData("Chicken breast curry", false)]
-    [InlineData("Пилешко филе със сметана", false)]
-    [InlineData("Телешка кайма със зеленчуци", false)]
-    [InlineData("Пилешко филе с картофи", true)]
-    [InlineData("Пилешко филе по ловджийски", true)]
-    public async Task An_own_dish_named_after_its_meat_is_not_raw_meat(string name, bool recipe)
+    [InlineData("Chicken breast curry", "chicken breast curry", false)]
+    [InlineData("Пилешко филе със сметана", "chicken breast with cream", false)]
+    [InlineData("Пилешко филе терияки", "teriyaki chicken breast", false)]
+    [InlineData("Телешка кайма със зеленчуци", "ground beef with vegetables", false)]
+    [InlineData("Телешка кайма болонезе", "ground beef bolognese", false)]
+    [InlineData("Пилешко филе с картофи", "chicken breast with potatoes", true)]
+    [InlineData("Пилешко филе по ловджийски", "hunter's chicken breast", true)]
+    public async Task An_own_dish_named_after_its_meat_is_not_raw_meat(string name, string english, bool recipe)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Enabled = false;
@@ -345,7 +350,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var mine = recipe
             ? await new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods).SaveAsync(null, name, null, [new("Месо", 500, null, per100)], default)
             : await s.Foods.CreateManualAsync(name, null, per100, null, share: false, default);
-        var item = new ParsedFoodItem(name.Any(c => c > 127) ? "chicken breast dish" : name, name, 300, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
+        var item = new ParsedFoodItem(english, name, 300, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
 
         (await s.Matcher.ResolveAsync(name, [item], default)).Single().FoodItemId.Should().Be(mine.Id);
         if (recipe) RepeatLoggingService.Contradicts(item, mine).Should().BeFalse("a remembered recipe is no raw meat either");
@@ -354,6 +359,12 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [Theory]
     [InlineData("boiled beef", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
     [InlineData("boiled beef", "vareno teleshko", false, "vareno", "* | Beef, chuck for stew*braised")]
+    [InlineData("boiled beef", "vareno teleshko", false, "варено", "* | Beef, chuck for stew*braised")] // the parser may answer in Cyrillic
+    [InlineData("boiled eggs", "варени яйца", false, "варено", "* | Egg, whole, cooked, hard-boiled")] // or in another number
+    [InlineData("toast", "препечена филия", false, "препечено", "* | Bread, white, commercially prepared, toasted*")]
+    [InlineData("french fries", "пържени картофи", false, "fried", "* | Fast foods, potato, french fried*")] // or in English
+    [InlineData("beef soup", "телешко варено", true, "boiled", "Супа телешко варено | *")]
+    [InlineData("french fries", "пържени картофи", false, "пържени в еър фрайър", "Пържени картофи | *")] // more than the word says
     [InlineData("boiled beef", "телешко варено", false, "варено", "Супа телешко варено | *")]
     [InlineData("beef soup", "телешко варено", true, "варено", "Супа телешко варено | *")]
     public async Task A_cooking_word_that_is_part_of_the_everyday_word_changes_nothing(string english, string original, bool liquid, string preparation, string expected)
@@ -379,6 +390,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [Theory]
     [InlineData("protein", "протеин")]
     [InlineData("whey protein", "суроватъчен протеин")]
+    [InlineData("whey isolate", "суроватъчен изолат")]
     [InlineData("instant coffee", "разтворимо кафе")]
     [InlineData("vegetable broth", "зеленчуков бульон")]
     [InlineData("mushroom broth", "гъбен бульон")]
@@ -388,6 +400,7 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         var item = new ParsedFoodItem(english, original, 300, FoodState.NotApplicable, null, null, new Per100g(20, 0, 0, 0), Liquid: true);
 
         (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
+        s.MatchDecider.Calls.Single()[0].Candidates.Should().NotContain(c => c.Per100.Kcal > 300 && Regex.IsMatch(c.Name + " " + c.NameBg, "whey|protein|instant|суроватъч|протеин|изолат|разтворим|бульон", RegexOptions.IgnoreCase));
         s.MatchDecider.Enabled = false;
         (await s.Matcher.ResolveAsync(original, [item], default)).Single().Per100.Kcal.Should().BeLessThan(150);
     }

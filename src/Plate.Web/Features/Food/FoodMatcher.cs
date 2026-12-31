@@ -716,7 +716,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     private static string Uncooked(string name) => string.Join(' ', name.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Where(w => !FoodStates.Stated(w)));
 
     /// <summary>The account's own food of exactly this name. The same search as the ranking's, so within a parse it is usually answered from its cache.</summary>
-    /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled.</param>
+    /// <param name="item">What was eaten: the account's raw "Пилешко филе" or dry "Ориз" isn't that when it was grilled or boiled. Its "Пилешко филе по ловджийски" is: a name that says more than the cut is a dish's.</param>
     private async Task<FoodMatch?> OwnFoodNamedAsync(ParsedFoodItem item, string typed, CancellationToken ct)
     {
         if (!string.IsNullOrWhiteSpace(item.Preparation) && !IsOnlyCutting(item.Preparation) && !typed.Contains(item.Preparation.Trim(), StringComparison.OrdinalIgnoreCase)
@@ -726,7 +726,8 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
 
         bool Same(string? name) => string.Equals(name?.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
-        return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg)) && !RepeatLoggingService.Contradicts(item, f));
+        return (await SearchNamedAsync(typed, ct)).FirstOrDefault(f => f.Own && (Same(f.Name) || Same(f.NameBg))
+            && !RepeatLoggingService.Contradicts(item, f, dish: !FoodStates.IsPlainMeat(typed) && FoodStates.Meat(typed) is not null));
     }
 
     private Task<List<FoodMatch>> SearchNamedAsync(string typed, CancellationToken ct) => foods.SearchAsync(typed, 120, MatchThreshold, ct, includeBrand: true);
@@ -1460,7 +1461,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// "Chicken breast curry": only a name that is the cut and nothing more.
     /// </summary>
     private static bool IsRawCutFor(ParsedFoodItem item, FoodMatch food) =>
-        food.Own && FoodStates.Meat(food.Name) is { } cut && IdentityWords(food.Name).IsSubsetOf(IdentityWords(cut)) && RepeatLoggingService.Contradicts(item, food);
+        food.Own && FoodStates.IsPlainMeat(food.Name) && RepeatLoggingService.Contradicts(item, food);
 
     /// <summary>
     /// The item is a drink or a soup in ml and the food is what it is made from, with over 30 g of protein, carbs and fat in
@@ -1479,10 +1480,10 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:dry|powder|powdered|cubed|cubes?|mix|concentrate|на прах|сух[аои]?|кубче\p{L}*|концентрат)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Powder();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:prepared|reconstituted|diluted)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\bnot )\b(?:prepared|reconstituted|diluted)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex Prepared();
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:instant|инстантн\p{L}*|разтворим\p{L}*|protein|протеин\p{L}*)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:instant|инстантн\p{L}*|разтворим\p{L}*|protein|протеин\p{L}*|whey|суроватъч\p{L}*|isolate|изолат\p{L}*|casein|казеин\p{L}*)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex SoldAsPowder();
 
     /// <summary>The food is a broth and nobody typed one: a vegetable soup is not "Soup, vegetable broth", which has 5 kcal.</summary>

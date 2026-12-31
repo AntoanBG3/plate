@@ -97,6 +97,25 @@ public class MeatStatesTests
         FoodStates.Meat(name).Should().Be(cut);
 
     [Theory]
+    [InlineData("Chicken breast", true)]
+    [InlineData("Chicken fillet, boneless, skinless", true)]
+    [InlineData("Ground beef, 80% lean", true)]
+    [InlineData("minced pork", true)]
+    [InlineData("Пилешко филе", true)]
+    [InlineData("Пилешки бутчета без кост, с кожа", true)]
+    [InlineData("Телешка кайма 20% мазнини, прясна", true)]
+    [InlineData("Chicken breast curry", false)]
+    [InlineData("Пилешко филе по ловджийски", false)]
+    [InlineData("Пилешко филе със сметана", false)]
+    [InlineData("Телешка кайма болонезе", false)]
+    [InlineData("Пилешко филе Градус", false)] // may be raw, but the name is no longer only the cut
+    [InlineData("Свинска пържола", false)] // not a cut the app asks about
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void A_plain_meat_is_the_cut_and_nothing_more(string? name, bool plain) =>
+        FoodStates.IsPlainMeat(name).Should().Be(plain);
+
+    [Theory]
     [InlineData("Beef, ground, 80% lean meat / 20% fat, raw", null, 80)]
     [InlineData("Beef, ground, 93% lean meat /7% fat, crumbles, cooked, pan-browned", null, 93)]
     [InlineData("Pork, ground, 84% lean / 16% fat, raw", null, 84)]

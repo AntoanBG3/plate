@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
@@ -10,7 +9,7 @@ namespace Plate.Web.Features.Food;
 /// What this account did last time (SPEC 5.10): the amount per food, and which food it means by typed words (6.1).
 /// Reads go through the owner query filters, so another account's entries and usual foods are never seen.
 /// </summary>
-public partial class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, ILogger<RepeatLoggingService> log)
+public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, ILogger<RepeatLoggingService> log)
 {
     /// <summary>The last amount for each food that has one; foods without one are left out.</summary>
     public async Task<Dictionary<int, decimal>> LastAmountsAsync(IReadOnlyCollection<int> foodItemIds, CancellationToken ct)
@@ -175,13 +174,13 @@ public partial class RepeatLoggingService(AppDbContext db, ICurrentUser currentU
     internal static bool Contradicts(ParsedFoodItem item, FoodItem food) =>
         Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == FoodSource.Recipe || food.Category == FoodCategory.Dishes);
 
-    internal static bool Contradicts(ParsedFoodItem item, FoodMatch food) =>
-        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == nameof(FoodSource.Recipe) || food.Category == nameof(FoodCategory.Dishes));
+    /// <param name="dish">The caller knows that the food is a dish; a recipe or one of the category Dishes always is.</param>
+    internal static bool Contradicts(ParsedFoodItem item, FoodMatch food, bool dish = false) =>
+        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, dish || food.Source == nameof(FoodSource.Recipe) || food.Category == nameof(FoodCategory.Dishes));
 
-    /// <param name="dish">A recipe or a dish. It is eaten as it is, so only a word in its name says that it is raw, not the meat or staple in it.</param>
+    /// <param name="dish">A dish is eaten as it is, so only its name says that it is raw, not the meat or staple in it.</param>
     private static bool Contradicts(ParsedFoodItem item, string name, string? nameBg, decimal kcal, bool dish)
     {
-        dish |= ServedWith().IsMatch(name) || nameBg is not null && ServedWith().IsMatch(nameBg);
         var typed = item.NameOriginal + " " + item.Preparation;
         var staple = FoodStates.Staple(item.NameEn) ?? FoodStates.Staple(item.NameOriginal);
         var meat = staple is null ? FoodStates.Meat(item.NameEn) ?? FoodStates.Meat(item.NameOriginal) : null;
@@ -204,19 +203,16 @@ public partial class RepeatLoggingService(AppDbContext db, ICurrentUser currentU
             itemState = item.State;
         }
 
-        var foodState = dish ? FoodStates.FromName(name, nameBg)
-            : staple is not null && (FoodStates.Staple(name) == staple || FoodStates.Staple(nameBg) == staple)
+        var foodState = staple is not null && (FoodStates.Staple(name) == staple || FoodStates.Staple(nameBg) == staple)
             ? FoodStates.OfStaple(name, nameBg, kcal)
             : meat is not null && (FoodStates.Meat(name) == meat || FoodStates.Meat(nameBg) == meat)
                 ? FoodStates.OfMeat(name, nameBg)
                 : FoodStates.FromName(name, nameBg);
 
+        if (dish && foodState == FoodState.Raw) foodState = FoodStates.FromName(name, nameBg);
+
         return (itemState, foodState) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw);
     }
-
-    // "Пилешко филе със сметана" is a dish; with its skin, its bone or its fat it is still the raw cut.
-    [GeneratedRegex(@"\s(?:with|с|със)\s+(?!\d|skin|bone|fat|кожа|кост|мазнин)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ServedWith();
 
     private FoodMatch Match(FoodItem f) =>
         new(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g, f.SaturatedFatPer100g,

@@ -14,6 +14,21 @@ public class RepeatLoggingTests(PostgresFixture fixture) : IClassFixture<Postgre
 {
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
 
+    [Theory]
+    [InlineData("Egg spaghetti", "Спагети с яйца", 356, null, "cooked spaghetti", "спагети", FoodState.Cooked, "сварени", true)] // dry, sold like that
+    [InlineData("Spaghetti, spinach, dry", "Спагети със спанак, сухи", 372, null, "cooked spaghetti", "сварени спагети", FoodState.Cooked, null, true)]
+    [InlineData("Пилешко филе с подправки", "Пилешко филе с подправки", 107, FoodCategory.Meat, "grilled chicken breast", "пилешко филе", FoodState.Cooked, "на скара", true)]
+    [InlineData("Пилешко филе Градус", "Пилешко филе Градус", 107, FoodCategory.Meat, "grilled chicken breast", "пилешко филе", FoodState.Cooked, "на скара", true)]
+    [InlineData("White beans with vegetables", "Бял боб със зеленчуци", 75, FoodCategory.Dishes, "raw white beans", "суров бял боб", FoodState.Raw, null, true)]
+    [InlineData("Chicken breast with potatoes", "Пилешко филе с картофи", 140, FoodCategory.Dishes, "chicken breast", "пилешко филе", FoodState.Cooked, null, false)] // a plate of food
+    [InlineData("Chicken breast with potatoes, raw", "Пилешко филе с картофи, сурово", 100, FoodCategory.Dishes, "chicken breast", "пилешко филе", FoodState.Cooked, null, true)] // unless it says raw
+    public void A_remembered_food_that_is_raw_or_dry_is_not_the_cooked_one(string name, string nameBg, int kcal, FoodCategory? category, string english, string typed, FoodState state, string? preparation, bool contradicts)
+    {
+        var item = new ParsedFoodItem(english, typed, 200, state, preparation, null, new Per100g(150, 5, 20, 2));
+
+        RepeatLoggingService.Contradicts(item, new FoodItem { Name = name, NameBg = nameBg, KcalPer100g = kcal, Category = category, Source = FoodSource.Reference }).Should().Be(contradicts);
+    }
+
     private static async Task<int> SharedFoodAsync(UserScope s, string query) =>
         (await s.Foods.SearchAsync(query, 1, 0.3, default)).Single().Id;
 
