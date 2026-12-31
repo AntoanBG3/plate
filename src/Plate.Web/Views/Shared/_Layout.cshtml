@@ -57,6 +57,10 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="htmx-config" content='{"defaultSwapStyle":"outerHTML","historyCacheSize":0,"allowEval":false,"includeIndicatorStyles":false,"selfRequestsOnly":true}' />
     <title>@(title is not null ? $"{title} · {Brand.Name}" : Brand.Name)</title>
+    @if (Context.User.Identity?.IsAuthenticated != true)
+    {
+        <partial name="_LinkPreview" />
+    }
     <link rel="stylesheet" href="~/lib/fonts/fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />

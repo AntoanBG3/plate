@@ -19,7 +19,7 @@ public class PublicDemoTests(E2EFixture app) : IClassFixture<E2EFixture>
             await build.WaitForExitAsync();
             build.ExitCode.Should().Be(0);
             Directory.GetFiles(output).Select(Path.GetFileName).Should().BeEquivalentTo(
-                ".nojekyll", "LICENSE", "app.css", "tokens.css", "icon-192.png", "demo.css", "demo.js", "index.html");
+                ".nojekyll", "LICENSE", "app.css", "tokens.css", "icon-192.png", "preview.jpg", "demo.css", "demo.js", "index.html");
 
             await using var phone = await app.PhoneAsync(browser, width);
             var page = phone.Page;

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Web.Data;
@@ -67,6 +68,27 @@ public class JoinTests(PostgresFixture fixture) : IAsyncLifetime, IClassFixture<
         response.Headers.GetValues("X-Robots-Tag").Should().Equal("noindex");
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Create your account").And.Contain("name=\"password\"").And.Contain("autocomplete=\"new-password\"");
+    }
+
+    [Fact]
+    public async Task A_shared_invite_has_a_preview_card_that_leaves_the_token_out_and_the_invite_open()
+    {
+        var token = await InviteAsync(app);
+        var client = app.NewClient();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync($"/join/{token}"));
+        var tags = html.Split('\n').Where(line => line.Contains("<meta property=\"og:")).ToList();
+        tags.Should().Contain(line => line.Contains("og:title") && line.Contains("Create your account"));
+        tags.Should().Contain(line => line.Contains("og:description") && line.Contains("Log workouts and meals"));
+        tags.Should().NotContain(line => line.Contains(token));
+
+        var image = new Uri(Regex.Match(html, "property=\"og:image\" content=\"([^\"]+)\"").Groups[1].Value, UriKind.Absolute);
+        var response = await client.GetAsync(image.PathAndQuery);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+
+        (await JoinAsync(client, token, NewEmail())).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await client.GetStringAsync("/welcome")).Should().Contain("data-user-id").And.NotContain("og:title");
     }
 
     [Fact]

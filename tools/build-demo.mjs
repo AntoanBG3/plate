@@ -19,6 +19,6 @@ const html = readFileSync(join(root, 'demo/index.html'), 'utf8');
 writeFileSync(join(out, 'index.html'), html.replace('<!-- icons -->', sprite));
 for (const name of ['demo.css', 'demo.js']) copyFileSync(join(root, 'demo', name), join(out, name));
 for (const name of ['tokens.css', 'app.css']) copyFileSync(join(app, 'wwwroot/css', name), join(out, name));
-copyFileSync(join(app, 'wwwroot/icons/icon-192.png'), join(out, 'icon-192.png'));
+for (const name of ['icon-192.png', 'preview.jpg']) copyFileSync(join(app, 'wwwroot/icons', name), join(out, name));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
 writeFileSync(join(out, '.nojekyll'), '');
