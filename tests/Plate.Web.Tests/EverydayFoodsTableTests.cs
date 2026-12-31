@@ -49,7 +49,7 @@ public class EverydayFoodsTableTests
     {
         foreach (var row in EverydayFoods.Rows.Where(r => r.Cooked is not null))
         {
-            FoodStates.FromName(row.Cooked!.Value.Name).Should().Be(FoodState.Cooked, row.English[0]);
+            if (row.English[0] != "cocoa") FoodStates.FromName(row.Cooked!.Value.Name).Should().Be(FoodState.Cooked, row.English[0]); // cocoa's is the drink
             FoodStates.FromName(row.Food!.Value.Name).Should().NotBe(FoodState.Cooked, "{0} read as raw needs its food", row.English[0]);
         }
 
@@ -93,6 +93,7 @@ public class EverydayFoodsTableTests
         }
 
         EverydayFoods.Find("домашното чили")!.Vague.Should().BeTrue();
+        EverydayFoods.Find("drink, cocoa, homemade").Should().Be(EverydayFoods.Find("homemade cocoa drink")).And.NotBeNull();
     }
 
     [Theory]

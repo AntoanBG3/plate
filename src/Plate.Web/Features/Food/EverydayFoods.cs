@@ -140,7 +140,8 @@ internal static partial class EverydayFoods
             return row;
         }
 
-        return Find(english) is { } other ? (other.Food == row.Food ? row : null)
+        // "Какао" is the powder, "какао" the parser calls hot cocoa is the drink: that row takes "cocoa" for its own too.
+        return Find(english) is { } other ? (other.Food == row.Food ? row : typed != english && other.Translations.Intersect(row.English).Any() ? other : null)
             : string.IsNullOrWhiteSpace(english) || Describes(row, State(item), english) ? row : null;
     }
 
@@ -195,8 +196,9 @@ internal static partial class EverydayFoods
     private static IEnumerable<string> Words(string name)
     {
         name = OneSpace(name);
-        if (HomeMade().IsMatch(name)) name = "домашен " + HomeMade().Replace(name, " ").Trim(' ', ',');
-        return FoodMatcher.Words(name.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : name)
+        var plain = HomeMade().Replace(name, " ").Trim(' ', ',');
+        var spoken = plain.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : plain;
+        return FoodMatcher.Words(HomeMade().IsMatch(name) ? "домашен " + spoken : spoken)
             .Select(w => w.Trim(Punctuation)).Where(w => w.Length > 0);
     }
 

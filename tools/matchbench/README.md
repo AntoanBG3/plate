@@ -2,7 +2,7 @@
 
 Input for `feedback matchbench` (SPEC 11). Each line is one entry with its parsed items and which catalogue foods are right for each.
 
-- `cases.jsonl`: the development set, 217 items. Tune against this one.
+- `cases.jsonl`: the development set, 229 items. Tune against this one.
 - `held-out-families.jsonl`: 39 items from food families the development set doesn't use (Bulgarian plurals and inflected forms, transliterated Bulgarian, fat-level and flavour variants, brands, absent dishes). It was written after the identity and variant ranking changes, so nothing has been tuned on it. Keep it that way: don't change the matcher to fix one of its misses. A fix for one of them needs new cases to check against.
 
 ## Run without credit
@@ -45,3 +45,9 @@ These sets don't show a food losing its own name or a dish answering for its ing
 - 900 random foods with "with", "for" or brackets in a name: 890 both times.
 - 800 pairs of foods joined by "с", with their English: 12 answers are one of the new dishes, each of which is mostly those two foods ("спанак с ориз"). Before the "with" rule covered pairs, "орехи с мед" was a pancake.
 - 780 combinations of the everyday words: only "сарми" gives one of the dishes.
+
+2026-12-31, after a drink no longer became its powder, a soup its broth or an everyday food a kind nobody typed, and with seven more common dishes in the seed, matcher off, on a copy of the live shared catalogue. c601 to c612 were added first, and a case can now say that its item is a drink or a soup (`liquid`). The change before this one is compared with this one on the same foods:
+
+- Development: 216 and 224 of 229 right. The eight are all new cases, and every older one gives the same food.
+- Held out: 38 of 39 both times, the same foods.
+- 398 items from real entries, 19 of them drinks or soups: the same foods. None of the words fixed here is among them.
