@@ -77,6 +77,24 @@ public class EverydayFoodsTableTests
     public void A_word_is_found_in_any_number_or_ending(string word, string? row) =>
         (EverydayFoods.Find(word)?.English[0]).Should().Be(row);
 
+    [Fact]
+    public void A_home_made_word_is_the_same_in_every_form_and_place()
+    {
+        foreach (var row in EverydayFoods.Rows)
+        {
+            foreach (var word in row.English.Concat(row.Bulgarian).Where(w => EverydayFoods.Plain(w) != w))
+            {
+                var plain = EverydayFoods.Plain(word);
+                foreach (var form in new[] { "homemade", "home-made", "Home made", "домашен", "домашния", "домашна", "домашната", "домашно", "домашното", "домашни", "домашните" })
+                {
+                    new[] { $"{form} {plain}", $"{plain} {form}", $"{plain}, {form}" }.Should().OnlyContain(name => EverydayFoods.Find(name) == row);
+                }
+            }
+        }
+
+        EverydayFoods.Find("домашното чили")!.Vague.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData("домашна питка", "питка")]
     [InlineData("Домашни яйца", "яйца")]

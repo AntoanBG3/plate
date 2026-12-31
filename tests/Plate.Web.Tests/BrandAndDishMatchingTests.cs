@@ -131,6 +131,8 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("homemade oatmeal", "домашна овесена каша", false)] // dry, also when it isn't a drink
     [InlineData("homemade lentils", "домашна леща", false)]
     [InlineData("homemade spaghetti", "домашни спагети", false)]
+    [InlineData("homemade polenta", "домашна полента", false)]
+    [InlineData("homemade semolina", "домашен грис", false)]
     [InlineData("olive, natural", "натурална стадионна маслина", false)] // an oil blend
     public async Task A_home_made_food_is_not_counted_as_a_powder_or_somebody_elses_product(string english, string original, bool liquid)
     {
@@ -147,6 +149,9 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("chilli", "домашно чили")] // the parser leaves "home-made" out of its English
     [InlineData("chilli", "domashno chili")]
     [InlineData("chilli", "home-made chilli")]
+    [InlineData("homemade chili", "домашното чили")]
+    [InlineData("chilli", "domashnoto chili")]
+    [InlineData("chili, homemade", "chili homemade")]
     public async Task Home_made_chili_is_a_dish_and_not_peppers_however_it_is_spelled(string english, string original)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -163,6 +168,16 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
 
         (await MatchAsync(s, english, original)).Should().Match(expected);
+    }
+
+    [Fact]
+    public async Task The_shorter_names_of_an_item_nothing_matched_are_searched_for_the_decision_model()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+
+        await s.Matcher.ResolveAsync("нарязани домашни кюфтета", [new ParsedFoodItem("sliced homemade meatballs", "нарязани домашни кюфтета", 200, FoodState.NotApplicable, null, null, new Per100g(999, 0, 0, 0))], default);
+
+        s.MatchDecider.Calls.Single().Single().Candidates.Select(c => c.NameBg).Should().Contain("Домашно кюфте от свинско месо");
     }
 
     [Theory]

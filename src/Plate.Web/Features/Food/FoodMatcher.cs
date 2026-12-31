@@ -564,7 +564,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             retried = await WithOwnAsync(retried, plain, rankDepth, ct);
             retried = await WithEverydayAsync(retried, plain, rankDepth, askModel, everyday, ct);
             if (retried.Vague) return retried;
-            if ((retried.Default is not null || !local.Supported) && CanStandIn(retried, plain)) local = retried;
+            if ((retried.Default is not null || !local.Supported) && CanStandIn(retried, plain, everyday)) local = retried;
         }
 
         // When the words as written give no supported match, retry without clearly mechanical cutting words
@@ -609,7 +609,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
             }
 
             var accepted = retried.Default is not null || !written.Supported && CleanFallback(stripped, fallback);
-            return retried.Vague || accepted && (stripped == uncut || CanStandIn(retried, stripped)) ? retried : written;
+            return retried.Vague || accepted && (stripped == uncut || CanStandIn(retried, stripped, everyday)) ? retried : written;
         }
     }
 
@@ -650,9 +650,9 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     /// "School Lunch, pizza, ...", and a home-made hot dog no "Pickle relish, hot dog".
     /// </summary>
     /// <param name="plain">The item without "home-made", and without its cutting words when those were left out too.</param>
-    private static bool CanStandIn(Candidates retried, ParsedFoodItem plain)
+    private static bool CanStandIn(Candidates retried, ParsedFoodItem plain, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday)
     {
-        if (retried is not { Supported: true, Best: { Food: var food } } || IsDryFor(plain, food)) return false;
+        if (retried is not { Supported: true, Best: { Food: var food } } || !food.Own && IsDryFor(plain, food, everyday)) return false;
         if (retried.Default is not null || food.Own || IsHomeMade(food)) return true;
         var typed = Typed(retried.Item);
         return (FoodItemService.IsProduct(food) ? ProductVariants.Names(food, typed)
@@ -663,14 +663,18 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     }
 
     /// <summary>
-    /// What is made at home is ready to eat, so it isn't the dry staple unless the item is raw: "домашна паста" is not a pack
-    /// of pasta. A drink or a soup is mostly water, so a food with over 30 g of protein, carbs and fat in 100 g is its powder,
-    /// its concentrate or a cake.
+    /// What is made at home is ready to eat, so unless the item is raw it isn't a dry staple ("домашна паста" is not a pack
+    /// of pasta), nor an everyday word's food that has less than half the energy once cooked: semolina and polenta. A drink or
+    /// a soup is mostly water, so a food with over 30 g of protein, carbs and fat in 100 g is its powder, its concentrate or
+    /// a cake.
     /// </summary>
-    private static bool IsDryFor(ParsedFoodItem item, FoodMatch food) =>
-        !food.Own && (item.Liquid && food.Category != nameof(FoodCategory.FatsAndOils) && food.ProteinPer100g + food.CarbsPer100g + food.FatPer100g > 30
-            || item.State != FoodState.Raw && (FoodStates.Staple(food.Name) ?? FoodStates.Staple(food.NameBg)) is not null
-                && FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g) == FoodState.Raw);
+    private static bool IsDryFor(ParsedFoodItem item, FoodMatch food, IReadOnlyDictionary<SharedFoodName, FoodMatch> everyday)
+    {
+        if (item.Liquid && food.Category != nameof(FoodCategory.FatsAndOils) && food.ProteinPer100g + food.CarbsPer100g + food.FatPer100g > 30) return true;
+        if (item.State == FoodState.Raw) return false;
+        return EverydayFoods.For(item)?.Pick(FoodState.Cooked, everyday) is { } cooked && cooked.KcalPer100g * 2 < food.KcalPer100g
+            || (FoodStates.Staple(food.Name) ?? FoodStates.Staple(food.NameBg)) is not null && FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g) == FoodState.Raw;
+    }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"\s+(?:with|without|с|със|без)\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex Company();
@@ -759,8 +763,10 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         var found = await foods.SearchAsync(item.NameEn, ShortlistSize, ShortlistThreshold, ct);
         if (!string.Equals(item.NameOriginal, item.NameEn, StringComparison.OrdinalIgnoreCase))
             found.AddRange(await foods.SearchAsync(item.NameOriginal, ShortlistSize, ShortlistThreshold, ct));
-        // The plain name is no help when a home-made food matched: it would fill the options with plain ones.
-        foreach (var s in new[] { local.Stripped, local.Supported ? null : Plain(local.Stripped ?? item) }.OfType<ParsedFoodItem>())
+        // The shorter names of an item nothing matched, too. When a home-made food matched, the plain name is no help: it
+        // would fill the options with plain ones.
+        var uncut = local.Stripped ?? (local.Supported ? null : StripPreparation(item));
+        foreach (var s in new[] { uncut, local.Supported ? null : Plain(uncut ?? item) }.OfType<ParsedFoodItem>())
         {
             if (!string.Equals(s.NameEn, item.NameEn, StringComparison.OrdinalIgnoreCase))
                 found.AddRange(await foods.SearchAsync(s.NameEn, ShortlistSize, ShortlistThreshold, ct));

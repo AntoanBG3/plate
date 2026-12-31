@@ -188,10 +188,17 @@ internal static partial class EverydayFoods
     internal static IEnumerable<string> Keys(string name) =>
         Words(name).Aggregate((IEnumerable<string>)[""], (keys, word) => keys.SelectMany(k => FoodMatcher.Forms(word).Select(f => k.Length == 0 ? f : k + " " + f)));
 
-    /// <summary>A name's words in spoken order, so the parser's "milk, whole" is "whole milk".</summary>
-    private static IEnumerable<string> Words(string name) =>
-        FoodMatcher.Words(OneSpace(name).Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : OneSpace(name))
+    /// <summary>
+    /// A name's words in spoken order, so the parser's "milk, whole" is "whole milk". "Home-made" comes first and in one
+    /// form, so the row of "домашно чили" is also that of "домашното чили" and "chili, home-made".
+    /// </summary>
+    private static IEnumerable<string> Words(string name)
+    {
+        name = OneSpace(name);
+        if (HomeMade().IsMatch(name)) name = "домашен " + HomeMade().Replace(name, " ").Trim(' ', ',');
+        return FoodMatcher.Words(name.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : name)
             .Select(w => w.Trim(Punctuation)).Where(w => w.Length > 0);
+    }
 
     private static readonly char[] Punctuation = ['.', ';', ':', '!', '?', '"', '\'', '„', '“', '”', '«', '»', '…', '+', '*', '×', '•'];
 
