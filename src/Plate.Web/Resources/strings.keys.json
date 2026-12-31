@@ -2056,6 +2056,9 @@
   "Log set": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
+  "Log workouts and meals, and get calorie targets that follow your weight trend.": [
+    "src/Plate.Web/Views/Shared/_LinkPreview.cshtml"
+  ],
   "Log your weight and fill in your profile to get a calorie target.": [
     "src/Plate.Web/Features/Food/NutritionTargets.cs"
   ],
