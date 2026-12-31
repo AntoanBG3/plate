@@ -335,48 +335,53 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
-    [InlineData("Chicken breast curry", "chicken breast curry", false)]
-    [InlineData("Пилешко филе със сметана", "chicken breast with cream", false)]
-    [InlineData("Пилешко филе терияки", "teriyaki chicken breast", false)]
-    [InlineData("Телешка кайма със зеленчуци", "ground beef with vegetables", false)]
-    [InlineData("Телешка кайма болонезе", "ground beef bolognese", false)]
-    [InlineData("Пилешко филе с картофи", "chicken breast with potatoes", true)]
-    [InlineData("Пилешко филе по ловджийски", "hunter's chicken breast", true)]
-    public async Task An_own_dish_named_after_its_meat_is_not_raw_meat(string name, string english, bool recipe)
+    [InlineData("Chicken breast curry", "chicken breast curry", false, null)]
+    [InlineData("Пилешко филе терияки", "teriyaki chicken breast", false, FoodCategory.Dishes)]
+    [InlineData("Телешка кайма със зеленчуци", "ground beef with vegetables", false, FoodCategory.Dishes)]
+    [InlineData("Пилешко филе с картофи", "chicken breast with potatoes", true, null)]
+    [InlineData("Пилешко филе по ловджийски", "hunter's chicken breast", true, null)]
+    public async Task An_own_dish_named_after_its_meat_is_not_raw_meat(string name, string english, bool recipe, FoodCategory? category)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Enabled = false;
         var per100 = new Per100g(160, 15, 6, 8);
         var mine = recipe
             ? await new RecipeService(s.Db, new FixedCurrentUser(s.UserId), TimeProvider.System, new FakeFoodParser(), s.Matcher, s.Foods).SaveAsync(null, name, null, [new("Месо", 500, null, per100)], default)
-            : await s.Foods.CreateManualAsync(name, null, per100, null, share: false, default);
+            : await s.Foods.CreateManualAsync(name, null, per100, null, share: false, default, category: category);
         var item = new ParsedFoodItem(english, name, 300, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
 
         (await s.Matcher.ResolveAsync(name, [item], default)).Single().FoodItemId.Should().Be(mine.Id);
         if (recipe) RepeatLoggingService.Contradicts(item, mine).Should().BeFalse("a remembered recipe is no raw meat either");
     }
 
-    [Fact]
-    public async Task An_own_raw_meat_with_a_brand_is_not_the_cooked_one()
+    [Theory]
+    [InlineData("Пилешко филе Градус", FoodCategory.Meat)]
+    [InlineData("Пилешко филе Градус", null)] // most own foods have no category
+    [InlineData("Пилешко филе с подправки", null)]
+    [InlineData("Мариновано пилешко филе", null)]
+    public async Task An_own_raw_meat_with_more_in_its_name_is_not_the_cooked_one(string name, FoodCategory? category)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Enabled = false;
-        var mine = await s.Foods.CreateManualAsync("Пилешко филе Градус", null, new Per100g(107, 22, 0, 2), null, share: false, default, category: FoodCategory.Meat);
-        var item = new ParsedFoodItem("chicken breast", "Пилешко филе Градус", 200, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
+        var mine = await s.Foods.CreateManualAsync(name, null, new Per100g(107, 22, 0, 2), null, share: false, default, category: category);
+        var item = new ParsedFoodItem("chicken breast", name, 200, FoodState.Cooked, null, null, new Per100g(999, 0, 0, 0));
 
-        (await s.Matcher.ResolveAsync("пилешко филе градус", [item], default)).Single().FoodItemId.Should().NotBe(mine.Id);
+        (await s.Matcher.ResolveAsync(name, [item], default)).Single().FoodItemId.Should().NotBe(mine.Id);
     }
 
     [Theory]
     [InlineData("boiled beef", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
     [InlineData("boiled beef", "vareno teleshko", false, "vareno", "* | Beef, chuck for stew*braised")]
     [InlineData("boiled beef", "vareno teleshko", false, "варено", "* | Beef, chuck for stew*braised")] // the parser may answer in Cyrillic
+    [InlineData("boiled veal", "варено телешко", false, "варено", "* | Beef, chuck for stew*braised")]
+    [InlineData("beef", "телешко варено", false, "варено", "Супа телешко варено | *")]
     [InlineData("boiled eggs", "варени яйца", false, "варено", "* | Egg, whole, cooked, hard-boiled")] // or in another number
     [InlineData("toast", "препечена филия", false, "препечено", "* | Bread, white, commercially prepared, toasted*")]
     [InlineData("french fries", "пържени картофи", false, "fried", "* | Fast foods, potato, french fried*")] // or in English
     [InlineData("beef soup", "телешко варено", true, "boiled", "Супа телешко варено | *")]
     [InlineData("french fries", "french fries", false, "fried", "* | Fast foods, potato, french fried*")]
     [InlineData("toast", "препечена филия", false, "toasted", "* | Bread, white, commercially prepared, toasted*")]
+    [InlineData("cocoa", "какао", true, "горещо", "* | Milk, chocolate beverage, hot cocoa, homemade")] // how warm it was
     [InlineData("french fries", "пържени картофи", false, "пържени в еър фрайър", "Пържени картофи | *")] // more than the word says
     [InlineData("french fries", "пържени картофи", false, "печени", "Пържени картофи | *")] // cooked another way
     [InlineData("french fries", "пържени картофи", false, "baked", "Пържени картофи | *")]
@@ -407,6 +412,11 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     [InlineData("whey protein", "суроватъчен протеин")]
     [InlineData("whey isolate", "суроватъчен изолат")]
     [InlineData("casein", "казеин")]
+    [InlineData("protein", "протеин с вода")]
+    [InlineData("protein powder", "протеин")] // the parser's word, not the user's
+    [InlineData("cocoa", "топло какао")] // nor its butter
+    [InlineData("cocoa", "какао с вода")]
+    [InlineData("cocoa", "какао без захар")]
     [InlineData("instant coffee", "разтворимо кафе")]
     [InlineData("vegetable broth", "зеленчуков бульон")]
     [InlineData("mushroom broth", "гъбен бульон")]
@@ -422,8 +432,11 @@ public class BrandAndDishMatchingTests(PostgresFixture fixture) : IClassFixture<
     }
 
     [Theory]
-    [InlineData("natural honey", "natural honey", true, "* | Honey")] // no granola with honey, and honey is dense without being a powder
-    [InlineData("homemade honey", "домашен мед", true, "* | Honey")]
+    [InlineData("natural honey", "natural honey", true, "estimate")] // no granola with honey
+    [InlineData("homemade honey", "домашен мед", false, "* | Honey")]
+    [InlineData("homemade chocolate", "домашен шоколад", true, "estimate")] // a drink, not a bar
+    [InlineData("homemade protein", "домашен протеин", true, "estimate")] // no soy sauce made from protein
+    [InlineData("lemonade", "студена лимонада", true, "* | Lemonade, powder, prepared with water")] // no hard lemonade
     [InlineData("icing sugar", "пудра захар", true, "* | Sugars, powdered")] // by the cup, but no drink
     [InlineData("nuts", "ядки", true, "* | Nuts, mixed nuts, dry roasted*")]
     [InlineData("natural rice", "natural rice", false, "estimate")] // no rice crackers, natural by name

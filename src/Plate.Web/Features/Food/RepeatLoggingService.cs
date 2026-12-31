@@ -174,9 +174,8 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
     internal static bool Contradicts(ParsedFoodItem item, FoodItem food) =>
         Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == FoodSource.Recipe, food.Category == FoodCategory.Dishes);
 
-    /// <param name="dish">The caller knows that the food is a dish, as one of the category Dishes always is.</param>
-    internal static bool Contradicts(ParsedFoodItem item, FoodMatch food, bool dish = false) =>
-        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == nameof(FoodSource.Recipe), dish || food.Category == nameof(FoodCategory.Dishes));
+    internal static bool Contradicts(ParsedFoodItem item, FoodMatch food) =>
+        Contradicts(item, food.Name, food.NameBg, food.KcalPer100g, food.Source == nameof(FoodSource.Recipe), food.Category == nameof(FoodCategory.Dishes));
 
     /// <param name="recipe">It is eaten as it is, so only its name says that it is raw or dry, not the meat or staple in it.</param>
     /// <param name="dish">The same for the meat in it. A dish of a staple may still be a dry packet: instant noodles.</param>

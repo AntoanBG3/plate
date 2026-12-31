@@ -148,15 +148,19 @@ internal static partial class EverydayFoods
     // One way of cooking in the words the parser gives for it, as FoodMatcher.Stem leaves them ("fri" is from "fries").
     private static readonly string[][] Cooked = [["варен", "сварен", "boiled"], ["пържен", "изпържен", "fried", "fri"], ["печен", "изпечен", "запечен", "baked", "roasted"], ["препечен", "toast", "toasted"]];
 
+    // How warm it was served, by the same stems. It is the same food.
+    private static readonly HashSet<string> Warmth = ["горещ", "топл", "топъл", "студен", "hot", "warm", "cold", "iced"];
+
     /// <summary>
     /// The preparation has a word that none of the names has, in any ending or in the other language: "варено" and "boiled"
-    /// say nothing new about "варени яйца", but "печени" and "в еър фрайър" do about "пържени картофи".
+    /// say nothing new about "варени яйца", nor "горещо" about "какао", but "печени" and "в еър фрайър" do about "пържени
+    /// картофи".
     /// </summary>
     private static bool SaysMore(string? preparation, string typed, string english, string? reading)
     {
         if (string.IsNullOrWhiteSpace(preparation) || FoodMatcher.IsOnlyCutting(preparation)) return false;
         var said = FoodMatcher.Words($"{typed} {english} {reading}").Select(FoodMatcher.Stem).ToHashSet();
-        return FoodMatcher.Words(preparation).Select(FoodMatcher.Stem).Any(w => !said.Contains(w) && !Cooked.Any(way => way.Contains(w) && way.Any(said.Contains)));
+        return FoodMatcher.Words(preparation).Select(FoodMatcher.Stem).Any(w => !said.Contains(w) && !Warmth.Contains(w) && !Cooked.Any(way => way.Contains(w) && way.Any(said.Contains)));
     }
 
     /// <summary>The row that takes a word of this one for its own English ("~"): hot cocoa for cocoa, the soup for boiled beef.</summary>
