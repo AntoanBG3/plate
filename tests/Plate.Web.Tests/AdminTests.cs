@@ -382,13 +382,13 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             var token = await AppFactory.TokenAsync(admin, "/admin/ai");
             var pick = await AppFactory.PostAsync(admin, "/admin/ai/model/parser", token, new() { ["modelId"] = "openai/gpt-x" });
             pick.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-            (await AppFactory.PostAsync(admin, "/admin/ai/model/matcher", token, new() { ["modelId"] = JevFoodMatchDecider.Jev113 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await AppFactory.PostAsync(admin, "/admin/ai/model/matcher", token, new() { ["modelId"] = StubDecisionsApi.ModelId })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
             // With OpenRouter's lists from the stub, the matcher picker shows the live decision models.
             await using var stubbed = new AppFactory(fixture, services: s => s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => new StubOpenRouter()));
             var stubAdmin = await UnlockedDevAsync(stubbed);
             var picker = await stubAdmin.GetStringAsync("/admin/ai/model/matcher");
-            picker.Should().Contain("Jev 1.14").And.Contain("Jev 1.13").And.NotContain("jev-latest").And.NotContain("liquid/d1");
+            picker.Should().Contain("Decider 1.14").And.Contain("Decider 1.13").And.NotContain("decider-latest").And.NotContain("liquid/d1");
             var stubToken = await AppFactory.TokenAsync(stubAdmin, "/admin/ai");
             async Task<string> PickAsync(string model, string task = "matcher")
             {
@@ -403,21 +403,21 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
             }
 
             // Undo puts the model from before back, unless another one was picked since; picking the same one again offers none.
-            var undo = await PickAsync(JevFoodMatchDecider.Jev113);
-            (await PickAsync(JevFoodMatchDecider.Jev113)).Should().BeEmpty();
-            await PickAsync("typesafe/jev-1.14");
+            var undo = await PickAsync(StubDecisionsApi.ModelId);
+            (await PickAsync(StubDecisionsApi.ModelId)).Should().BeEmpty();
+            await PickAsync("example/decider-1.14");
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
-            (await ModelAsync()).Should().Be("typesafe/jev-1.14");
-            undo = await PickAsync(JevFoodMatchDecider.Jev113);
+            (await ModelAsync()).Should().Be("example/decider-1.14");
+            undo = await PickAsync(StubDecisionsApi.ModelId);
             AppFactory.IsRedirectTo(await AppFactory.PostAsync(stubAdmin, undo, stubToken), "/admin/ai").Should().BeTrue();
-            (await ModelAsync()).Should().Be("typesafe/jev-1.14");
+            (await ModelAsync()).Should().Be("example/decider-1.14");
 
             // The same model picked again after another one is a later choice.
-            undo = await PickAsync(JevFoodMatchDecider.Jev113);
-            await PickAsync("typesafe/jev-1.14");
-            await PickAsync(JevFoodMatchDecider.Jev113);
+            undo = await PickAsync(StubDecisionsApi.ModelId);
+            await PickAsync("example/decider-1.14");
+            await PickAsync(StubDecisionsApi.ModelId);
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
-            (await ModelAsync()).Should().Be(JevFoodMatchDecider.Jev113);
+            (await ModelAsync()).Should().Be(StubDecisionsApi.ModelId);
 
             // With nothing picked before, nothing is picked after it either, so a later default counts.
             await using (var db = fixture.CreateContext(null))
@@ -425,7 +425,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
                 await db.AppSettings.Where(x => x.Name == AiTasks.SettingName(AiTask.Matcher)).ExecuteDeleteAsync();
             }
 
-            undo = await PickAsync("typesafe/jev-1.14");
+            undo = await PickAsync("example/decider-1.14");
             await AppFactory.PostAsync(stubAdmin, undo, stubToken);
             await using (var db = fixture.CreateContext(null))
             {
@@ -440,7 +440,7 @@ public class AdminTests(PostgresFixture fixture) : IDisposable, IClassFixture<Po
                 (await db.AppSettings.AnyAsync(x => x.Name == AiTasks.SettingName(AiTask.Onboarding))).Should().BeFalse();
             }
 
-            (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {JevFoodMatchDecider.Jev113}");
+            (await AuditAsync()).Should().Contain(a => a.Action == AuditActions.ModelSet && a.Target == "matcher" && a.Detail == $"{AiTasks.DefaultModel(AiTask.Matcher)} -> {StubDecisionsApi.ModelId}");
 
             var (other, _) = await app.SignedInClientAsync();
             (await other.GetStringAsync("/settings")).Should().NotContain("Food matcher").And.NotContain("/admin");

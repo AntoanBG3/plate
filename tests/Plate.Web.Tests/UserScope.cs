@@ -48,7 +48,7 @@ public sealed class UserScope : IAsyncDisposable
 
     public FakeFoodDatabase FoodDatabase { get; }
 
-    /// <summary>Makes no decision unless a test scripts one, so the matcher behaves as without Jev.</summary>
+    /// <summary>Makes no decision unless a test scripts one, so the matcher behaves as without a decision model.</summary>
     public StubMatchDecider MatchDecider { get; } = new();
 
     /// <summary>Names nothing unless a test scripts it, so rows keep their database names as without a key.</summary>

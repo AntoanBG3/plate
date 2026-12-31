@@ -16,7 +16,7 @@ using static Plate.Web.Cli.CliArgs;
 /// </summary>
 public static class PilotEvaluation
 {
-    public const string Usage = "Usage: feedback pilot [--file <csv>|-] [--account <email>] [--parser <model>] [--matcher off|jev|<decision model id>] [--no-history] [--check] [--json]";
+    public const string Usage = "Usage: feedback pilot [--file <csv>|-] [--account <email>] [--parser <model>] [--matcher off|<decision model id>] [--no-history] [--check] [--json]";
 
     public static readonly string[] Columns = ["meal", "eaten_at", "account", "category", "text", "item", "grams", "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "source", "uncertain", "notes"];
 

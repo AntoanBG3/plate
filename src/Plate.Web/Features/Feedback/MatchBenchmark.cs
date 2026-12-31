@@ -113,9 +113,9 @@ public static class MatchBenchmark
         var outcomes = new ConcurrentBag<BenchOutcome>(baseline.Outcomes);
         await Task.WhenAll(models.Select(model => Task.Run(async () =>
         {
-            var jev = services.GetRequiredService<JevFoodMatchDecider>();
-            jev.Timeout = timeout;
-            var run = await RunAsync(cases, model, new Asker(jev, key!, model), repeats, options, foodDatabase, searchIndex, baselineRight, ct);
+            var decider = services.GetRequiredService<OpenRouterFoodMatchDecider>();
+            decider.Timeout = timeout;
+            var run = await RunAsync(cases, model, new Asker(decider, key!, model), repeats, options, foodDatabase, searchIndex, baselineRight, ct);
             foreach (var x in run.Outcomes) outcomes.Add(x);
             foreach (var (id, f) in run.Foods) foods.TryAdd(id, f);
             Console.Error.WriteLine($"{model}: done.");
@@ -347,9 +347,9 @@ public static class MatchBenchmark
 
     private static string P(double v) => double.IsNaN(v) ? "-" : v.ToString("0.0", CultureInfo.InvariantCulture);
 
-    private sealed class Asker(JevFoodMatchDecider jev, string key, string model)
+    private sealed class Asker(OpenRouterFoodMatchDecider decider, string key, string model)
     {
-        public Task<MatchDecisions?> AskAsync(string text, IReadOnlyList<MatchQuestion> questions, CancellationToken ct) => jev.DecideAsync(text, questions, key, model, ct);
+        public Task<MatchDecisions?> AskAsync(string text, IReadOnlyList<MatchQuestion> questions, CancellationToken ct) => decider.DecideAsync(text, questions, key, model, ct);
     }
 
     /// <summary>Keeps the questions the matcher asked and the answer, with its time; without an asker it answers nothing (the ranking decides).</summary>

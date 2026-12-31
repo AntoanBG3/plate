@@ -11,14 +11,13 @@ using Plate.Core.Text;
 namespace Plate.Web.Integrations;
 
 /// <summary>
-/// Asks TypeSafe's Jev decision model, through OpenRouter's Decisions API, which shortlisted database food each
-/// parsed item is (SPEC 6.1). One request per parse, one Choice question per item. The wording below is the one
-/// measured in the Phase 0 evaluation; changing it means measuring again.
+/// Asks the decision model picked in the admin area (<see cref="AiTask.Matcher"/>), through OpenRouter's Decisions API,
+/// which shortlisted database food each parsed item is (SPEC 6.1). One request per parse, one Choice question per item.
+/// The wording below is the one measured in the Phase 0 evaluation, on another model than today's default; changing it
+/// means measuring again.
 /// </summary>
-public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> log)
+public class OpenRouterFoodMatchDecider(HttpClient http, ILogger<OpenRouterFoodMatchDecider> log)
 {
-    public const string Jev113 = "typesafe/jev-1.13";
-
     /// <summary>Per call; Phase 0 measured at most about 1 s. No retry: Rank's pick is the fallback.</summary>
     internal TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(3);
 
@@ -26,7 +25,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         new ParsedFoodItem("banana", "banana", 120, FoodState.NotApplicable, null, null, new Per100g(89, 1.1m, 23, 0.3m)),
         [new MatchCandidate(1, "Bananas, raw", null, null, new Per100g(89, 1.1m, 23, 0.3m)), new MatchCandidate(2, "Pepper, banana, raw", null, null, new Per100g(27, 1.7m, 5.4m, 0.5m))]);
 
-    /// <summary>One decision per question, or null on any failure; logging food never waits on or fails because of Jev.</summary>
+    /// <summary>One decision per question, or null on any failure; logging food never waits on or fails because of the model.</summary>
     public async Task<MatchDecisions?> DecideAsync(string text, IReadOnlyList<MatchQuestion> questions, string apiKey, string model, CancellationToken ct) =>
         (await CallAsync(text, questions, apiKey, model, ct)).Decisions;
 
@@ -54,7 +53,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
             if (!response.IsSuccessStatusCode)
             {
                 call.Failed(AiAttempt.ErrorStatus);
-                log.LogWarning("Jev returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(json));
+                log.LogWarning("Food matcher returned {Status} for {Model}: {Body}", (int)response.StatusCode, model, OpenRouterChat.Truncate(json));
                 return (null, response.StatusCode switch
                 {
                     HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new LocalText("OpenRouter rejected the API key ({0}).", (int)response.StatusCode),
@@ -80,7 +79,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
             }
 
             var usage = (node as JsonObject)?["usage"] as JsonObject;
-            log.LogInformation("Jev {Model} decided {Count} items in {Ms} ms, {Tokens} input tokens, ${Cost}",
+            log.LogInformation("Food matcher {Model} decided {Count} items in {Ms} ms, {Tokens} input tokens, ${Cost}",
                 decisions.Model, questions.Count, clock.ElapsedMilliseconds, usage?["input_tokens"]?.ToString(), usage?["cost"]?.ToString());
             return (decisions with
             {
@@ -95,7 +94,7 @@ public class JevFoodMatchDecider(HttpClient http, ILogger<JevFoodMatchDecider> l
         }
         catch (HttpRequestException ex)
         {
-            log.LogWarning(ex, "Jev request failed");
+            log.LogWarning(ex, "Food matcher request failed");
             call.Failed(AiAttempt.Reason(ex));
             return (null, new LocalText("The food matcher can't be reached right now."));
         }

@@ -55,7 +55,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task A_jev_pick_replaces_ranks_top_choice()
+    public async Task A_models_pick_replaces_ranks_top_choice()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         var (rankPick, shortlist) = await ChickenAsync(s);
@@ -345,7 +345,7 @@ public class FoodMatchingTests(PostgresFixture fixture) : IClassFixture<Postgres
     [Fact]
     public async Task A_food_named_only_in_what_a_product_is_for_is_not_that_product()
     {
-        // Feedback #4: "голям дюнер" became the BIM "Пилешко месо за дюнер" as Database after Jev's unsure "none".
+        // Feedback #4: "голям дюнер" became the BIM "Пилешко месо за дюнер" as Database after the model's unsure "none".
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
         s.MatchDecider.Answer = q => StubMatchDecider.First(q, null, 0.86m);
 

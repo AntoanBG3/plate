@@ -46,18 +46,18 @@ internal sealed class StubOpenRouter(HttpStatusCode status = HttpStatusCode.OK, 
         """;
 
     /// <summary>
-    /// Two Jev versions, an alias, a model being retired, and a chat model the filter must drop. Added days ago
+    /// Two versions of one model, an alias, a model being retired, and a chat model the filter must drop. Added days ago
     /// rather than on fixed dates, so the pickers' one-year limit never drops them.
     /// </summary>
     public static readonly string DecisionModels = $$$"""
         {"data":[
           {"id":"liquid/d1","name":"LiquidAI: d1","created":{{{DaysAgo(40)}}},"expiration_date":"2026-11-20",
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.00000002","completion":"0"}},
-          {"id":"typesafe/jev-1.14","name":"TypeSafe: Jev 1.14","created":{{{DaysAgo(26)}}},
+          {"id":"example/decider-1.14","name":"Example: Decider 1.14","created":{{{DaysAgo(26)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
-          {"id":"~typesafe/jev-latest","name":"TypeSafe: Jev Latest","created":{{{DaysAgo(53)}}},
+          {"id":"~example/decider-latest","name":"Example: Decider Latest","created":{{{DaysAgo(53)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
-          {"id":"typesafe/jev-1.13","name":"TypeSafe: Jev 1.13","created":{{{DaysAgo(53)}}},
+          {"id":"example/decider-1.13","name":"Example: Decider 1.13","created":{{{DaysAgo(53)}}},
            "architecture":{"input_modalities":["text","image"],"output_modalities":["decisions"]},"pricing":{"prompt":"0.000000042","completion":"0"}},
           {"id":"openai/gpt-x","name":"OpenAI: GPT X","architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000001","completion":"0.000004"}}
         ]}
@@ -249,8 +249,8 @@ public class OpenRouterCatalogTests
         var models = (await catalog.ListDecisionsAsync(default))!;
 
         stub.CatalogQueries.Should().Equal("?output_modalities=decisions");
-        models.Select(m => m.Id).Should().Equal("liquid/d1", "typesafe/jev-1.14", "typesafe/jev-1.13");
-        models[1].Should().Match<OpenRouterModel>(m => m.Provider == "TypeSafe" && m.Name == "Jev 1.14" && m.PromptPerMillion == 0.042m && m.CompletionPerMillion == 0);
+        models.Select(m => m.Id).Should().Equal("liquid/d1", "example/decider-1.14", "example/decider-1.13");
+        models[1].Should().Match<OpenRouterModel>(m => m.Provider == "Example" && m.Name == "Decider 1.14" && m.PromptPerMillion == 0.042m && m.CompletionPerMillion == 0);
         models[0].Expires.Should().Be(new DateOnly(2026, 11, 20));
 
         // The two lists are cached apart.
@@ -532,14 +532,14 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
         try
         {
             (await Store(s).ListModelsAsync(AiTask.Matcher, default))!.Select(m => m.Id)
-                .Should().Equal(AiTasks.Off, "liquid/d1", "typesafe/jev-1.14", "typesafe/jev-1.13");
+                .Should().Equal(AiTasks.Off, "liquid/d1", "example/decider-1.14", "example/decider-1.13");
             (await Store(s).PickerModelsAsync(AiTask.Matcher, default))!.Select(m => m.Id)
-                .Should().Equal(AiTasks.Off, "typesafe/jev-1.14", "typesafe/jev-1.13");
+                .Should().Equal(AiTasks.Off, "example/decider-1.14", "example/decider-1.13");
 
-            await Store(s).SetModelAsync(AiTask.Matcher, "typesafe/jev-1.14", default);
-            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be("typesafe/jev-1.14");
+            await Store(s).SetModelAsync(AiTask.Matcher, "example/decider-1.14", default);
+            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be("example/decider-1.14");
 
-            await Store(s, stub: new StubOpenRouter { ModelsDown = true }).Invoking(x => x.SetModelAsync(AiTask.Matcher, "typesafe/jev-1.13", default))
+            await Store(s, stub: new StubOpenRouter { ModelsDown = true }).Invoking(x => x.SetModelAsync(AiTask.Matcher, "example/decider-1.13", default))
                 .Should().ThrowAsync<ValidationException>();
             (await Store(s, stub: new StubOpenRouter { ModelsDown = true }).PickerModelsAsync(AiTask.Matcher, default)).Should().BeNull();
         }
@@ -603,8 +603,8 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
             (await Store(s, model: "openai/gpt-x").GetModelAsync(AiTask.Parser, default)).Should().Be("openai/gpt-x");
             (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(AiTasks.DefaultModel(AiTask.Matcher));
 
-            await Store(s).SetModelAsync(AiTask.Matcher, JevFoodMatchDecider.Jev113, default);
-            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(JevFoodMatchDecider.Jev113);
+            await Store(s).SetModelAsync(AiTask.Matcher, StubDecisionsApi.ModelId, default);
+            (await Store(s).GetModelAsync(AiTask.Matcher, default)).Should().Be(StubDecisionsApi.ModelId);
             (await Store(s).GetModelAsync(AiTask.Parser, default)).Should().Be(OpenRouterOptions.DefaultModel, "the parser keeps its own model");
 
             // A model picked before the split is stored under the old name and keeps working for the parser.
@@ -621,9 +621,9 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     [Theory]
     [InlineData(AiTask.Parser, "openai/gpt-x:batch")]
     [InlineData(AiTask.Parser, "meta/plain")]
-    [InlineData(AiTask.Parser, JevFoodMatchDecider.Jev113)]
+    [InlineData(AiTask.Parser, StubDecisionsApi.ModelId)]
     [InlineData(AiTask.Matcher, "openai/gpt-x")]
-    [InlineData(AiTask.Matcher, "~typesafe/jev-latest")]
+    [InlineData(AiTask.Matcher, "~example/decider-latest")]
     public async Task Only_listed_models_can_be_picked_per_task(AiTask task, string id)
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
@@ -636,27 +636,27 @@ public class OpenRouterSettingsTests(PostgresFixture fixture) : IClassFixture<Po
     public async Task The_matcher_runs_only_with_a_key_and_a_model()
     {
         await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
-        var jev = new StubJev();
-        var services = new ServiceCollection().AddSingleton(jev.Decider()).BuildServiceProvider();
+        var api = new StubDecisionsApi();
+        var services = new ServiceCollection().AddSingleton(api.Decider()).BuildServiceProvider();
         MatchQuestion[] banana = [new(new Plate.Core.Nutrition.ParsedFoodItem("banana", "banana", 120, Plate.Core.Nutrition.FoodState.NotApplicable, null, null, new Plate.Core.Nutrition.Per100g(89, 1, 23, 0)),
             [new MatchCandidate(1, "Bananas, raw", null, null, new Plate.Core.Nutrition.Per100g(89, 1, 23, 0))])];
         try
         {
-            await Store(s).SetModelAsync(AiTask.Matcher, JevFoodMatchDecider.Jev113, default);
+            await Store(s).SetModelAsync(AiTask.Matcher, StubDecisionsApi.ModelId, default);
             (await new SwitchingMatchDecider(Store(s), services).DecideAsync("a banana", banana, default)).Should().BeNull("there is no key");
             (await new SwitchingMatchDecider(Store(s), services).IsEnabledAsync(default)).Should().BeFalse("a run without a key isn't put down to the matcher");
             (await new SwitchingMatchDecider(Store(s, EnvironmentKey), services).IsEnabledAsync(default)).Should().BeTrue();
-            jev.Calls.Should().Be(0);
+            api.Calls.Should().Be(0);
 
             await Store(s).SetModelAsync(AiTask.Matcher, AiTasks.Off, default);
             (await new SwitchingMatchDecider(Store(s, EnvironmentKey), services).DecideAsync("a banana", banana, default)).Should().BeNull("the matcher is off");
-            jev.Calls.Should().Be(0);
+            api.Calls.Should().Be(0);
 
-            await Store(s).SetModelAsync(AiTask.Matcher, JevFoodMatchDecider.Jev113, default);
+            await Store(s).SetModelAsync(AiTask.Matcher, StubDecisionsApi.ModelId, default);
             var decided = await new SwitchingMatchDecider(Store(s, EnvironmentKey), services).DecideAsync("a banana", banana, default);
             decided!.Items.Should().Equal(new MatchDecision(1, 0.97m));
-            jev.Calls.Should().Be(1);
-            jev.SentKey.Should().Be(EnvironmentKey);
+            api.Calls.Should().Be(1);
+            api.SentKey.Should().Be(EnvironmentKey);
         }
         finally
         {

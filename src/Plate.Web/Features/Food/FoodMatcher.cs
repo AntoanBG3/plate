@@ -83,7 +83,7 @@ public record TraceCandidate(int Id, string Name, double Score, bool Own);
 
 /// <summary>
 /// Turns parsed foods into database foods: the model reads the text, the database supplies the numbers (SPEC 6.1).
-/// A decider (Jev) chooses from a trigram shortlist when one is set up; its "none" counts only when it is sure or
+/// A decider (the decision model picked in the admin area) chooses from a trigram shortlist when one is set up; its "none" counts only when it is sure or
 /// Rank's top pick is weak, and a pick it is barely sure of leaves a strong top pick of Rank's standing and is no
 /// match otherwise. Anything it doesn't decide falls back to Rank's top pick. Without <paramref name="repeat"/> (the evaluation with --no-history), no usual
 /// foods or last amounts are used, so the parser and matcher are measured alone.
@@ -106,7 +106,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
     internal const decimal NoneGate = 0.9m;
 
     /// <summary>The lowest decider confidence promoted to High ("Database") without needing "Check match".</summary>
-    internal const decimal JevHighConfidence = 0.75m;
+    internal const decimal HighPickConfidence = 0.75m;
 
     /// <summary>
     /// A pick below this is a guess: the item gets the AI estimate instead (feedback #7-#10: Lidl pastries matched a
@@ -911,7 +911,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
         }
         if (decision is { FoodItemId: { } id } && decision.Confidence >= PickFloor && candidates.Shortlist.FirstOrDefault(c => c.Id == id) is { } pick)
         {
-            var confidence = decision.Confidence >= JevHighConfidence ? Confidence.High : Confidence.Medium;
+            var confidence = decision.Confidence >= HighPickConfidence ? Confidence.High : Confidence.Medium;
             return (Matched(item, pick, Portion(item, pick, notes), confidence, notes, model), "decider pick");
         }
         if (decision is { FoodItemId: null } && (decision.Confidence >= NoneGate || candidates.Best is not { Score: >= NoneFallbackFloor }))
@@ -1139,7 +1139,7 @@ public partial class FoodMatcher(FoodItemService foods, IFoodMatchDecider decide
 
     /// <summary>
     /// The decider's options: the plain trigram matches of the English and the original name, merged by food with
-    /// the better similarity, best first. This order is the one measured in the evaluation; Jev leans to the first.
+    /// the better similarity, best first. This order is the one measured in the evaluation, on a model that leans to the first.
     /// </summary>
     /// <param name="typed">What the user wrote for the item; a brand in it keeps that brand's products apart (see <see cref="Collapse{T}"/>).</param>
     internal static List<FoodMatch> Shortlist(IEnumerable<FoodMatch> found, string typed = "") =>

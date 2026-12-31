@@ -104,12 +104,12 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
                 s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => new StubOpenRouter());
             });
         var admin = await AdminTests.UnlockedDevAsync(app);
-        (await admin.GetStringAsync("/admin/ai/eval")).Should().Contain("value=\"typesafe/jev-1.14\"", "the matcher choices are OpenRouter's decision models");
+        (await admin.GetStringAsync("/admin/ai/eval")).Should().Contain("value=\"example/decider-1.14\"", "the matcher choices are OpenRouter's decision models");
         var token = await AppFactory.TokenAsync(admin, "/admin/ai/eval");
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["matcher"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "made/up" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var start = await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "", ["limit"] = "99", ["since"] = "30d", ["matcher"] = "typesafe/jev-1.14" });
+        var start = await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["parser"] = "", ["limit"] = "99", ["since"] = "30d", ["matcher"] = "example/decider-1.14" });
         AppFactory.IsRedirectTo(start, "/admin/ai/eval").Should().BeTrue();
 
         // The run starts on a background thread; wait for its first progress report.
@@ -118,7 +118,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         (await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["limit"] = "5" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         evaluator.Last!.Limit.Should().Be(EvalJobs.MaxLimit);
-        evaluator.Last.MatcherModel.Should().Be("typesafe/jev-1.14");
+        evaluator.Last.MatcherModel.Should().Be("example/decider-1.14");
         evaluator.Last.Since.Should().BeCloseTo(DateTimeOffset.UtcNow.AddDays(-30), TimeSpan.FromMinutes(1));
 
         evaluator.Release.SetResult();
@@ -144,7 +144,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     [Fact]
     public async Task A_model_tried_can_be_taken_into_use_unless_it_is_or_isnt_listed()
     {
-        var evaluator = new HeldEvaluator { Models = ("openai/test", "typesafe/jev-1.14") };
+        var evaluator = new HeldEvaluator { Models = ("openai/test", "example/decider-1.14") };
         evaluator.Release.SetResult();
         using var app = new AppFactory(fixture,
             settings: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = "sk-or-v1-test-0123456789abcdef" },
@@ -155,18 +155,18 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             });
         var admin = await AdminTests.UnlockedDevAsync(app);
         var token = await AppFactory.TokenAsync(admin, "/admin/ai/eval");
-        await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["matcher"] = "typesafe/jev-1.14" });
+        await AppFactory.PostAsync(admin, "/admin/ai/eval", token, new() { ["matcher"] = "example/decider-1.14" });
         await StatusAsync(admin, s => !s.Contains("Running"));
 
         try
         {
             var page = await admin.GetStringAsync("/admin/ai/eval");
-            page.Should().Contain("action=\"/admin/ai/model/matcher\"").And.Contain("name=\"modelId\" value=\"typesafe/jev-1.14\"").And.Contain("as matcher")
+            page.Should().Contain("action=\"/admin/ai/model/matcher\"").And.Contain("name=\"modelId\" value=\"example/decider-1.14\"").And.Contain("as matcher")
                 .And.NotContain("as parser", "OpenRouter doesn't list that one");
 
             await using (var scope = app.Services.CreateAsyncScope())
             {
-                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetModelAsync(AiTask.Matcher, "typesafe/jev-1.14", default);
+                await scope.ServiceProvider.GetRequiredService<OpenRouterSettings>().SetModelAsync(AiTask.Matcher, "example/decider-1.14", default);
             }
 
             (await admin.GetStringAsync("/admin/ai/eval")).Should().Contain("Last try").And.NotContain("as matcher", "it is in use");
@@ -249,7 +249,7 @@ public class AdminEvalTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             {
                 s.AddHttpClient<OpenRouterModels>().ConfigurePrimaryHttpMessageHandler(() => new StubOpenRouter());
                 s.AddHttpClient<OpenRouterFoodParser>().ConfigurePrimaryHttpMessageHandler(() => new HeldAnswer(release.Task, answer));
-                s.AddHttpClient<JevFoodMatchDecider>().ConfigurePrimaryHttpMessageHandler(() => new HeldAnswer(release.Task, "{}"));
+                s.AddHttpClient<OpenRouterFoodMatchDecider>().ConfigurePrimaryHttpMessageHandler(() => new HeldAnswer(release.Task, "{}"));
             });
         var (admin, _, passkey) = await AdminTests.DevAsync(app);
         await AdminTests.UnlockAsync(admin, passkey);

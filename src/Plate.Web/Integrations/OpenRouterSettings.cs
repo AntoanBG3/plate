@@ -268,7 +268,7 @@ public class SwitchingMatchDecider(OpenRouterSettings settings, IServiceProvider
             return null;
         }
 
-        return await services.GetRequiredService<JevFoodMatchDecider>().DecideAsync(text, questions, key, model, ct);
+        return await services.GetRequiredService<OpenRouterFoodMatchDecider>().DecideAsync(text, questions, key, model, ct);
     }
 }
 

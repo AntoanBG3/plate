@@ -5,7 +5,7 @@ namespace Plate.Web.Tests;
 /// <summary>A scripted matcher: answers with whatever <see cref="Answer"/> returns (no decision by default) and records the calls.</summary>
 public sealed class StubMatchDecider : IFoodMatchDecider
 {
-    public const string Model = "typesafe/jev-1.13-20260917";
+    public const string Model = "example/decider-1.13-20260917";
 
     public Func<IReadOnlyList<MatchQuestion>, MatchDecisions?> Answer { get; set; } = _ => null;
 

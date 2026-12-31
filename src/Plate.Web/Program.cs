@@ -179,7 +179,7 @@ builder.Services.AddHttpClient<OpenRouterModels>(c =>
 }).CountCalls(ExternalCallCounter.OpenRouter);
 AddOpenRouter<OpenRouterFoodParser>(40, "parser");
 // The decider cancels each call after 3 s itself; this is only a backstop.
-AddOpenRouter<JevFoodMatchDecider>(10, "matcher");
+AddOpenRouter<OpenRouterFoodMatchDecider>(10, "matcher");
 // Live parses cancel after 5 s; batch cache warming uses up to 50 s.
 AddOpenRouter<OpenRouterFoodNamer>(60, "namer");
 // The estimator cancels each call after 12 s itself; this is only a backstop.

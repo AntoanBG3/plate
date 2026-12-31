@@ -27,7 +27,7 @@ public static class FeedbackCommand
           status <id> <status> [--reply "..."] [--version <sha>]
                                           statuses: New Seen Planned Fixed WontFix NeedsInfo
           parses [--since 30d] [--flagged] [--limit 50] [--export-eval]
-          eval [--since 365d] [--flagged] [--limit 20] [--parser <model>] [--matcher off|jev|<decision model id>]
+          eval [--since 365d] [--flagged] [--limit 20] [--parser <model>] [--matcher off|<decision model id>]
                                           spends OpenRouter credit; unknown options are refused
           parsebench --models <id[@effort],...> [--repeat 2] [--matcher <id>] < tools/parsebench/cases.jsonl
                                           compares parser models on labelled meal texts; spends OpenRouter credit

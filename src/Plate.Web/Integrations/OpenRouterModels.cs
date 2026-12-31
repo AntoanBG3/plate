@@ -78,7 +78,7 @@ public class OpenRouterModels(HttpClient http, IMemoryCache cache, ILogger<OpenR
     public Task<IReadOnlyList<OpenRouterModel>?> ListAsync(CancellationToken ct) =>
         LoadAsync("models?sort=top-weekly", "openrouter-models", Parse, ct);
 
-    /// <summary>Decision models for the food matcher (SPEC 6.1); aliases such as ~typesafe/jev-latest are left out.</summary>
+    /// <summary>Decision models for the food matcher (SPEC 6.1); aliases such as ~google/gemini-decision-latest are left out.</summary>
     public Task<IReadOnlyList<OpenRouterModel>?> ListDecisionsAsync(CancellationToken ct) =>
         LoadAsync("models?output_modalities=decisions", "openrouter-decision-models", ParseDecisions, ct);
 
