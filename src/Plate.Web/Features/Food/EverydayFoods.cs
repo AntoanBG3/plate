@@ -88,6 +88,27 @@ internal static partial class EverydayFoods
     public static EverydayFood? Find(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : ByWord.Value.GetValueOrDefault(Key(name));
 
+    /// <summary>
+    /// The name without words that say how it was made and not what it is ("home-made", "натурален"); the name itself when
+    /// nothing else is in it. Natural chocolate is the dark one, so there the word stays.
+    /// </summary>
+    internal static string Plain(string name)
+    {
+        var rest = HomeMade().Replace(name, " ");
+        if (!Chocolate().IsMatch(name)) rest = Natural().Replace(rest, " ");
+        return rest == name || !rest.Any(char.IsLetter) ? name
+            : string.Join(' ', rest.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', ',');
+    }
+
+    [GeneratedRegex(@"(?<!\p{L})(?:home[- ]?made|домаш(?:ен|ния|ният|на|ната|но|ното|ни|ните))(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HomeMade();
+
+    [GeneratedRegex(@"(?<!\p{L})(?:natural|натурал(?:ен|ния|ният|на|ната|но|ното|ни|ните))(?!\p{L})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Natural();
+
+    [GeneratedRegex("шоколад|chocolate", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Chocolate();
+
     private static string Key(string name) => string.Join(' ', Words(name).Select(FoodMatcher.Stem));
 
     /// <summary>One of the row's words is in this name, among others: "Шопска салата" for the row of "салата".</summary>
@@ -167,10 +188,17 @@ internal static partial class EverydayFoods
     internal static IEnumerable<string> Keys(string name) =>
         Words(name).Aggregate((IEnumerable<string>)[""], (keys, word) => keys.SelectMany(k => FoodMatcher.Forms(word).Select(f => k.Length == 0 ? f : k + " " + f)));
 
-    /// <summary>A name's words in spoken order, so the parser's "milk, whole" is "whole milk".</summary>
-    private static IEnumerable<string> Words(string name) =>
-        FoodMatcher.Words(OneSpace(name).Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : OneSpace(name))
+    /// <summary>
+    /// A name's words in spoken order, so the parser's "milk, whole" is "whole milk". "Home-made" comes first and in one
+    /// form, so the row of "домашно чили" is also that of "домашното чили" and "chili, home-made".
+    /// </summary>
+    private static IEnumerable<string> Words(string name)
+    {
+        name = OneSpace(name);
+        if (HomeMade().IsMatch(name)) name = "домашен " + HomeMade().Replace(name, " ").Trim(' ', ',');
+        return FoodMatcher.Words(name.Split(',', StringSplitOptions.TrimEntries) is [var food, var kind] ? kind + " " + food : name)
             .Select(w => w.Trim(Punctuation)).Where(w => w.Length > 0);
+    }
 
     private static readonly char[] Punctuation = ['.', ';', ':', '!', '?', '"', '\'', '„', '“', '”', '«', '»', '…', '+', '*', '×', '•'];
 

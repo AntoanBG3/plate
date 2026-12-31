@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Plate.Web.Tests;
 
-public class JevRequestTests
+public class FoodMatchRequestTests
 {
     private static readonly MatchQuestion Chicken = new(
         new ParsedFoodItem("chicken breast, skinless", "пилешко филе", 200, FoodState.Cooked, "на скара", null, new Per100g(165, 31, 0, 3.6m)),
@@ -21,14 +21,14 @@ public class JevRequestTests
         [new MatchCandidate(13, "Rice, white, cooked", null, null, new Per100g(130, 2.7m, 28, 0.3m))]);
 
     private static JsonNode Answers(string answers) =>
-        JsonNode.Parse("""{"model":"typesafe/jev-1.13-20260917","answers":{""" + answers + """},"usage":{"input_tokens":900,"cost":0.00004}}""")!;
+        JsonNode.Parse("""{"model":"sample/decider-1.13-20260917","answers":{""" + answers + """},"usage":{"input_tokens":900,"cost":0.00004}}""")!;
 
     [Fact]
     public void One_request_holds_every_item_with_a_none_option()
     {
-        var body = JevFoodMatchDecider.Body(JevFoodMatchDecider.Jev113, "200 г пилешко филе на скара и ориз", [Chicken, Rice]);
+        var body = OpenRouterFoodMatchDecider.Body(StubDecisionsApi.ModelId, "200 г пилешко филе на скара и ориз", [Chicken, Rice]);
 
-        body["model"]!.GetValue<string>().Should().Be("typesafe/jev-1.13");
+        body["model"]!.GetValue<string>().Should().Be("sample/decider-1.13");
         body["state"]!["diary_entry"]!.GetValue<string>().Should().Be("200 г пилешко филе на скара и ориз");
         var food = body["state"]!["foods"]!["i0"]!;
         food["as_written"]!.GetValue<string>().Should().Be("пилешко филе");
@@ -49,7 +49,7 @@ public class JevRequestTests
     [Fact]
     public void Items_without_candidates_get_no_question()
     {
-        var body = JevFoodMatchDecider.Body(JevFoodMatchDecider.Jev113, "chicken and zzqx", [Chicken, Rice with { Candidates = [] }]);
+        var body = OpenRouterFoodMatchDecider.Body(StubDecisionsApi.ModelId, "chicken and zzqx", [Chicken, Rice with { Candidates = [] }]);
 
         body["questions"]!.AsObject().Select(q => q.Key).Should().Equal("i0");
         body["state"]!["foods"]!["i1"].Should().NotBeNull("the item is still context for the others");
@@ -58,19 +58,19 @@ public class JevRequestTests
     [Fact]
     public void Picks_none_and_confidence_are_read_per_item()
     {
-        var result = JevFoodMatchDecider.Read(Answers("""
+        var result = OpenRouterFoodMatchDecider.Read(Answers("""
             "i0":{"type":"choice","choice":"f12","confidence":0.91,"probabilities":{"f11":0.04,"f12":0.95,"none":0.01}},
             "i1":{"type":"choice","choice":"none","confidence":0.7,"probabilities":{"f13":0.2,"none":0.8}}
             """), [Chicken, Rice])!;
 
-        result.Model.Should().Be("typesafe/jev-1.13-20260917");
+        result.Model.Should().Be("sample/decider-1.13-20260917");
         result.Items.Should().Equal(new MatchDecision(12, 0.91m), new MatchDecision(null, 0.7m));
     }
 
     [Fact]
     public void An_answer_to_a_question_that_was_not_asked_is_ignored()
     {
-        var result = JevFoodMatchDecider.Read(Answers("""
+        var result = OpenRouterFoodMatchDecider.Read(Answers("""
             "i0":{"type":"choice","choice":"f11","confidence":0.97,"probabilities":{}},
             "i1":{"type":"choice","choice":"none","confidence":0.99,"probabilities":{}}
             """), [Chicken, Rice with { Candidates = [] }])!;
@@ -82,20 +82,23 @@ public class JevRequestTests
     [Fact]
     public void Unknown_or_missing_answers_leave_that_item_undecided()
     {
-        var result = JevFoodMatchDecider.Read(Answers("""
+        var result = OpenRouterFoodMatchDecider.Read(Answers("""
             "i0":{"type":"choice","choice":"f999","confidence":0.99,"probabilities":{}}
             """), [Chicken, Rice])!;
 
         result.Items.Should().HaveCount(2).And.OnlyContain(d => d == null);
-        JevFoodMatchDecider.Read(JsonNode.Parse("""{"error":{"code":500}}"""), [Chicken, Rice]).Should().BeNull();
+        OpenRouterFoodMatchDecider.Read(JsonNode.Parse("""{"error":{"code":500}}"""), [Chicken, Rice]).Should().BeNull();
     }
 }
 
 /// <summary>A fake Decisions API: answers every request with a fixed status and body, optionally after a delay.</summary>
-internal sealed class StubJev(HttpStatusCode status = HttpStatusCode.OK, string? body = null, TimeSpan? delay = null) : HttpMessageHandler
+internal sealed class StubDecisionsApi(HttpStatusCode status = HttpStatusCode.OK, string? body = null, TimeSpan? delay = null) : HttpMessageHandler
 {
+    /// <summary>Any decision model's id: nothing here calls a real one.</summary>
+    public const string ModelId = "sample/decider-1.13";
+
     public const string BananaPick = """
-        {"model":"typesafe/jev-1.13-20260917","answers":{"i0":{"type":"choice","choice":"f1","confidence":0.97,"probabilities":{"f1":0.98,"f2":0.01,"none":0.01}}},"usage":{"input_tokens":300,"cost":0.0000126}}
+        {"model":"sample/decider-1.13-20260917","answers":{"i0":{"type":"choice","choice":"f1","confidence":0.97,"probabilities":{"f1":0.98,"f2":0.01,"none":0.01}}},"usage":{"input_tokens":300,"cost":0.0000126}}
         """;
 
     public int Calls { get; private set; }
@@ -126,11 +129,11 @@ internal sealed class StubJev(HttpStatusCode status = HttpStatusCode.OK, string?
         return new HttpResponseMessage(status) { Content = new StringContent(body ?? BananaPick, System.Text.Encoding.UTF8, "application/json") };
     }
 
-    public JevFoodMatchDecider Decider() =>
-        new(new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("https://openrouter.test/api/v1/") }, NullLogger<JevFoodMatchDecider>.Instance);
+    public OpenRouterFoodMatchDecider Decider() =>
+        new(new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("https://openrouter.test/api/v1/") }, NullLogger<OpenRouterFoodMatchDecider>.Instance);
 }
 
-public class JevCallTests
+public class FoodMatchCallTests
 {
     private static readonly MatchQuestion Banana = new(
         new ParsedFoodItem("banana", "банан", 120, FoodState.NotApplicable, null, null, new Per100g(89, 1.1m, 23, 0.3m)),
@@ -139,15 +142,15 @@ public class JevCallTests
     [Fact]
     public async Task Posts_to_the_decisions_endpoint_with_the_key()
     {
-        var stub = new StubJev();
+        var stub = new StubDecisionsApi();
 
-        var result = await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", JevFoodMatchDecider.Jev113, default);
+        var result = await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", StubDecisionsApi.ModelId, default);
 
         stub.SentUri!.AbsolutePath.Should().Be("/api/alpha/decisions");
         stub.SentKey.Should().Be("sk-or-v1-key");
-        stub.SentBody!["model"]!.GetValue<string>().Should().Be(JevFoodMatchDecider.Jev113);
+        stub.SentBody!["model"]!.GetValue<string>().Should().Be(StubDecisionsApi.ModelId);
         result!.Items.Should().Equal(new MatchDecision(1, 0.97m));
-        result.Model.Should().Be("typesafe/jev-1.13-20260917");
+        result.Model.Should().Be("sample/decider-1.13-20260917");
     }
 
     [Theory]
@@ -157,9 +160,9 @@ public class JevCallTests
     [InlineData(HttpStatusCode.BadGateway)]
     public async Task Http_errors_return_null_without_retrying(HttpStatusCode status)
     {
-        var stub = new StubJev(status, """{"error":{"code":500,"message":"nope"}}""");
+        var stub = new StubDecisionsApi(status, """{"error":{"code":500,"message":"nope"}}""");
 
-        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", JevFoodMatchDecider.Jev113, default)).Should().BeNull();
+        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", StubDecisionsApi.ModelId, default)).Should().BeNull();
         stub.Calls.Should().Be(1);
     }
 
@@ -168,12 +171,12 @@ public class JevCallTests
     {
         // The stub would answer after 30 s. The bound on elapsed time is loose on purpose: a shared CI
         // runner can take over a second for the first HTTP call, and the cancelled stub is the real proof.
-        var stub = new StubJev(delay: TimeSpan.FromSeconds(30));
+        var stub = new StubDecisionsApi(delay: TimeSpan.FromSeconds(30));
         var decider = stub.Decider();
         decider.Timeout = TimeSpan.FromMilliseconds(200);
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        (await decider.DecideAsync("a banana", [Banana], "sk-or-v1-key", JevFoodMatchDecider.Jev113, default)).Should().BeNull();
+        (await decider.DecideAsync("a banana", [Banana], "sk-or-v1-key", StubDecisionsApi.ModelId, default)).Should().BeNull();
         stub.Cancelled.Should().BeTrue("the decider should give up on the request, not wait for the answer");
         clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
     }
@@ -185,30 +188,30 @@ public class JevCallTests
     [InlineData("""{"answers":{"i0":"f1"}}""")]
     public async Task Unreadable_or_wrongly_shaped_answers_return_null(string body)
     {
-        var stub = new StubJev(body: body);
+        var stub = new StubDecisionsApi(body: body);
 
-        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", JevFoodMatchDecider.Jev113, default))
+        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", StubDecisionsApi.ModelId, default))
             .Should().Match<MatchDecisions?>(d => d == null || d.Items.All(i => i == null));
     }
 
     [Fact]
     public async Task A_strange_usage_block_does_not_lose_the_answer()
     {
-        var stub = new StubJev(body: StubJev.BananaPick.Replace("\"usage\":{\"input_tokens\":300,\"cost\":0.0000126}", "\"usage\":\"n/a\""));
+        var stub = new StubDecisionsApi(body: StubDecisionsApi.BananaPick.Replace("\"usage\":{\"input_tokens\":300,\"cost\":0.0000126}", "\"usage\":\"n/a\""));
 
-        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", JevFoodMatchDecider.Jev113, default))!
+        (await stub.Decider().DecideAsync("a banana", [Banana], "sk-or-v1-key", StubDecisionsApi.ModelId, default))!
             .Items.Should().Equal(new MatchDecision(1, 0.97m));
     }
 
     [Fact]
     public async Task The_test_decision_reports_what_went_wrong()
     {
-        (await new StubJev().Decider().TestAsync("sk-or-v1-key", JevFoodMatchDecider.Jev113, default)).Should().BeNull();
+        (await new StubDecisionsApi().Decider().TestAsync("sk-or-v1-key", StubDecisionsApi.ModelId, default)).Should().BeNull();
 
-        var rejected = await new StubJev(HttpStatusCode.Unauthorized, """{"error":{"code":401}}""").Decider().TestAsync("sk-or-v1-key", JevFoodMatchDecider.Jev113, default);
+        var rejected = await new StubDecisionsApi(HttpStatusCode.Unauthorized, """{"error":{"code":401}}""").Decider().TestAsync("sk-or-v1-key", StubDecisionsApi.ModelId, default);
         rejected!.ToString().Should().Contain("rejected the API key (401)");
 
-        var wrong = await new StubJev(body: StubJev.BananaPick.Replace("\"f1\",\"confidence\"", "\"f2\",\"confidence\"")).Decider().TestAsync("sk-or-v1-key", JevFoodMatchDecider.Jev113, default);
+        var wrong = await new StubDecisionsApi(body: StubDecisionsApi.BananaPick.Replace("\"f1\",\"confidence\"", "\"f2\",\"confidence\"")).Decider().TestAsync("sk-or-v1-key", StubDecisionsApi.ModelId, default);
         wrong.Should().NotBeNull("the matcher picked the banana pepper for a banana");
     }
 }

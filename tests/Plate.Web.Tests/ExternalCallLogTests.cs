@@ -63,7 +63,7 @@ public class ExternalCallLogTests
                 await stub.Namer().NameBatchAsync([new NameRequest(Typed, Typed, null, FoodState.NotApplicable)], "sk-secretkey", "openai/gpt-x", default, timeout: timeout);
                 break;
             case "matcher":
-                var decider = new JevFoodMatchDecider(stub.Client(), stub.Logs.CreateLogger<JevFoodMatchDecider>());
+                var decider = new OpenRouterFoodMatchDecider(stub.Client(), stub.Logs.CreateLogger<OpenRouterFoodMatchDecider>());
                 decider.Timeout = timeout ?? decider.Timeout;
                 await decider.DecideAsync(Typed, [new MatchQuestion(item, [new MatchCandidate(1, Typed, null, null, item.Estimated)])], "sk-secretkey", "openai/gpt-x", default);
                 break;

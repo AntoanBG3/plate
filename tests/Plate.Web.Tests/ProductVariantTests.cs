@@ -99,6 +99,14 @@ public class ProductVariantTests(PostgresFixture fixture) : IClassFixture<Postgr
         Rank(makers, "пилешко филе на скара медковец").Should().BeGreaterThan(Rank(plain, "пилешко филе на скара медковец"));
     }
 
+    [Theory]
+    [InlineData("Чийзбургер McDonald's", "mcdonald's cheeseburger", true)]
+    [InlineData("Шоколадов десерт Snickers", "snickers", true)]
+    [InlineData("Чийзбургер", "mcdonald's cheeseburger", false)]
+    [InlineData("Чийзбургер McDonald's", "cheeseburger", false)]
+    public void A_product_known_by_its_own_name_is_named_by_it(string nameBg, string query, bool named) =>
+        ProductVariants.Names(new FoodMatch(1, nameBg, nameBg, null, 100, 1, 1, 1, null, null, null, false, false, 1), query).Should().Be(named);
+
     [Fact]
     public void Zero_is_a_variant_in_Cyrillic_too()
     {

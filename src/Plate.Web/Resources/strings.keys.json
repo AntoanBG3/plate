@@ -2619,7 +2619,7 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "OpenRouter rejected the API key ({0}).": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "OpenRouter rejected the API key ({0}). Check it in Settings, or enter the food by hand.": [
     "src/Plate.Web/Integrations/OpenRouterFoodParser.cs"
@@ -3826,7 +3826,7 @@
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
   "The OpenRouter account is out of credits.": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The OpenRouter account is out of credits. Top it up, or enter the food by hand.": [
     "src/Plate.Web/Integrations/OpenRouterFoodParser.cs"
@@ -3892,22 +3892,22 @@
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
   "The food matcher answered, but did not pick the banana for \"a banana\".": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The food matcher can't be reached right now ({0}).": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The food matcher can't be reached right now.": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The food matcher has no effort setting.": [
     "src/Plate.Web/Integrations/OpenRouterSettings.cs"
   ],
   "The food matcher returned something unreadable.": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The food matcher took too long.": [
-    "src/Plate.Web/Integrations/JevFoodMatchDecider.cs"
+    "src/Plate.Web/Integrations/OpenRouterFoodMatchDecider.cs"
   ],
   "The food parser could not read that. Enter the food by hand.": [
     "src/Plate.Web/Integrations/OpenRouterFoodParser.cs"

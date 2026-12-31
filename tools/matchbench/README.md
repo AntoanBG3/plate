@@ -2,7 +2,7 @@
 
 Input for `feedback matchbench` (SPEC 11). Each line is one entry with its parsed items and which catalogue foods are right for each.
 
-- `cases.jsonl`: the development set, 175 items. Tune against this one.
+- `cases.jsonl`: the development set, 217 items. Tune against this one.
 - `held-out-families.jsonl`: 39 items from food families the development set doesn't use (Bulgarian plurals and inflected forms, transliterated Bulgarian, fat-level and flavour variants, brands, absent dishes). It was written after the identity and variant ranking changes, so nothing has been tuned on it. Keep it that way: don't change the matcher to fix one of its misses. A fix for one of them needs new cases to check against.
 
 ## Run without credit
@@ -35,3 +35,13 @@ The seed lacks the private reference foods, so here "сирене", "извар�
 2026-12-22, the same change with the production decision model, on a copy of the live shared catalogue, three repeats with the same answers each time. Final accuracy at `f363b62` and after: development 81.0 and 94.8%, held-out 97.4 and 100%, nothing worse.
 
 2026-12-28, after 5,534 more Open Food Facts products and 1,935 private foods from makers' and chains' own pages, matcher off. c401 to c422 were added first (brands typed and not typed, chain dishes, cut and grilled everyday foods). Kinder Bueno (c68) and gnocchi (held-39) used to be absent foods and are in the catalogue now, so those two expect them; that changes the answer key, not the matcher. Development with the matcher at `ebf0e9d`: 143 of 149 selections right and 18 of 18 absent foods declined on the old seed, 147 of 160 and 13 of 18 on the new one. With makers' foods ranked behind plain ones, "зеро" read as a variant, the everyday food instead of a maker's cut product, chain dishes that need their own name, and rows for grilled chicken breast, doner and sushi: 150 of 155 and 18 of 18. "нарязан лук" (c422) is wrong in all three: USDA's frozen chopped onion has both words. Held-out went from 31 of 31 to 31 of 32 with the new seed, with either matcher: "lukanka" typed in Latin letters now meets a private lukanka-style salami. It is left as it is.
+
+2026-12-30, after brands read in both alphabets and by their English name, "home-made" and "natural" left out when no food has them by name, dishes that no longer stand in for what is in them, and 57 common dishes in the seed, matcher off, on a copy of the live shared catalogue. c501 to c542 were added first: brands and everyday words (c501 to c519), dishes with four plain foods as guards (c520 to c540), and two foods the new dishes had displaced (c541, c542). Before the dishes were seeded, 14 of the 21 cases c520 to c540 had no right food. With the new seed for both matchers, development went from 194 to 212 of 217 items right and nothing got worse; held-out stayed at 38 of 39. With only the public seed, development went from 188 to 204. The five still wrong are older cases: c36, c53, c93, c101 and c422. This was not measured with the decision model.
+
+These sets don't show a food losing its own name or a dish answering for its ingredients, so more inputs were made from the catalogue and the everyday words, and compared with the matcher before the change:
+
+- 345 foods with "home-made", "natural" or their Bulgarian in a name, by that name (414 lookups, some with the words in spoken order): 401 find themselves before, 400 after.
+- 260 of those names typed in Latin letters: 193 before, 228 after, none lost.
+- 900 random foods with "with", "for" or brackets in a name: 890 both times.
+- 800 pairs of foods joined by "с", with their English: 12 answers are one of the new dishes, each of which is mostly those two foods ("спанак с ориз"). Before the "with" rule covered pairs, "орехи с мед" was a pancake.
+- 780 combinations of the everyday words: only "сарми" gives one of the dishes.

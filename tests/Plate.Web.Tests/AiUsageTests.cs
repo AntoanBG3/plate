@@ -53,7 +53,7 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
 
     private static HttpRequestMessage Post() => new(HttpMethod.Post, "http://openrouter.test/api/alpha/decisions")
     {
-        Content = new StringContent("""{"model":"typesafe/jev-1.13","state":{"text":"secret meal words"}}"""),
+        Content = new StringContent("""{"model":"sample/decider-1.13","state":{"text":"secret meal words"}}"""),
     };
 
     [Fact]
@@ -62,14 +62,14 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
         await using var app = new AppFactory(fixture);
         var userId = await fixture.CreateUserAsync();
         using var client = new HttpClient(Recorder(app.Services, userId, new Answer(HttpStatusCode.OK,
-            """{"model":"typesafe/jev-1.13","decisions":[],"usage":{"input_tokens":2686,"output_tokens":3,"cost":0.0002686}}""")));
+            """{"model":"sample/decider-1.13","decisions":[],"usage":{"input_tokens":2686,"output_tokens":3,"cost":0.0002686}}""")));
 
         var response = await client.SendAsync(Post());
 
         (await response.Content.ReadAsStringAsync()).Should().Contain("decisions");
         await using var db = fixture.CreateContext(null);
         var call = await db.AiCalls.IgnoreQueryFilters().SingleAsync(c => c.UserId == userId);
-        (call.Task, call.Model, call.InputTokens, call.OutputTokens, call.Cost, call.Failed).Should().Be(("matcher", "typesafe/jev-1.13", 2686, 3, 0.0002686m, false));
+        (call.Task, call.Model, call.InputTokens, call.OutputTokens, call.Cost, call.Failed).Should().Be(("matcher", "sample/decider-1.13", 2686, 3, 0.0002686m, false));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class AiUsageTests(PostgresFixture fixture) : IClassFixture<PostgresFixtu
 
         await using var db = fixture.CreateContext(null);
         var calls = await db.AiCalls.IgnoreQueryFilters().Where(c => c.UserId == userId).ToListAsync();
-        calls.Should().HaveCount(2).And.OnlyContain(c => c.Failed && c.Cost == null && c.Model == "typesafe/jev-1.13");
+        calls.Should().HaveCount(2).And.OnlyContain(c => c.Failed && c.Cost == null && c.Model == "sample/decider-1.13");
     }
 
     [Fact]

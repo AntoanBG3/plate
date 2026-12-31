@@ -37,8 +37,10 @@ public class EverydayFoodsTableTests
         }
 
         EverydayFoods.Rows.Select(r => r.Fallback).OfType<SharedFoodName>().Should().OnlyContain(f => f.Source == FoodSource.Usda);
-        // USDA has nothing close to these three, so without the reference list the ranking decides as before.
-        EverydayFoods.Rows.Where(r => r.Food is { Source: FoodSource.Reference } && r.Fallback is null).Select(r => r.Bulgarian[0])
+        // USDA has nothing close to these three, so without the reference list the ranking decides as before. The dishes
+        // from tools/foods/common-dishes.csv are in the public seed, so every install has them.
+        var inSeed = File.ReadLines(BgFoodSeed.DefaultPath).Skip(1).Select(l => UsdaSeed.ParseCsvLine(l)).Where(f => f[0] == "generic").Select(f => f[2]).ToHashSet();
+        EverydayFoods.Rows.Where(r => r.Food is { Source: FoodSource.Reference } food && r.Fallback is null && !inSeed.Contains(food.Name)).Select(r => r.Bulgarian[0])
             .Should().BeEquivalentTo("кашкавал", "айрян", "лютеница");
     }
 
@@ -66,12 +68,44 @@ public class EverydayFoodsTableTests
     [InlineData("peaches", "peach")]
     [InlineData("milk, whole", "milk")]
     [InlineData("супи", "soup")]
+    [InlineData("натурален шоколад", "dark chocolate")]
+    [InlineData("домашна питка", null)] // the matcher looks for a home-made one first
     [InlineData("chocolate milk", null)] // not milk chocolate
     [InlineData("пиле с ориз", null)]
     [InlineData("мляко 1,5%", null)]
     [InlineData("", null)]
     public void A_word_is_found_in_any_number_or_ending(string word, string? row) =>
         (EverydayFoods.Find(word)?.English[0]).Should().Be(row);
+
+    [Fact]
+    public void A_home_made_word_is_the_same_in_every_form_and_place()
+    {
+        foreach (var row in EverydayFoods.Rows)
+        {
+            foreach (var word in row.English.Concat(row.Bulgarian).Where(w => EverydayFoods.Plain(w) != w))
+            {
+                var plain = EverydayFoods.Plain(word);
+                foreach (var form in new[] { "homemade", "home-made", "Home made", "домашен", "домашния", "домашна", "домашната", "домашно", "домашното", "домашни", "домашните" })
+                {
+                    new[] { $"{form} {plain}", $"{plain} {form}", $"{plain}, {form}" }.Should().OnlyContain(name => EverydayFoods.Find(name) == row);
+                }
+            }
+        }
+
+        EverydayFoods.Find("домашното чили")!.Vague.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("домашна питка", "питка")]
+    [InlineData("Домашни яйца", "яйца")]
+    [InlineData("eggs, home-made", "eggs")]
+    [InlineData("Натурално кисело мляко", "кисело мляко")]
+    [InlineData("натурален шоколад с лешници", "натурален шоколад с лешници")] // dark chocolate
+    [InlineData("домашен шоколад", "шоколад")]
+    [InlineData("домашно", "домашно")]
+    [InlineData("наденица", "наденица")]
+    public void Home_made_and_natural_are_left_out_of_a_plain_name(string name, string plain) =>
+        EverydayFoods.Plain(name).Should().Be(plain);
 
     [Theory]
     // The same row, the reading of Latin letters, or English that only has the food's own words.

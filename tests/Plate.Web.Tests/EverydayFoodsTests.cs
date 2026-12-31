@@ -68,7 +68,7 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
 
     [Theory]
     [InlineData("turkey sausage", "пуешка наденица")]
-    [InlineData("brown sugar", "кафява захар")]
+    [InlineData("vanilla sugar", "ванилова захар")]
     [InlineData("rye bread with seeds", "ръжен хляб със семена")]
     [InlineData("low-fat milk", "нискомаслено мляко")]
     public async Task A_word_more_leaves_the_ranking_alone(string english, string original)
@@ -108,6 +108,24 @@ public class EverydayFoodsTests(PostgresFixture fixture) : IClassFixture<Postgre
             s.MatchDecider.Enabled = withDecider;
             NameOf(await ResolveAsync(s, Item(english, original))).Should().Be(expected);
         }
+    }
+
+    [Fact]
+    public async Task A_home_made_everyday_word_is_neither_dry_nor_less_vague()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.MatchDecider.Enabled = false;
+        var words = EverydayFoods.Rows.Where(r => (r.Vague || r.Cooked is not null) && r.English.Count > 0 && r.Bulgarian.Count > 0)
+            .SelectMany(r => new[] { "домашно ", "домашното " }.Select(form => (Row: r, Item: Item("homemade " + EverydayFoods.Plain(r.English[0]), form + EverydayFoods.Plain(r.Bulgarian[0]))))).ToList();
+
+        var rows = (await s.Matcher.ResolveAsync("", words.Select(w => w.Item), default)).Zip(words, (row, word) => (Match: row, word.Row, Text: $"{word.Item.NameOriginal}: {NameOf(row)}, {row.Per100.Kcal} kcal"))
+            .Where(r => r.Match.FoodItemId is not null).ToList();
+
+        rows.Where(r => r.Row.Vague).Select(r => r.Text).Should().BeEmpty("a vague word stays vague");
+        // Only a dry staple loses half of its energy per 100 g to the water it is cooked in.
+        var kcal = await s.Db.FoodItems.Where(f => f.OwnerUserId == null && f.Source == FoodSource.Usda).GroupBy(f => f.Name).ToDictionaryAsync(g => g.Key, g => g.Max(f => f.KcalPer100g));
+        rows.Where(r => !r.Row.Vague && r.Match.Per100.Kcal > 2 * kcal[r.Row.Cooked!.Value.Name]).Select(r => r.Text).Should().BeEmpty("what is made at home is ready to eat");
+        rows.Should().Contain(r => r.Text.StartsWith("домашното пиле: Chicken"), "the others get their food");
     }
 
     [Fact]

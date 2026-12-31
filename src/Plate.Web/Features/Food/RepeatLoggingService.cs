@@ -171,7 +171,9 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
     /// raw fillet confirmed for "пилешко филе". For meats and staples, the parser's unstated default (raw for meat,
     /// cooked or dry for staples) never blocks a remembered cooked/raw choice.
     /// </summary>
-    internal static bool Contradicts(ParsedFoodItem item, FoodItem food)
+    internal static bool Contradicts(ParsedFoodItem item, FoodItem food) => Contradicts(item, food.Name, food.NameBg, food.KcalPer100g);
+
+    internal static bool Contradicts(ParsedFoodItem item, string name, string? nameBg, decimal kcal)
     {
         var typed = item.NameOriginal + " " + item.Preparation;
         var staple = FoodStates.Staple(item.NameEn) ?? FoodStates.Staple(item.NameOriginal);
@@ -195,11 +197,11 @@ public class RepeatLoggingService(AppDbContext db, ICurrentUser currentUser, Tim
             itemState = item.State;
         }
 
-        var foodState = staple is not null && (FoodStates.Staple(food.Name) == staple || FoodStates.Staple(food.NameBg) == staple)
-            ? FoodStates.OfStaple(food.Name, food.NameBg, food.KcalPer100g)
-            : meat is not null && (FoodStates.Meat(food.Name) == meat || FoodStates.Meat(food.NameBg) == meat)
-                ? FoodStates.OfMeat(food.Name, food.NameBg)
-                : FoodStates.FromName(food.Name, food.NameBg);
+        var foodState = staple is not null && (FoodStates.Staple(name) == staple || FoodStates.Staple(nameBg) == staple)
+            ? FoodStates.OfStaple(name, nameBg, kcal)
+            : meat is not null && (FoodStates.Meat(name) == meat || FoodStates.Meat(nameBg) == meat)
+                ? FoodStates.OfMeat(name, nameBg)
+                : FoodStates.FromName(name, nameBg);
 
         return (itemState, foodState) is (FoodState.Raw, FoodState.Cooked) or (FoodState.Cooked, FoodState.Raw);
     }

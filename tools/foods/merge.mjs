@@ -160,7 +160,7 @@ for (const fix of readCsv(path.join(seedDir, "reference-fixes.csv"))) {
 
 // Hand-curated foods with their own sources, kept as they are.
 const curatedRows = [];
-for (const curated of ["lidl-bakery.csv", "mixed-drinks.csv"]) {
+for (const curated of ["lidl-bakery.csv", "mixed-drinks.csv", "common-dishes.csv"]) {
     curatedRows.push(...readCsv(path.join(here, curated)));
 }
 

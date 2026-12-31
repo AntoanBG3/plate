@@ -11,8 +11,9 @@ namespace Plate.Web.Features.Food;
 /// <param name="ByOther">A shared manual food another account added (SPEC 7); says nothing about who.</param>
 /// <param name="Source">The food's <see cref="FoodSource"/> as the column stores it ("Usda"); Check foods names it after a food is changed.</param>
 /// <param name="Category">Its <see cref="FoodCategory"/>, as the column stores it.</param>
+/// <param name="Translation">A shop product's English name, from the matcher's search, which has its package name in <paramref name="Name"/>.</param>
 public record FoodMatch(int Id, string Name, string? NameBg, string? Brand, decimal KcalPer100g, decimal ProteinPer100g, decimal CarbsPer100g, decimal FatPer100g, decimal? FiberPer100g, decimal? SaturatedFatPer100g, decimal? DefaultServingGrams, bool Own, bool ByOther, double Score,
-    decimal? PieceGrams = null, decimal? PackGrams = null, bool ValuesEstimated = false, bool PerMillilitre = false, string? Source = null, string? Category = null)
+    decimal? PieceGrams = null, decimal? PackGrams = null, bool ValuesEstimated = false, bool PerMillilitre = false, string? Source = null, string? Category = null, string? Translation = null)
 {
     public Per100g Per100 => new(KcalPer100g, ProteinPer100g, CarbsPer100g, FatPer100g, FiberPer100g, SaturatedFatPer100g);
 
@@ -144,7 +145,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
-                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category", NULLIF(f."Name", n."Name") AS "Translation"
                 FROM "FoodItems" f
                 CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
@@ -162,7 +163,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
-                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category", NULLIF(f."Name", n."Name") AS "Translation"
                 FROM "FoodItems" f
                 CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
@@ -183,7 +184,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
                        f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", f."OwnerUserId" IS NOT NULL AS "Own",
                        (f."Source" = 'Manual' AND f."OwnerUserId" IS NULL AND f."AddedByUserId" IS NOT NULL AND f."AddedByUserId" <> {userId}) AS "ByOther",
                        score.value::float8 AS "Score",
-                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
+                       f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category", NULLIF(f."Name", n."Name") AS "Translation"
                 FROM "FoodItems" f
                 CROSS JOIN LATERAL (SELECT CASE WHEN f."Source" = 'OpenFoodFacts' THEN COALESCE(f."NameBg", f."Name") ELSE f."Name" END AS "Name") n
                 CROSS JOIN LATERAL (SELECT GREATEST(
@@ -224,7 +225,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
         var rows = await CatalogueAsync(ct) is { } catalogue ? catalogue.SharedByName(usda, reference) : await db.Database.SqlQuery<FoodMatch>($"""
             SELECT f."Id", f."Name", f."NameBg", f."Brand", f."KcalPer100g", f."ProteinPer100g", f."CarbsPer100g", f."FatPer100g",
                    f."FiberPer100g", f."SaturatedFatPer100g", f."DefaultServingGrams", FALSE AS "Own", FALSE AS "ByOther", 1::float8 AS "Score",
-                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category"
+                   f."PieceGrams", f."PackGrams", f."ValuesEstimated", f."Unit" = 'Millilitres' AS "PerMillilitre", f."Source", f."Category", NULL::text AS "Translation"
             FROM "FoodItems" f
             WHERE f."OwnerUserId" IS NULL
               AND ((f."Source" = 'Usda' AND f."Name" = ANY ({usda})) OR (f."Source" = 'Reference' AND f."NameBg" = ANY ({reference})))
@@ -455,7 +456,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
                 f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,
                 f.Source == FoodSource.Manual && f.OwnerUserId == null && f.AddedByUserId != null && f.AddedByUserId != userId,
-                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, f.Source.ToString(), category.ToString()))
+                0, f.PieceGrams, f.PackGrams, f.ValuesEstimated, f.Unit == FoodUnit.Millilitres, f.Source.ToString(), category.ToString(), null))
             .ToListAsync(ct);
     }
 
@@ -492,7 +493,7 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             )
             SELECT "Id", "Name", "NameBg", "Brand", "KcalPer100g", "ProteinPer100g", "CarbsPer100g", "FatPer100g",
                    "FiberPer100g", "SaturatedFatPer100g", "DefaultServingGrams", "Own", "ByOther", (sim + CASE WHEN pre THEN 1 ELSE 0 END)::float8 AS "Score",
-                   "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre", "Source", "Category"
+                   "PieceGrams", "PackGrams", "ValuesEstimated", "PerMillilitre", "Source", "Category", NULL::text AS "Translation"
             FROM m
             -- The plain food first: its name before the comma is the search ("Bananas, raw", "Банани, сурови" for
             -- "банан"), above products that only start with it ("Банан нектар") or names that only contain it. Then names

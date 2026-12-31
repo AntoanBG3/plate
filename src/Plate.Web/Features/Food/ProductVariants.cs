@@ -12,6 +12,37 @@ internal static partial class ProductVariants
         ["coca cola"] = "cola", ["coke"] = "cola", ["pepsi"] = "cola", ["кока кола"] = "кола", ["пепси"] = "кола",
     };
 
+    /// <summary>
+    /// Brands and products the catalogue has in Latin letters, by how people write them in Cyrillic. Some are the name of
+    /// a product and not its brand: Snickers is by Mars and Biscoff by Lotus.
+    /// </summary>
+    private static readonly Dictionary<string, string> CyrillicBrands = new()
+    {
+        ["кфс"] = "kfc", ["макдоналдс"] = "mcdonald's", ["линд"] = "lindt", ["линдт"] = "lindt", ["линдор"] = "lindor",
+        ["милка"] = "milka", ["орео"] = "oreo", ["киндер"] = "kinder", ["нутела"] = "nutella", ["тоблерон"] = "toblerone",
+        ["сникърс"] = "snickers", ["туикс"] = "twix", ["баунти"] = "bounty", ["марс"] = "mars", ["рафаело"] = "raffaello",
+        ["бискоф"] = "biscoff", ["харибо"] = "haribo", ["хайнц"] = "heinz", ["хайнз"] = "heinz",
+    };
+
+    /// <summary>The text with its Cyrillic brands in Latin letters ("кфс крилца" as "kfc крилца"), or null when it has none.</summary>
+    internal static string? WithLatinBrands(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var latin = words.Select(w => CyrillicBrands.GetValueOrDefault(w.ToLowerInvariant().Trim(',', '.', '"', '„', '“'), w)).ToArray();
+        return latin.SequenceEqual(words) ? null : string.Join(' ', latin);
+    }
+
+    /// <summary>
+    /// The query names this food's brand, or a product known by its own name that the food's name has too. Only then does
+    /// a shop product also go by its English name (<see cref="FoodMatch.Translation"/>): "dark toblerone" is "Черен шоколад
+    /// Toblerone", but a bare "yogurt" isn't every yogurt in the shops.
+    /// </summary>
+    internal static bool Names(FoodMatch food, string query)
+    {
+        if (NamedBrand(food.Brand, query)) return true;
+        return CyrillicBrands.Values.Any(mark => NamedBrand(mark, query) && NamedBrand(mark, food.NameBg ?? food.Name));
+    }
+
     /// <summary>The words to look a food up by: the product type for a brand that names one, otherwise the text itself.</summary>
     internal static string LookupName(string query) =>
         BrandProducts.TryGetValue(Normalise(query), out var product) ? product : query;

@@ -49,7 +49,7 @@ public static class BgFoodSeed
 
         var items = new List<FoodItem>();
         var extras = new Dictionary<string, (decimal? Fiber, decimal? Saturated)>(StringComparer.Ordinal);
-        var pieces = new Dictionary<string, (decimal? Piece, bool Estimated)>(StringComparer.Ordinal);
+        var pieces = new Dictionary<string, ((decimal Kcal, decimal Protein, decimal Carbs, decimal Fat) Values, decimal? Piece, bool Estimated)>(StringComparer.Ordinal);
         var categories = new Dictionary<string, FoodCategory>(StringComparer.Ordinal);
         var englishNames = new Dictionary<string, (string Bulgarian, string English)>(StringComparer.Ordinal);
         foreach (var line in File.ReadLines(path).Skip(1))
@@ -74,7 +74,7 @@ public static class BgFoodSeed
             var (piece, estimated) = (Optional(f, 13), f.Count > 14 && f[14] == "estimate");
             if (!product && (piece is not null || estimated))
             {
-                pieces.TryAdd(MixedScript.Normalize(f[2]), (piece, estimated));
+                pieces.TryAdd(MixedScript.Normalize(f[2]), ((D(f[5]), D(f[6]), D(f[7]), D(f[8])), piece, estimated));
             }
             if (product && (fiber is not null || saturated is not null))
             {
@@ -169,10 +169,11 @@ public static class BgFoodSeed
     }
 
     /// <summary>
-    /// Shared generic foods seeded before the CSV had piece weights and a values basis get them, by Bulgarian name. Only
+    /// Shared generic foods seeded before the CSV had piece weights and a values basis get them, by Bulgarian name and
+    /// values: a dish another file has under the same name isn't this one, so its values aren't these estimates. Only
     /// a missing piece weight is filled and the estimate flag only set, so a start with nothing new writes nothing.
     /// </summary>
-    private static async Task AddPiecesAndBasisAsync(AppDbContext db, Dictionary<string, (decimal? Piece, bool Estimated)> pieces, CancellationToken ct)
+    private static async Task AddPiecesAndBasisAsync(AppDbContext db, Dictionary<string, ((decimal Kcal, decimal Protein, decimal Carbs, decimal Fat) Values, decimal? Piece, bool Estimated)> pieces, CancellationToken ct)
     {
         if (pieces.Count == 0)
         {
@@ -186,7 +187,8 @@ public static class BgFoodSeed
             .ToListAsync(ct);
         foreach (var item in stale)
         {
-            var (piece, estimated) = pieces[item.NameBg!];
+            var (values, piece, estimated) = pieces[item.NameBg!];
+            if ((item.KcalPer100g, item.ProteinPer100g, item.CarbsPer100g, item.FatPer100g) != values) continue; // another source's food of the same name
             item.PieceGrams ??= piece;
             item.ValuesEstimated |= estimated;
         }

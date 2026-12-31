@@ -54,7 +54,7 @@ public class ParseEvaluator(
     OpenRouterSettings settings,
     FeedbackAdmin admin,
     OpenRouterFoodParser parser,
-    JevFoodMatchDecider jev,
+    OpenRouterFoodMatchDecider matchDecider,
     DbContextOptions<AppDbContext> options,
     IFoodDatabase foodDatabase,
     AppDbContext rootDb,
@@ -65,9 +65,7 @@ public class ParseEvaluator(
     {
         var key = await settings.GetKeyAsync(ct) ?? throw new ValidationException("No OpenRouter key is set.");
         var parser = parserModel ?? await settings.GetModelAsync(AiTask.Parser, ct);
-        var matcher = matcherModel is { } m
-            ? m.Equals("jev", StringComparison.OrdinalIgnoreCase) ? JevFoodMatchDecider.Jev113 : m.ToLowerInvariant()
-            : await settings.GetModelAsync(AiTask.Matcher, ct);
+        var matcher = matcherModel?.ToLowerInvariant() ?? await settings.GetModelAsync(AiTask.Matcher, ct);
         return (key, parser, matcher);
     }
 
@@ -85,7 +83,7 @@ public class ParseEvaluator(
         var user = new FixedCurrentUser(userId);
         await using var db = new AppDbContext(options, user);
         var foods = new FoodItemService(db, user, foodDatabase, searchIndex);
-        IFoodMatchDecider decider = models.Matcher == AiTasks.Off ? new NoDecider() : new KeyedDecider(jev, models.Key, models.Matcher);
+        IFoodMatchDecider decider = models.Matcher == AiTasks.Off ? new NoDecider() : new KeyedDecider(matchDecider, models.Key, models.Matcher);
         // As the app would have matched it then: the account's usual foods and last amounts from before the parse.
         var matcher = new FoodMatcher(foods, decider, history ? new HistoryAsOf(db, user, asOf) : null);
         var parserEffort = effort is null ? await settings.GetEffortAsync(AiTask.Parser, ct) : effort == AiTasks.LowestEffort ? null : effort;
@@ -190,17 +188,17 @@ public class ParseEvaluator(
         public Task<MatchDecisions?> DecideAsync(string text, IReadOnlyList<MatchQuestion> questions, CancellationToken ct) => Task.FromResult<MatchDecisions?>(null);
     }
 
-    private sealed class KeyedDecider(JevFoodMatchDecider jev, string key, string model) : IFoodMatchDecider
+    private sealed class KeyedDecider(OpenRouterFoodMatchDecider matchDecider, string key, string model) : IFoodMatchDecider
     {
         public Task<MatchDecisions?> DecideAsync(string text, IReadOnlyList<MatchQuestion> questions, CancellationToken ct) =>
-            jev.DecideAsync(text, questions, key, model, ct);
+            matchDecider.DecideAsync(text, questions, key, model, ct);
     }
 }
 
 /// <summary><c>feedback eval</c>: the evaluation with text or JSON output.</summary>
 public static class ParseEvaluation
 {
-    public const string Usage = "Usage: feedback eval [--since 365d] [--flagged] [--limit 20] [--parser <model>] [--matcher off|jev|<decision model id>] [--no-history] [--stored-parse] [--json]";
+    public const string Usage = "Usage: feedback eval [--since 365d] [--flagged] [--limit 20] [--parser <model>] [--matcher off|<decision model id>] [--no-history] [--stored-parse] [--json]";
 
     private static readonly string[] Valued = ["--since", "--limit", "--parser", "--matcher"];
     private static readonly string[] Flags = ["--flagged", "--json", "--no-history", "--stored-parse"];

@@ -392,9 +392,11 @@ public sealed class FoodCatalogue
 
         return found.Where(f => Visible(rows[f.Row], userId))
             .OrderByDescending(f => rows[f.Row].OwnerUserId is not null).ThenByDescending(f => f.Score).ThenBy(f => MainName(rows[f.Row]).Length).ThenBy(f => rows[f.Row].Id)
-            .Take(take).Select(f => Match(rows[f.Row], userId, f.Score) with { Name = MainName(rows[f.Row]) }).ToList();
+            .Take(take).Select(f => Match(rows[f.Row], userId, f.Score) with { Name = MainName(rows[f.Row]), Translation = Translation(rows[f.Row]) }).ToList();
 
         static string MainName(FoodIndexRow r) => r.ByPackageName ? r.NameBg! : r.Name;
+
+        static string? Translation(FoodIndexRow r) => r.ByPackageName && r.Name != r.NameBg ? r.Name : null;
 
         static bool AllFound(int[] trigs, bool[] foundFlags)
         {
