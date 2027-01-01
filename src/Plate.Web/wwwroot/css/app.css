@@ -134,6 +134,12 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
 .section-title .section-aside { font-size: var(--text-subhead); font-weight: var(--weight-regular); color: var(--label-2); letter-spacing: -0.015em; }
 .row > .menu-wrap .icon-btn { margin-right: -11px; }
 a.section-aside { color: var(--accent-text) !important; }
+/* Only show the temporary search field if the page is slow or typing has already started. */
+.input.pending-search {
+    position: fixed; z-index: 35; top: calc(env(safe-area-inset-top) + 52px); inset-inline: var(--gutter);
+    margin-inline: auto; width: calc(min(100%, var(--page-w)) - 2 * var(--gutter)); background: var(--surface);
+}
+html:not(.is-navigating) .pending-search:placeholder-shown { opacity: 0; pointer-events: none; }
 .search-field { position: relative; }
 .search-field .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--label-2); pointer-events: none; }
 .search-field .input { padding-left: 40px; background: var(--surface); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--separator); }
