@@ -71,7 +71,7 @@
             : amount;
     }
 }
-<div class="food-day">
+<div class="food-day" data-day="@Iso(day.Date)">
 <header class="fd-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
     <div class="fd-head-text">
         <p class="fd-date">
@@ -197,7 +197,10 @@
                     var status = Localizer.Beside(L.Status(e), L.Entry(e.Description));
                     var quick = e.Source == EntrySource.Quick;
                     <div class="swipe-row" data-swipe-row>
-                        <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete">@L["Delete"]</button></form>
+                        <div class="swipe-actions">
+                            <button type="button" class="swipe-move" data-move-entry="@e.Id" data-move-meal="@meal" data-move-name="@L.Entry(e.Description)">@L["Move"]</button>
+                            <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete">@L["Delete"]</button></form>
+                        </div>
                         <a href="/food/entries/@e.Id" class="fd-entry row-link swipe-content" draggable="false">
                             <span class="fd-entry-text">
                                 <span class="fd-entry-name entry-title">@L.Entry(e.Description)</span>
@@ -300,6 +303,25 @@
         </div>
     }
     <partial name="_FoodSheet" />
+    <div class="sheet" id="move-sheet" hidden>
+        <div class="sheet-scrim"></div>
+        <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="move-sheet-title">
+            <div class="sheet-grabber" aria-hidden="true"></div>
+            <div class="sheet-head"><span></span><span class="sheet-title" id="move-sheet-title">@L["Move to"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
+            <p class="footnote move-sheet-entry" data-move-entry-name></p>
+            <form method="post" asp-antiforgery="true" data-move-form>
+                <div class="list">
+                    @foreach (var meal in Enum.GetValues<Meal>())
+                    {
+                        <button type="submit" name="meal" value="@meal" class="row row-link move-option" data-move-option>
+                            <span class="row-main">@L.Enum(meal)</span>
+                            @Ui.Icon("chevron", "row-chevron")
+                        </button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
     <div class="sheet" id="quick-sheet" hidden>
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="quick-title">

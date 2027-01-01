@@ -159,6 +159,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     /// <summary>Changes a quick entry's name, meal and numbers. Quick entries have no amount to scale.</summary>
     public async Task UpdateQuickAsync(int id, string description, Meal meal, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
     {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
         var entry = await GetAsync(id, ct);
         if (entry.Source != EntrySource.Quick)
         {
@@ -180,6 +185,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     /// <summary>Changes an entry's name, meal or amount; nutrition scales with the new amount.</summary>
     public async Task UpdateAsync(int id, string description, decimal grams, Meal meal, CancellationToken ct)
     {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
         var entry = await GetAsync(id, ct);
         if (entry.Source == EntrySource.Quick)
         {
@@ -245,6 +255,25 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         (entry.FiberG, entry.SaturatedFatG) = (totals.FiberG, totals.SaturatedFatG);
         await db.SaveChangesAsync(ct);
         return previous;
+    }
+
+    /// <summary>Moves a logged entry to another meal on the same day, returning its date and previous meal.</summary>
+    public async Task<(DateOnly Date, Meal PreviousMeal)> MoveAsync(int id, Meal meal, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
+        var entry = await GetAsync(id, ct);
+        var previous = entry.Meal;
+        if (previous != meal)
+        {
+            entry.Meal = meal;
+            await db.SaveChangesAsync(ct);
+        }
+
+        return (entry.Date, previous);
     }
 
     public async Task<DateOnly> DeleteAsync(int id, CancellationToken ct)

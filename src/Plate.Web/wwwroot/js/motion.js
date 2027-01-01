@@ -680,24 +680,49 @@
         }
     }, { capture: true, passive: true });
 
-    // ---- swipe a set row left to reveal its button (Delete on a logged set, Remove on an empty one); vertical drags still scroll ----
+    // ---- swipe a set or food row left to reveal its actions (Delete / Remove, and Move on food); vertical drags still scroll ----
+
+    function swipeWidth(row) {
+        const tray = row.querySelector(":scope > .swipe-actions, :scope > .set-delete, :scope > .set-delete-form");
+        return tray?.offsetWidth || 88;
+    }
+
+    function closeSwipes(except = null) {
+        $$(".set-row.is-open, [data-swipe-row].is-open").forEach((row) => {
+            if (row === except) return;
+            row.classList.remove("is-open");
+            const content = row.querySelector(".set-content, .swipe-content");
+            if (content) {
+                content.style.transform = "";
+            }
+        });
+    }
+    window.gymCloseSwipes = closeSwipes;
 
     let swipe = null;
     let suppressClick = false;
     document.addEventListener("click", (event) => {
-        if (suppressClick && event.target.closest("[data-swipe-row]")) {
+        if (suppressClick && event.target.closest("[data-swipe-row] > .swipe-content")) {
             suppressClick = false;
             event.preventDefault();
             event.stopImmediatePropagation();
+            return;
+        }
+        const content = event.target.closest("[data-swipe-row].is-open > .swipe-content");
+        if (content) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeSwipes();
         }
     }, true);
     document.addEventListener("pointerdown", (event) => {
         // A swipe may start on a field: the fields fill most of the row, and a touch that moves sideways doesn't focus one.
         const content = event.target.closest(".set-row:not(.pending) > .set-content, [data-swipe-row] > .swipe-content");
-        if (!content || !content.parentElement.querySelector(":scope > .set-delete, :scope > .set-delete-form") || event.target.closest("button")) {
+        if (!content || !content.parentElement.querySelector(":scope > .swipe-actions, :scope > .set-delete, :scope > .set-delete-form") || event.target.closest("button")) {
             return;
         }
-        swipe = { content, row: content.parentElement, x: event.clientX, y: event.clientY, dx: 0, active: false };
+        const row = content.parentElement;
+        swipe = { content, row, width: swipeWidth(row), wasOpen: row.classList.contains("is-open"), x: event.clientX, y: event.clientY, dx: 0, active: false };
     });
     document.addEventListener("pointermove", (event) => {
         if (!swipe) {
@@ -714,6 +739,7 @@
                 return;
             }
             swipe.active = true;
+            closeSwipes(swipe.row);
             swipe.row.classList.add("is-swiping");
             swipe.content.style.transition = "none";
             // A mouse press focuses the field it started on; a swipe isn't meant to edit it.
@@ -721,8 +747,8 @@
                 document.activeElement.blur();
             }
         }
-        const base = swipe.row.classList.contains("is-open") ? -88 : 0;
-        swipe.dx = Math.min(0, Math.max(-120, base + dx));
+        const base = swipe.wasOpen ? -swipe.width : 0;
+        swipe.dx = Math.min(0, Math.max(-(swipe.width + 32), base + dx));
         swipe.content.style.transform = `translateX(${swipe.dx}px)`;
     });
     window.addEventListener("pointerup", () => {
@@ -733,30 +759,24 @@
             // The swipe ended on a link (a food row): it isn't a tap, so the click that follows must not open it.
             suppressClick = true;
             setTimeout(() => { suppressClick = false; }, 400);
-            const open = swipe.dx < -44;
+            const open = swipe.wasOpen ? swipe.dx < -(swipe.width - 44) : swipe.dx < -44;
             swipe.content.style.transition = "";
             swipe.row.classList.remove("is-swiping");
             swipe.row.classList.toggle("is-open", open);
-            swipe.content.style.transform = open ? "translateX(-88px)" : "";
+            swipe.content.style.transform = open ? `translateX(-${swipe.width}px)` : "";
         }
         swipe = null;
     });
     window.addEventListener("pointercancel", () => {
         if (!swipe) return;
         swipe.content.style.transition = "";
-        swipe.content.style.transform = swipe.row.classList.contains("is-open") ? "translateX(-88px)" : "";
+        swipe.content.style.transform = swipe.row.classList.contains("is-open") ? `translateX(-${swipe.width}px)` : "";
         swipe.row.classList.remove("is-swiping");
         swipe = null;
     });
     document.addEventListener("click", (event) => {
         if (!event.target.closest(".set-row.is-open, [data-swipe-row].is-open")) {
-            $$(".set-row.is-open, [data-swipe-row].is-open").forEach((row) => {
-                row.classList.remove("is-open");
-                const content = row.querySelector(".set-content, .swipe-content");
-                if (content) {
-                    content.style.transform = "";
-                }
-            });
+            closeSwipes();
         }
     });
 
@@ -927,7 +947,7 @@
         });
         const retry = () => window.gymToast(t("Undo didn't go through."), { label: t("Try again"), url: action.url });
         if (window.gymNav) {
-            window.gymNav(action.url, { init: { method: "POST", body }, push: false, scrollY: window.scrollY, onPostError: retry, fallback: retry });
+            window.gymNav(action.url, { init: { method: "POST", body }, push: false, keepScroll: true, scrollY: window.scrollY, onPostError: retry, fallback: retry });
             return;
         }
         fetch(action.url, { method: "POST", credentials: "same-origin", body })

@@ -216,4 +216,187 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.EvaluateAsync<string>("() => document.documentElement.lang")).Should().Be("bg", "the last choice was made");
         phone.ShouldHaveNoErrors();
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Moving_a_food_from_its_entry_page_keeps_scroll_position_instead_of_jumping_to_the_new_meal(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.WithTargetsAsync(app);
+        var userId = await app.UserIdAsync(phone);
+        var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            for (var i = 1; i <= 6; i++)
+            {
+                db.FoodLog.Add(new Plate.Core.Domain.FoodLogEntry
+                {
+                    UserId = userId, Date = today, Meal = Plate.Core.Domain.Meal.Breakfast,
+                    Description = $"Breakfast item {i}", Grams = 0, Kcal = 100, ProteinG = 10, CarbsG = 10, FatG = 2,
+                    Source = Plate.Core.Domain.EntrySource.Quick, CreatedAt = DateTimeOffset.UtcNow.AddMinutes(i),
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        await phone.Page.SetViewportSizeAsync(390, 560);
+        await phone.GoAsync("/food");
+        var entry = phone.Page.Locator("#meal-breakfast a.fd-entry", new() { HasText = "Breakfast item 5" });
+        await entry.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(200);
+
+        await phone.NavigateByAsync(() => entry.EvaluateAsync("el => el.click()"));
+        await phone.Page.Locator("select[name=meal]").SelectOptionAsync("Dinner");
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action$='/quick'] button[type=submit]").TapAsync(), "/food");
+
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 4, "moving an item from Breakfast to Dinner keeps the user at Breakfast instead of jumping to Dinner");
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain("Breakfast item 5");
+        (await phone.Page.Locator("#meal-breakfast").InnerTextAsync()).Should().NotContain("Breakfast item 5");
+        await phone.Page.Locator("#toast:not([hidden]) .toast-action").WaitForAsync();
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 390, false)]
+    [InlineData(E2EFixture.WebKit, 320, true)]
+    public async Task Swiping_a_food_row_reveals_blue_move_beside_delete_moves_it_in_place_and_can_be_undone(string browser, int width, bool bulgarian)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width);
+        await phone.WithTargetsAsync(app, bulgarian: bulgarian);
+        var userId = await app.UserIdAsync(phone);
+        var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            for (var i = 1; i <= 5; i++)
+            {
+                db.FoodLog.Add(new Plate.Core.Domain.FoodLogEntry
+                {
+                    UserId = userId, Date = today, Meal = Plate.Core.Domain.Meal.Breakfast,
+                    Description = $"Swipe meal {i}", Grams = 0, Kcal = 200, ProteinG = 12, CarbsG = 20, FatG = 5,
+                    Source = Plate.Core.Domain.EntrySource.Quick, CreatedAt = DateTimeOffset.UtcNow.AddMinutes(i),
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        await phone.Page.SetViewportSizeAsync(width, 560);
+        await phone.GoAsync("/food");
+        var row = phone.Page.Locator("#meal-breakfast [data-swipe-row]", new() { HasText = "Swipe meal 4" });
+        await row.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
+        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('.is-pending-rise, .is-rising')");
+        var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        scrolled.Should().BeGreaterThan(150);
+
+        await phone.SwipeLeftAsync(row.Locator(".swipe-content"));
+        var moveBtn = row.Locator(".swipe-move");
+        var deleteBtn = row.Locator(".set-delete");
+        (await moveBtn.IsVisibleAsync()).Should().BeTrue();
+        (await deleteBtn.IsVisibleAsync()).Should().BeTrue();
+        var moveBox = await Phone.BoxAsync(moveBtn);
+        var deleteBox = await Phone.BoxAsync(deleteBtn);
+        moveBox.X.Should().BeLessThan(deleteBox.X, "Move sits beside Delete");
+        moveBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        (await moveBtn.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth + 1")).Should().BeTrue("Move label fits without clipping");
+
+        await moveBtn.EvaluateAsync("el => el.click()");
+        var sheet = phone.Page.Locator("#move-sheet");
+        await sheet.WaitForAsync();
+        (await sheet.Locator("button[value='Breakfast']").IsHiddenAsync()).Should().BeTrue("current meal is omitted");
+        (await sheet.Locator("button[value='Dinner']").IsVisibleAsync()).Should().BeTrue();
+
+        await phone.NavigateByAsync(() => sheet.Locator("button[value='Dinner']").TapAsync(), "/food");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 4, "swipe-move keeps exact scroll position");
+        (await phone.Page.Locator("#meal-breakfast").InnerTextAsync()).Should().NotContain("Swipe meal 4");
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain("Swipe meal 4");
+
+        // Undo moves it straight back to Breakfast and keeps scroll position.
+        var undo = phone.Page.Locator("#toast:not([hidden]) .toast-action button");
+        await undo.WaitForAsync();
+        await phone.NavigateByAsync(() => undo.TapAsync(), "/food");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(scrolled, 4, "undo keeps exact scroll position");
+        (await phone.Page.Locator("#meal-breakfast").InnerTextAsync()).Should().Contain("Swipe meal 4");
+        (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().NotContain("Swipe meal 4");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task Back_links_and_subpage_saves_restore_scroll_position_across_the_app(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        var userId = await app.UserIdAsync(phone);
+        var today = Plate.Core.Time.UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId);
+        await using (var db = app.Db.CreateContext(userId))
+        {
+            for (var i = 1; i <= 16; i++)
+            {
+                db.FoodItems.Add(new Plate.Core.Domain.FoodItem
+                {
+                    OwnerUserId = userId, Name = $"Own food {i:D2}", Source = Plate.Core.Domain.FoodSource.Manual,
+                    KcalPer100g = 100 + i, ProteinPer100g = 10, CarbsPer100g = 10, FatPer100g = 2,
+                });
+                db.Bodyweights.Add(new Plate.Core.Domain.BodyweightEntry
+                {
+                    UserId = userId, Date = today.AddDays(-i), WeightKg = 80m + i * 0.1m,
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+        var template = await phone.CreateTemplateAsync(app, "Full", "Bench press", "Barbell row", "Overhead press", "Dumbbell row", "Lat pulldown", "Dip");
+
+        await phone.Page.SetViewportSizeAsync(390, 480);
+
+        // 1. Settings hub -> subpage -> topbar Back keeps scroll position.
+        await phone.GoAsync("/settings");
+        await phone.Page.EvaluateAsync("() => window.scrollTo(0, 260)");
+        var settingsY = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        settingsY.Should().BeGreaterThan(100);
+        await phone.NavigateByAsync(() => phone.Page.Locator("a[href='/settings/general']").EvaluateAsync("el => el.click()"), "/settings/general");
+        await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync(), "/settings");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(settingsY, 2, "Settings keeps scroll on topbar Back");
+
+        // 2. Your foods -> open item -> topbar Back AND Save both keep scroll position.
+        await phone.GoAsync("/settings/foods");
+        var ownRow = phone.Page.Locator("#own-foods a.row-link", new() { HasText = "Own food 12" });
+        await ownRow.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
+        var foodsY = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        foodsY.Should().BeGreaterThan(200);
+        await phone.NavigateByAsync(() => ownRow.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync(), "/settings/foods");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(foodsY, 2, "Your foods keeps scroll on topbar Back");
+
+        await phone.NavigateByAsync(() => phone.Page.Locator("#own-foods a.row-link", new() { HasText = "Own food 12" }).EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action^='/settings/foods/'] button[type=submit]").First.TapAsync(), "/settings/foods");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(foodsY, 2, "Your foods keeps scroll after Save");
+
+        // 3. Measurements -> open item -> Save keeps scroll position.
+        await phone.GoAsync("/progress/measurements");
+        var measRow = phone.Page.Locator("a.row-link[href^='/progress/measurements/']").Nth(10);
+        await measRow.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
+        var measY = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        measY.Should().BeGreaterThan(200);
+        await phone.NavigateByAsync(() => measRow.EvaluateAsync("el => el.click()"));
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[action^='/progress/measurements/'] button[type=submit]").First.TapAsync(), "/progress/measurements");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(measY, 2, "Measurements keeps scroll after Save");
+
+        // 4. Template editor -> Reorder -> Cancel and Done keep scroll position.
+        await phone.GoAsync($"/train/templates/{template}");
+        await phone.Page.EvaluateAsync("() => window.scrollTo(0, 500)");
+        var templateY = await phone.Page.EvaluateAsync<double>("() => scrollY");
+        templateY.Should().BeGreaterThan(300);
+        await phone.Page.Locator(".topbar [data-menu-trigger]").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator($".topbar .menu a[href='/train/templates/{template}/reorder']").TapAsync());
+        await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync(), $"/train/templates/{template}");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(templateY, 2, "Template keeps scroll after Reorder Cancel");
+
+        await phone.Page.Locator(".topbar [data-menu-trigger]").TapAsync();
+        await phone.NavigateByAsync(() => phone.Page.Locator($".topbar .menu a[href='/train/templates/{template}/reorder']").TapAsync());
+        await phone.NavigateByAsync(() => phone.Page.Locator("form[data-reorder] button[type=submit]").TapAsync(), $"/train/templates/{template}");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(templateY, 2, "Template keeps scroll after Reorder Done");
+
+        phone.ShouldHaveNoErrors();
+    }
 }

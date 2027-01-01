@@ -780,6 +780,7 @@
     "src/Plate.Web/Views/Settings/Install.cshtml"
   ],
   "Cancel": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_ChangeFoodSheet.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
@@ -876,6 +877,9 @@
   ],
   "Choose a goal weight of at least {0} kg.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "Choose a meal.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "Choose a period of a year or less.": [
     "src/Plate.Web/Features/Analysis/ReportService.cs"
@@ -2219,10 +2223,16 @@
   "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Move": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Move down": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Templates/Edit.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml"
+  ],
+  "Move to": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Move up": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
@@ -2234,6 +2244,18 @@
   ],
   "Move {0} up": [
     "src/Plate.Web/Views/Shared/Reorder.cshtml"
+  ],
+  "Moved to breakfast.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Moved to dinner.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Moved to lunch.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Moved to snacks.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Name": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
