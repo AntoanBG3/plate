@@ -27,7 +27,7 @@
             <p>@L["A template is the list of exercises for one workout, like Upper A or Legs."]</p>
             <div class="empty-actions">
                 <a class="btn btn-primary btn-block" href="/train/plans">@L["Pick a starting plan"]</a>
-                <a class="btn btn-tinted btn-block" href="/train/templates">@L["Create a template"]</a>
+                <a class="btn btn-tinted btn-block" data-focus="text" href="/train/templates">@L["Create a template"]</a>
             </div>
         </div>
     }
@@ -76,7 +76,7 @@
                 @Ui.Icon("chevron", "row-chevron")
             </a>
         }
-        <a class="row row-link" href="/train/exercises">
+        <a class="row row-link" data-focus="search" href="/train/exercises">
             <span class="row-icon neutral">@Ui.Icon("train")</span>
             <span class="row-main">@L["Exercises"]</span>
             @Ui.Icon("chevron", "row-chevron")

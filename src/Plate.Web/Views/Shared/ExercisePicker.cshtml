@@ -13,7 +13,7 @@
 
 <div class="search-field">
     @Ui.Icon("search")
-    <input type="search" class="input" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#exercise-groups" autocomplete="off" />
+    <input type="search" class="input" autofocus enterkeyhint="search" placeholder="@L["Search exercises"]" aria-label="@L["Search exercises"]" data-filter="#exercise-groups" autocomplete="off" />
 </div>
 <div class="filter-bar">
     <select class="select" aria-label="@L["Main muscle"]" data-filter="#exercise-groups" data-filter-by="muscle" autocomplete="off">
@@ -72,7 +72,7 @@
             <p>@L["No exercise matches."]</p>
             @if (Model.AddTo is not null)
             {
-                <a class="btn btn-tinted" href="/settings/exercises/new?addTo=@Model.AddTo" data-create-exercise>@Ui.Icon("plus")@L["Create a custom exercise"]</a>
+                <a class="btn btn-tinted" data-focus="text" href="/settings/exercises/new?addTo=@Model.AddTo" data-create-exercise>@Ui.Icon("plus")@L["Create a custom exercise"]</a>
             }
         </div>
         <div class="pick-bar">

@@ -33,7 +33,7 @@
         <div class="list">
             @if (Model.Weight is null)
             {
-                <a class="row row-link" href="/progress/measurements/new">
+                <a class="row row-link" data-focus="decimal" href="/progress/measurements/new">
                     <span class="row-main"><span class="row-title" style="display: block">@L["Add your weight"]</span></span>
                     @Ui.Icon("chevron", "row-chevron")
                 </a>

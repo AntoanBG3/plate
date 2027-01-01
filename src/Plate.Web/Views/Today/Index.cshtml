@@ -284,7 +284,7 @@ else if (Model.Weekly.CanWrite)
             <p>@L["Make a template with the exercises you do, and Today will suggest the next one."]</p>
             <div class="empty-actions">
                 <a class="btn btn-primary btn-block" href="/train/plans">@L["Pick a starting plan"]</a>
-                <a class="btn btn-tinted btn-block" href="/train/templates">@L["Create a template"]</a>
+                <a class="btn btn-tinted btn-block" data-focus="text" href="/train/templates">@L["Create a template"]</a>
                 <form method="post" asp-antiforgery="true" action="/today/workouts/hide">
                     <button type="submit" class="btn btn-destructive btn-block">@L["I don't track workouts"]</button>
                 </form>
@@ -344,7 +344,7 @@ else if (Model.Weekly.CanWrite)
 
 <section class="section wide">
     <div class="list">
-        <a class="row row-link" href="/food/add?date=@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)&amp;meal=@Ui.MealAt(localNow)">
+        <a class="row row-link" data-focus="textarea" href="/food/add?date=@Model.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)&amp;meal=@Ui.MealAt(localNow)">
             <span class="row-icon">@Ui.Icon("food")</span>
             <span class="row-main">
                 <span class="row-title">@L["Log food"]</span>

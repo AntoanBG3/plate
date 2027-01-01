@@ -22,7 +22,7 @@
 <nav class="mode-tabs" data-replace aria-label="@L["How to add"]">
     @foreach (var (tab, label) in new[] { ("text", L["Type"]), ("barcode", L["Barcode"]), ("manual", L["Label"]), ("search", L["Search"]), ("recent", L["Recent"]) })
     {
-        <a class="@TabClass(tab)" href="@TabUrl(tab)" aria-current="@Current(tab)" data-focus-search="@(tab == "search" ? "" : null)"><span>@label@if (tab == Model.Tab) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
+        <a class="@TabClass(tab)" href="@TabUrl(tab)" aria-current="@Current(tab)" data-focus="@(tab switch { "search" => "search", "text" => "textarea", _ => null })"><span>@label@if (tab == Model.Tab) {<i class="mode-bar" aria-hidden="true"></i>}</span></a>
     }
 </nav>
 
@@ -219,7 +219,7 @@
                         <div class="list in-two">
                             @foreach (var p in products)
                             {
-                                <a class="row row-link" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category">
+                                <a class="row row-link" data-focus="decimal" href="/food/barcode?date=@date&amp;meal=@Model.Meal&amp;code=@p.Barcode&amp;from=search&amp;q=@Uri.EscapeDataString(searched)&amp;category=@Model.Category">
                                     <span class="row-main">
                                         <span class="row-title" style="display: block">@p.DisplayName()</span>
                                         <span class="row-sub" style="display: block">@(p.Brand is null ? "" : p.Brand + " · ")@L["{0} kcal per 100 g", Math.Round(p.Per100.Kcal)]</span>
@@ -295,7 +295,7 @@
                         </div>
                     </form>
                 }
-                <a class="row row-link" href="/food/recipes/new?date=@date&amp;meal=@Model.Meal" style="color: var(--accent-text)">
+                <a class="row row-link" data-focus="text" href="/food/recipes/new?date=@date&amp;meal=@Model.Meal" style="color: var(--accent-text)">
                     @Ui.Icon("plus", "icon-sm")<span class="row-main">@L["New recipe"]</span>
                 </a>
             </div>

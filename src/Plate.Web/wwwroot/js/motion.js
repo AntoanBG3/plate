@@ -316,6 +316,45 @@
         }
     });
 
+    // On iOS the keyboard needs focus inside the tap. Keep this field outside the part
+    // being replaced, then hand focus and any early typing to the matching control.
+    function startInput(opener, parent = document.body) {
+        const kind = opener.dataset.focus;
+        const input = document.createElement(kind === "textarea" ? "textarea" : "input");
+        if (kind !== "textarea") input.type = kind === "search" ? "search" : "text";
+        if (kind === "search") input.enterKeyHint = "search";
+        if (kind === "decimal") input.inputMode = "decimal";
+        input.autocomplete = "off";
+        input.className = "input pending-input";
+        input.placeholder = opener.textContent.trim();
+        input.setAttribute("aria-label", input.placeholder);
+        parent.append(input);
+        const remove = () => input.remove();
+        input.addEventListener("blur", remove, { once: true });
+        input.focus({ preventScroll: true });
+
+        function finish(scope) {
+            const field = scope.querySelector("[autofocus]");
+            if (!field || field.type !== input.type || field.inputMode !== input.inputMode) {
+                remove();
+                return false;
+            }
+            const active = document.activeElement === input;
+            if (active) field.focus({ preventScroll: true });
+            if (input.value) {
+                field.value = field.maxLength < 0 ? input.value : input.value.slice(0, field.maxLength);
+                if (active) field.setSelectionRange(input.selectionStart, input.selectionEnd);
+                field.dispatchEvent(new Event("input", { bubbles: true }));
+            } else if (active && field.value) {
+                field.select();
+            }
+            remove();
+            return active;
+        }
+        return { finish, remove };
+    }
+    window.gymStartInput = startInput;
+
     // ---- bottom sheets: gentle spring up, page behind scales down, drag down to dismiss ----
 
     let openSheet = null;
@@ -418,7 +457,10 @@
                 : opener.closest(".menu")?.parentElement.querySelector("[data-menu-trigger]") || opener;
             const keyboard = event.detail === 0;
             if (replaced) hideSheet(replaced, { restoreFocus: false });
-            showSheet(document.getElementById(opener.dataset.sheetOpen), trigger, { keyboard });
+            const sheet = document.getElementById(opener.dataset.sheetOpen);
+            showSheet(sheet, trigger, { keyboard });
+            const body = sheet?.querySelector("[data-remote-sheet]");
+            if (body && opener.dataset.focus) body.gymTyping = startInput(opener, body.parentElement);
             return;
         }
         if (event.target.closest("[data-sheet-close]") || event.target.classList.contains("sheet-scrim")) {
@@ -428,6 +470,14 @@
     document.addEventListener("focusin", event => {
         if (openSheet && !openSheet.contains(event.target)) focusSheet(openSheet);
     });
+    function clearTyping(body) {
+        body.gymTyping?.remove();
+        delete body.gymTyping;
+    }
+    document.addEventListener("sheet:close", event => {
+        const body = event.target.querySelector("[data-remote-sheet]");
+        if (body) clearTyping(body);
+    }, true);
     document.addEventListener("htmx:beforeRequest", event => {
         const body = event.detail.target;
         if (!body?.matches("[data-remote-sheet]")) return;
@@ -440,11 +490,20 @@
     for (const name of ["htmx:responseError", "htmx:sendError", "htmx:timeout"]) {
         document.addEventListener(name, event => {
             const status = event.detail.target?.querySelector("[data-sheet-load-status]");
-            if (status) status.textContent = t("Couldn't load the page.");
+            if (status) {
+                status.textContent = t("Couldn't load the page.");
+                clearTyping(event.detail.target);
+            }
         });
     }
     document.addEventListener("htmx:afterSwap", event => {
-        if (openSheet && openSheet.contains(event.detail.target) &&
+        const body = event.detail.target;
+        if (body.gymTyping) {
+            const typing = body.gymTyping;
+            delete body.gymTyping;
+            if (openSheet?.contains(body) && typing.finish(body)) return;
+        }
+        if (openSheet && openSheet.contains(body) &&
             (!openSheet.contains(document.activeElement) || document.activeElement.matches(".sheet-panel"))) {
             focusSheet(openSheet, false, true, !sheetFromKeyboard);
         }

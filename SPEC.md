@@ -745,6 +745,8 @@ A photo of a meal becomes the same review as typed text: a vision model names th
 
 Mobile-first, designed for one-handed use on an iPhone. Bottom tab bar: **Today, Train, Food, Progress, Settings.** Dark theme by default. The layout on a tablet and a computer is at the end of this section.
 
+Tapping a shortcut that starts with typing opens the phone keyboard and keeps anything typed while the page or sheet loads. This includes Log food on Today, Describe in words and the Type tab, Search foods and the Search tab, Quick add, Save as a meal, the portion when choosing a known product, exercise search (including adding and swapping), Your foods when there are foods to search, Create a template when there are none yet, and new measurements, foods, recipes and custom exercises. Tapping Type or Search again focuses the field and keeps its contents. Back leaves the keyboard closed.
+
 The line between two rows of a card runs from one edge of the card to the other, past the icon or checkbox the rows start with. Where the rows stand in two columns it goes across both. In a sheet, a list has no card and its lines are as wide as the fields.
 
 ### Today
