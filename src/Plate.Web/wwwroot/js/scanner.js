@@ -225,7 +225,14 @@ window.gymModule("scanner", (root) => {
         const form = document.getElementById("barcode-form");
         say(t("Found {0}. Looking it up…", code));
         form.querySelector('input[name="code"]').value = code;
-        form.requestSubmit();
+        // The product takes the scanner's place, so Back returns to the Barcode tab once.
+        if (window.history?.state?.sheet === "scanner") {
+            const url = new URL(form.action);
+            url.search = new URLSearchParams(new FormData(form));
+            location.replace(url);
+        } else {
+            form.requestSubmit();
+        }
         return true;
     }
 
@@ -233,6 +240,7 @@ window.gymModule("scanner", (root) => {
         stop();
         const attempt = generation;
         target = field;
+        if (!field) window.gymNav?.backCloses(root);
         window.gymSheet.show(root);
         say(t("Point the camera at the barcode."));
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {

@@ -188,7 +188,10 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
     public async Task A_photo_of_a_barcode_is_read_and_looked_up(string browser)
     {
         await using var phone = await app.SignedInPhoneAsync(browser);
-        await phone.GoAsync($"/food/add?date={Today}&meal=Lunch&tab=barcode");
+        await phone.GoAsync("/food");
+        await phone.TapAsync("#meal-lunch .fd-add");
+        await phone.NavigateByAsync(() => phone.TapAsync("#add-sheet-lunch a[href*='tab=barcode']"));
+        (await phone.Page.Locator("#scanner").IsVisibleAsync()).Should().BeTrue();
         const string code = "4006381333931";
 
         await phone.NavigateByAsync(() => phone.Page.Locator("#scanner [data-photo]").SetInputFilesAsync(new Microsoft.Playwright.FilePayload
@@ -197,7 +200,12 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
         }));
 
         new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food/barcode");
-        phone.Page.Url.Should().Contain($"code={code}");
+        phone.Page.Url.Should().Contain($"code={code}").And.Contain("meal=Lunch");
+        await phone.Page.GoBackAsync();
+        await phone.Page.Locator("#code").WaitForAsync();
+        (await phone.Page.Locator("#scanner").IsVisibleAsync()).Should().BeFalse();
+        await phone.Page.GoBackAsync();
+        await phone.Page.Locator("#meal-lunch").WaitForAsync();
     }
 
     // An EAN-13 drawn as black bars on white: 4 px per module, quiet zones of 12 modules (GS1 asks for 11 and 7).

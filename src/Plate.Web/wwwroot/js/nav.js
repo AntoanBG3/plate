@@ -467,6 +467,7 @@
             if (!isCurrent()) {
                 return;
             }
+            sheetStep = null;
             document.dispatchEvent(new CustomEvent("gym:beforeswap"));
             // A list beside the page it opened (the admin area on a wide screen) scrolls by itself and is on both.
             const lists = new Map(Array.from(document.querySelectorAll("[data-keep-scroll]"), (el) => [el.dataset.keepScroll, el.scrollTop]));
@@ -536,7 +537,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, search = null, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, search = null, scan = false, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -680,6 +681,8 @@
             const same = shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
             await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, search, isCurrent });
+            // Only a tap on the shortcut starts the camera. Reloading or returning to the tab never does.
+            if (scan && isCurrent() && !redirected) document.querySelector("[data-start]")?.click();
         } catch (error) {
             if (!isCurrent()) {
                 return;
@@ -745,7 +748,10 @@
         }
         // data-replace: a choice on the page (a mode tab), not somewhere to go back to.
         const search = a.hasAttribute("data-focus-search") ? startSearch(a) : null;
-        go(url, { push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS), search });
+        go(url, {
+            push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS),
+            search, scan: a.hasAttribute("data-scan-now"),
+        });
     });
 
     // Plain POST forms (no htmx): submit with fetch, follow the redirect, swap the result. The form's buttons stay
@@ -790,7 +796,25 @@
         });
     });
 
+    // Give the scanner a Back step before the camera starts, without changing the URL. Cancel
+    // and swipe-down consume the same step. Neither way of closing it needs a page reload.
+    let sheetStep = null;
+    window.gymNav.backCloses = (sheet) => {
+        if (sheetStep) return;
+        sheetStep = { sheet, url: location.href };
+        history.pushState({ ...history.state, sheet: sheet.id }, "");
+        sheet.addEventListener("sheet:close", () => {
+            if (sheetStep?.sheet === sheet) history.back();
+        }, { once: true });
+    };
+
     window.addEventListener("popstate", (event) => {
+        if (sheetStep && sheetStep.url === location.href) {
+            const { sheet } = sheetStep;
+            sheetStep = null;
+            window.gymSheet.hide(sheet);
+            return;
+        }
         const state = event.state || {};
         // After an iOS edge swipe the browser has already animated the page away; a second slide would replay it.
         go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, open: state.open, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });

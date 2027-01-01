@@ -6,6 +6,53 @@ namespace Plate.E2E.Tests;
 public class ScannerLifecycleTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task The_scan_shortcut_starts_the_camera_and_back_reveals_the_methods(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync("/food");
+        await phone.Page.EvaluateAsync("""
+            () => {
+                const probe = window.cameraProbe = { starts: 0, stops: 0 };
+                HTMLVideoElement.prototype.play = async () => {};
+                MediaDevices.prototype.getUserMedia = async () => {
+                    probe.starts++;
+                    const stream = new MediaStream();
+                    stream.getTracks = () => [{ stop() { probe.stops++; } }];
+                    return stream;
+                };
+            }
+            """);
+
+        await phone.TapAsync("#meal-breakfast .fd-add");
+        await phone.NavigateByAsync(() => phone.TapAsync("#add-sheet-breakfast a[href*='tab=barcode']"));
+        var barcode = phone.Page.Url;
+        barcode.Should().Contain("meal=Breakfast").And.Contain("tab=barcode");
+        var scanner = phone.Page.Locator("#scanner");
+        (await scanner.IsVisibleAsync()).Should().BeTrue();
+        (await phone.Page.EvaluateAsync<int>("cameraProbe.starts")).Should().Be(1);
+
+        await phone.Page.GoBackAsync();
+        await scanner.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        phone.Page.Url.Should().Be(barcode);
+        (await phone.Page.EvaluateAsync<int>("cameraProbe.stops")).Should().Be(1);
+        (await phone.Page.Locator("#code").IsVisibleAsync()).Should().BeTrue();
+
+        await phone.TapAsync("[data-start]");
+        await phone.TapAsync("#scanner [data-sheet-close]");
+        await scanner.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+        (await phone.Page.EvaluateAsync<int>("cameraProbe.stops")).Should().Be(2);
+
+        await phone.NavigateByAsync(() => phone.TapAsync(".mode-tabs a[href*='tab=search']"));
+        phone.Page.Url.Should().Contain("meal=Breakfast").And.Contain("tab=search");
+        (await phone.Page.Locator(".fa-search input[name=q]:focus").CountAsync()).Should().Be(1);
+        await phone.NavigateByAsync(() => phone.Page.GoBackAsync());
+        new Uri(phone.Page.Url).AbsolutePath.Should().Be("/food");
+        phone.ShouldHaveNoErrors();
+    }
+
+    [Theory]
     [InlineData(E2EFixture.Chromium, false)]
     [InlineData(E2EFixture.WebKit, true)]
     public async Task Delayed_camera_permission_after_teardown_stops_every_track(string browser, bool navigate)
