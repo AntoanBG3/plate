@@ -27,6 +27,7 @@
     var info = Notices.Read(TempData[Notices.InfoKey]);
     var undo = Notices.ReadUndo(TempData);
     var focus = Notices.ReadFocus(TempData);
+    var focusFallback = Notices.ReadFocusFallback(TempData);
 }
 <!DOCTYPE html>
 <html lang="@prefs.LangAttribute" data-user-id="@Context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value" data-version="@Plate.Web.Features.Diagnostics.AppVersion.Current" data-theme="@prefs.ThemeAttribute" data-tab="@tab" data-depth="@depth" data-page="@pageKey" data-shell="@prefs.LangAttribute-@(Context.User.Identity?.IsAuthenticated == true ? "in" : "out")">
@@ -119,6 +120,10 @@
             @if (focus is not null)
             {
                 <div hidden data-scroll-to="@focus"></div>
+            }
+            else if (focusFallback is not null)
+            {
+                <div hidden data-scroll-to="@focusFallback" data-scroll-fallback></div>
             }
             @RenderBody()
         </main>

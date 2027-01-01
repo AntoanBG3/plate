@@ -98,7 +98,7 @@
             await post("/account/passkey/register", { credential: credentialJson(credential) });
             window.gymSheet.hide();
             if (window.gymNav) {
-                window.gymNav("/settings/security", { push: false });
+                window.gymNav("/settings/security", { push: false, keepScroll: true });
             } else {
                 location.reload();
             }

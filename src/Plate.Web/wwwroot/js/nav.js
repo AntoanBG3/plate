@@ -177,7 +177,74 @@
     const KEEP_MS = 10 * 60000;
     const ONE_SHOT = "[data-undo-url], [data-scroll-to], .banner.is-success, .banner.is-error, .banner.is-info";
     const seen = new Map();
+    // Last scroll position and unfolded <details> per page, so returning from a deeper page (Back or a save/delete
+    // redirect) lands where the user was even when history.back() can't be used.
+    const places = new Map();
     let cacheEpoch = 0;
+
+    const foodDay = () => document.querySelector("#main .food-day")?.dataset?.day || "";
+    const currentScrollY = () => {
+        if (document.body?.classList?.contains?.("sheet-open")) {
+            const origin = parseFloat(document.body.style?.getPropertyValue?.("--sheet-origin-y"));
+            if (Number.isFinite(origin)) return origin;
+        }
+        return window.scrollY;
+    };
+    const placeKey = (url) => url.pathname + url.search;
+    function rememberPlace(url, day, scrollY, open) {
+        const entry = { scrollY, open };
+        places.set(placeKey(url), entry);
+        if (url.pathname === "/food" && day) {
+            places.set(`/food?date=${day}`, entry);
+            if (!url.search) {
+                places.set("/food", entry);
+            }
+        }
+    }
+    function isSameFoodDay(a, b, day) {
+        return a.pathname === "/food" && b.pathname === "/food" && !!day
+            && (a.searchParams.get("date") || day) === (b.searchParams.get("date") || day);
+    }
+    function originState(state) {
+        if (!state?.from) return {};
+        return { from: state.from, fromDay: state.fromDay, fromScrollY: state.fromScrollY, fromOpen: state.fromOpen };
+    }
+    // Whether a Back link points to the page just left (so history.back() restores its exact place and filters).
+    function sameBackTarget(fromHref, backUrl, fromDay) {
+        if (!fromHref) return false;
+        let fromUrl;
+        try {
+            fromUrl = new URL(fromHref);
+        } catch {
+            return false;
+        }
+        if (fromUrl.origin !== backUrl.origin || fromUrl.pathname !== backUrl.pathname) {
+            return false;
+        }
+        if (isAdmin(backUrl) || isSameFoodDay(fromUrl, backUrl, fromDay)) {
+            return true;
+        }
+        for (const [k, v] of backUrl.searchParams) {
+            if (v && fromUrl.searchParams.get(k) !== v) {
+                return false;
+            }
+        }
+        return true;
+    }
+    // Whether a POST redirect returned to the exact page this subpage was opened from (same query or same food day).
+    function sameReturnPage(fromHref, finalUrl, fromDay) {
+        if (!fromHref) return false;
+        let fromUrl;
+        try {
+            fromUrl = new URL(fromHref);
+        } catch {
+            return false;
+        }
+        if (fromUrl.origin !== finalUrl.origin || fromUrl.pathname !== finalUrl.pathname) {
+            return false;
+        }
+        return fromUrl.search === finalUrl.search || isSameFoodDay(fromUrl, finalUrl, fromDay);
+    }
 
     const isTab = (url) => TABS.includes(url.pathname) && !url.search && !url.hash;
     const isSignedIn = (el) => !!el.dataset.userId && !!el.dataset.shell && !el.dataset.shell.endsWith("-out");
@@ -350,9 +417,13 @@
     }
 
     // The server names the element a change was made to (Notices.Focus); bring it into view if it isn't.
-    function scrollToFocus() {
+    // A fallback focus (data-scroll-fallback) only runs when we didn't keep or restore the page's scroll position.
+    function scrollToFocus(keptScroll = false) {
         const marker = document.querySelector("#main [data-scroll-to]");
-        const target = marker && document.getElementById(marker.dataset.scrollTo);
+        if (!marker || (keptScroll && marker.hasAttribute("data-scroll-fallback"))) {
+            return;
+        }
+        const target = document.getElementById(marker.dataset.scrollTo);
         if (!target) {
             return;
         }
@@ -425,7 +496,7 @@
         }
     }
 
-    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, typing, isCurrent }) {
+    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], keptScroll = false, clearOrigin = false, leaving = null, instant, same, swap, posted, typing, isCurrent }) {
         if (!isCurrent()) {
             return;
         }
@@ -436,6 +507,7 @@
         // data-version changes on deploy: the stylesheets and scripts in <head> are the old ones until a full load.
         if (!nextShell || !shell || next.dataset.shell !== root.dataset.shell || next.dataset.userId !== root.dataset.userId || next.dataset.version !== root.dataset.version) {
             forget();
+            places.clear();
             throw new FullLoad(finalUrl);
         }
 
@@ -484,17 +556,20 @@
             document.querySelectorAll("head [data-page-head]").forEach((el) => el.remove());
             doc.querySelectorAll("head [data-page-head]").forEach((el) => document.head.appendChild(el));
             document.title = doc.title;
-            // "from" is the page before this one in the history, for the admin area's back link.
+            // "from" is the page before this one in the history, for Back links and save/delete redirects back to it.
             if (push) {
-                history.pushState({ gym: true, from: location.href }, "", finalUrl);
+                history.pushState(Object.assign({ gym: true, from: leaving?.href || location.href },
+                    leaving ? { fromDay: leaving.day, fromScrollY: leaving.scrollY, fromOpen: leaving.open } : {}), "", finalUrl);
             } else {
-                // Gone back to, a page keeps what was remembered, for the next time.
-                history.replaceState(Object.assign({}, isBack ? history.state : { from: history.state?.from }, { gym: true }), "", finalUrl);
+                // Gone back to, a page keeps what was remembered, for the next time. Replacing after returning to
+                // the page we came from clears "from" so that page doesn't point to itself.
+                const keptState = isBack ? history.state : clearOrigin ? {} : originState(history.state);
+                history.replaceState(Object.assign({}, keptState, { gym: true }), "", finalUrl);
             }
             unfold(open);
             window.scrollTo(0, scrollY || 0);
             placeLists(lists);
-            scrollToFocus();
+            scrollToFocus(keptScroll);
             if (posted) {
                 revealError();
             }
@@ -532,7 +607,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, typing = null, scan = false, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, typing = null, scan = false, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, restoreScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -543,9 +618,13 @@
     } } = {}) {
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
-        // Remember where we were, for Back. After Back or Forward the entry is already the page being gone to.
+        // Remember where we were, for Back and for redirects returning here. After Back or Forward the entry is already the page being gone to.
+        const leaving = { href: location.href, day: foodDay(), scrollY: currentScrollY(), open: unfolded() };
         const travel = isBack && !push;
-        if (!travel) history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: window.scrollY, open: unfolded() }), "");
+        if (!travel) {
+            history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: leaving.scrollY, open: leaving.open }), "");
+            rememberPlace(new URL(leaving.href), leaving.day, leaving.scrollY, leaving.open);
+        }
         const slow = setTimeout(() => {
             if (isCurrent()) {
                 root.classList.add("is-navigating");
@@ -581,7 +660,7 @@
                 asked.catch(() => {});
                 early = kept.text;
                 await swapIn(new DOMParser().parseFromString(early, "text/html"), url.href, {
-                    push, isBack, scrollY, instant, same: false, swap: false, posted: false, isCurrent,
+                    push, isBack, scrollY, open, keptScroll: isBack, leaving, instant, same: false, swap: false, posted: false, isCurrent,
                 });
                 if (!isCurrent()) {
                     return;
@@ -662,20 +741,50 @@
             }
             const posted = init?.method === "POST";
             // The same page: at the same path, or a view that names itself (data-page) because it is shown at several.
+            // During popstate (isBack) the browser has already changed location.href to the destination, so comparing
+            // finalUrl against location.href would treat every Back navigation as staying on the same page.
             const page = next.dataset.page;
-            const samePlace = finalUrl.pathname === location.pathname || (!!page && page === root.dataset.page);
+            const samePlace = !isBack && (finalUrl.pathname === location.pathname || (!!page && page === root.dataset.page));
+            const currentUrl = new URL(location.href);
+            const sameFoodDay = !isBack && isSameFoodDay(currentUrl, finalUrl, foodDay());
             // A form that comes back as the page it was sent from (an error) is that page again: it keeps its
-            // address, since the form's own answers a POST only and would break on reload or Back.
-            const stay = posted && samePlace && finalUrl.pathname !== location.pathname;
-            const shown = stay ? new URL(location.href) : finalUrl;
-            const samePage = shown.href === location.href;
+            // address, since the form's own answers a POST only and would break on reload or Back. A POST on today's
+            // /food that redirects to /food?date=today is the same page too, so it doesn't push a second entry.
+            const stay = posted && samePlace && (finalUrl.pathname !== location.pathname || (sameFoodDay && !currentUrl.search));
+            let shown = stay ? currentUrl : finalUrl;
+            const fromDepth = Number(root.dataset.depth || 0);
+            const toDepth = Number(next.dataset.depth || 0);
+            let keptScroll = isBack;
+            let clearOrigin = false;
             // A change that comes back to the same page keeps the user's place on it (Phase 11).
             if (keepScroll && samePlace) {
-                scrollY = window.scrollY;
+                scrollY = currentScrollY();
+                open = unfolded();
+                keptScroll = true;
+            } else if (posted && !samePlace && toDepth < fromDepth && sameReturnPage(history.state?.from, finalUrl, history.state?.fromDay)) {
+                // Saved or deleted on a subpage and redirected back to the page it was opened from: keep that page's
+                // place and replace the subpage in history so Back doesn't re-open a moved or deleted item.
+                const originUrl = new URL(history.state.from);
+                if (isSameFoodDay(originUrl, finalUrl, history.state?.fromDay) && !originUrl.search) {
+                    shown = originUrl;
+                }
+                scrollY = history.state.fromScrollY || 0;
+                open = history.state.fromOpen || [];
+                keptScroll = true;
+                clearOrigin = true;
+                push = false;
+            } else if ((posted || restoreScroll) && !samePlace && toDepth < fromDepth) {
+                const saved = places.get(placeKey(finalUrl));
+                if (saved) {
+                    scrollY = saved.scrollY;
+                    open = saved.open;
+                    keptScroll = true;
+                }
             }
-            const same = shown.pathname === location.pathname && shown.search === location.search;
+            const samePage = shown.href === location.href;
+            const same = !isBack && shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
-            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, typing: redirected ? null : typing, isCurrent });
+            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, keptScroll, clearOrigin, leaving, instant, same, swap, posted, typing: redirected ? null : typing, isCurrent });
             // Only a tap on the shortcut starts the camera. Reloading or returning to the tab never does.
             if (scan && isCurrent() && !redirected) document.querySelector("[data-start]")?.click();
         } catch (error) {
@@ -714,9 +823,9 @@
             return;
         }
         event.preventDefault();
-        // Back to an admin list that is the page before this one: as the phone's own Back, so it keeps its place. By the
-        // path alone, since a form writes the same filters in another order than the link.
-        if (a.closest(".topbar-back") && isAdmin(url) && history.state?.from && new URL(history.state.from).pathname === url.pathname) {
+        // Back to the page before this one: as the phone's own Back, so it keeps its place, unfolded lists and filters.
+        const isTopbarBack = !!a.closest(".topbar-back");
+        if (isTopbarBack && sameBackTarget(history.state?.from, url, history.state?.fromDay)) {
             history.back();
             return;
         }
@@ -737,7 +846,7 @@
         }
         // data-replace: a choice on the page (a mode tab), not somewhere to go back to.
         go(url, {
-            push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS),
+            push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS), restoreScroll: isTopbarBack,
             typing, scan: a.hasAttribute("data-scan-now"),
         });
     });
