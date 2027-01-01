@@ -15,11 +15,13 @@ public class AutofocusTests(E2EFixture app) : IClassFixture<E2EFixture>
             """, new[] { selector, value });
 
     [Theory]
-    [InlineData("text", "#text")]
-    [InlineData("search", "input[name=q]")]
-    public async Task Tapping_the_active_tab_refocuses_without_clearing_the_draft(string tab, string selector)
+    [InlineData(E2EFixture.Chromium, "text", "#text")]
+    [InlineData(E2EFixture.WebKit, "text", "#text")]
+    [InlineData(E2EFixture.Chromium, "search", "input[name=q]")]
+    [InlineData(E2EFixture.WebKit, "search", "input[name=q]")]
+    public async Task Tapping_the_active_tab_refocuses_without_clearing_the_draft(string browser, string tab, string selector)
     {
-        await using var phone = await app.SignedInPhoneAsync(E2EFixture.WebKit);
+        await using var phone = await app.SignedInPhoneAsync(browser);
         await phone.GoAsync($"/food/add?meal=Lunch&tab={tab}");
         var field = phone.Page.Locator(selector);
         await field.FillAsync("oats");
@@ -92,14 +94,21 @@ public class AutofocusTests(E2EFixture app) : IClassFixture<E2EFixture>
         phone.ShouldHaveNoErrors();
     }
 
-    [Fact]
-    public async Task New_measurements_and_custom_exercises_start_in_the_right_field()
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task New_measurements_templates_and_custom_exercises_start_in_the_right_field(string browser)
     {
-        await using var phone = await app.SignedInPhoneAsync(E2EFixture.WebKit);
+        await using var phone = await app.SignedInPhoneAsync(browser);
         await phone.GoAsync("/progress/measurements");
         await TypeDuringTapAsync(phone, "input[inputmode=decimal]", "72.5");
         await phone.NavigateByAsync(() => phone.TapAsync("a[href$='/measurements/new']"));
         (await phone.Page.InputValueAsync("#weightKg")).Should().Be("72.5");
+
+        await phone.GoAsync("/train");
+        await TypeDuringTapAsync(phone, "input[type=text]", "Upper A");
+        await phone.NavigateByAsync(() => phone.TapAsync("a[href='/train/templates']"));
+        (await phone.Page.InputValueAsync("#name")).Should().Be("Upper A");
 
         await phone.GoAsync("/settings/exercises");
         await TypeDuringTapAsync(phone, "input[type=text]", "Sled pull");
