@@ -150,11 +150,14 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync(Manual);
 
         var status = await phone.Page.EvaluateAsync<int>("""
-            async () => {
+            async encoded => {
+              const jpeg = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
               const data = new FormData();
               for (let i = 0; i < 3; i++) {
                 const bytes = new Uint8Array(1_950_000);
-                bytes.set([0xFF, 0xD8, 0xFF]);
+                bytes.set(jpeg.subarray(0, 2));
+                bytes.fill(0xff, 2);
+                bytes.set(jpeg.subarray(2), bytes.length - jpeg.length + 2);
                 data.append("photo", new Blob([bytes], { type: "image/jpeg" }), `label${i}.jpg`);
                 data.append("width", "2000");
                 data.append("height", "1500");
@@ -163,7 +166,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
               const r = await fetch("/food/label", { method: "POST", body: data, headers: { "RequestVerificationToken": window.gymToken(), "HX-Request": "true" } });
               return r.status;
             }
-            """);
+            """, Convert.ToBase64String(Plate.Web.Tests.UploadFixtures.Read("clean.jpg")));
 
         status.Should().Be(200);
     }
