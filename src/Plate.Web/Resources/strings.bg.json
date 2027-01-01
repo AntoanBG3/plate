@@ -1525,5 +1525,12 @@
   "Turn on": "Включи",
   "A reminder to weigh in, and an alert when your rest is over while the phone is locked.": "Напомняне да се измериш и сигнал, когато почивката свърши при заключен телефон.",
   "A reminder to weigh in, on the days and at the time you choose.": "Напомняне да се измериш в дните и часа, които избереш.",
-  "Log workouts and meals, and get calorie targets that follow your weight trend.": "Записвай тренировки и хранения и получавай калорийни цели, които следват тенденцията на теглото ти."
+  "Log workouts and meals, and get calorie targets that follow your weight trend.": "Записвай тренировки и хранения и получавай калорийни цели, които следват тенденцията на теглото ти.",
+  "Choose a meal.": "Избери хранене.",
+  "Move": "Премести",
+  "Move to": "Премести в",
+  "Moved to breakfast.": "Преместено в закуска.",
+  "Moved to lunch.": "Преместено в обяд.",
+  "Moved to dinner.": "Преместено във вечеря.",
+  "Moved to snacks.": "Преместено в междинно хранене."
 }

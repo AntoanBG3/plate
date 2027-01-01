@@ -527,11 +527,15 @@ public class FoodController(
     }
 
     [HttpPost("entries/{id:int}/quick")]
-    public async Task<IActionResult> UpdateQuick(int id, string? description, Meal meal, decimal kcal, decimal? protein, decimal? carbs, decimal? fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
+    public async Task<IActionResult> UpdateQuick(int id, string? description, Meal? meal, decimal kcal, decimal? protein, decimal? carbs, decimal? fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
     {
-        await log.UpdateQuickAsync(id, description ?? "", meal, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
-        var entry = await log.GetAsync(id, ct);
-        return this.BackToMeal(entry.Date, entry.Meal);
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.UpdateQuickAsync(id, description ?? "", target, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
+        if (previous != target)
+        {
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
+        }
+        return this.BackToMeal(date, previous, fallbackOnly: true);
     }
 
     [HttpGet("entries/{id:int}")]
@@ -554,12 +558,41 @@ public class FoodController(
     }
 
     [HttpPost("entries/{id:int}")]
-    public async Task<IActionResult> UpdateEntry(int id, string description, decimal grams, Meal meal, CancellationToken ct)
+    public async Task<IActionResult> UpdateEntry(int id, string description, decimal grams, Meal? meal, CancellationToken ct)
     {
-        await log.UpdateAsync(id, description, grams, meal, ct);
-        var entry = await log.GetAsync(id, ct);
-        return this.BackToMeal(entry.Date, entry.Meal);
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.UpdateAsync(id, description, grams, target, ct);
+        if (previous != target)
+        {
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
+        }
+        return this.BackToMeal(date, previous, fallbackOnly: true);
     }
+
+    [HttpPost("entries/{id:int}/move")]
+    public async Task<IActionResult> MoveEntry(int id, Meal? meal, bool undo, CancellationToken ct)
+    {
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.MoveAsync(id, target, ct);
+        if (!undo && previous != target)
+        {
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
+        }
+        return this.BackToMeal(date, previous, fallbackOnly: true);
+    }
+
+    private Meal RequireMeal(Meal? meal) =>
+        ModelState[nameof(meal)]?.Errors.Count > 0 || meal is not { } target || !Enum.IsDefined(target)
+            ? throw new ValidationException("Choose a meal.")
+            : target;
+
+    private static readonly Dictionary<Meal, string> MovedTo = new()
+    {
+        [Meal.Breakfast] = "Moved to breakfast.",
+        [Meal.Lunch] = "Moved to lunch.",
+        [Meal.Dinner] = "Moved to dinner.",
+        [Meal.Snack] = "Moved to snacks.",
+    };
 
     /// <summary>Change food on the entry page: the entry takes the picked food's name and values at the same amount.</summary>
     [HttpPost("entries/{id:int}/food")]
@@ -579,7 +612,7 @@ public class FoodController(
         var meal = (await log.GetAsync(id, ct)).Meal;
         var date = await log.DeleteAsync(id, ct);
         TempData.Undo("Entry deleted.", $"/undo/entry/{id}");
-        return this.BackToMeal(date, meal);
+        return this.BackToMeal(date, meal, fallbackOnly: true);
     }
 
     /// <summary>The meal that fits the user's local time of day.</summary>
@@ -636,9 +669,17 @@ public class FoodController(
 internal static class FoodRedirects
 {
     /// <summary>Redirects to the food day and scrolls to the meal a change was made in (Phase 11).</summary>
-    internal static IActionResult BackToMeal(this Controller controller, DateOnly date, Meal meal)
+    internal static IActionResult BackToMeal(this Controller controller, DateOnly date, Meal meal, bool fallbackOnly = false)
     {
-        controller.TempData.Focus($"meal-{meal.ToString().ToLowerInvariant()}");
+        var target = $"meal-{meal.ToString().ToLowerInvariant()}";
+        if (fallbackOnly)
+        {
+            controller.TempData.FocusFallback(target);
+        }
+        else
+        {
+            controller.TempData.Focus(target);
+        }
         return controller.Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 }

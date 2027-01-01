@@ -30,11 +30,17 @@ public static class Notices
     }
 
     public const string FocusKey = "Focus";
+    public const string FocusFallbackKey = "FocusFallback";
 
     /// <summary>The element (by id) the next page scrolls to, so a change made far down the page stays in view.</summary>
     public static void Focus(this ITempDataDictionary temp, string elementId) => temp[FocusKey] = elementId;
 
+    /// <summary>The element to scroll to only when navigation didn't already keep or restore the page's scroll position.</summary>
+    public static void FocusFallback(this ITempDataDictionary temp, string elementId) => temp[FocusFallbackKey] = elementId;
+
     public static string? ReadFocus(ITempDataDictionary temp) => temp[FocusKey] as string;
+
+    public static string? ReadFocusFallback(ITempDataDictionary temp) => temp[FocusFallbackKey] as string;
 
     public const string UndoKey = "Undo";
 

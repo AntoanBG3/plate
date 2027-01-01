@@ -45,6 +45,10 @@ else
                                 <div class="menu" role="menu">
                                     <a href="/train/sessions/@item.Id/summary" role="menuitem">@L["Summary"]@Ui.Icon("medal")</a>
                                     <form method="post" asp-antiforgery="true" action="/train/sessions/@item.Id/delete" data-confirm="@L["Delete this workout and all its sets? This can't be undone."]" data-confirm-action="@L["Delete"]">
+                                        @if (Model.Number > 1)
+                                        {
+                                            <input type="hidden" name="page" value="@Model.Number" />
+                                        }
                                         <button type="submit" role="menuitem" class="danger">@L["Delete workout"]@Ui.Icon("trash")</button>
                                     </form>
                                 </div>

@@ -157,8 +157,13 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     }
 
     /// <summary>Changes a quick entry's name, meal and numbers. Quick entries have no amount to scale.</summary>
-    public async Task UpdateQuickAsync(int id, string description, Meal meal, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
+    public async Task<(DateOnly Date, Meal PreviousMeal)> UpdateQuickAsync(int id, string description, Meal meal, decimal kcal, decimal protein, decimal carbs, decimal fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
     {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
         var entry = await GetAsync(id, ct);
         if (entry.Source != EntrySource.Quick)
         {
@@ -170,16 +175,23 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             throw new ValidationException(error);
         }
 
+        var previous = entry.Meal;
         entry.Description = CleanQuickName(description);
         entry.Meal = meal;
         (entry.Kcal, entry.ProteinG, entry.CarbsG, entry.FatG) = (Math.Round(kcal, 1), Math.Round(protein, 1), Math.Round(carbs, 1), Math.Round(fat, 1));
         (entry.FiberG, entry.SaturatedFatG) = (Round(fiber), Round(saturatedFat));
         await db.SaveChangesAsync(ct);
+        return (entry.Date, previous);
     }
 
     /// <summary>Changes an entry's name, meal or amount; nutrition scales with the new amount.</summary>
-    public async Task UpdateAsync(int id, string description, decimal grams, Meal meal, CancellationToken ct)
+    public async Task<(DateOnly Date, Meal PreviousMeal)> UpdateAsync(int id, string description, decimal grams, Meal meal, CancellationToken ct)
     {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
         var entry = await GetAsync(id, ct);
         if (entry.Source == EntrySource.Quick)
         {
@@ -209,9 +221,11 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             (entry.FiberG, entry.SaturatedFatG) = (totals.FiberG, totals.SaturatedFatG);
         }
 
+        var previous = entry.Meal;
         entry.Description = CleanDescription(description);
         entry.Meal = meal;
         await db.SaveChangesAsync(ct);
+        return (entry.Date, previous);
     }
 
     /// <summary>
@@ -245,6 +259,25 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         (entry.FiberG, entry.SaturatedFatG) = (totals.FiberG, totals.SaturatedFatG);
         await db.SaveChangesAsync(ct);
         return previous;
+    }
+
+    /// <summary>Moves a logged entry to another meal on the same day, returning its date and previous meal.</summary>
+    public async Task<(DateOnly Date, Meal PreviousMeal)> MoveAsync(int id, Meal meal, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(meal))
+        {
+            throw new ValidationException("Choose a meal.");
+        }
+
+        var entry = await GetAsync(id, ct);
+        var previous = entry.Meal;
+        if (previous != meal)
+        {
+            entry.Meal = meal;
+            await db.SaveChangesAsync(ct);
+        }
+
+        return (entry.Date, previous);
     }
 
     public async Task<DateOnly> DeleteAsync(int id, CancellationToken ct)

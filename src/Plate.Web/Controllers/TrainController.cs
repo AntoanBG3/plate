@@ -92,11 +92,11 @@ public class TrainController(
     }
 
     [HttpPost("sessions/{id:int}/delete")]
-    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    public async Task<IActionResult> Delete(int id, int page, CancellationToken ct)
     {
         await sessions.DeleteAsync(id, ct);
         TempData.Notice("Workout deleted.");
-        return Redirect("/train/history");
+        return Redirect(page > 1 ? $"/train/history?page={page}" : "/train/history");
     }
 
     [HttpGet("sessions/{id:int}/add-exercise")]

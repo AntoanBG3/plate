@@ -171,8 +171,8 @@ html:not(.is-navigating) body > .pending-input:placeholder-shown { opacity: 0; p
 .list > * + [data-swipe-row] > .swipe-content::before {
     content: ""; position: absolute; inset: 0 0 auto; border-top: 0.5px solid var(--separator);
 }
-/* A search in a list hides rows, and the first one left has nothing above it to be separated from. */
-.list > :nth-child(1 of :not([hidden]))[data-filter-item]::before { content: none; }
+/* A search or move sheet hides rows, and the first one left has nothing above it to be separated from. */
+.list > :nth-child(1 of :not([hidden])):is([data-filter-item], [data-move-option])::before { content: none; }
 .list > li { position: relative; }
 .list > form { position: relative; }
 .row-main { flex: 1; min-width: 0; }
@@ -1000,12 +1000,18 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .set-row.warmup .done-btn svg { width: 13px; height: 13px; stroke: var(--label); }
 .set-delete { position: absolute; inset: 0 0 0 auto; width: 88px; border: 0; background: var(--destructive); color: #fff; font-weight: var(--weight-semibold); font-size: var(--text-subhead); visibility: hidden; }
 .set-row.is-open .set-delete, .set-row.is-swiping .set-delete { visibility: visible; }
-/* Food rows swipe the same way; the button is a form so the day's totals and Undo come back with the page. */
+/* Food rows swipe the same way; Move opens a meal picker and Delete is a form so totals and Undo come back. */
 [data-swipe-row] { position: relative; overflow: hidden; }
-[data-swipe-row] .swipe-content { position: relative; z-index: 1; background: var(--surface); touch-action: pan-y; transition: transform var(--dur-page) var(--ease-snappy); -webkit-user-drag: none; user-select: none; }
+[data-swipe-row] .swipe-content { position: relative; z-index: 1; height: 100%; background: var(--surface); touch-action: pan-y; transition: transform var(--dur-page) var(--ease-snappy); -webkit-user-drag: none; user-select: none; }
+[data-swipe-row] .swipe-actions { position: absolute; inset: 0 0 0 auto; display: flex; visibility: hidden; }
+[data-swipe-row] .swipe-move { width: 88px; height: 100%; border: 0; padding: 0 var(--s-2); background: var(--move); color: #fff; font-weight: var(--weight-semibold); font-size: var(--text-subhead); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-swipe-row] .set-delete-form { position: absolute; inset: 0 0 0 auto; width: 88px; margin: 0; }
-[data-swipe-row] .set-delete-form .set-delete { position: static; width: 100%; height: 100%; }
+[data-swipe-row] .swipe-actions .set-delete-form { position: static; width: 88px; height: 100%; margin: 0; }
+[data-swipe-row] .set-delete-form .set-delete { position: static; width: 100%; height: 100%; padding: 0 var(--s-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-swipe-row].is-open .swipe-actions, [data-swipe-row].is-swiping .swipe-actions,
 [data-swipe-row].is-open .set-delete, [data-swipe-row].is-swiping .set-delete { visibility: visible; }
+.move-sheet-entry { margin: 0 0 var(--s-3); text-align: center; overflow-wrap: anywhere; }
+.move-option { width: 100%; text-align: left; }
 /* Add set, Warm-up and Plates as chips under the rows; they wrap to a second line rather than squeeze a label. */
 .ex-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); }
 .ex-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 var(--s-3) 0 var(--s-3); border-radius: 22px; background: var(--fill); color: var(--label); font-size: var(--text-subhead); white-space: nowrap; }

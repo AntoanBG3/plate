@@ -1028,7 +1028,7 @@
         form.addEventListener("submit", (event) => {
             event.preventDefault();
             pickFood(form, `${form.elements.date.value}|${form.elements.meal.value}`, form.elements.requestId.value);
-            window.gymNav(form.dataset.back, { push: false });
+            window.gymNav(form.dataset.back, { push: false, restoreScroll: true });
         });
     });
 
@@ -1245,6 +1245,28 @@
             form.removeEventListener("input", onInput);
             form.removeEventListener("change", onChange);
         };
+    });
+
+    // Swipe Move on a food row opens the meal picker sheet for that entry, hiding its current meal.
+    document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-move-entry]");
+        if (!button) return;
+        const sheet = document.getElementById("move-sheet");
+        const form = sheet?.querySelector("[data-move-form]");
+        if (!sheet || !form) return;
+        form.action = `/food/entries/${button.dataset.moveEntry}/move`;
+        const name = sheet.querySelector("[data-move-entry-name]");
+        if (name) {
+            name.textContent = button.dataset.moveName || "";
+            name.hidden = !name.textContent;
+        }
+        const currentMeal = button.dataset.moveMeal;
+        form.querySelectorAll("[data-move-option]").forEach((opt) => {
+            opt.hidden = opt.value === currentMeal;
+        });
+        const opener = button.closest("[data-swipe-row]")?.querySelector(".swipe-content") || button;
+        window.gymCloseSwipes?.();
+        window.gymSheet?.show(sheet, opener, { keyboard: event.detail === 0 });
     });
 
     // A report or an error of the admin area (English only) as the CLI prints it, to paste somewhere.
