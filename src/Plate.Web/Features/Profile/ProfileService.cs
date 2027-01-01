@@ -46,6 +46,15 @@ public class ProfileService(AppDbContext db, TimeProvider time, IHttpContextAcce
         await db.SaveChangesAsync(ct);
     }
 
+    // Two switches can save at once. Only change the bit this request controls.
+    public async Task SetFeatureAsync(HiddenFeatures key, bool enabled, CancellationToken ct)
+    {
+        if (StartupWarmUp.IsWarmUpUser(http?.HttpContext)) throw new InvalidOperationException("Profile writes are disabled during startup warm-up.");
+        await db.Profiles.ExecuteUpdateAsync(u => u.SetProperty(p => p.HiddenFeatures,
+            p => enabled ? p.HiddenFeatures & ~key : p.HiddenFeatures | key), ct);
+        if (profile != null) profile.HiddenFeatures = profile.HiddenFeatures.With(key, enabled);
+    }
+
     public async Task<DateOnly> TodayAsync(CancellationToken ct)
     {
         var profile = await GetAsync(ct);

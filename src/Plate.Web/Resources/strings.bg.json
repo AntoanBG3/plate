@@ -1553,5 +1553,12 @@
   "Rest your knees on the pad and lower yourself between the bars. Press back up. More counterweight makes the dip easier.": "Опри колене на опората и се спусни между успоредките. Избутай се нагоре. По-голямата противотежест улеснява кофичките.",
   "Right reps": "Повторения вдясно",
   "Under {0} reps twice, use {1} kg of help": "Два пъти под {0} повторения, използвай {1} кг помощ",
-  "kg each": "кг на ръка"
+  "kg each": "кг на ръка",
+  "1 off": "1 изключена",
+  "All on": "Всички са включени",
+  "Features": "Функции",
+  "Show last week’s summary on Today.": "Показва обобщението за миналата седмица в Днес.",
+  "Show the effort field while logging sets.": "Показва полето за усилие, когато записваш серии.",
+  "Suggest the next workout. Active and finished workouts still appear.": "Предлага следващата тренировка. Текущите и завършените днес остават видими.",
+  "{0} off": "{0} изключени"
 }

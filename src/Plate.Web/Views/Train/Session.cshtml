@@ -3,6 +3,7 @@
 @inject TimeProvider Clock
 @{
     var session = Model.Session;
+    ViewData["ShowRpe"] = Model.ShowRpe;
     var name = session.Template?.Name ?? L["Freestyle"];
     ViewData["Title"] = name;
     ViewData["BackUrl"] = session.IsActive ? "/train" : "/train/history";

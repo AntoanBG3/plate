@@ -1,6 +1,8 @@
 @model SetRowViewModel
+@inject ProfileService Profiles
 @{
     var set = Model.Logged;
+    var showRpe = ViewData["ShowRpe"] as bool? ?? (await Profiles.GetAsync(Context.RequestAborted)).TrackRpe;
     const string Check = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path class=\"check\" pathLength=\"1\" d=\"M5.5 12.5l4.25 4.25L18.5 7.5\"/></svg>";
     // The second field is seconds in a timed exercise. It keeps its name, so the offline queue and the drafts carry
     // either; the server knows which the exercise counts (SessionService.LogSetAsync).
@@ -25,7 +27,7 @@
             {
                 <label class="set-field"><input type="number" name="repsRight" value="@(set.RepsRight ?? set.Reps)" placeholder="@Model.Target?.Reps" inputmode="numeric" min="0" max="@max" aria-label="@L["Right reps"]" /></label>
             }
-            <partial name="_RpeField" model="set.Rpe" />
+            @if (showRpe) { <partial name="_RpeField" model="set.Rpe" /> }
             <button type="submit" class="done-btn" aria-label="@L["Save changes"]"><span class="disc">@Html.Raw(Check)</span></button>
             <p class="field-error" role="alert" data-autosave-error hidden>@Ui.Icon("alert", "icon-sm")<span></span></p>
             <span class="set-save" role="status"><span data-state="saving">@L["Saving…"]</span><span data-state="saved">@Ui.Icon("done", "icon-sm")@L["Saved"]</span><span data-state="unsaved">@L["Not saved. Tap ✓ to try again."]</span></span>
@@ -51,7 +53,7 @@ else
             {
                 <label class="set-field"><input type="number" name="repsRight" placeholder="@Model.Target?.Reps" inputmode="numeric" min="0" max="@max" aria-label="@L["Right reps"]" /></label>
             }
-            <partial name="_RpeField" model="(decimal?)null" />
+            @if (showRpe) { <partial name="_RpeField" model="(decimal?)null" /> }
             <button type="submit" class="done-btn" aria-label="@L["Log set"]"><span class="disc">@Html.Raw(Check)</span></button>
             <span class="set-status" role="status">@Ui.Icon("pending", "icon-sm")@L["Waiting for signal"]</span>
         </div>

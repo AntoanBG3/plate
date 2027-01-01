@@ -14,6 +14,7 @@
     }.Where(s => s is not null));
     var training = $"{L["Bar {0} kg", Model.BarWeightKg.Kg()]} · {L["+{0} kg at top reps", Model.DefaultWeightIncrementKg.Kg()]} · {L.Count(Model.DefaultWorkingSets, "1 set", "{0} sets")} · {L["Rest {0}", Format.Rest(Model.DefaultRestSeconds)]}";
     var isAdmin = User.IsInRole(Plate.Web.Features.Admin.AdminPolicy.Role); // presentation only: the admin policy decides who gets in
+    var off = FeatureSwitches.All.Count(f => !Model.HiddenFeatures.Enabled(f.Key));
     var general = $"{L[Model.Theme == Theme.System ? "Match phone" : Model.Theme.ToString()]} · {(Model.Language == Language.Bulgarian ? "Български" : "English")}";
 }
 @section TopbarTrailing {
@@ -63,6 +64,7 @@
 <section class="section">
     <div class="list even">
         @{ Row("/settings/general", "settings", L["General"], general); }
+        @{ Row("/settings/features", "settings", L["Features"], off == 0 ? L["All on"] : L.Count(off, "1 off", "{0} off")); }
         @{ Row("/settings/notifications", "bell", L["Notifications"], !Model.WeighInReminder ? null : ViewData["ReminderReaches"] is true ? L["Weigh-in at {0}", Model.WeighInReminderTime.ToString("HH:mm")] : L["Off on every device"]); }
         @{ Row("/settings/security", "lock", L["Sign-in & security"], passkeys == 0 ? L["Password only"] : L.Count(passkeys, "1 passkey", "{0} passkeys")); }
         @{ Row("/settings/install", "add-home", L["Add to Home Screen"], null); }

@@ -6,6 +6,7 @@ public class UserProfile
     public const decimal DefaultIncrementKg = 2.5m;
     public const decimal DefaultBarWeightKg = 20m;
 
+    public HiddenFeatures HiddenFeatures { get; set; } = FeatureSwitches.Defaults;
     public string UserId { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public string TimeZoneId { get; set; } = DefaultTimeZoneId;
@@ -42,7 +43,11 @@ public class UserProfile
     public decimal? ProteinGramsPerKg { get; set; }
 
     /// <summary>Whether Today shows an AI-written summary of the previous week (SPEC 6.5).</summary>
-    public bool WeeklySummaryEnabled { get; set; } = true;
+    public bool WeeklySummaryEnabled
+    {
+        get => HiddenFeatures.Enabled(HiddenFeatures.WeeklySummary);
+        set => HiddenFeatures = HiddenFeatures.With(HiddenFeatures.WeeklySummary, value);
+    }
 
     /// <summary>The weigh-in reminder (SPEC 5.15): whether, at what time on the user's clock and on which days.</summary>
     public bool WeighInReminder { get; set; }
@@ -71,13 +76,21 @@ public class UserProfile
     public int DefaultRestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
 
     /// <summary>Shows a field for how hard each set was (RPE) while training.</summary>
-    public bool TrackRpe { get; set; }
+    public bool TrackRpe
+    {
+        get => HiddenFeatures.Enabled(HiddenFeatures.RateSets);
+        set => HiddenFeatures = HiddenFeatures.With(HiddenFeatures.RateSets, value);
+    }
 
     /// <summary>
     /// Whether Today suggests workouts (SPEC 7). Off for people who don't train with the app; one in progress or finished
     /// today shows either way.
     /// </summary>
-    public bool ShowWorkoutsOnToday { get; set; } = true;
+    public bool ShowWorkoutsOnToday
+    {
+        get => HiddenFeatures.Enabled(HiddenFeatures.Workouts);
+        set => HiddenFeatures = HiddenFeatures.With(HiddenFeatures.Workouts, value);
+    }
 
     public Theme Theme { get; set; } = Theme.Dark;
     public Language Language { get; set; } = Language.English;

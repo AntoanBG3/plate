@@ -100,15 +100,13 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
 - `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13), `GoalBeforeChange`, `RateBeforeChange`, `GoalChangedOnBefore` and `CutStartedOnBefore` (nullable; the plan before that day's first change, so that going back to it the same day isn't a change)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
-- `WeeklySummaryEnabled` (default true; 6.5)
+- `HiddenFeatures` (flags, default 2). Workouts on Today = 1, Rate sets = 2, Weekly summary = 4. A set bit hides the feature.
 - `WeighInReminder` (default false), `WeighInReminderTime` (`TimeOnly` on the user's clock, default 07:30), `WeighInReminderDays` (flags, stored as a number: Monday 1 to Sunday 64, default all) and `WeighInRemindedOn` (nullable `DateOnly`, the last day one was sent); 5.15
 - `RestAlerts` (default true; 6.9)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
 - `DefaultWeightIncrementKg` (default 2.5)
 - `DefaultWorkingSets` (default 3)
 - `DefaultRestSeconds` (default 120)
-- `TrackRpe` (default false): shows the RPE field on every set
-- `ShowWorkoutsOnToday` (default true): whether Today suggests workouts (section 7)
 - `BarWeightKg` (default 20) and `PlatesKg` (the plates the gym has; default 25, 20, 15, 10, 5, 2.5, 1.25), used by the plate calculator
 
 **Invite** (not user-owned, no user filter; section 9)
@@ -639,7 +637,7 @@ A new account starts with an empty profile, so on first sign-in the user gets a 
 
 A short note on Today about the previous Monday to Sunday: what went well, up to three concrete tips, and one line of encouragement. It is written by a model from the week's numbers, so it can be specific ("protein reached the minimum on 2 of 6 days") instead of generic.
 
-**When.** On the first Today visit from Monday, if the account has it on (`WeeklySummaryEnabled`, a Settings switch, on by default), a key is set and the weekly model isn't off. One summary per user and week is stored and shown all week; it is written again only if the account's language changed since. Today renders a stored summary directly. When none is stored yet, Today shows a placeholder that loads it from `/today/weekly-summary`, so the page never waits for the model. That endpoint is rate-limited to 6 calls per hour per user (section 9); a failed or refused call shows nothing and the next visit tries again.
+**When.** On the first Today visit from Monday, if the account has it on (Weekly summary, a Settings switch, on by default), a key is set and the weekly model isn't off. One summary per user and week is stored and shown all week; it is written again only if the account's language changed since. Today renders a stored summary directly. When none is stored yet, Today shows a placeholder that loads it from `/today/weekly-summary`, so the page never waits for the model. That endpoint is rate-limited to 6 calls per hour per user (section 9); a failed or refused call shows nothing and the next visit tries again.
 
 **Enough to say.** Only with at least 3 days of food logged (200 kcal or more), or a finished workout, or 3 weigh-ins in the week. Otherwise nothing is written for that week.
 
@@ -768,7 +766,7 @@ The line between two rows of a card runs from one edge of the card to the other,
 - Last week's summary (6.5), with the line "Written by AI from your numbers."
 - Weight entry field (pre-focused if no weigh-in today), with the current trend weight shown next to it and a link to all measurements under it.
 - Next suggested workout: detects when the user consistently does a specific template on today's day of the week (at least 2 of the last 4 active-template sessions on that weekday within 12 weeks, strictly more than half, and not already finished today), and otherwise falls back to the template after the last one completed in template sort order, with a Start button. If a session is active, a Resume button instead. Once a workout was finished today (the user's day), a "Done today" line with its name, duration and working sets comes first, and the next workout shows as a smaller row under it. While the account has no unarchived templates, the empty state offers "Pick a starting plan" (`/train/plans`) above "Create a template", and "I don't track workouts" under them.
-- "I don't track workouts" hides the workout section for the account (`ShowWorkoutsOnToday`), with Undo, and so does the switch on the Training page in Settings, for someone with templates too. The recommendations about training then stay in the analysis and off Today. A workout in progress or finished today still shows. Making a template, copying one, choosing a starting plan or starting a workout, an empty one included, turns the section back on.
+- "I don't track workouts" hides the workout section for the account (Workouts on Today), with Undo, and so does the switch on the Training page in Settings, for someone with templates too. The recommendations about training then stay in the analysis and off Today. A workout in progress or finished today still shows. Making a template, copying one, choosing a starting plan or starting a workout, an empty one included, turns the section back on.
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
 ### Train
@@ -860,6 +858,7 @@ Settings is a short hub, not one long page (progressive disclosure: NN/g, and th
     - Active: everyday life plus about two hours of activity a day, some of it hard (cycling, a sport), or a job on your feet with lifting and carrying.
     - Very active: more than two hours of hard activity a day (running, cycling, sport), or heavy manual work plus training.
     Under it: "Lifting 3 to 4 times a week counts for about half a level; add it to your walking. Used only until about three weeks of logs give an adaptive estimate." (An hour of lifting is about 3.5 to 5 MET, so 200 to 320 kcal above rest for 80 kg; four a week is 115 to 185 kcal a day against about 220 kcal between inactive and low active.)
+- Features page in General: group switches by Training, Food and Progress. Show how many are off on Settings. Each change saves independently and the original controls use the same flags. Hiding a feature preserves its data. Train stays in the tab bar. Export the numeric flags as `hidden_features`.
 - Training page: workouts on Today, on or off; weight increase (added when all sets hit the top reps); default working sets (1 to 20, default 3) and default rest timer (0 to 1800 s, default 120 s; both used for new exercises and templates whose own field is left empty; 0 rest turns the timer off); rating sets (RPE), off by default; bar and plates (the profile bar weight and which plates the gym has).
 - Custom exercises: create the user's own exercises (name, primary muscle, equipment, optional secondary muscles, held for time or not) and change any of those fields; past workouts and templates show an exercise as it is now, except that a workout already started keeps counting in repetitions or seconds as it began. One that no workout or template has can be deleted. A used one can only be archived, which hides it from the picker. They appear in the picker with the shared library and are never visible to other accounts.
 - Your foods (`/settings/foods`): the foods the user typed in by hand, by name, with a search by name and barcode; "Shared" is in the line under the name of the ones they share for a barcode. A food can be added without logging it, changed in every field and deleted.
@@ -1272,6 +1271,9 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 ### Phase 33: Workout loads and upload privacy
 - Count added weight, assistance, per-hand weights and both sides of a set (5.1, 5.2, 5.14). Apply the defaults to past sessions too.
 - Strip image metadata on the server (6.6).
+
+### Phase 34: Feature switches
+- Choose which optional features appear in Settings → Features. Preserve previous choices.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

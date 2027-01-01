@@ -184,7 +184,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     }
 
     /// <param name="amount">Seconds if the set was logged as a timed one, else repetitions.</param>
-    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int amount, decimal? rpe, CancellationToken ct, int? repsRight = null)
+    public async Task<SetEntry> UpdateSetAsync(int setId, decimal weightKg, int amount, decimal? rpe, CancellationToken ct, int? repsRight = null, bool updateRpe = true)
     {
         var set = await db.Sets.Include(s => s.SessionExercise).SingleOrDefaultAsync(s => s.Id == setId, ct) ?? throw new NotFoundException();
         var timed = set.Seconds is not null;
@@ -197,7 +197,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         }
         set.Reps = timed ? 0 : amount;
         set.Seconds = timed ? amount : null;
-        set.Rpe = rpe;
+        if (updateRpe) set.Rpe = rpe;
         await db.SaveChangesAsync(ct);
         return set;
     }

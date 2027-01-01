@@ -278,7 +278,7 @@ public class TrainController(
             throw new ValidationException("Fill in both numbers of the set.");
         }
 
-        await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct, repsRight);
+        await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct, repsRight, Request.Form.ContainsKey("rpe"));
         return NoContent();
     }
 

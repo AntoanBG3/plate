@@ -161,7 +161,7 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
 
         // Turned off again, a finished workout still shows what was rated.
         await s.Sessions.FinishAsync(slot.SessionId, default);
-        await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.TrackRpe, false));
+        await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.HiddenFeatures, x => x.HiddenFeatures | Plate.Core.Domain.HiddenFeatures.RateSets));
         (await client.GetStringAsync(page)).Should().Contain("has-rpe");
     }
 

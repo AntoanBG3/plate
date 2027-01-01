@@ -62,6 +62,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         builder.Entity<UserProfile>(e =>
         {
             e.HasKey(p => p.UserId);
+            e.Ignore(p => p.WeeklySummaryEnabled);
+            e.Ignore(p => p.TrackRpe);
+            e.Ignore(p => p.ShowWorkoutsOnToday);
             e.HasOne<AppUser>().WithOne().HasForeignKey<UserProfile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(p => p.DisplayName).HasMaxLength(100);
             e.Property(p => p.TimeZoneId).HasMaxLength(64);

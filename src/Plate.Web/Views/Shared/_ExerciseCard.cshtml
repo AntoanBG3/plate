@@ -105,7 +105,7 @@
             {
                 <span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span>
             }
-            <span class="set-rpe">@L["RPE"]</span><span></span></div>
+            @if (Model.ShowRpe) { <span class="set-rpe">@L["RPE"]</span> }<span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {

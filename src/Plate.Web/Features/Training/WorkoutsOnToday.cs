@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public static class WorkoutsOnToday
     /// </summary>
     public static async Task ShowWorkoutsOnTodayAsync(this AppDbContext db, CancellationToken ct)
     {
-        if (await db.Profiles.SingleOrDefaultAsync(p => !p.ShowWorkoutsOnToday, ct) is { } profile)
+        if (await db.Profiles.SingleOrDefaultAsync(p => (p.HiddenFeatures & HiddenFeatures.Workouts) != 0, ct) is { } profile)
         {
             profile.ShowWorkoutsOnToday = true;
         }

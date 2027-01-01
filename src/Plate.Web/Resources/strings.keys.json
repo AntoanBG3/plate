@@ -49,6 +49,9 @@
   "1 new reply": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
+  "1 off": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "1 pack": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
@@ -456,6 +459,9 @@
     "src/Plate.Web/Views/Exercises/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
+  "All on": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "All recommendations ({0})": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1478,6 +1484,10 @@
   ],
   "Fats and oils": [
     "enum"
+  ],
+  "Features": [
+    "src/Plate.Web/Views/Settings/Features.cshtml",
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "Female": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -2885,6 +2895,7 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "Progress": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Analysis/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -2996,6 +3007,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Rate sets (RPE)": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Read from the photo": [
@@ -3226,6 +3238,7 @@
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/Settings/Features.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Notifications.cshtml",
@@ -3425,6 +3438,7 @@
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Features.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -3458,10 +3472,17 @@
   "Show": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Show last week’s summary on Today.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Show me how": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Show the effort field while logging sets.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Show workouts on Today": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Side plank": [
@@ -3717,6 +3738,9 @@
   ],
   "Straight-arm pulldown": [
     "exercise"
+  ],
+  "Suggest the next workout. Active and finished workouts still appear.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "Suggested for you": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
@@ -4264,6 +4288,7 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Training": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -4448,6 +4473,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weekly summary": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
@@ -5104,6 +5130,9 @@
   "{0} of {1} sets": [
     "src/Plate.Web/Views/Train/Session.cshtml",
     "wwwroot/js"
+  ],
+  "{0} off": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "{0} over": [
     "src/Plate.Web/Views/Food/Index.cshtml"

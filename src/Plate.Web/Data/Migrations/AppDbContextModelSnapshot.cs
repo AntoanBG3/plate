@@ -1717,6 +1717,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int?>("HeightCm")
                         .HasColumnType("integer");
 
+                    b.Property<int>("HiddenFeatures")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("InitialMaintenanceKcal")
                         .HasColumnType("integer");
 
@@ -1753,9 +1756,6 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
-                    b.Property<bool>("ShowWorkoutsOnToday")
-                        .HasColumnType("boolean");
-
                     b.Property<decimal>("TargetRatePercentPerWeek")
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");
@@ -1769,12 +1769,6 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<bool>("TrackRpe")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("WeeklySummaryEnabled")
-                        .HasColumnType("boolean");
 
                     b.Property<DateOnly?>("WeighInRemindedOn")
                         .HasColumnType("date");
