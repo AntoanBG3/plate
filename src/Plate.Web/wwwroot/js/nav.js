@@ -425,7 +425,7 @@
         }
     }
 
-    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, search, isCurrent }) {
+    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, typing, isCurrent }) {
         if (!isCurrent()) {
             return;
         }
@@ -501,16 +501,11 @@
             htmx.process(document.querySelector(".app-scale"));
             htmx.process(document.getElementById("overlays"));
             // A form sent back with an error marks the field to fix with autofocus, which a swap doesn't apply by itself.
-            const query = search && document.querySelector("#main input[type=search][autofocus]");
-            const field = posted ? document.querySelector("#main [autofocus]") : document.activeElement === search && query;
+            const field = posted && document.querySelector("#main [autofocus]");
             // Beside its list, what a row opened is what comes next, not the list again.
             const opened = document.querySelector(".admin-list")?.checkVisibility() && document.querySelector(".admin-opened[tabindex]");
-            (field || opened || document.getElementById("main")).focus({ preventScroll: true });
-            if (query && search.value) {
-                query.value = search.value;
-                query.setSelectionRange(search.selectionStart, search.selectionEnd);
-                query.dispatchEvent(new Event("input", { bubbles: true }));
-            }
+            const main = document.getElementById("main");
+            if (!typing?.finish(main)) (field || opened || main).focus({ preventScroll: true });
             document.dispatchEvent(new CustomEvent("gym:page", { detail: { nav } }));
         };
 
@@ -537,7 +532,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, search = null, scan = false, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, typing = null, scan = false, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -680,7 +675,7 @@
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
-            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, search, isCurrent });
+            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, typing: redirected ? null : typing, isCurrent });
             // Only a tap on the shortcut starts the camera. Reloading or returning to the tab never does.
             if (scan && isCurrent() && !redirected) document.querySelector("[data-start]")?.click();
         } catch (error) {
@@ -702,30 +697,12 @@
                 fallback(error);
             }
         } finally {
-            search?.remove();
+            typing?.remove();
             clearTimeout(slow);
             if (isCurrent()) {
                 root.classList.remove("is-navigating");
             }
         }
-    }
-
-    // iOS only raises the keyboard from the tap itself. Keep a field outside the swap until focus
-    // and anything already typed can pass straight to the search field on the incoming page.
-    function startSearch(link) {
-        const sheet = link.closest(".sheet");
-        if (sheet) window.gymSheet.hide(sheet);
-        const input = document.createElement("input");
-        input.type = "search";
-        input.enterKeyHint = "search";
-        input.autocomplete = "off";
-        input.className = "input pending-search";
-        input.placeholder = link.textContent.trim();
-        input.setAttribute("aria-label", input.placeholder);
-        document.body.append(input);
-        input.addEventListener("blur", () => input.remove(), { once: true });
-        input.focus({ preventScroll: true });
-        return input;
     }
 
     window.gymNav = (href, options) => go(new URL(href, location.href), options);
@@ -746,11 +723,22 @@
         if (a.closest(".tabbar")) {
             markActiveTab(url.pathname.split("/")[1] || "today");
         }
+        // Tapping the current Type or Search tab again should keep the draft.
+        let typing = null;
+        if (a.dataset?.focus) {
+            const field = a.matches("[aria-current=page]") && document.querySelector("#main [autofocus]");
+            if (field) {
+                field.focus();
+                return;
+            }
+            const sheet = a.closest(".sheet");
+            if (sheet) window.gymSheet.hide(sheet);
+            typing = window.gymStartInput(a);
+        }
         // data-replace: a choice on the page (a mode tab), not somewhere to go back to.
-        const search = a.hasAttribute("data-focus-search") ? startSearch(a) : null;
         go(url, {
             push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS),
-            search, scan: a.hasAttribute("data-scan-now"),
+            typing, scan: a.hasAttribute("data-scan-now"),
         });
     });
 

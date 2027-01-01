@@ -49,7 +49,7 @@
         <input type="hidden" name="from" value="@copyOf" />
     }
     <div class="list">
-        <div class="field-row stacked"><label for="name" class="sr-only">@L["Name"]</label><input id="name" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" placeholder="@L["Food name, e.g. Кисело мляко 2%"]" /></div>
+        <div class="field-row stacked"><label for="name" class="sr-only">@L["Name"]</label><input id="name" autofocus="@(isNew && string.IsNullOrEmpty(food.Name))" type="text" name="name" value="@food.Name" maxlength="200" required autocomplete="off" placeholder="@L["Food name, e.g. Кисело мляко 2%"]" /></div>
         @if (Model.Shared)
         {
             <div class="field-row"><span class="field-label">@L["Barcode"]</span><span class="num">@food.Barcode</span></div>

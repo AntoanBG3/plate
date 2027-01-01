@@ -31,7 +31,7 @@ else
 {
     <div class="search-field">
         @Ui.Icon("search")
-        <input type="search" class="input" placeholder="@L["Search foods"]" aria-label="@L["Search foods"]" data-filter="#own-foods" autocomplete="off" />
+        <input type="search" class="input" autofocus enterkeyhint="search" placeholder="@L["Search foods"]" aria-label="@L["Search foods"]" data-filter="#own-foods" autocomplete="off" />
     </div>
     <div id="own-foods" style="margin-top: var(--s-3)">
         <div class="list in-two" data-filter-group>
@@ -52,5 +52,5 @@ else
 }
 
 <div class="btn-stack" style="margin-top: var(--s-4)">
-    <a class="btn btn-secondary" href="/settings/foods/new">@Ui.Icon("plus")@L["New food"]</a>
+    <a class="btn btn-secondary" data-focus="text" href="/settings/foods/new">@Ui.Icon("plus")@L["New food"]</a>
 </div>

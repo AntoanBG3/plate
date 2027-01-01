@@ -26,7 +26,7 @@
     <input type="hidden" name="date" value="@date" />
     <input type="hidden" name="meal" value="@Model.Meal" />
     <div class="list">
-        <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Chicken stew"]" autocomplete="off" /></div>
+        <div class="field-row stacked"><label for="r-name" class="sr-only">@L["Name"]</label><input id="r-name" autofocus="@isNew" type="text" name="name" value="@draft.Name" maxlength="@Plate.Core.Nutrition.RecipeMath.MaxNameLength" required placeholder="@L["Recipe name, e.g. Chicken stew"]" autocomplete="off" /></div>
     </div>
 
     <section class="section fa-section">

@@ -27,9 +27,9 @@
 </header>
 
 @{
-    void Row(string href, string icon, string title, string? sub)
+    void Row(string href, string icon, string title, string? sub, string? focus = null)
     {
-        <a class="row row-link" href="@href">
+        <a class="row row-link" href="@href" data-focus="@focus">
             <span class="row-icon neutral">@Ui.Icon(icon)</span>
             <span class="row-main">
                 <span class="row-title" style="display: block">@title</span>
@@ -56,7 +56,7 @@
     <div class="list even">
         @{ Row("/settings/training", "train", L["Training"], training); }
         @{ Row("/settings/exercises", "pencil", L["Custom exercises"], null); }
-        @{ Row("/settings/foods", "food", L["Your foods"], null); }
+        @{ Row("/settings/foods", "food", L["Your foods"], null, "search"); }
     </div>
 </section>
 

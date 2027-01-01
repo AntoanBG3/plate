@@ -99,6 +99,9 @@ public class BarcodeFieldTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.NavigateByAsync(() => card.Locator("a", new() { HasText = "Yes, use it" }).TapAsync(), "/food/barcode");
         (await phone.Page.Locator("main").InnerTextAsync()).Should().Contain("Known kefir e2e");
+        (await phone.Page.Locator("#grams:focus").CountAsync()).Should().Be(1);
+        await phone.Page.Keyboard.TypeAsync("125");
+        (await phone.Page.InputValueAsync("#grams")).Should().Be("125");
     }
 
     [Fact]

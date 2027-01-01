@@ -77,7 +77,7 @@
                 @* In a finished workout a swap with sets would add an empty exercise to it, so there it is only a rename. *@
                 @if (Model.IsActive || Ex.Sets.Count == 0)
                 {
-                    <a data-swap-exercise href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
+                    <a data-swap-exercise data-focus="search" href="/train/session-exercises/@Ex.Id/swap" role="menuitem">@L["Swap exercise"]@Ui.Icon("swap")</a>
                 }
                 @if (Model.Suggestion is not null)
                 {

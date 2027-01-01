@@ -268,14 +268,14 @@
                     </div>
                 }
                 <div class="fd-tiles">
-                    <a class="fd-tile tap" href="@add&amp;tab=text"><svg class="fd-fill" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" /></svg>@L["Describe in words"]</a>
-                    <a class="fd-tile tap" href="@add&amp;tab=search" data-focus-search><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>@L["Search foods"]</a>
+                    <a class="fd-tile tap" href="@add&amp;tab=text" data-focus="textarea"><svg class="fd-fill" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" /></svg>@L["Describe in words"]</a>
+                    <a class="fd-tile tap" href="@add&amp;tab=search" data-focus="search"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>@L["Search foods"]</a>
                     <a class="fd-tile tap" href="@add&amp;tab=barcode" data-scan-now><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8" /></svg>@L["Scan a barcode"]</a>
                     @* Opens the Label tab, where the photo button is; a file picker can't be opened from another page. *@
                     <a class="fd-tile tap" href="@add&amp;tab=manual"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M8 9h8M8 12h8M8 15h5" /></svg>@L["Photograph a label"]</a>
                 </div>
                 <div class="fd-sheet-list">
-                    <button type="button" class="fd-sheet-row" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet">
+                    <button type="button" class="fd-sheet-row" hx-get="/food/quick?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#quick-body" hx-sync="#quick-body:replace" hx-swap="innerHTML" data-sheet-open="quick-sheet" data-focus="decimal">
                         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" /></svg>
                         <span class="fd-sheet-row-label">@L["Quick add"]</span>
                     </button>
@@ -290,7 +290,7 @@
                     </button>
                     @if (filled)
                     {
-                        <button type="button" class="fd-sheet-row" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">
+                        <button type="button" class="fd-sheet-row" data-focus="text" hx-get="/food/saved-meals/new?date=@Iso(day.Date)&amp;meal=@meal" hx-target="#food-sheet-body" hx-sync="#food-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="food-sheet">
                             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11l3 3v11H5z" /><path d="M8 5v5h7V5M8 19v-5h8v5" /></svg>
                             <span class="fd-sheet-row-label">@(meal == Meal.Snack ? L["Save as a snack"] : L["Save as a meal"])</span>
                         </button>
