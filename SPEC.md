@@ -128,6 +128,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 **Exercise**
 - `Id`, `Name`, `PrimaryMuscle` (enum), `SecondaryMuscles` (list of enum, stored as an array column), `Equipment` (Barbell, Dumbbell, Machine, Cable, Bodyweight, Other)
 - `OwnerUserId` (nullable; null means shared seed library, non-null means a user's custom exercise)
+- `BodyweightShare` (nullable), `IsAssisted`, `IsUnilateral`, `DumbbellLoad` (Total or PerHand). See 5.2.
 - `IsTimed`: its sets are held for a time instead of counted in repetitions. In the library only Plank and Side plank; a custom exercise chooses.
 - `IsArchived`
 
@@ -136,6 +137,7 @@ Muscle enum: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quads, Hamstring
 Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary Bulgarian lifters use (bench press, incline dumbbell press, squat, Romanian deadlift, deadlift, pull-up, lat pulldown, barbell row, cable row, overhead press, lateral raise, leg press, leg curl, leg extension, calf raise, curls, triceps pushdown, etc.).
 
 **UserExerciseSettings**
+- Optional `DumbbellLoad` overrides the exercise default from the next session.
 - `UserId`, `ExerciseId` (composite key)
 - `Note` (up to 200 characters, e.g. "seat 4, neutral grip"), `WeightIncrementKg` (nullable; overrides the profile's default weight increase for this exercise across templates and freestyle sessions), `BarWeightKg` (nullable; overrides the profile's bar, and turns the plate calculator on for non-barbell exercises)
 - Exercises are shared seed rows, so per-user notes, weight increases and bar overrides live here.
@@ -155,12 +157,13 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - Only one active session per user at a time.
 
 **SessionExercise**
+- Snapshot of the four exercise load fields and the most recent `BodyweightKg` on or before the local workout day when applicable.
 - `Id`, `SessionId`, `ExerciseId`, `SortOrder`
 - Snapshot of `RepMin`, `RepMax`, `WorkingSets`, `WeightIncrementKg` (from `UserExerciseSettings`, falling back to the profile default), `RestSeconds`, `SupersetGroup` and the exercise's `IsTimed` at session start, so editing a template, an exercise or its settings later does not rewrite history.
 
 **SetEntry**
 - `Id`, `SessionExerciseId`, `SetNumber`
-- `WeightKg`, `Reps`, `Rpe` (nullable, 5 to 10 in 0.5 steps)
+- `WeightKg`, `Reps` (left for unilateral exercises), `RepsRight` (nullable, defaults to left), `Rpe` (nullable, 5 to 10 in 0.5 steps)
 - `Seconds` (nullable, 1 to 3600): how long a timed set was held; `Reps` is then 0. Which of the two a new set gets follows the session exercise's `IsTimed`. The phone sends one number either way, in the `reps` field. Planks logged before timed sets existed keep the repetitions they were entered as.
 - `IsWarmup` (warmups are excluded from progression, volume and e1RM)
 - `CompletedAt` (sent by the client, so a set retried later keeps the time it was actually done)
@@ -274,11 +277,17 @@ When sets in the last session used different weights, use the weight of the heav
 
 Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
 
+Use the lower rep count for one-sided work. On assisted machines the least counterweight is the hardest load. Progress reduces help by one increment down to zero. A deload adds 10% help rounded up to the increment, with at least one increment. Otherwise hold help and add a rep.
+
 **Timed exercises** have no rep range: each set keeps its last weight and is suggested 5 s longer, up to 120 s ("Hold each set 5 s longer"). A set already held longer than that keeps its time, and once every planned set reached 120 s the reason says to add weight or pick a harder variation; with fewer sets than planned it asks for 120 s on each of them. Only timed sets count as history for a timed exercise, and only repetitions for another one; when an exercise switched from one to the other, the last sessions of its present kind are read, however long ago. RPE changes no suggestion.
 
 Edge cases to test: no history, one prior session only (deload cannot trigger), mixed weights, rising weights (held, progressed, deloaded, more and fewer sets than planned), increment of 1.25 and 5, partial sets logged, warmups present.
 
 ### 5.2 Estimated 1RM
+
+For estimates and records, add the bodyweight share to the entered weight. On assisted machines subtract the entered counterweight from the share, floored at zero. Without a weigh-in use the entered weight. Pull-ups (including neutral grip), chin-ups, dips, hanging leg and knee raises, and assisted variants count full bodyweight. Standard push-ups use 64% ([Ebben et al., 2011](https://doi.org/10.1519/JSC.0b013e31820c8587)). Dumbbell estimates use the typed weight. Uneven sides use the lower reps.
+
+The migration applies these defaults to existing shared exercises and past workouts using each account's local workout date. Past reports and records can change. A missing right count means equal sides. Previous custom exercises retain their rules.
 
 Epley: `e1RM = weight * (1 + reps / 30)`. Only calculate for working sets with reps between 1 and 12; a single rep returns the weight itself. Per session, an exercise's e1RM is the best set's value.
 
@@ -487,7 +496,7 @@ Statistics and charts between two dates (`/progress/report`, opened from Progres
 - **Weight:** the weigh-ins, their 7-day average (the mean of the weigh-ins in the last 7 days, also from before the period; a day without one takes no part) and the regression line of 5.13 with its R². It needs 3 weigh-ins.
 - **Calorie balance:** eaten minus the daily need. **Off the target:** eaten minus the target, with the mean (days above and below cancel out), the mean without the sign, and how many days were within 5%.
 - **Macronutrients:** protein, carbs and fat in kcal (4, 4 and 9 a gram), and their share of the calories in the whole period.
-- **Training volume:** weight × repetitions of the working sets, by week or month. A bodyweight exercise counts only the weight added to it. Next to it: workouts, working sets and the time from start to end, where a workout left open counts as at most 4 hours.
+- **Training volume:** weight × repetitions of the working sets, by week or month. Use effective weight (5.2), double per-hand dumbbell weights, and add left and right reps for one-sided work. Next to it: workouts, working sets and the time from start to end, where a workout left open counts as at most 4 hours.
 
 **By day, week or month.** Weeks begin on Monday, and every one the period touches has its place in the charts, also without data. A week's or month's food is a day's average over its days that count. By week and by month there is also a table with the calories, protein, workouts and volume of each. The training is by week when the rest is by day.
 
@@ -771,6 +780,7 @@ The line between two rows of a card runs from one edge of the card to the other,
   - One card per exercise (or one combined card per superset) in order (2026-12 redesign). In an active session one card is open and the others fold to one line: a badge (sets logged of planned, a check once all are), the name (or joined names for a superset), and the plan before any set ("3 sets · 8–12 reps · 55 kg"), then the sets logged ("2 of 3 sets · 80 kg × 10, 10", "3 sets · 28 × 10, 27.5 × 8, 27.5 × 8"). The open card is the one a move, swap or add just focused, else the first with a planned set or warm-up not logged; tapping a folded card opens it and folds the open one, unless that one has a change not saved yet or typed values not logged. Logging a card's (or superset's) last planned set folds it and opens the next card with a set left, wrapping round. A finished session shows every card open. A folded card keeps its rows in the page, so the offline queue and the drafts work on it as on an open one.
   - **Supersets** (`SupersetRules` in Core): contiguous exercises sharing a `SupersetGroup` render as one combined card with a left accent stripe, a "Superset" badge and `A`, `B`, … labels so every member stays visible together without folding between sets. "Next" alternates round-robin across working sets (fewest logged working sets first, breaking ties by order, finishing uneven set counts cleanly; warm-ups stay on their own exercise). Logging a mid-round set skips the rest timer (and clears any earlier timer) so you move straight to the next exercise; finishing a round starts the timer using the longest rest among the round's participants, with Next naming the exercise starting the next round. Both templates and active sessions offer "Superset with next" and "Remove from superset" in each exercise's menu; Move up / Move down reorders within a superset or moves the whole superset block across boundaries, and Reorder normalizes any broken groups. Swapping a superset exercise with sets already logged leaves the partial exercise outside the superset just above it and puts the replacement in its superset slot.
   - An open card shows the name, the plan line ("8–12 reps · 3 sets · rest 2:00"), the progression suggestion as a tinted line, or "First time: pick a weight you could lift 2 or 3 more times." when the exercise has no history and no working set logged yet. Then a table: set number, Last time (that set in the previous session, "26 × 12"), kg and reps inputs pre-filled from the suggestion, and a check button. Below 360 px the Last column is hidden and a "Last time" line with the previous session's working sets shows under the plan instead. Without a suggestion, rows after a logged set are pre-filled from the last set logged in that card. The set next in line (as the rest timer's Next) is lifted, its check ringed in the accent. Add set, Warm-up and Plates are chips under the table.
+  - The header labels added weight, assistance or per-hand weight. One-sided exercises get L and R inputs on one row, one rest timer and one queued set. An empty right field copies the left. Exercise settings let each person count dumbbells per hand or together. Custom exercises offer bodyweight, assistance and one-sided work.
   - **Timed exercises** have seconds in place of reps, in the rows, the Last column and the folded card ("45 s", or "10 × 45 s" with weight); an empty weight means 0, and the plan line has no rep range. "Start timer", on a line of its own under the table so that it doesn't move when it becomes Stop, counts into the next set's seconds, beeps at the suggested time and goes on; a second tap stops it, and ✓ stops it and logs the set. It counts from its start time, so a locked phone loses nothing, but leaving the page ends it. Template rows hide the rep range.
   - **RPE** is off until "Rate sets (RPE)" is turned on under Settings → Training. Then every working set has an optional field between reps and ✓, a list from 10 down to 5 in steps of 0.5; the Last column makes room and the previous session's sets show under the plan, with their ratings ("80 × 8 @8.5"). A finished workout with ratings shows them also while it is off. A rating waits in the offline queue and the drafts with its set.
   - A logged set's weight, reps (or seconds) and RPE can be changed in place; the change saves on its own (no second tap) and the row shows whether it is saving, saved, or not saved yet.
@@ -1258,6 +1268,10 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 ### Phase 32: Public demo
 - GitHub Pages serves a static, bilingual sample of Today, Train, Food, Progress and Settings. Sample data lives only in the current page. No demo accounts, API requests, service worker or changes to the deployment on wizard. The page has a description and a link preview, and search engines may index it.
 - **Done when:** a visitor can log a set, see the rest timer and volume, change a meal portion, see today's totals update and reset all changes by reloading.
+
+### Phase 33: Workout loads and upload privacy
+- Count added weight, assistance, per-hand weights and both sides of a set (5.1, 5.2, 5.14). Apply the defaults to past sessions too.
+- Strip image metadata on the server (6.6).
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

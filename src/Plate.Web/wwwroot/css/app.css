@@ -1932,3 +1932,17 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 @media (min-width: 1024px) and (hover: hover) {
     .tab:not(.is-active):hover, .row-link:hover { background: var(--fill); }
 }
+
+/* One row logs both sides. Keep the previous sets above the row to leave room for both inputs. */
+.exercise.unilateral { --set-cols: 1.3rem minmax(58px, 1.5fr) repeat(2, minmax(44px, 1fr)) 44px; }
+.unilateral :is(.set-last, .set-last-head) { display: none; }
+.unilateral .ex-last-line { display: block; }
+.unilateral :is(.set-content, .set-head) { padding-inline: 6px; gap: 4px; }
+.unilateral .set-field { padding-inline: 2px; }
+.has-rpe .exercise.unilateral { --set-cols: 1.3rem minmax(58px, 1.5fr) repeat(3, minmax(44px, 1fr)) 44px; }
+@media (max-width: 359px) {
+    .has-rpe .exercise.unilateral { --set-cols: 1.3rem minmax(58px, 1.5fr) repeat(2, minmax(44px, 1fr)) 44px; }
+    .has-rpe .unilateral .set-head .set-rpe { display: none; }
+    .has-rpe .unilateral .set-field.set-rpe { grid-column: 2; grid-row: 2; }
+    .has-rpe .unilateral .set-row.warmup .set-rpe { display: none; }
+}

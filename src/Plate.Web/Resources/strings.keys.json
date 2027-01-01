@@ -9,6 +9,9 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "+kg": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "+{0} kg at top reps": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -463,6 +466,9 @@
   "All sets hit {0}, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "All sets hit {0}, −{1} kg of help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Allow the microphone for this site to dictate.": [
     "wwwroot/js"
   ],
@@ -537,6 +543,15 @@
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Arnold press": [
+    "exercise"
+  ],
+  "Assisted dip": [
+    "exercise"
+  ],
+  "Assisted machine": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Assisted pull-up": [
     "exercise"
   ],
   "At least {0} g protein in this meal": [
@@ -688,8 +703,17 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Bodyweight exercise": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Bodyweight {0} kg counts in volume and 1RM": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Bodyweight: one more rep per set": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Both together": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Bread and grains": [
     "enum"
@@ -879,6 +903,7 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a meal.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "Choose a period of a year or less.": [
@@ -1003,6 +1028,9 @@
   "Couldn't turn that into text. Try again or type it.": [
     "src/Plate.Core/Speech/Dictation.cs",
     "wwwroot/js"
+  ],
+  "Count dumbbell weight": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Counted as weighed after cooking.": [
     "extra",
@@ -1254,6 +1282,9 @@
   ],
   "EZ-bar curl": [
     "exercise"
+  ],
+  "Each hand": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Each ingredient needs a name of up to 200 characters.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
@@ -1728,6 +1759,9 @@
   "Held for time": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "Help kg": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Hip abduction machine": [
     "exercise"
   ],
@@ -1912,6 +1946,9 @@
   "Keep it under {0} characters.": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
   ],
+  "Keep {0} kg of help, add a rep": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Kettlebell swing": [
     "exercise"
   ],
@@ -1923,6 +1960,12 @@
   ],
   "Kneel facing the high pulley and hold the rope beside your head. Curl your upper body down towards your knees using your abs and return slowly.": [
     "exercise"
+  ],
+  "Kneel on the pad and pull your chin above the bar. Lower slowly. More counterweight makes the pull-up easier.": [
+    "exercise"
+  ],
+  "L": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1981,6 +2024,9 @@
   ],
   "Leave the bar empty to use {0} kg for barbell exercises. Set it on any exercise to get the plate calculator, 0 for a plate-loaded machine.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
+  "Left reps": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Leg extension": [
     "exercise"
@@ -2597,6 +2643,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "One side at a time": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "Only the chosen exercises count. The food and the weight are for the whole period.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -2919,6 +2968,9 @@
   "Quick add, typed in": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "R": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "RPE": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_RpeField.cshtml"
@@ -3121,6 +3173,9 @@
   "Rest your forearms on your thighs or a bench with your palms up. Let the bar pull your wrists down and curl it up using only the wrists.": [
     "exercise"
   ],
+  "Rest your knees on the pad and lower yourself between the bars. Press back up. More counterweight makes the dip easier.": [
+    "exercise"
+  ],
   "Rest your upper arms on the sloping pad. Lift the bar until your forearms are upright and lower it slowly until your arms are almost straight.": [
     "exercise"
   ],
@@ -3139,6 +3194,9 @@
   ],
   "Reverse pec deck": [
     "exercise"
+  ],
+  "Right reps": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Romanian deadlift": [
     "exercise"
@@ -4279,6 +4337,9 @@
   "Under {0} reps twice at {1} kg, deload to {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Under {0} reps twice, use {1} kg of help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Underweight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -4837,6 +4898,9 @@
   ],
   "kg a week": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "kg each": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "max {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",

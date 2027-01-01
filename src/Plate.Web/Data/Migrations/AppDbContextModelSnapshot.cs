@@ -429,6 +429,12 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("BodyweightShare")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DumbbellLoad")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Equipment")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -437,7 +443,13 @@ namespace Plate.Web.Data.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsAssisted")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnilateral")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -1449,13 +1461,28 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("BodyweightKg")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("BodyweightShare")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DumbbellLoad")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsAssisted")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnilateral")
                         .HasColumnType("boolean");
 
                     b.Property<int>("RepMax")
@@ -1516,6 +1543,9 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("Reps")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepsRight")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("Rpe")
@@ -1600,6 +1630,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<decimal?>("BarWeightKg")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<int?>("DumbbellLoad")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Note")
                         .HasMaxLength(200)

@@ -29,9 +29,9 @@ public class ExercisesController(ExerciseService exercises, ExerciseSettingsServ
     }
 
     [HttpPost("{id:int}/settings")]
-    public async Task<IActionResult> Save(int id, string? note, decimal? barWeightKg, decimal? weightIncrementKg, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Save(int id, string? note, decimal? barWeightKg, decimal? weightIncrementKg, Plate.Core.Domain.DumbbellLoad? dumbbellLoad, string? returnUrl, CancellationToken ct)
     {
-        await settings.SaveAsync(id, note, barWeightKg, weightIncrementKg, ct);
+        await settings.SaveAsync(id, note, barWeightKg, weightIncrementKg, ct, dumbbellLoad);
         return Redirect(Url.SafeReturnUrl(returnUrl));
     }
 }

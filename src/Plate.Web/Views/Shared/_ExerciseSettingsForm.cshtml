@@ -11,6 +11,17 @@
             <label for="ex-note">@L["Note"]</label>
             <textarea id="ex-note" name="note" rows="2" maxlength="@UserExerciseSettings.MaxNoteLength" class="textarea in-card" placeholder="@L["For example: seat 4, neutral grip"]">@Model.Settings?.Note</textarea>
         </div>
+        @if (Model.Exercise.Equipment == Equipment.Dumbbell)
+        {
+            var load = Model.Settings?.DumbbellLoad ?? Model.Exercise.DumbbellLoad;
+            <div class="field-row stacked">
+                <label for="dumbbell-load">@L["Count dumbbell weight"]</label>
+                <select id="dumbbell-load" name="dumbbellLoad">
+                    <option value="PerHand" selected="@(load == DumbbellLoad.PerHand)">@L["Each hand"]</option>
+                    <option value="Total" selected="@(load == DumbbellLoad.Total)">@L["Both together"]</option>
+                </select>
+            </div>
+        }
         @if (Model.Exercise.IsTimed)
         {
             @* A hold grows by seconds, not weight; a value set before is kept. *@

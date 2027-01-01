@@ -51,6 +51,24 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task Pull_ups_use_the_last_weigh_in_by_the_workout_day()
+    {
+        var (scope, _, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        s.Db.Bodyweights.AddRange(
+            new BodyweightEntry { UserId = s.UserId, WeightKg = 80, Date = new(2026, 8, 31) },
+            new BodyweightEntry { UserId = s.UserId, WeightKg = 85, Date = new(2026, 9, 2) });
+        await s.Db.SaveChangesAsync();
+        var pull = await s.Db.Exercises.SingleAsync(e => e.Name == "Pull-up");
+        var workout = await sessions.StartAsync(null, default);
+        var slot = await sessions.AddExerciseAsync(workout.Id, pull.Id, default);
+        await sessions.LogSetAsync(new(Guid.NewGuid(), slot, 0, 1, null, false, null), default);
+        await sessions.FinishAsync(workout.Id, default);
+        (await analytics.E1rmSeriesAsync(pull.Id, default)).Single().E1rmKg.Should().Be(80);
+        (await analytics.ExercisesWithHistoryAsync(default)).Single().HasE1rm.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Suggestion_uses_the_previous_sessions_of_that_exercise()
     {
         var (s, clock, sessions, _, templateId) = await SetupAsync();

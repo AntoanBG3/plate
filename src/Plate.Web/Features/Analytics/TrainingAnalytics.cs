@@ -37,7 +37,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
     private static ProgressionRules Rules(SessionExercise exercise) =>
         new(exercise.RepMin, exercise.RepMax, exercise.WorkingSets, exercise.WeightIncrementKg,
-            exercise.Exercise.Equipment == Equipment.Bodyweight, exercise.IsTimed);
+            exercise.BodyweightShare != null || exercise.Exercise.Equipment == Equipment.Bodyweight, exercise.IsTimed, exercise.IsAssisted);
 
     /// <summary>
     /// The inputs the progression rules received for one session exercise, and what they suggested; a feedback
@@ -65,7 +65,9 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                 && exerciseIds.Contains(s.SessionExercise.ExerciseId)
                 && s.SessionExercise.SessionId != session.Id
                 && s.SessionExercise.Session.StartedAt < session.StartedAt)
-            .Select(s => new { s.SessionExercise.ExerciseId, s.WeightKg, s.Reps })
+            .Select(s => new { s.SessionExercise.ExerciseId, Set = new LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe, s.RepsRight,
+                    new LoadRules(s.SessionExercise.BodyweightShare, s.SessionExercise.BodyweightKg, s.SessionExercise.IsAssisted,
+                        s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral)) })
             .ToListAsync(ct);
 
         var records = new List<PersonalRecord>();
@@ -79,7 +81,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
             var previous = earlier
                 .Where(s => s.ExerciseId == group.Key)
-                .Select(s => OneRepMax.Estimate(s.WeightKg, s.Reps))
+                .Select(s => OneRepMax.Estimate(EffectiveLoad.For(s.Set), s.Set.WorkingReps))
                 .Max();
 
             // The first time an exercise is done is not a record, just a baseline.
@@ -98,9 +100,8 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     public async Task<List<PersonalRecord>> FirstTimesAsync(WorkoutSession session, CancellationToken ct)
     {
         var exerciseIds = session.Exercises.Select(e => e.ExerciseId).Distinct().ToList();
-        var done = (await db.Sets
-            .Where(s => !s.IsWarmup && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps
-                && exerciseIds.Contains(s.SessionExercise.ExerciseId)
+        var done = (await EstimableSets()
+            .Where(s => exerciseIds.Contains(s.SessionExercise.ExerciseId)
                 && s.SessionExercise.SessionId != session.Id
                 && s.SessionExercise.Session.StartedAt < session.StartedAt)
             .Select(s => s.SessionExercise.ExerciseId)
@@ -116,13 +117,22 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .ToList();
     }
 
-    public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct) =>
-        await db.Exercises
+    private IQueryable<SetEntry> EstimableSets() => db.Sets.Where(s => !s.IsWarmup &&
+        Math.Min(s.Reps, s.RepsRight ?? s.Reps) >= 1 && Math.Min(s.Reps, s.RepsRight ?? s.Reps) <= OneRepMax.MaxReps &&
+        (s.SessionExercise.BodyweightKg == null ? s.WeightKg > 0 :
+            s.SessionExercise.IsAssisted ? s.SessionExercise.BodyweightKg * s.SessionExercise.BodyweightShare > s.WeightKg :
+            s.WeightKg + s.SessionExercise.BodyweightKg * s.SessionExercise.BodyweightShare > 0));
+
+    public async Task<List<ExerciseOption>> ExercisesWithHistoryAsync(CancellationToken ct)
+    {
+        var estimable = EstimableSets();
+        return await db.Exercises
             .Where(e => db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id))
             .Select(e => new ExerciseOption(e.Id, e.Name, e.OwnerUserId != null,
-                db.Sets.Any(s => !s.IsWarmup && s.SessionExercise.ExerciseId == e.Id && s.WeightKg > 0 && s.Reps >= 1 && s.Reps <= OneRepMax.MaxReps),
+                estimable.Any(s => s.SessionExercise.ExerciseId == e.Id),
                 e.IsTimed))
             .ToListAsync(ct);
+    }
 
     /// <summary>Best e1RM per session for one exercise, oldest first.</summary>
     public async Task<List<E1rmPoint>> E1rmSeriesAsync(int exerciseId, CancellationToken ct)
@@ -130,7 +140,9 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         var zone = await ZoneAsync(ct);
         var rows = await db.Sets
             .Where(s => !s.IsWarmup && s.SessionExercise.ExerciseId == exerciseId)
-            .Select(s => new { s.SessionExercise.SessionId, s.SessionExercise.Session.StartedAt, s.WeightKg, s.Reps })
+            .Select(s => new { s.SessionExercise.SessionId, s.SessionExercise.Session.StartedAt, Set = new LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe, s.RepsRight,
+                    new LoadRules(s.SessionExercise.BodyweightShare, s.SessionExercise.BodyweightKg, s.SessionExercise.IsAssisted,
+                        s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral)) })
             .ToListAsync(ct);
 
         return rows
@@ -138,7 +150,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .Select(g => new
             {
                 g.Key.StartedAt,
-                Best = OneRepMax.Best(g.Select(r => new LoggedSet(r.WeightKg, r.Reps))),
+                Best = OneRepMax.Best(g.Select(r => r.Set)),
             })
             .Where(x => x.Best is not null)
             .OrderBy(x => x.StartedAt)
@@ -189,18 +201,20 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                 .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id).Take(2)
             from set in db.Sets.Where(s => s.SessionExercise.SessionId == previous.Id && s.SessionExercise.ExerciseId == exercise.Id)
             orderby previous.StartedAt descending, previous.Id descending, set.CompletedAt, set.SetNumber, set.Id
-            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.Seconds, set.Rpe }
+            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.Seconds, set.Rpe, set.RepsRight }
         ).ToListAsync(ct);
 
         return rows.GroupBy(r => r.ExerciseId).ToDictionary(g => g.Key, g => g.GroupBy(r => r.SessionId)
-            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup, r.Seconds, r.Rpe)).ToList())
+            .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup, r.Seconds, r.Rpe, r.RepsRight)).ToList())
             .ToList());
     }
 
     private async Task<string> ZoneAsync(CancellationToken ct) =>
         await db.Profiles.Select(p => p.TimeZoneId).SingleOrDefaultAsync(ct) ?? UserProfile.DefaultTimeZoneId;
 
-    private static LoggedSet ToLogged(SetEntry s) => new(s.WeightKg, s.Reps, s.IsWarmup);
+    private static LoggedSet ToLogged(SetEntry s) => new LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe, s.RepsRight,
+                    new LoadRules(s.SessionExercise.BodyweightShare, s.SessionExercise.BodyweightKg, s.SessionExercise.IsAssisted,
+                        s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral));
 
     private static decimal Round(decimal value) => Math.Round(value, 1);
 }

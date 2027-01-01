@@ -1,5 +1,7 @@
 namespace Plate.Core.Domain;
 
+public enum DumbbellLoad { Total, PerHand }
+
 public class Exercise
 {
     public int Id { get; set; }
@@ -10,6 +12,12 @@ public class Exercise
 
     /// <summary>Its sets are held for a time (a plank) instead of counted in repetitions.</summary>
     public bool IsTimed { get; set; }
+
+    public decimal? BodyweightShare { get; set; }
+    public bool IsAssisted { get; set; }
+    public bool IsUnilateral { get; set; }
+    public DumbbellLoad DumbbellLoad { get; set; }
+
 
     /// <summary>Null for the shared seed library; set for a user's custom exercise.</summary>
     public string? OwnerUserId { get; set; }
@@ -108,6 +116,13 @@ public class SessionExercise : ISupersetItem
     /// <summary>Copied from the exercise too, so a workout keeps what its sets were counted in.</summary>
     public bool IsTimed { get; set; }
 
+    public decimal? BodyweightShare { get; set; }
+    public bool IsAssisted { get; set; }
+    public bool IsUnilateral { get; set; }
+    public DumbbellLoad DumbbellLoad { get; set; }
+
+
+    public decimal? BodyweightKg { get; set; }
     public int RestSeconds { get; set; } = TemplateExercise.DefaultRestSeconds;
 
     /// <summary>Contiguous exercises in a session sharing a non-null group id form one superset (SPEC section 7).</summary>
@@ -128,6 +143,7 @@ public class SetEntry
     public decimal WeightKg { get; set; }
     /// <summary>0 in a timed set.</summary>
     public int Reps { get; set; }
+    public int? RepsRight { get; set; }
 
     /// <summary>How long a timed set was held; null for a set counted in repetitions.</summary>
     public int? Seconds { get; set; }
@@ -162,4 +178,5 @@ public class UserExerciseSettings
 
     /// <summary>What progression adds once every set reaches the top of the range; null uses the profile's default.</summary>
     public decimal? WeightIncrementKg { get; set; }
+    public DumbbellLoad? DumbbellLoad { get; set; }
 }

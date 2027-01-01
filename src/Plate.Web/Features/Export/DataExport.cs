@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -109,7 +110,7 @@ public class DataExport(AppDbContext db)
 
     private async Task SetsAsync(Csv csv, CancellationToken ct)
     {
-        csv.Row("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc", "seconds");
+        csv.Row("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc", "seconds", "reps_right", "effective_weight_kg");
         var sets = db.Sets.AsNoTracking()
             .OrderBy(s => s.SessionExercise.Session.StartedAt)
             .ThenBy(s => s.SessionExercise.SortOrder)
@@ -126,12 +127,15 @@ public class DataExport(AppDbContext db)
                 s.Reps,
                 s.Rpe,
                 s.CompletedAt,
-                s.Seconds,
+                s.Seconds, s.RepsRight,
+                Set = new LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe, s.RepsRight,
+                    new LoadRules(s.SessionExercise.BodyweightShare, s.SessionExercise.BodyweightKg, s.SessionExercise.IsAssisted,
+                        s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral)),
             })
             .AsAsyncEnumerable().WithCancellation(ct);
         await foreach (var s in sets)
         {
-            await csv.RowAsync([s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt, s.Seconds], ct);
+            await csv.RowAsync([s.SessionId, s.Exercise, s.SortOrder, s.SupersetGroup, s.SetNumber, s.IsWarmup, s.WeightKg, s.Reps, s.Rpe, s.CompletedAt, s.Seconds, s.RepsRight, EffectiveLoad.For(s.Set)], ct);
         }
     }
 
@@ -157,10 +161,10 @@ public class DataExport(AppDbContext db)
 
     private async Task CustomExercisesAsync(Csv csv, CancellationToken ct)
     {
-        csv.Row("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id", "timed");
+        csv.Row("name", "primary_muscle", "secondary_muscles", "equipment", "archived", "exercise_id", "timed", "bodyweight_share", "assisted", "unilateral", "dumbbell_load");
         await foreach (var e in db.Exercises.AsNoTracking().Where(e => e.OwnerUserId != null).OrderBy(e => e.Name).AsAsyncEnumerable().WithCancellation(ct))
         {
-            await csv.RowAsync([e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id, e.IsTimed], ct);
+            await csv.RowAsync([e.Name, e.PrimaryMuscle.ToString(), string.Join(';', e.SecondaryMuscles), e.Equipment.ToString(), e.IsArchived, e.Id, e.IsTimed, e.BodyweightShare, e.IsAssisted, e.IsUnilateral, e.DumbbellLoad], ct);
         }
     }
 
@@ -241,15 +245,15 @@ public class DataExport(AppDbContext db)
 
     private async Task ExerciseSettingsAsync(Csv csv, CancellationToken ct)
     {
-        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg");
+        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg", "dumbbell_load");
         var settings = (from s in db.ExerciseSettings.AsNoTracking()
                         join e in db.Exercises.AsNoTracking() on s.ExerciseId equals e.Id
                         orderby s.ExerciseId
-                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg })
+                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad })
             .AsAsyncEnumerable().WithCancellation(ct);
         await foreach (var s in settings)
         {
-            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg], ct);
+            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad], ct);
         }
     }
 

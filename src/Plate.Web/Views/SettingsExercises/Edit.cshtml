@@ -49,6 +49,9 @@
             </span>
             <input id="timed" aria-labelledby="timed-label" type="checkbox" class="switch" name="timed" value="true" checked="@Model.IsTimed" />
         </label>
+        <label class="field-row switch-row">@L["Bodyweight exercise"]<input type="checkbox" class="switch" name="bodyweight" value="true" checked="@Model.Bodyweight" /></label>
+        <label class="field-row switch-row">@L["Assisted machine"]<input type="checkbox" class="switch" name="assisted" value="true" checked="@Model.Assisted" /></label>
+        <label class="field-row switch-row">@L["One side at a time"]<input type="checkbox" class="switch" name="unilateral" value="true" checked="@Model.Unilateral" /></label>
         <fieldset class="field-row stacked" style="border: 0; margin: 0">
             <legend class="sr-only">@L["Also works"]</legend>
             <span aria-hidden="true">@L["Also works"]</span>

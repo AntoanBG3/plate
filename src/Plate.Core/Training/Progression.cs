@@ -3,10 +3,14 @@ using Plate.Core.Text;
 namespace Plate.Core.Training;
 
 /// <param name="Seconds">How long a timed set was held (Reps is then 0); null for repetitions.</param>
-public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false, int? Seconds = null, decimal? Rpe = null);
+public record LoggedSet(decimal WeightKg, int Reps, bool IsWarmup = false, int? Seconds = null, decimal? Rpe = null,
+    int? RepsRight = null, LoadRules Load = default)
+{
+    public int WorkingReps => Math.Min(Reps, RepsRight ?? Reps);
+}
 
 /// <summary>The rules for one exercise as snapshotted on the session.</summary>
-public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight, bool IsTimed = false);
+public record ProgressionRules(int RepMin, int RepMax, int WorkingSets, decimal IncrementKg, bool IsBodyweight, bool IsTimed = false, bool IsAssisted = false);
 
 /// <param name="Reps">Repetitions, or seconds in a timed exercise.</param>
 public record SetTarget(decimal WeightKg, int Reps);
@@ -50,6 +54,7 @@ public static class Progression
             return SuggestTimed(rules, workingSets[0]);
         }
 
+        if (rules.IsAssisted) return Assisted(rules, workingSets);
         var sessions = workingSets.Select(TopWeightSets).ToList();
         var last = sessions[0];
         var lastWeight = last[0].WeightKg;
@@ -74,7 +79,7 @@ public static class Progression
         var deloaded = RoundDown(lastWeight * 0.9m, increment);
         if (deloaded > 0 && sessions.Count == 2
             && sessions[1][0].WeightKg == lastWeight
-            && sessions.All(s => s.Any(x => x.Reps < rules.RepMin)))
+            && sessions.All(s => s.Any(x => x.WorkingReps < rules.RepMin)))
         {
             return new ProgressionSuggestion(
                 ProgressionKind.Deload,
@@ -83,7 +88,7 @@ public static class Progression
         }
 
         // Progress: every planned working set was done, and those at the top weight reached the top of the range.
-        if (done >= count && last.All(x => x.Reps >= rules.RepMax))
+        if (done >= count && last.All(x => x.WorkingReps >= rules.RepMax))
         {
             var next = RoundNearest(lastWeight + increment, increment);
             return new ProgressionSuggestion(
@@ -106,6 +111,31 @@ public static class Progression
                 ? new LocalText("Top weight: hold {0} kg, add a rep", Kg(held))
                 : new LocalText("Hold {0} kg, add a rep", Kg(held));
         return new ProgressionSuggestion(ProgressionKind.Hold, WithLighter(lighter, targets), reason);
+    }
+
+    private static ProgressionSuggestion Assisted(ProgressionRules rules, List<List<LoggedSet>> history)
+    {
+        // The hardest sets use the least help.
+        var help = history[0].Min(s => s.WeightKg);
+        var last = history[0].Where(s => s.WeightKg == help).ToList();
+        var count = Math.Max(1, rules.WorkingSets);
+        var step = rules.IncrementKg > 0 ? rules.IncrementKg : 2.5m;
+        if (history.Count == 2 && history.All(sets => sets.Min(s => s.WeightKg) == help &&
+            sets.Any(s => s.WeightKg == help && s.WorkingReps < rules.RepMin)))
+        {
+            var next = Math.Min(SetRules.MaxWeightKg, Math.Max(help + step, Math.Ceiling(help * 1.1m / step) * step));
+            return new(ProgressionKind.Deload, Repeat(new(next, rules.RepMin), count),
+                new LocalText("Under {0} reps twice, use {1} kg of help", rules.RepMin, Kg(next)));
+        }
+        if (help > 0 && last.Count >= count && last.All(s => s.WorkingReps >= rules.RepMax))
+        {
+            var next = Math.Max(0, help - step);
+            return new(ProgressionKind.Progress, Repeat(new(next, rules.RepMin), count),
+                new LocalText("All sets hit {0}, −{1} kg of help", rules.RepMax, Kg(help - next)));
+        }
+        return new(ProgressionKind.Hold, Enumerable.Range(0, count)
+            .Select(i => new SetTarget(help, Math.Min(rules.RepMax, RepsAt(last, i) + 1))).ToList(),
+            new LocalText("Keep {0} kg of help, add a rep", Kg(help)));
     }
 
     /// <summary>Every set at its own weight, held a little longer, up to <see cref="TimedMaxSeconds"/>.</summary>
@@ -137,10 +167,10 @@ public static class Progression
 
     /// <summary>The lighter sets as they were, but never above the top weight (a deload can go below them).</summary>
     private static IReadOnlyList<SetTarget> WithLighter(List<LoggedSet> lighter, IReadOnlyList<SetTarget> top) =>
-        [.. lighter.Select(s => new SetTarget(Math.Min(s.WeightKg, top[0].WeightKg), s.Reps)), .. top];
+        [.. lighter.Select(s => new SetTarget(Math.Min(s.WeightKg, top[0].WeightKg), s.WorkingReps)), .. top];
 
     /// <summary>Reps of the i-th set, or of the last set when fewer were logged.</summary>
-    private static int RepsAt(List<LoggedSet> sets, int i) => sets[Math.Min(i, sets.Count - 1)].Reps;
+    private static int RepsAt(List<LoggedSet> sets, int i) => sets[Math.Min(i, sets.Count - 1)].WorkingReps;
 
     private static IReadOnlyList<SetTarget> Repeat(SetTarget target, int count) =>
         Enumerable.Repeat(target, count).ToList();

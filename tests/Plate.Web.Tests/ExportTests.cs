@@ -158,7 +158,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         files["private_foods.csv"].Should().Contain($"{ids.Food},My item");
         files["saved_meals.csv"].Should().Contain($"{ids.Meal},My item");
         files["saved_meal_items.csv"].Should().Contain($"{ids.Meal},0,{ids.Food},My item,125,0,15");
-        files["exercise_settings.csv"].Should().StartWith("exercise_id,exercise,note,bar_weight_kg,weight_increment_kg\r\n")
+        files["exercise_settings.csv"].Should().StartWith("exercise_id,exercise,note,bar_weight_kg,weight_increment_kg,dumbbell_load\r\n")
             .And.Contain($"{ids.Exercise},Bench press,My item,15,1.25");
         string.Concat(files.Values).Should().NotContain("Someone else's item");
         files["profile.csv"].Should().Contain("activity_level").And.Contain("default_working_sets").And.Contain("default_rest_seconds");
@@ -302,7 +302,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         s.Db.Bodyweights.AddRange(weights);
 
         // Sets (> 32 KB: 650 rows across 13 sessions)
-        var expectedSets = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc", "seconds");
+        var expectedSets = new Csv("workout_id", "exercise", "exercise_order", "superset_group", "set_number", "warmup", "weight_kg", "reps", "rpe", "completed_at_utc", "seconds", "reps_right", "effective_weight_kg");
         var sessions = new List<WorkoutSession>(13);
         for (var w = 0; w < 13; w++)
         {
@@ -422,7 +422,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
         {
             foreach (var set in session.Exercises[0].Sets)
             {
-                expectedSets.Row(session.Id, "Bench press", 0, null, set.SetNumber, set.IsWarmup, set.WeightKg, set.Reps, set.Rpe, set.CompletedAt, set.Seconds);
+                expectedSets.Row(session.Id, "Bench press", 0, null, set.SetNumber, set.IsWarmup, set.WeightKg, set.Reps, set.Rpe, set.CompletedAt, set.Seconds, null, set.WeightKg);
             }
         }
 

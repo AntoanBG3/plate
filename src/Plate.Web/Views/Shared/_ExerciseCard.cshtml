@@ -10,14 +10,14 @@
     var target = Model.TargetFor(working.Count);
     // The folded card's plan before any set; session.js writes it once sets are logged (SPEC 7).
     var plan = string.Join(" · ", new[] { L.Count(planned, "1 set", "{0} sets"), Ex.IsTimed ? (target is null ? null : $"{target.Reps}{Format.SecondsUnit}") : L["{0}–{1} reps", Ex.RepMin, Ex.RepMax], target is null || (Ex.IsTimed && target.WeightKg == 0) ? null : L["{0} kg", target.WeightKg.Kg()] }.Where(p => p is not null));
-    var last = Model.LastTime?.Select(s => new[] { s.Seconds is not null && s.WeightKg == 0 ? null : s.WeightKg.Kg(), s.Seconds is { } held ? $"{held}{Format.SecondsUnit}" : s.Reps.ToString() }).ToList();
+    var last = Model.LastTime?.Select(s => new[] { s.Seconds is not null && s.WeightKg == 0 ? null : s.WeightKg.Kg(), s.Seconds is { } held ? $"{held}{Format.SecondsUnit}" : s.RepsRight is { } right && right != s.Reps ? $"{s.Reps}/{right}" : s.Reps.ToString() }).ToList();
     var cardClasses = Model.InSuperset
         ? "exercise superset-member"
         : $"exercise ex-card session-card{(Model.Folded ? " is-folded" : "")}{(Model.IsActive ? " is-foldable" : "")}";
 }
 @* An active session shows one card (or superset) open at a time; the others fold to one line (session.js opens and folds
    them). The rows stay in the page while folded: the offline queue and the drafts find them by their containers' ids. *@
-<section class="@cardClasses" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name" data-unit="@(Ex.IsTimed ? Format.SecondsUnit : null)"
+<section class="@cardClasses@(Ex.IsUnilateral ? " unilateral" : "")" id="ex-@Ex.Id" data-rest="@Ex.RestSeconds" data-name="@name" data-unit="@(Ex.IsTimed ? Format.SecondsUnit : null)"
          data-last="@(last is { Count: > 0 } ? System.Text.Json.JsonSerializer.Serialize(last) : null)" data-planned-text="@plan">
     @if (Model.IsActive && !Model.InSuperset)
     {
@@ -39,6 +39,10 @@
                 <p class="ex-note">@note</p>
             }
             <p class="ex-meta">@(Ex.IsTimed ? L["{0} · rest {1}", L.Count(Ex.WorkingSets, "1 set", "{0} sets"), Format.Rest(Ex.RestSeconds)] : L["{0}–{1} reps · {2} · rest {3}", Ex.RepMin, Ex.RepMax, L.Count(Ex.WorkingSets, "1 set", "{0} sets"), Format.Rest(Ex.RestSeconds)])</p>
+            @if (Ex.BodyweightKg is { } kg && Ex.BodyweightShare is { } share)
+            {
+                <p class="ex-meta">@L["Bodyweight {0} kg counts in volume and 1RM", (kg * share).Kg()]</p>
+            }
             @if (Model.LastTime is { Count: > 0 } lastTime)
             {
                 @* The Last column says the same per set; on a phone narrower than 360 px there is no room for it. *@
@@ -92,7 +96,16 @@
         <p class="suggestion @suggestion.Kind.ToString().ToLowerInvariant()">@Ui.Icon(suggestion.Kind == Plate.Core.Training.ProgressionKind.Deload ? "deload" : "trend")<span>@L[suggestion.Reason]</span></p>
     }
     <div class="ex-body">
-        <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span><span>@L["kg"]</span><span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span><span class="set-rpe">@L["RPE"]</span><span></span></div>
+        <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span><span>@(Ex.IsAssisted ? L["Help kg"] : Ex.BodyweightShare != null ? L["+kg"] : Ex.DumbbellLoad == DumbbellLoad.PerHand ? L["kg each"] : L["kg"])</span>
+            @if (Ex.IsUnilateral)
+            {
+                <span>@L["L"]</span><span>@L["R"]</span>
+            }
+            else
+            {
+                <span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span>
+            }
+            <span class="set-rpe">@L["RPE"]</span><span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {
@@ -100,7 +113,7 @@
             }
             @for (var i = 0; i < warmupBlanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, true, timed: Ex.IsTimed)" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, true, timed: Ex.IsTimed, unilateral: Ex.IsUnilateral)" />
             }
         </div>
         <div class="rows working" id="rows-@Ex.Id">
@@ -110,7 +123,7 @@
             }
             @for (var i = 0; i < blanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i), Ex.IsTimed) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = Model.LastFor(working.Count + i) }" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i), Ex.IsTimed, Ex.IsUnilateral) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = Model.LastFor(working.Count + i) }" />
             }
         </div>
         <div class="ex-actions">

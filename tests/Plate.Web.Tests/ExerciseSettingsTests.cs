@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using FluentAssertions;
 using Plate.Web.Features;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,24 @@ namespace Plate.Web.Tests;
 
 public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
+    [Fact]
+    public async Task Dumbbell_settings_are_private_and_old_queue_rows_default_to_equal_sides()
+    {
+        await using var a = new UserScope(fixture, await fixture.CreateUserAsync());
+        await using var b = new UserScope(fixture, await fixture.CreateUserAsync());
+        var squat = await a.Db.Exercises.SingleAsync(e => e.Name == "Bulgarian split squat");
+        await a.ExerciseSettings.SaveAsync(squat.Id, null, null, null, default, DumbbellLoad.Total);
+        (await b.ExerciseSettings.GetAsync(squat.Id, default)).Should().BeNull();
+        var session = await a.Sessions.StartAsync(null, default);
+        var slot = await a.Sessions.AddExerciseAsync(session.Id, squat.Id, default);
+        await a.ExerciseSettings.SaveAsync(squat.Id, null, null, null, default, DumbbellLoad.PerHand);
+        var set = await a.Sessions.LogSetAsync(new(Guid.NewGuid(), slot, 15, 8, null, false, null), default);
+        set.RepsRight.Should().Be(8);
+        (await a.Db.SessionExercises.SingleAsync()).DumbbellLoad.Should().Be(DumbbellLoad.Total);
+        await a.Sessions.UpdateSetAsync(set.Id, 15, 9, null, default, 7);
+        set.RepsRight.Should().Be(7);
+    }
+
     [Fact]
     public async Task Notes_are_per_user()
     {

@@ -454,3 +454,17 @@ test("a rating goes with its set, alone or in a batch, and a set queued before r
     assert.equal(both.requests[0].body.has("sets[0].rpe"), false);
     assert.equal(both.requests[0].body.get("sets[1].rpe"), "8.5");
 });
+
+test("old pending sets still send and a new set carries its right reps", async () => {
+    for (const right of [undefined, "0", "7"]) {
+        const item = { clientId: "old-set", sessionExerciseId: 1, weightKg: 20, reps: 10,
+            repsRight: right, isWarmup: false, completedAt: new Date().toISOString() };
+        const b = browser("A", new Map([["gym.pendingSets.v2.A", JSON.stringify([item])]]));
+        b.run("session.js");
+        await settle();
+        const body = new URLSearchParams(b.requests[0].body);
+        assert.equal(body.get("reps"), "10");
+        assert.equal(body.get("repsRight"), right ?? null);
+        assert.equal(JSON.parse(b.store.get("gym.pendingSets.v2.A") || "[]").length, 0);
+    }
+});

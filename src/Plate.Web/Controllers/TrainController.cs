@@ -219,7 +219,7 @@ public class TrainController(
         // An extra working set starts from the last one logged.
         var last = warmup ? null : exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
         var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Amount);
-        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed) with { Carried = target is not null });
+        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed, exercise.IsUnilateral) with { Carried = target is not null });
     }
 
     /// <summary>Removes an empty row (swiped away). An empty response takes the row off the page; 400 when it can't go.</summary>
@@ -233,7 +233,7 @@ public class TrainController(
     public async Task<IActionResult> LogSet(LogSetForm form, CancellationToken ct)
     {
         var set = await sessions.LogSetAsync(
-            new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt),
+            new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt, form.RepsRight),
             ct);
         return PartialView("_SetRow", SetRowViewModel.AfterLog(set));
     }
@@ -253,7 +253,7 @@ public class TrainController(
             try
             {
                 var set = await sessions.LogSetAsync(
-                    new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt),
+                    new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt, form.RepsRight),
                     ct);
                 rows.Add(new SetBatchRowViewModel(form.ClientId, 200, SetRowViewModel.AfterLog(set), null));
             }
@@ -271,14 +271,14 @@ public class TrainController(
     }
 
     [HttpPost("sets/{id:int}/update")]
-    public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, decimal? rpe, CancellationToken ct)
+    public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, int? repsRight, decimal? rpe, CancellationToken ct)
     {
         if (weightKg is null || reps is null)
         {
             throw new ValidationException("Fill in both numbers of the set.");
         }
 
-        await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct);
+        await sessions.UpdateSetAsync(id, weightKg.Value, reps.Value, rpe, ct, repsRight);
         return NoContent();
     }
 
@@ -292,8 +292,8 @@ public class TrainController(
         {
             ["gym:undo"] = new { text = "Set deleted.", url = $"/undo/set/{id}" },
         });
-        return PartialView("_SetRow", SetRowViewModel.Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null));
+        return PartialView("_SetRow", SetRowViewModel.Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null, unilateral: set.SessionExercise.IsUnilateral));
     }
 
-    public record LogSetForm(Guid ClientId, int SessionExerciseId, decimal? WeightKg, int? Reps, decimal? Rpe, bool IsWarmup, DateTimeOffset? CompletedAt);
+    public record LogSetForm(Guid ClientId, int SessionExerciseId, decimal? WeightKg, int? Reps, decimal? Rpe, bool IsWarmup, DateTimeOffset? CompletedAt, int? RepsRight);
 }

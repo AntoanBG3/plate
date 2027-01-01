@@ -16,14 +16,18 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
     public Task<UserExerciseSettings?> GetAsync(int exerciseId, CancellationToken ct) =>
         db.ExerciseSettings.AsNoTracking().SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
 
-    /// <summary>Saves the note, bar weight and weight increase; when all three are empty the row is removed.</summary>
-    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, decimal? weightIncrementKg, CancellationToken ct)
+    /// <summary>Remove the row when all overrides are empty.</summary>
+    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, decimal? weightIncrementKg, CancellationToken ct, DumbbellLoad? dumbbellLoad = null)
     {
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
-        if (!await db.Exercises.AnyAsync(e => e.Id == exerciseId, ct))
+        var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId, ct);
+        if (exercise is null)
         {
             throw new NotFoundException("Exercise not found.");
         }
+
+        if (exercise.Equipment != Equipment.Dumbbell || dumbbellLoad == exercise.DumbbellLoad ||
+            dumbbellLoad.HasValue && !Enum.IsDefined(dumbbellLoad.Value)) dumbbellLoad = null;
 
         var trimmed = note?.Trim();
         if (trimmed?.Length > UserExerciseSettings.MaxNoteLength)
@@ -42,7 +46,7 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
         }
 
         var row = await db.ExerciseSettings.SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
-        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null && weightIncrementKg is null)
+        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null && weightIncrementKg is null && dumbbellLoad is null)
         {
             if (row is not null)
             {
@@ -60,6 +64,7 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
             row.Note = string.IsNullOrEmpty(trimmed) ? null : trimmed;
             row.BarWeightKg = barWeightKg;
             row.WeightIncrementKg = weightIncrementKg;
+            row.DumbbellLoad = dumbbellLoad;
         }
 
         await db.SaveChangesAsync(ct);

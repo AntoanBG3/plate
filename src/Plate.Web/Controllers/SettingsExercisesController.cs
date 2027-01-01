@@ -20,10 +20,10 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
         View("Edit", new CustomExerciseViewModel(null, name?.Trim() ?? "", Muscle.Chest, Equipment.Barbell, [], AddTo(addTo)));
 
     [HttpPost("")]
-    public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, bool timed, string? addTo, CancellationToken ct)
+    public async Task<IActionResult> Create(string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, bool timed, bool bodyweight, bool assisted, bool unilateral, string? addTo, CancellationToken ct)
     {
         CheckForm();
-        var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], timed, ct);
+        var exercise = await exercises.CreateAsync(name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], timed, ct, bodyweight, assisted, unilateral);
         switch (AddTo(addTo))
         {
             case ("template", var id):
@@ -41,14 +41,14 @@ public class SettingsExercisesController(ExerciseService exercises, TemplateServ
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var exercise = (await exercises.ListOwnAsync(ct)).FirstOrDefault(e => e.Id == id) ?? throw new NotFoundException();
-        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null, await exercises.IsUsedAsync(id, ct), exercise.IsTimed));
+        return View(new CustomExerciseViewModel(exercise.Id, exercise.Name, exercise.PrimaryMuscle, exercise.Equipment, exercise.SecondaryMuscles, null, await exercises.IsUsedAsync(id, ct), exercise.IsTimed, exercise.BodyweightShare != null, exercise.IsAssisted, exercise.IsUnilateral));
     }
 
     [HttpPost("{id:int}")]
-    public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, bool timed, CancellationToken ct)
+    public async Task<IActionResult> Update(int id, string? name, Muscle primaryMuscle, Equipment equipment, List<Muscle>? secondaryMuscles, bool timed, bool bodyweight, bool assisted, bool unilateral, CancellationToken ct)
     {
         CheckForm();
-        await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], timed, ct);
+        await exercises.UpdateAsync(id, name ?? "", primaryMuscle, equipment, secondaryMuscles ?? [], timed, ct, bodyweight, assisted, unilateral);
         TempData.Notice("Exercise saved.");
         return Redirect("/settings/exercises");
     }
