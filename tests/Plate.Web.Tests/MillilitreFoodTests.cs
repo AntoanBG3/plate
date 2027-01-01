@@ -27,8 +27,7 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
 
     private static async Task<string> ReadLabelAsync(HttpClient client, string token)
     {
-        var photo = new byte[5000];
-        (photo[0], photo[1], photo[2]) = (0xFF, 0xD8, 0xFF);
+        var photo = UploadFixtures.Read("clean.jpg");
         var file = new ByteArrayContent(photo);
         file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         var form = new MultipartFormDataContent

@@ -159,6 +159,7 @@ public class FoodController(
         await photo.CopyToAsync(buffer, ct);
         var bytes = buffer.ToArray();
         var type = ImageSniffer.ContentType(bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+        bytes = ImageMetadata.Strip(bytes, type) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         var draft = await parseRuns.CreatePhotoReviewAsync(date, meal, new LabelImage(bytes, type), note is { Length: > Dictation.MaxTextLength } ? note[..Dictation.MaxTextLength] : note, ct);
         return draft.Items.Count == 0

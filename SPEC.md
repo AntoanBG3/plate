@@ -642,6 +642,8 @@ A short note on Today about the previous Monday to Sunday: what went well, up to
 
 ### 6.6 Label reading
 
+**Upload privacy.** Before storage or forwarding, the server strips EXIF, XMP, IPTC and comment or text segments from JPEG, PNG and WebP uploads for labels, meals and feedback. Broken container boundaries are refused. Browser resizing still applies orientation. A screenshot posted without scripts can lose its rotation.
+
 Packaged products missing from Open Food Facts are entered from their nutrition table. Typing six numbers is slow, so a photo of the table fills the manual form instead, and the user checks it and saves. The values are printed on the pack, so the model transcribes rather than estimates; this is the one place a model's numbers go into a food directly, and only after the user has seen them.
 
 **Where.** "Read the label from a photo" at the top of the manual form, both on the Label tab and after a barcode lookup finds nothing or no nutrition data. Hidden when no key is set or the label model is off; disabled offline ("Needs a connection"). Under the button: "The photo is sent to an AI model through OpenRouter and kept for 30 days so misreads can be checked."

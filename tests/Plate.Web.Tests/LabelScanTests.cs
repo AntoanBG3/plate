@@ -18,11 +18,11 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
     private static byte[] Jpeg(int size)
     {
-        var bytes = new byte[size];
-        bytes[0] = 0xFF;
-        bytes[1] = 0xD8;
-        bytes[2] = 0xFF;
-        return bytes;
+        var bytes = UploadFixtures.Read("clean.jpg");
+        if (size <= bytes.Length) return bytes;
+
+        // Legal JPEG fill bytes before a marker keep the requested size.
+        return [0xff, 0xd8, .. Enumerable.Repeat((byte)0xff, size - bytes.Length), .. bytes.AsSpan(2)];
     }
 
     private (AppFactory App, FakeLabelReader Reader) NewApp(Dictionary<string, string?>? settings = null)
@@ -152,13 +152,13 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await using var _app = app;
         var a = await SignInAsync(app);
 
-        await ReadAsync(a, Jpeg(5000));
+        await ReadAsync(a, UploadFixtures.Read("gps.jpg"));
 
         await using var db = fixture.CreateContext(a.UserId);
         var scan = await db.LabelScans.Include(s => s.Photos).SingleAsync();
         (scan.Model, scan.Error, scan.Values is null).Should().Be(("test/label", (string?)null, false));
         var photo = scan.Photos.Single();
-        (photo.Position, photo.ContentType, photo.Bytes.Length, photo.Width).Should().Be((0, "image/jpeg", 5000, 1200));
+        (photo.Position, photo.ContentType, photo.Bytes.Length, photo.Width).Should().Be((0, "image/jpeg", UploadFixtures.Read("clean.jpg").Length, 1200));
     }
 
     [Fact]
