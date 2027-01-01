@@ -13,7 +13,7 @@
             @foreach (var feature in group)
             {
                 <form method="post" asp-antiforgery="true" action="/settings/features" data-autosave
-                      hx-post="/settings/features" hx-trigger="change, submit" hx-sync="this:replace" hx-swap="none">
+                      hx-post="/settings/features" hx-trigger="change delay:150ms, submit" hx-sync="this:replace" hx-swap="none">
                     <input type="hidden" name="autosave" value="true" />
                     <input type="hidden" name="feature" value="@feature.Key" />
                     <label class="field-row switch-row">
