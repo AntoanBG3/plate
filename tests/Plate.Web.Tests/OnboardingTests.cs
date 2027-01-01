@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Net;
 using System.Reflection;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Onboarding;
+using Plate.Core.Time;
 using Plate.Web.Controllers;
 using Plate.Web.Data;
 using Plate.Web.Features;
@@ -52,8 +54,11 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
 
     public void Dispose() => app?.Dispose();
 
-    private static readonly OnboardingFields Everything = new(
-        Sex: Sex.Male, BirthYear: 1996, HeightCm: 180, WeightKg: 80, ActivityLevel: ActivityLevel.LowActive, Goal: Goal.Maintain);
+    private static int BirthYearForAge30(string timeZoneId) =>
+        UserClock.Today(DateTimeOffset.UtcNow, timeZoneId).Year - 30;
+
+    private static OnboardingFields Everything => new(
+        Sex: Sex.Male, BirthYear: BirthYearForAge30(UserProfile.DefaultTimeZoneId), HeightCm: 180, WeightKg: 80, ActivityLevel: ActivityLevel.LowActive, Goal: Goal.Maintain);
 
     private readonly Dictionary<HttpClient, string> emails = [];
 
@@ -88,7 +93,7 @@ public class OnboardingTests(PostgresFixture db) : IDisposable, IClassFixture<Po
     {
         ["displayName"] = "Ivan",
         ["sex"] = "Male",
-        ["birthYear"] = "1996",
+        ["birthYear"] = BirthYearForAge30("Europe/London").ToString(CultureInfo.InvariantCulture),
         ["heightCm"] = height,
         ["weightKg"] = "80",
         ["activityLevel"] = "LowActive",
