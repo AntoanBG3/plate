@@ -302,8 +302,14 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         var moveBox = await Phone.BoxAsync(moveBtn);
         var deleteBox = await Phone.BoxAsync(deleteBtn);
         moveBox.X.Should().BeLessThan(deleteBox.X, "Move sits beside Delete");
+        moveBox.Width.Should().BeGreaterThanOrEqualTo(44);
         moveBox.Height.Should().BeGreaterThanOrEqualTo(44);
-        (await moveBtn.EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth + 1")).Should().BeTrue("Move label fits without clipping");
+        deleteBox.Width.Should().BeGreaterThanOrEqualTo(44);
+        deleteBox.Height.Should().BeGreaterThanOrEqualTo(44);
+        (await moveBtn.GetAttributeAsync("aria-label")).Should().Be(bulgarian ? "Премести" : "Move");
+        (await deleteBtn.GetAttributeAsync("aria-label")).Should().Be(bulgarian ? "Изтрий" : "Delete");
+        (await moveBtn.Locator("svg.icon").IsVisibleAsync()).Should().BeTrue();
+        (await deleteBtn.Locator("svg.icon").IsVisibleAsync()).Should().BeTrue();
 
         await moveBtn.EvaluateAsync("el => el.click()");
         var sheet = phone.Page.Locator("#move-sheet");

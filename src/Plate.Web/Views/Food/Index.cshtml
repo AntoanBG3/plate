@@ -198,8 +198,8 @@
                     var quick = e.Source == EntrySource.Quick;
                     <div class="swipe-row" data-swipe-row>
                         <div class="swipe-actions">
-                            <button type="button" class="swipe-move" data-move-entry="@e.Id" data-move-meal="@meal" data-move-name="@L.Entry(e.Description)">@L["Move"]</button>
-                            <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete">@L["Delete"]</button></form>
+                            <button type="button" class="swipe-move" data-move-entry="@e.Id" data-move-meal="@meal" data-move-name="@L.Entry(e.Description)" aria-label="@L["Move"]">@Ui.Icon("swap")</button>
+                            <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete" aria-label="@L["Delete"]">@Ui.Icon("trash")</button></form>
                         </div>
                         <a href="/food/entries/@e.Id" class="fd-entry row-link swipe-content" draggable="false">
                             <span class="fd-entry-text">
