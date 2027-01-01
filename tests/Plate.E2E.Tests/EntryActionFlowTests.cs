@@ -8,12 +8,11 @@ namespace Plate.E2E.Tests;
 public class EntryActionFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     [Theory]
-    [InlineData(E2EFixture.Chromium, 320, true)]
-    [InlineData(E2EFixture.WebKit, 390, false)]
-    public async Task Select_three_entries_and_move_to_yesterdays_dinner(string browser, int width, bool bulgarian)
+    [MemberData(nameof(PhoneLayouts.Cases), MemberType = typeof(PhoneLayouts))]
+    public async Task Select_three_entries_and_move_to_yesterdays_dinner(string browser, int width, bool bulgarian, Theme theme)
     {
         await using var phone = await app.SignedInPhoneAsync(browser, width: width);
-        await phone.WithTargetsAsync(app, bulgarian: bulgarian);
+        await phone.SetLayoutAsync(app, bulgarian, theme);
         var page = phone.Page;
         var id = await app.UserIdAsync(phone);
         await using var db = app.Db.CreateContext(id);
