@@ -602,6 +602,26 @@ namespace Plate.Web.Data.Migrations
                     b.ToTable("FeedbackAttachments");
                 });
 
+            modelBuilder.Entity("Plate.Core.Domain.FoodDay", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("UserId", "Date");
+
+                    b.ToTable("FoodDays");
+                });
+
             modelBuilder.Entity("Plate.Core.Domain.FoodItem", b =>
                 {
                     b.Property<int>("Id")
@@ -2245,6 +2265,15 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Feedback");
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.FoodDay", b =>
+                {
+                    b.HasOne("Plate.Web.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.FoodItem", b =>

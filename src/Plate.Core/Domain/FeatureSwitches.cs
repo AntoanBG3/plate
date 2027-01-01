@@ -9,6 +9,7 @@ public enum HiddenFeatures
     Workouts = 1,
     RateSets = 2,
     WeeklySummary = 4,
+    DayNotes = 8,
 }
 
 public record FeatureSwitch(HiddenFeatures Key, LocalText Group, LocalText Title, LocalText Description);
@@ -23,6 +24,8 @@ public static class FeatureSwitches
             new LocalText("Suggest the next workout. Active and finished workouts still appear.")),
         new(HiddenFeatures.RateSets, new LocalText("Training"), new LocalText("Rate sets (RPE)"),
             new LocalText("Show the effort field while logging sets.")),
+        new(HiddenFeatures.DayNotes, new LocalText("Food"), new LocalText("Day notes"),
+            new LocalText("Add a note or mark a food day as incomplete.")),
         new(HiddenFeatures.WeeklySummary, new LocalText("Progress"), new LocalText("Weekly summary"),
             new LocalText("Show last week’s summary on Today.")),
     ];

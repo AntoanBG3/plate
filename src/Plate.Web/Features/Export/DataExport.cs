@@ -25,6 +25,7 @@ public class DataExport(AppDbContext db)
             await FileAsync(zip, "sets.csv", SetsAsync, ct);
             await FileAsync(zip, "templates.csv", TemplatesAsync, ct);
             await FileAsync(zip, "custom_exercises.csv", CustomExercisesAsync, ct);
+            await FileAsync(zip, "food_days.csv", FoodDaysAsync, ct);
             await FileAsync(zip, "food_log.csv", FoodLogAsync, ct);
             await FileAsync(zip, "food_requests.csv", FoodRequestsAsync, ct);
             await FileAsync(zip, "maintenance_estimates.csv", EstimatesAsync, ct);
@@ -255,6 +256,13 @@ public class DataExport(AppDbContext db)
         {
             await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad], ct);
         }
+    }
+
+    private async Task FoodDaysAsync(Csv csv, CancellationToken ct)
+    {
+        csv.Row("date", "incomplete", "note");
+        await foreach (var day in db.FoodDays.AsNoTracking().OrderBy(d => d.Date).AsAsyncEnumerable().WithCancellation(ct))
+            await csv.RowAsync([day.Date, day.Incomplete, day.Note], ct);
     }
 
     private async Task FoodLogAsync(Csv csv, CancellationToken ct)

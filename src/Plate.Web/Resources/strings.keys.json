@@ -325,6 +325,9 @@
   "Add a food the database doesn't have. Only you see it.": [
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
+  "Add a note or mark a food day as incomplete.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Add a passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
@@ -1125,6 +1128,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
   ],
+  "Day notes": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Days between the first and the last one: {0}. The forecast needs at least {1}.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -1558,6 +1564,7 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Food": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
@@ -1913,6 +1920,9 @@
   ],
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
+  ],
+  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Ingredients (raw)": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
@@ -2522,6 +2532,9 @@
   "Not enough weigh-ins yet": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Not everything is logged": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Not found": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -2539,12 +2552,14 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Notes can be at most {0} characters.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs",
     "src/Plate.Web/Features/Training/ExerciseSettingsService.cs",
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
@@ -3234,6 +3249,7 @@
   ],
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",

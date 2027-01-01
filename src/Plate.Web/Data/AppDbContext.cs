@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<BodyweightEntry> Bodyweights => Set<BodyweightEntry>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
     public DbSet<FoodShortName> FoodShortNames => Set<FoodShortName>();
+    public DbSet<FoodDay> FoodDays => Set<FoodDay>();
     public DbSet<FoodLogEntry> FoodLog => Set<FoodLogEntry>();
     public DbSet<FoodLogRequest> FoodLogRequests => Set<FoodLogRequest>();
     public DbSet<SavedMeal> SavedMeals => Set<SavedMeal>();
@@ -51,6 +52,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
+    /// <summary>Entries for historical averages. A partial day remains visible in the food log.</summary>
+    public IQueryable<FoodLogEntry> CompleteFoodLog() =>
+        FoodLog.Where(e => !FoodDays.Any(d => d.Date == e.Date && d.Incomplete));
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -213,6 +218,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.ShortName).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxLength);
             e.Property(x => x.Status).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxStatusLength);
             e.HasOne<FoodItem>().WithMany().HasForeignKey(x => x.FoodItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<FoodDay>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.Date });
+            e.Property(x => x.Note).HasMaxLength(FoodDay.MaxNoteLength);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.UserId == CurrentUserId);
         });
 
         builder.Entity<FoodLogEntry>(e =>

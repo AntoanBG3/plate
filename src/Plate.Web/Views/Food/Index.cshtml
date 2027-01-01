@@ -83,6 +83,10 @@
             }
         </p>
         <h1 class="large-title">@title</h1>
+        @if (!isToday && Model.Notes?.Note is { Length: > 0 } note)
+        {
+            <p class="row-sub" data-day-note style="overflow-wrap:anywhere">@note</p>
+        }
     </div>
     <nav class="fd-steps" aria-label="@L["Day"]">
         <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></a>
@@ -218,6 +222,24 @@
 }
 </div>
 
+@if (Model.ShowNotes)
+{
+    <form method="post" asp-antiforgery="true" action="/food/day" data-autosave
+          hx-post="/food/day" hx-trigger="change delay:300ms, submit" hx-sync="this:replace" hx-swap="none">
+        <input type="hidden" name="date" value="@Iso(day.Date)" />
+        <div class="list">
+            <label class="field-row"><span>@L["Note"]</span>
+                <input type="text" name="note" value="@Model.Notes?.Note" maxlength="@FoodDay.MaxNoteLength" autocomplete="off" />
+            </label>
+            <label class="field-row switch-row"><span>@L["Not everything is logged"]</span>
+                <input type="checkbox" class="switch" name="incomplete" value="true" checked="@(Model.Notes?.Incomplete == true)" />
+            </label>
+        </div>
+        <p class="section-footer">@L["Incomplete days stay in your log and are left out of averages and new maintenance estimates."]</p>
+        <partial name="_AutosaveStatus" />
+        <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
+    </form>
+}
 @if (Model.Week is { } week)
 {
     <div><partial name="_WeekCard" model="week" /></div>

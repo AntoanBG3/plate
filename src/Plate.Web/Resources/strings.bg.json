@@ -1560,5 +1560,9 @@
   "Show last week’s summary on Today.": "Показва обобщението за миналата седмица в Днес.",
   "Show the effort field while logging sets.": "Показва полето за усилие, когато записваш серии.",
   "Suggest the next workout. Active and finished workouts still appear.": "Предлага следващата тренировка. Текущите и завършените днес остават видими.",
-  "{0} off": "{0} изключени"
+  "{0} off": "{0} изключени",
+  "Add a note or mark a food day as incomplete.": "Добави бележка или отбележи, че не си записал всичко за деня.",
+  "Day notes": "Бележки за деня",
+  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": "Непълните дни остават в дневника, но не участват в средните стойности и новите оценки на калориите за поддържане.",
+  "Not everything is logged": "Не всичко е записано"
 }

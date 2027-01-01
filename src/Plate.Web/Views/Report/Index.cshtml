@@ -282,6 +282,10 @@
                             <td>@group.Workouts</td>
                             <td>@Number(group.TonnageKg, 0)</td>
                         </tr>
+                        @foreach (var note in Model.Notes.Where(n => query.By.StartOf(n.Date) == group.Start))
+                        {
+                            <tr><td colspan="5" style="text-align: left; white-space: normal; overflow-wrap: anywhere">@Ui.LongDate(note.Date) · @note.Note</td></tr>
+                        }
                     }
                 </tbody>
             </table>

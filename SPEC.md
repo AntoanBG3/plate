@@ -100,7 +100,7 @@ Units: weights in kilograms (`decimal(6,2)`), energy in kcal, macros in grams. D
 - `TargetRatePercentPerWeek` (decimal, e.g. 0.5 means 0.5% of bodyweight per week; ignored for Maintain)
 - `GoalWeightKg` (nullable; the weight a cut or bulk is meant to reach, not used on Maintain; 5.6), `GoalChangedOn` (nullable `DateOnly`; the day the goal or its rate last changed, 5.13), `GoalBeforeChange`, `RateBeforeChange`, `GoalChangedOnBefore` and `CutStartedOnBefore` (nullable; the plan before that day's first change, so that going back to it the same day isn't a change)
 - `ProteinGramsPerKg` (nullable; null is Auto, the default by goal in 5.6)
-- `HiddenFeatures` (flags, default 2). Workouts on Today = 1, Rate sets = 2, Weekly summary = 4. A set bit hides the feature.
+- `HiddenFeatures` (flags, default 2). Workouts on Today = 1, Rate sets = 2, Weekly summary = 4, Day notes = 8. A set bit hides the feature.
 - `WeighInReminder` (default false), `WeighInReminderTime` (`TimeOnly` on the user's clock, default 07:30), `WeighInReminderDays` (flags, stored as a number: Monday 1 to Sunday 64, default all) and `WeighInRemindedOn` (nullable `DateOnly`, the last day one was sent); 5.15
 - `RestAlerts` (default true; 6.9)
 - `CutStartedOn` (nullable `DateOnly`; set when the goal changes to Cut and after a diet break, cleared when it changes away; 5.9), `DietBreakUntil` (nullable `DateOnly`, the last day of a diet break), `LastDietBreakStartedOn` and `LastDietBreakEndedOn` (nullable `DateOnly`; the most recent completed diet break, so weekly summaries still see a break after it ends), `CutCheckDismissedUntil` (nullable `DateOnly`; check-ins are hidden through this day)
@@ -216,6 +216,9 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - `Id`, `SavedMealId`, `SortOrder`, `Description`, `Grams` (0 for a quick entry), `Unit` (the entry's), stored `Kcal`, `ProteinG`, `CarbsG`, `FatG`, `FiberG` and `SaturatedFatG` (both nullable), `FoodItemId` (nullable), `Status` (the entry's), `Source`
 - A snapshot of a logged entry, so later food edits don't change the saved meal.
 
+**FoodDay** (user-owned, unique by UserId and local Date)
+- Optional one-line Note up to 100 characters and Incomplete. Export as `food_days.csv`. Clearing both removes the row.
+
 **FoodLogEntry**
 - `Id`, `UserId`, `Date`, `Meal` (Breakfast, Lunch, Dinner, Snack)
 - `Description` (what is shown in the log, e.g. "Chicken breast, grilled")
@@ -299,6 +302,8 @@ Exponential moving average with smoothing factor 0.1, seeded with the first weig
 
 ### 5.5 Adaptive maintenance estimate
 
+A day marked incomplete counts as missing, even over 200 kcal. This changes future calculations only. Stored estimates and target snapshots stay as saved.
+
 Checked when the Today page loads. An estimate from the logs is updated **once per week**: if the latest stored `MaintenanceEstimate` for the user is `Adaptive` and less than 7 days old, it is reused as is; otherwise a new one is calculated and stored. (Every update moves part of the way to what the logs say, so daily updates would compound seven times a week.) An `Initial` one doesn't hold the first real one back: while it is the latest, the data requirements are checked on every load, and the day they are met the adaptive estimate is stored, in the same row if the initial one is from that day. A load that changes nothing writes nothing.
 
 1. **Prior:** `InitialMaintenanceKcal` if set, else the NASEM 2023 estimated energy requirement for adults (Dietary Reference Intakes for Energy, 2023) using the latest trend weight, height, age (`currentYear - BirthYear`) and activity level. These equations were fitted to total energy expenditure measured with doubly labeled water, one equation per sex and activity category, so there is no separate BMR or multiplier. Age in years, height in cm, weight in kg:
@@ -373,6 +378,8 @@ One set of limits in Core (`ProfileLimits`), used by profile validation, the wei
 Tests cover each limit just inside and just outside.
 
 ### 5.8 Weekly nutrition
+
+Omit incomplete days from weekly averages, recommendations (5.13), summaries and report statistics (5.14). Week and month tables list the dated notes, even for days excluded from totals.
 
 Daily targets are judged over the week, not the day. For the 7 days ending yesterday, over days with food logged (200 kcal or more, as in 5.5): average kcal, protein, fat, carbs, fiber and saturated fat, the number of days protein reached its minimum, and the number of days fat stayed at or above its floor, each against today's targets. For the This week card, also the days each row was in target, comparing each day's rounded totals: calories within 10% of the target either way (the app has no other tolerance), protein at or above its minimum, carbs and fat inside their ranges, fiber at or above its minimum and saturated fat at or under its maximum, the last two over the days they were known well enough. With fewer than 3 logged days, show nothing.
 
@@ -806,6 +813,7 @@ The line between two rows of a card runs from one edge of the card to the other,
 - Every number on the page reads the same way: the value and unit, then " · " and its target, which is a range ("120–150"), "min 41", "max 32" or "aim 2919". Protein's range is its minimum to its aim.
 - The totals card shows the day's kcal against the target with what is left (or how far over), an orange bar, then one row and bar each for protein, carbs, fat, fiber and saturated fat (5.6). Every bar's scale ends at its upper target × 1.15, so the target notches line up; a value over a maximum turns coral. Fiber and saturated fat keep the coverage rules of 5.8 ("≥", "—", and the note behind the info button).
 - Each meal is a card: its name, one line under it (its protein, with a check once Breakfast, Lunch or Dinner reaches the per-meal aim; for an empty meal the day before's kcal for it when there are any, else "Nothing logged"), the meal's kcal, and a + that opens the meal's add sheet. Each food row has its name on the first line and its amount and protein under it, then the status (6.1); the amount is in g, in ml for a food from a per-100 ml label (section 4), and with the count in front for a whole or half number of pieces of a food with a piece weight ("1 pc · 118 g").
+- At the bottom of Food, a note and “Not everything is logged” save on change. Past days also show the note under the title. Turning off Day notes in Features hides notes and controls and keeps existing exclusions.
 - The add sheet: "Copy yesterday's {meal}" (only when the meal is empty and the day before has it, listing its foods and kcal), Photograph the meal (6.10, while it is on: a wide tile that takes the photo in the sheet), Describe in words, Search foods, Scan a barcode and Photograph a label (each opening its tab of the add page; "Photograph a label" opens the Label tab), then Quick add, Saved meals and recipes (the Recent tab), Copy from another day and, for a meal with food, Save as a meal. Quick add, Copy from another day and Save as a meal replace the add sheet with their own. "Copy from another day" lists the last 10 meals of the same kind from the 60 days before the one shown, each with its foods and kcal; a day chosen above them, however old, lists all the meals of that day, so last night's dinner can be copied to today's lunch. A tap adds the meal's foods to whatever the meal already has.
 - A This week card with the 5.8 averages, each row with the days in target. The ? beside its title says which days and targets it is judged by.
 - Add entry with four methods:
@@ -1274,6 +1282,9 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 
 ### Phase 34: Feature switches
 - Choose which optional features appear in Settings → Features. Preserve previous choices.
+
+### Phase 35: Food days and entries
+- Note a day and exclude incomplete intake from future calculations.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

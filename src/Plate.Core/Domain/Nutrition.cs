@@ -133,6 +133,16 @@ public class FoodShortName
     public string? Status { get; set; }
 }
 
+/// <summary>Optional context for a local food day. Entries keep their own date and meal.</summary>
+public class FoodDay
+{
+    public const int MaxNoteLength = 100;
+    public string UserId { get; set; } = "";
+    public DateOnly Date { get; set; }
+    public bool Incomplete { get; set; }
+    public string? Note { get; set; }
+}
+
 /// <summary>One logged food. Totals are stored so the entry stays the same if its FoodItem changes.</summary>
 public class FoodLogEntry
 {

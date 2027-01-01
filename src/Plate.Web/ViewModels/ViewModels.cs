@@ -279,7 +279,7 @@ public record FoodDayViewModel(
     Plate.Web.Features.Food.WeekCard? Week,
     DateOnly? TargetsStart = null,
     Plate.Web.Features.Food.DayLog? PreviousDay = null,
-    bool PhotoAvailable = false);
+    bool PhotoAvailable = false, bool ShowNotes = false, FoodDay? Notes = null);
 
 /// <summary>One food to log again (the Recent tab, typed suggestions).</summary>
 public record RecentRowModel(Plate.Web.Features.Food.RecentFood Food, DateOnly Date, Meal Meal);

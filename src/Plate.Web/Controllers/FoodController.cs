@@ -61,7 +61,17 @@ public class FoodController(
 
         var week = shown == today && dayTargets is not null ? await log.WeekCardAsync(today, dayTargets, ct) : null;
         var previous = await log.DayAsync(shown.AddDays(-1), ct);
-        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct)));
+        var showNotes = (await profiles.GetAsync(ct)).HiddenFeatures.Enabled(HiddenFeatures.DayNotes);
+        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct),
+            showNotes, showNotes ? await log.NoteAsync(shown, ct) : null));
+    }
+
+    [HttpPost("day")]
+    public async Task<IActionResult> SaveDay(DateOnly date, string? note, bool incomplete, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        await log.SaveDayAsync(date, note, incomplete, ct);
+        return Request.Headers.ContainsKey("HX-Request") ? NoContent() : Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 
     [HttpGet("add")]

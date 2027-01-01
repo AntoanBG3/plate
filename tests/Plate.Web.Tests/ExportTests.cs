@@ -125,7 +125,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         files.Keys.Should().BeEquivalentTo(
             "profile.csv", "bodyweight.csv", "workouts.csv", "sets.csv", "templates.csv",
-            "custom_exercises.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
+            "custom_exercises.csv", "food_days.csv", "food_log.csv", "food_requests.csv", "maintenance_estimates.csv", "nutrition_targets.csv", "weekly_summaries.csv", "feedback.csv", "label_scans.csv", "usual_foods.csv",
             "private_foods.csv", "saved_meals.csv", "saved_meal_items.csv", "exercise_settings.csv", "ai_calls.csv", "recipes.csv", "recipe_ingredients.csv", "parse_runs.csv", "onboarding_chats.csv", "push_subscriptions.csv");
         files["profile.csv"].Should().Contain(",goal_weight_kg,goal_changed_on,weigh_in_reminder,weigh_in_reminder_time,weigh_in_reminder_days,weigh_in_reminded_on,rest_alerts,hidden_features\r\n").And.EndWith(",78.5,,false,07:30,All,,true,2\r\n");
         files["bodyweight.csv"].Should().Be("date,weight_kg,waist_cm\r\n2026-10-01,82.4,\r\n2026-10-02,82.1,88.5\r\n");
@@ -437,7 +437,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
         var files = Unzip(await new DataExport(s.Db).ZipAsync(default));
 
-        files.Should().HaveCount(24);
+        files.Should().HaveCount(25);
         files["bodyweight.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
         files["sets.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
         files["food_log.csv"].Length.Should().BeGreaterThan(Csv.FlushThreshold * 2);
@@ -465,6 +465,7 @@ public class ExportTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
             [typeof(WorkoutSession)] = "workouts.csv",
             [typeof(WorkoutTemplate)] = "templates.csv",
             [typeof(Exercise)] = "custom_exercises.csv",
+            [typeof(FoodDay)] = "food_days.csv",
             [typeof(FoodLogEntry)] = "food_log.csv",
             [typeof(FoodLogRequest)] = "food_requests.csv",
             [typeof(MaintenanceEstimate)] = "maintenance_estimates.csv",

@@ -31,6 +31,28 @@ public record DayLog(DateOnly Date, IReadOnlyList<FoodLogEntry> Entries, Totals 
 
 public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, DailyTotals totals)
 {
+    public Task<FoodDay?> NoteAsync(DateOnly date, CancellationToken ct) =>
+        db.FoodDays.AsNoTracking().SingleOrDefaultAsync(d => d.Date == date, ct);
+
+    public async Task SaveDayAsync(DateOnly date, string? note, bool incomplete, CancellationToken ct)
+    {
+        await FoodDays.EnsureNotFutureAsync(db, time, date, ct);
+        var user = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+        var text = note?.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        if (text?.Length > FoodDay.MaxNoteLength)
+            throw new ValidationException(new LocalText("Notes can be at most {0} characters.", FoodDay.MaxNoteLength));
+        if (string.IsNullOrEmpty(text) && !incomplete)
+        {
+            await db.FoodDays.Where(d => d.Date == date).ExecuteDeleteAsync(ct);
+            return;
+        }
+
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "FoodDays" ("UserId", "Date", "Note", "Incomplete") VALUES ({user}, {date}, {text}, {incomplete})
+            ON CONFLICT ("UserId", "Date") DO UPDATE SET "Note" = EXCLUDED."Note", "Incomplete" = EXCLUDED."Incomplete"
+            """, ct);
+    }
+
     public async Task<DayLog> DayAsync(DateOnly date, CancellationToken ct)
     {
         var entries = await db.FoodLog
@@ -50,7 +72,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     /// <summary>Each logged day from <paramref name="from"/> up to, not including, <paramref name="until"/>.</summary>
     public async Task<List<DaySummary>> DaysBetweenAsync(DateOnly from, DateOnly until, CancellationToken ct)
     {
-        var entries = await db.FoodLog.AsNoTracking().Where(e => e.Date >= from && e.Date < until).ToListAsync(ct);
+        var entries = await db.CompleteFoodLog().AsNoTracking().Where(e => e.Date >= from && e.Date < until).ToListAsync(ct);
         return entries
             .GroupBy(e => e.Date)
             .Select(g => new DaySummary(g.Key, g.Aggregate(Totals.Zero, (t, e) => t.Add(FoodMath.TotalsOf(e))), DayQuality.Of(g.ToList())))

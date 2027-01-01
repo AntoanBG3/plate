@@ -40,7 +40,7 @@ public class BodyAnalytics(AppDbContext db, BodyweightService bodyweights)
     /// <summary>The same for every day of a period, both ends included.</summary>
     public async Task<List<CalorieDay>> DaysAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var intake = await db.FoodLog
+        var intake = await db.CompleteFoodLog()
             .Where(e => e.Date >= from && e.Date <= to)
             .GroupBy(e => e.Date)
             .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal), ProteinG = g.Sum(e => e.ProteinG), CarbsG = g.Sum(e => e.CarbsG), FatG = g.Sum(e => e.FatG) })

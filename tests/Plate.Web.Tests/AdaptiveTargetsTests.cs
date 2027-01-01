@@ -59,6 +59,19 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Incomplete_days_count_as_missing_until_they_are_finished()
+    {
+        await using var x = await SetupAsync();
+        await LogDaysAsync(x.Scope, 15, 80m, 2300m);
+        for (int i = 1; i <= 6; i++)
+            await x.Scope.FoodLog.SaveDayAsync(Today.AddDays(-i), null, true, default);
+        var targets = await x.Targets.ForTodayAsync(default);
+        targets.Unadapted!.Missing.FoodDays.Should().Be(1);
+        await x.Scope.FoodLog.SaveDayAsync(Today.AddDays(-1), null, false, default);
+        (await x.Targets.ForTodayAsync(default)).Estimate!.Method.Should().Be(MaintenanceMethod.Adaptive);
+    }
+
+    [Fact]
     public async Task Without_logs_the_target_is_the_prior_marked_initial()
     {
         await using var x = await SetupAsync(statedMaintenance: 2500);

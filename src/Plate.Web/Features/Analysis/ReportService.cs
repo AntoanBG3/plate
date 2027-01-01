@@ -76,7 +76,8 @@ public record PeriodReport(
     PeriodStatistics Statistics,
     IReadOnlyList<FoodGroup> FoodGroups,
     TrainingTotals Training,
-    IReadOnlyList<TrainingGroup> TrainingGroups)
+    IReadOnlyList<TrainingGroup> TrainingGroups,
+    IReadOnlyList<FoodDay> Notes)
 {
     /// <summary>Eaten minus the daily need in force that day; null when either isn't known.</summary>
     public static decimal? Balance(CalorieDay day) => day is { Kcal: { } kcal, MaintenanceKcal: { } need } ? kcal - need : null;
@@ -126,7 +127,10 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
                 query.Muscle is null ? workouts.Aggregate(TimeSpan.Zero, (sum, w) => sum + w.Time) : null,
                 workouts.Sum(w => w.Sets.Count(s => !s.IsWarmup)),
                 workouts.Sum(w => Tonnage.Of(w.Sets))),
-            TrainingGroups(query.By == PeriodGrouping.Day ? PeriodGrouping.Week : query.By, first, last, workouts));
+            TrainingGroups(query.By == PeriodGrouping.Day ? PeriodGrouping.Week : query.By, first, last, workouts),
+            query.By == PeriodGrouping.Day || !profile.HiddenFeatures.Enabled(HiddenFeatures.DayNotes) ? [] :
+                await db.FoodDays.AsNoTracking().Where(d => d.Date >= first && d.Date <= last && d.Note != null && d.Note != "")
+                    .OrderBy(d => d.Date).ToListAsync(ct));
     }
 
     /// <summary>The period asked for, or the default one with the reason it can't be shown.</summary>
