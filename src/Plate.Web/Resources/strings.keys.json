@@ -3080,6 +3080,9 @@
   "Recipe saved.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
   ],
+  "Recipe split.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -3643,6 +3646,9 @@
   ],
   "Speed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Split into ingredients": [
+    "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "Squat": [
     "exercise"
@@ -4446,6 +4452,9 @@
   ],
   "Use this plan": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
+  "Uses the current recipe. If you edited it, the totals may change.": [
+    "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "Usually {0} kcal off · {1} of {2} days within {3}%": [
     "src/Plate.Web/Views/Report/Index.cshtml"

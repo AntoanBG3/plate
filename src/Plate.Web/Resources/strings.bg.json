@@ -1570,5 +1570,8 @@
   "Copy to": "Копирай в",
   "Select": "Избери",
   "Select one or more entries.": "Избери поне един запис.",
-  "{0} entries deleted.": "Изтрити записи: {0}."
+  "{0} entries deleted.": "Изтрити записи: {0}.",
+  "Split into ingredients": "Раздели на съставки",
+  "Uses the current recipe. If you edited it, the totals may change.": "Използва се текущата рецепта. Ако си я променил, общите стойности може да се различават.",
+  "Recipe split.": "Рецептата е разделена на съставки."
 }

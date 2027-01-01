@@ -17,7 +17,7 @@ public class RecipeTests(PostgresFixture fixture) : IClassFixture<PostgresFixtur
 
     private static async Task<FoodMatch> FoodAsync(UserScope s, string query) => (await s.Foods.SearchAsync(query, 1, 0.3, default)).First();
 
-    private static async Task<FoodItem> MusakaAsync(UserScope s, string name = "Мусака", decimal? cooked = null)
+    public static async Task<FoodItem> MusakaAsync(UserScope s, string name = "Мусака", decimal? cooked = null)
     {
         var potato = await FoodAsync(s, "potatoes raw");
         var mince = await FoodAsync(s, "ground pork");

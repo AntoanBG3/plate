@@ -563,6 +563,15 @@ public class FoodController(
         return this.BackToMeal(date!.Value, meal!.Value);
     }
 
+    [HttpPost("entries/{id:int}/split")]
+    [IdempotentFoodPost]
+    public async Task<IActionResult> Split(int id, CancellationToken ct)
+    {
+        var (date, meal) = await log.SplitAsync(id, recipes, ct);
+        TempData.Undo(new LocalText("Recipe split."), $"/undo/entry/{id}");
+        return this.BackToMeal(date, meal, fallbackOnly: true);
+    }
+
     [HttpGet("entries/{id:int}")]
     public async Task<IActionResult> Entry(int id, CancellationToken ct)
     {
