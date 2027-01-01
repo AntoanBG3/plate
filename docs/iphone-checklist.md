@@ -17,7 +17,7 @@ What no browser engine in the tests covers. Run it on an iPhone from the install
 
 - [ ] Scan a barcode with the camera; then use "Take a photo instead" on another product.
 - [ ] Type a decimal with the Bulgarian keyboard (comma) in a weight or grams field: it saves as the right number and shows with a dot.
-- [ ] Swipe a food entry left: Delete shows; tap it, then Undo.
+- [ ] Swipe a food entry left: blue Move and red Delete show; move it to another meal (scroll position stays put) and tap Undo, then delete it and tap Undo.
 - [ ] Airplane mode, open a page not opened before: the offline page shows (the browser tests check this in Chromium only).
 
 ## Layout and system

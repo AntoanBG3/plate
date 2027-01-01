@@ -700,10 +700,10 @@
     window.gymCloseSwipes = closeSwipes;
 
     let swipe = null;
-    let suppressClick = false;
+    let suppressClick = null;
     document.addEventListener("click", (event) => {
-        if (suppressClick && event.target.closest("[data-swipe-row] > .swipe-content")) {
-            suppressClick = false;
+        if (suppressClick && event.target.closest("[data-swipe-row]") === suppressClick && event.target.closest("[data-swipe-row] > .swipe-content")) {
+            suppressClick = null;
             event.preventDefault();
             event.stopImmediatePropagation();
             return;
@@ -716,6 +716,9 @@
         }
     }, true);
     document.addEventListener("pointerdown", (event) => {
+        if (event.button > 0 || event.isPrimary === false) {
+            return;
+        }
         // A swipe may start on a field: the fields fill most of the row, and a touch that moves sideways doesn't focus one.
         const content = event.target.closest(".set-row:not(.pending) > .set-content, [data-swipe-row] > .swipe-content");
         if (!content || !content.parentElement.querySelector(":scope > .swipe-actions, :scope > .set-delete, :scope > .set-delete-form") || event.target.closest("button")) {
@@ -738,6 +741,9 @@
             if (Math.abs(dx) < 8) {
                 return;
             }
+            if (!swipe.wasOpen && dx > 0) {
+                return;
+            }
             swipe.active = true;
             closeSwipes(swipe.row);
             swipe.row.classList.add("is-swiping");
@@ -757,8 +763,9 @@
         }
         if (swipe.active) {
             // The swipe ended on a link (a food row): it isn't a tap, so the click that follows must not open it.
-            suppressClick = true;
-            setTimeout(() => { suppressClick = false; }, 400);
+            const swiped = swipe.row;
+            suppressClick = swiped;
+            setTimeout(() => { if (suppressClick === swiped) suppressClick = null; }, 400);
             const open = swipe.wasOpen ? swipe.dx < -(swipe.width - 44) : swipe.dx < -44;
             swipe.content.style.transition = "";
             swipe.row.classList.remove("is-swiping");

@@ -75,12 +75,16 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
         after.Should().Contain($"data-undo-url=\"/food/entries/{id}/move?meal=Breakfast&amp;undo=true\"");
     }
 
-    [Fact]
-    public async Task Moving_with_an_invalid_meal_is_refused()
+    [Theory]
+    [InlineData("99")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Moving_with_an_invalid_or_missing_meal_is_refused(string? meal)
     {
         var (client, token, id) = await WithQuickEntryAsync(app, meal: "Dinner");
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/food/entries/{id}/move") { Content = Form(token, ("meal", "99")) };
+        var content = meal is null ? Form(token) : Form(token, ("meal", meal));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/food/entries/{id}/move") { Content = content };
         request.Headers.Add("X-Gym-Nav", "1");
         var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -88,6 +92,56 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
 
         await using var db = host.Db.CreateContext(null);
         (await db.FoodLog.IgnoreQueryFilters().SingleAsync(e => e.Id == id)).Meal.Should().Be(Meal.Dinner);
+    }
+
+    [Fact]
+    public async Task Moving_to_the_same_meal_does_not_offer_undo_and_moving_a_deleted_entry_is_not_found()
+    {
+        var (client, token, id) = await WithQuickEntryAsync(app, meal: "Lunch");
+
+        var same = await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Lunch")));
+        same.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await client.GetStringAsync(same.Headers.Location!.ToString())).Should().NotContain("data-undo-url");
+
+        await client.PostAsync($"/food/entries/{id}/delete", Form(token));
+        (await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Dinner")))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Moving_and_updating_a_regular_entry_preserves_grams_and_focuses_the_original_meal()
+    {
+        var (client, email) = await app.SignedInClientAsync();
+        int id;
+        await using (var db = host.Db.CreateContext(null))
+        {
+            var userId = await db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync();
+            var entry = new FoodLogEntry
+            {
+                UserId = userId, Date = new DateOnly(2026, 10, 4), Meal = Meal.Breakfast,
+                Description = "Oatmeal", Grams = 100, Kcal = 370, ProteinG = 13, CarbsG = 66, FatG = 7,
+                Source = EntrySource.Manual, CreatedAt = DateTimeOffset.UtcNow,
+            };
+            db.FoodLog.Add(entry);
+            await db.SaveChangesAsync();
+            id = entry.Id;
+        }
+
+        var token = await AppFactory.TokenAsync(client, "/food");
+        var updated = await client.PostAsync($"/food/entries/{id}", Form(token, ("description", "Oatmeal"), ("grams", "100"), ("meal", "Lunch")));
+        updated.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var html = await client.GetStringAsync(updated.Headers.Location!.ToString());
+        html.Should().Contain("data-scroll-to=\"meal-breakfast\" data-scroll-fallback");
+        html.Should().Contain("data-undo-text=\"Moved to lunch.\"");
+
+        var moved = await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Dinner")));
+        moved.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        await using (var db = host.Db.CreateContext(null))
+        {
+            var entry = await db.FoodLog.IgnoreQueryFilters().SingleAsync(e => e.Id == id);
+            entry.Meal.Should().Be(Meal.Dinner);
+            entry.Grams.Should().Be(100m);
+            entry.Kcal.Should().Be(370m);
+        }
     }
 
     [Fact]

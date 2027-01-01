@@ -183,6 +183,7 @@
     let cacheEpoch = 0;
 
     const foodDay = () => document.querySelector("#main .food-day")?.dataset?.day || "";
+    const foodIsToday = () => document.querySelector("#main .food-day")?.dataset?.today === "true";
     const currentScrollY = () => {
         if (document.body?.classList?.contains?.("sheet-open")) {
             const origin = parseFloat(document.body.style?.getPropertyValue?.("--sheet-origin-y"));
@@ -190,13 +191,19 @@
         }
         return window.scrollY;
     };
-    const placeKey = (url) => url.pathname + url.search;
-    function rememberPlace(url, day, scrollY, open) {
+    const placeKey = (url) => {
+        const params = Array.from(url.searchParams.entries())
+            .filter(([, v]) => v !== "")
+            .sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv));
+        const qs = params.length ? "?" + new URLSearchParams(params).toString() : "";
+        return url.pathname + qs;
+    };
+    function rememberPlace(url, day, isToday, scrollY, open) {
         const entry = { scrollY, open };
         places.set(placeKey(url), entry);
         if (url.pathname === "/food" && day) {
             places.set(`/food?date=${day}`, entry);
-            if (!url.search) {
+            if (!url.search || isToday) {
                 places.set("/food", entry);
             }
         }
@@ -619,11 +626,18 @@
         const generation = ++navigation;
         const isCurrent = () => generation === navigation;
         // Remember where we were, for Back and for redirects returning here. After Back or Forward the entry is already the page being gone to.
-        const leaving = { href: location.href, day: foodDay(), scrollY: currentScrollY(), open: unfolded() };
+        const leaving = {
+            href: location.href,
+            day: foodDay(),
+            isToday: foodIsToday(),
+            sheetOpen: !!document.body?.classList?.contains?.("sheet-open"),
+            scrollY: currentScrollY(),
+            open: unfolded(),
+        };
         const travel = isBack && !push;
         if (!travel) {
             history.replaceState(Object.assign({}, history.state, { gym: true, scrollY: leaving.scrollY, open: leaving.open }), "");
-            rememberPlace(new URL(leaving.href), leaving.day, leaving.scrollY, leaving.open);
+            rememberPlace(new URL(leaving.href), leaving.day, leaving.isToday, leaving.scrollY, leaving.open);
         }
         const slow = setTimeout(() => {
             if (isCurrent()) {
@@ -757,23 +771,55 @@
             let keptScroll = isBack;
             let clearOrigin = false;
             // A change that comes back to the same page keeps the user's place on it (Phase 11).
-            if (keepScroll && samePlace) {
-                scrollY = currentScrollY();
+            if (keepScroll && (samePlace || shownEarly)) {
+                scrollY = leaving.sheetOpen && !document.body?.classList?.contains?.("sheet-open") ? leaving.scrollY : currentScrollY();
                 open = unfolded();
                 keptScroll = true;
             } else if (posted && !samePlace && toDepth < fromDepth && sameReturnPage(history.state?.from, finalUrl, history.state?.fromDay)) {
-                // Saved or deleted on a subpage and redirected back to the page it was opened from: keep that page's
-                // place and replace the subpage in history so Back doesn't re-open a moved or deleted item.
-                const originUrl = new URL(history.state.from);
-                if (isSameFoodDay(originUrl, finalUrl, history.state?.fromDay) && !originUrl.search) {
+                // Saved or deleted on a subpage and redirected back to the page it was opened from: pop back to that
+                // parent history entry and swap in the already-fetched redirect response so Back never lands on a stale
+                // copy or the deleted subpage, and the parent keeps its own "from".
+                const originStateSaved = history.state;
+                const originUrl = new URL(originStateSaved.from);
+                if (isSameFoodDay(originUrl, finalUrl, originStateSaved?.fromDay) && !originUrl.search) {
                     shown = originUrl;
                 }
-                scrollY = history.state.fromScrollY || 0;
-                open = history.state.fromOpen || [];
-                keptScroll = true;
-                clearOrigin = true;
-                push = false;
-            } else if ((posted || restoreScroll) && !samePlace && toDepth < fromDepth) {
+                await new Promise((resolve) => {
+                    const finish = (state) => {
+                        const s = state || {};
+                        resolve(swapIn(doc, shown.href, {
+                            push: false,
+                            isBack: true,
+                            scrollY: s.scrollY ?? (originStateSaved.fromScrollY || 0),
+                            open: s.open ?? (originStateSaved.fromOpen || []),
+                            keptScroll: true,
+                            leaving,
+                            instant,
+                            same: false,
+                            swap: false,
+                            posted,
+                            typing: null,
+                            isCurrent,
+                        }));
+                    };
+                    const timer = setTimeout(() => {
+                        if (pendingPop?.timer === timer) {
+                            pendingPop = null;
+                            finish({ scrollY: originStateSaved.fromScrollY || 0, open: originStateSaved.fromOpen || [] });
+                        }
+                    }, 150);
+                    pendingPop = {
+                        timer,
+                        handle(state) {
+                            clearTimeout(timer);
+                            pendingPop = null;
+                            finish(state);
+                        },
+                    };
+                    history.back();
+                });
+                return;
+            } else if (((posted && toDepth < fromDepth) || restoreScroll) && !samePlace) {
                 const saved = places.get(placeKey(finalUrl));
                 if (saved) {
                     scrollY = saved.scrollY;
@@ -782,7 +828,7 @@
                 }
             }
             const samePage = shown.href === location.href;
-            const same = !isBack && shown.pathname === location.pathname && shown.search === location.search;
+            const same = shownEarly || (!isBack && shown.pathname === location.pathname && shown.search === location.search);
             const swap = samePlace && !same;
             await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, keptScroll, clearOrigin, leaving, instant, same, swap, posted, typing: redirected ? null : typing, isCurrent });
             // Only a tap on the shortcut starts the camera. Reloading or returning to the tab never does.
@@ -896,6 +942,7 @@
     // Give the scanner a Back step before the camera starts, without changing the URL. Cancel
     // and swipe-down consume the same step. Neither way of closing it needs a page reload.
     let sheetStep = null;
+    let pendingPop = null;
     window.gymNav.backCloses = (sheet) => {
         if (sheetStep) return;
         sheetStep = { sheet, url: location.href };
@@ -906,6 +953,10 @@
     };
 
     window.addEventListener("popstate", (event) => {
+        if (pendingPop) {
+            pendingPop.handle(event.state);
+            return;
+        }
         if (sheetStep && sheetStep.url === location.href) {
             const { sheet } = sheetStep;
             sheetStep = null;

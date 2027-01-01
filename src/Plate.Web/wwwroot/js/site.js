@@ -1264,8 +1264,9 @@
         form.querySelectorAll("[data-move-option]").forEach((opt) => {
             opt.hidden = opt.value === currentMeal;
         });
+        const opener = button.closest("[data-swipe-row]")?.querySelector(".swipe-content") || button;
         window.gymCloseSwipes?.();
-        window.gymSheet?.show(sheet, button, { keyboard: event.detail === 0 });
+        window.gymSheet?.show(sheet, opener, { keyboard: event.detail === 0 });
     });
 
     // A report or an error of the admin area (English only) as the CLI prints it, to paste somewhere.

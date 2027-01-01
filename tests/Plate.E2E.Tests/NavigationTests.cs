@@ -241,9 +241,11 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         }
 
         await phone.Page.SetViewportSizeAsync(390, 560);
-        await phone.GoAsync("/food");
+        await phone.GoAsync("/today");
+        await phone.NavigateByAsync(() => phone.Page.Locator(".tabbar a[href='/food']").TapAsync(), "/food");
         var entry = phone.Page.Locator("#meal-breakfast a.fd-entry", new() { HasText = "Breakfast item 5" });
         await entry.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
+        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('.is-pending-rise, .is-rising')");
         var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
         scrolled.Should().BeGreaterThan(200);
 
@@ -255,6 +257,9 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await phone.Page.Locator("#meal-dinner").InnerTextAsync()).Should().Contain("Breakfast item 5");
         (await phone.Page.Locator("#meal-breakfast").InnerTextAsync()).Should().NotContain("Breakfast item 5");
         await phone.Page.Locator("#toast:not([hidden]) .toast-action").WaitForAsync();
+
+        // Saving popped the entry off history instead of duplicating /food, so Back returns straight to Today.
+        await phone.NavigateByAsync(() => phone.Page.EvaluateAsync("() => history.back()"), "/today");
         phone.ShouldHaveNoErrors();
     }
 
@@ -358,8 +363,8 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync(), "/settings");
         (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(settingsY, 2, "Settings keeps scroll on topbar Back");
 
-        // 2. Your foods -> open item -> topbar Back AND Save both keep scroll position.
-        await phone.GoAsync("/settings/foods");
+        // 2. Settings (scrolled) -> Your foods (scrolled) -> open item -> Back, then Save -> Back to Settings in one step.
+        await phone.NavigateByAsync(() => phone.Page.Locator("a[href='/settings/foods']").EvaluateAsync("el => el.click()"), "/settings/foods");
         var ownRow = phone.Page.Locator("#own-foods a.row-link", new() { HasText = "Own food 12" });
         await ownRow.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
         var foodsY = await phone.Page.EvaluateAsync<double>("() => scrollY");
@@ -371,6 +376,9 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator("#own-foods a.row-link", new() { HasText = "Own food 12" }).EvaluateAsync("el => el.click()"));
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action^='/settings/foods/'] button[type=submit]").First.TapAsync(), "/settings/foods");
         (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(foodsY, 2, "Your foods keeps scroll after Save");
+
+        await phone.NavigateByAsync(() => phone.Page.Locator(".topbar-back").TapAsync(), "/settings");
+        (await phone.Page.EvaluateAsync<double>("() => scrollY")).Should().BeApproximately(settingsY, 2, "Settings keeps scroll after returning from a saved subpage");
 
         // 3. Measurements -> open item -> Save keeps scroll position.
         await phone.GoAsync("/progress/measurements");

@@ -527,20 +527,15 @@ public class FoodController(
     }
 
     [HttpPost("entries/{id:int}/quick")]
-    public async Task<IActionResult> UpdateQuick(int id, string? description, Meal meal, decimal kcal, decimal? protein, decimal? carbs, decimal? fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
+    public async Task<IActionResult> UpdateQuick(int id, string? description, Meal? meal, decimal kcal, decimal? protein, decimal? carbs, decimal? fat, decimal? fiber, decimal? saturatedFat, CancellationToken ct)
     {
-        if (ModelState[nameof(meal)]?.Errors.Count > 0 || !Enum.IsDefined(meal))
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.UpdateQuickAsync(id, description ?? "", target, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
+        if (previous != target)
         {
-            throw new ValidationException("Choose a meal.");
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
         }
-        var previous = (await log.GetAsync(id, ct)).Meal;
-        await log.UpdateQuickAsync(id, description ?? "", meal, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
-        var entry = await log.GetAsync(id, ct);
-        if (previous != entry.Meal)
-        {
-            TempData.Undo(new LocalText(MovedTo[entry.Meal]), $"/food/entries/{id}/move?meal={previous}&undo=true");
-        }
-        return this.BackToMeal(entry.Date, previous, fallbackOnly: true);
+        return this.BackToMeal(date, previous, fallbackOnly: true);
     }
 
     [HttpGet("entries/{id:int}")]
@@ -563,36 +558,33 @@ public class FoodController(
     }
 
     [HttpPost("entries/{id:int}")]
-    public async Task<IActionResult> UpdateEntry(int id, string description, decimal grams, Meal meal, CancellationToken ct)
+    public async Task<IActionResult> UpdateEntry(int id, string description, decimal grams, Meal? meal, CancellationToken ct)
     {
-        if (ModelState[nameof(meal)]?.Errors.Count > 0 || !Enum.IsDefined(meal))
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.UpdateAsync(id, description, grams, target, ct);
+        if (previous != target)
         {
-            throw new ValidationException("Choose a meal.");
-        }
-        var previous = (await log.GetAsync(id, ct)).Meal;
-        await log.UpdateAsync(id, description, grams, meal, ct);
-        var entry = await log.GetAsync(id, ct);
-        if (previous != entry.Meal)
-        {
-            TempData.Undo(new LocalText(MovedTo[entry.Meal]), $"/food/entries/{id}/move?meal={previous}&undo=true");
-        }
-        return this.BackToMeal(entry.Date, previous, fallbackOnly: true);
-    }
-
-    [HttpPost("entries/{id:int}/move")]
-    public async Task<IActionResult> MoveEntry(int id, Meal meal, bool undo, CancellationToken ct)
-    {
-        if (ModelState[nameof(meal)]?.Errors.Count > 0 || !Enum.IsDefined(meal))
-        {
-            throw new ValidationException("Choose a meal.");
-        }
-        var (date, previous) = await log.MoveAsync(id, meal, ct);
-        if (!undo && previous != meal)
-        {
-            TempData.Undo(new LocalText(MovedTo[meal]), $"/food/entries/{id}/move?meal={previous}&undo=true");
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
         }
         return this.BackToMeal(date, previous, fallbackOnly: true);
     }
+
+    [HttpPost("entries/{id:int}/move")]
+    public async Task<IActionResult> MoveEntry(int id, Meal? meal, bool undo, CancellationToken ct)
+    {
+        var target = RequireMeal(meal);
+        var (date, previous) = await log.MoveAsync(id, target, ct);
+        if (!undo && previous != target)
+        {
+            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
+        }
+        return this.BackToMeal(date, previous, fallbackOnly: true);
+    }
+
+    private Meal RequireMeal(Meal? meal) =>
+        ModelState[nameof(meal)]?.Errors.Count > 0 || meal is not { } target || !Enum.IsDefined(target)
+            ? throw new ValidationException("Choose a meal.")
+            : target;
 
     private static readonly Dictionary<Meal, string> MovedTo = new()
     {

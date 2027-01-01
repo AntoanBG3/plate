@@ -71,7 +71,7 @@
             : amount;
     }
 }
-<div class="food-day" data-day="@Iso(day.Date)">
+<div class="food-day" data-day="@Iso(day.Date)" data-today="@(isToday ? "true" : null)">
 <header class="fd-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
     <div class="fd-head-text">
         <p class="fd-date">
@@ -305,10 +305,10 @@
     <partial name="_FoodSheet" />
     <div class="sheet" id="move-sheet" hidden>
         <div class="sheet-scrim"></div>
-        <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="move-sheet-title">
+        <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="move-sheet-title" aria-describedby="move-sheet-entry">
             <div class="sheet-grabber" aria-hidden="true"></div>
             <div class="sheet-head"><span></span><span class="sheet-title" id="move-sheet-title">@L["Move to"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
-            <p class="footnote move-sheet-entry" data-move-entry-name></p>
+            <p id="move-sheet-entry" class="footnote move-sheet-entry" data-move-entry-name></p>
             <form method="post" asp-antiforgery="true" data-move-form>
                 <div class="list">
                     @foreach (var meal in Enum.GetValues<Meal>())
