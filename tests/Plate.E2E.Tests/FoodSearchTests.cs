@@ -9,6 +9,41 @@ namespace Plate.E2E.Tests;
 /// <summary>Food search shows results as you type (SPEC 7 Food, Phase 11).</summary>
 public class FoodSearchTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
+    [Theory]
+    [InlineData(E2EFixture.Chromium)]
+    [InlineData(E2EFixture.WebKit)]
+    public async Task The_meal_shortcut_and_search_tab_accept_typing_during_the_tap(string browser)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser);
+        await phone.GoAsync("/food");
+        await phone.TapAsync("#meal-breakfast .fd-add");
+
+        // Mobile Safari needs a field focused inside the tap, before the next page has arrived.
+        await phone.Page.EvaluateAsync("""
+            () => window.addEventListener("click", event => {
+                if (event.target.closest("a[href*='tab=search']") && document.activeElement.matches("input[type=search]")) {
+                    document.execCommand("insertText", false, "banana");
+                }
+            })
+            """);
+        foreach (var source in new[] { "#add-sheet-breakfast", ".mode-tabs" })
+        {
+            if (source == ".mode-tabs")
+            {
+                await phone.NavigateByAsync(() => phone.TapAsync(".mode-tabs a[href*='tab=text']"));
+            }
+
+            await phone.NavigateByAsync(() => phone.TapAsync($"{source} a[href*='tab=search']"));
+            var query = phone.Page.Locator(".fa-search input[name=q]");
+            (await query.InputValueAsync()).Should().Be("banana");
+            (await query.EvaluateAsync<bool>("el => el === document.activeElement")).Should().BeTrue();
+            await phone.Page.Locator("#search-results .row-title").First.WaitForAsync();
+            phone.Page.Url.Should().Contain("meal=Breakfast").And.Contain("q=banana");
+        }
+
+        phone.ShouldHaveNoErrors();
+    }
+
     [Fact]
     public async Task Typing_shows_results_without_pressing_enter()
     {

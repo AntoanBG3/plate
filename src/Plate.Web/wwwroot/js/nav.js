@@ -425,7 +425,7 @@
         }
     }
 
-    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, isCurrent }) {
+    async function swapIn(doc, finalUrl, { push, isBack, scrollY, open = [], instant, same, swap, posted, search, isCurrent }) {
         if (!isCurrent()) {
             return;
         }
@@ -500,11 +500,16 @@
             htmx.process(document.querySelector(".app-scale"));
             htmx.process(document.getElementById("overlays"));
             // A form sent back with an error marks the field to fix with autofocus, which a swap doesn't apply by itself.
-            // Pages merely opened keep focus on main, so a link never pops up the keyboard.
-            const field = posted && document.querySelector("#main [autofocus]");
+            const query = search && document.querySelector("#main input[type=search][autofocus]");
+            const field = posted ? document.querySelector("#main [autofocus]") : document.activeElement === search && query;
             // Beside its list, what a row opened is what comes next, not the list again.
             const opened = document.querySelector(".admin-list")?.checkVisibility() && document.querySelector(".admin-opened[tabindex]");
             (field || opened || document.getElementById("main")).focus({ preventScroll: true });
+            if (query && search.value) {
+                query.value = search.value;
+                query.setSelectionRange(search.selectionStart, search.selectionEnd);
+                query.dispatchEvent(new Event("input", { bubbles: true }));
+            }
             document.dispatchEvent(new CustomEvent("gym:page", { detail: { nav } }));
         };
 
@@ -531,7 +536,7 @@
         loadDeferredScripts(deferred, isCurrent);
     }
 
-    async function go(url, { push = true, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
+    async function go(url, { push = true, search = null, init = null, isBack = false, scrollY = 0, open = [], instant = false, keepScroll = false, beforePost = null, onPostError = null, fallback = (error) => {
         if (!(error instanceof NoAnswer)) {
             location.href = url.href;
             return;
@@ -674,7 +679,7 @@
             }
             const same = shown.pathname === location.pathname && shown.search === location.search;
             const swap = samePlace && !same;
-            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, isCurrent });
+            await swapIn(doc, shown.href, { push: push && !samePage, isBack, scrollY, open, instant, same, swap, posted, search, isCurrent });
         } catch (error) {
             if (!isCurrent()) {
                 return;
@@ -694,11 +699,30 @@
                 fallback(error);
             }
         } finally {
+            search?.remove();
             clearTimeout(slow);
             if (isCurrent()) {
                 root.classList.remove("is-navigating");
             }
         }
+    }
+
+    // iOS only raises the keyboard from the tap itself. Keep a field outside the swap until focus
+    // and anything already typed can pass straight to the search field on the incoming page.
+    function startSearch(link) {
+        const sheet = link.closest(".sheet");
+        if (sheet) window.gymSheet.hide(sheet);
+        const input = document.createElement("input");
+        input.type = "search";
+        input.enterKeyHint = "search";
+        input.autocomplete = "off";
+        input.className = "input pending-search";
+        input.placeholder = link.textContent.trim();
+        input.setAttribute("aria-label", input.placeholder);
+        document.body.append(input);
+        input.addEventListener("blur", () => input.remove(), { once: true });
+        input.focus({ preventScroll: true });
+        return input;
     }
 
     window.gymNav = (href, options) => go(new URL(href, location.href), options);
@@ -720,7 +744,8 @@
             markActiveTab(url.pathname.split("/")[1] || "today");
         }
         // data-replace: a choice on the page (a mode tab), not somewhere to go back to.
-        go(url, { push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS) });
+        const search = a.hasAttribute("data-focus-search") ? startSearch(a) : null;
+        go(url, { push: !a.closest("[data-replace]"), keepScroll: !!a.closest(PICKERS), search });
     });
 
     // Plain POST forms (no htmx): submit with fetch, follow the redirect, swap the result. The form's buttons stay
