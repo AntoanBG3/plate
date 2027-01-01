@@ -1247,6 +1247,75 @@
         };
     });
 
+    window.gymModule("food-selection", root => {
+        const toggle = root.querySelector("[data-select-entries]");
+        if (!toggle) return;
+        const bar = root.querySelector("[data-selection-bar]");
+        const rows = [...root.querySelectorAll("[data-entry]")];
+        const selected = () => rows.filter(row => row.querySelector(".entry-check input").checked);
+        const ids = (form, entries) => {
+            form.querySelector("[data-ids]").replaceChildren(...entries.map(row => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "ids";
+                input.value = row.dataset.entry;
+                return input;
+            }));
+        };
+        function refresh() {
+            const entries = selected();
+            bar.querySelector("[data-selection-count]").textContent = entries.length;
+            bar.querySelector("[data-selection-kcal]").textContent = Math.round(entries.reduce((sum, row) => sum + Number(row.dataset.kcal), 0));
+            bar.querySelectorAll("button").forEach(button => { button.disabled = !entries.length; });
+            ids(bar, entries);
+        }
+        function selecting(on) {
+            window.gymCloseSwipes?.();
+            root.classList.toggle("selecting", on);
+            toggle.textContent = on ? toggle.dataset.done : toggle.dataset.select;
+            bar.hidden = !on;
+            for (const row of rows) {
+                row.querySelector(".entry-check").hidden = !on;
+                row.querySelector(".entry-check input").checked = false;
+                row.querySelector(".fd-entry").inert = on;
+            }
+            refresh();
+        }
+        toggle.hidden = false;
+        toggle.addEventListener("click", () => {
+            if (bar.hidden) {
+                selecting(true);
+                if (window.gymNav) history.pushState({ ...history.state, foodSelection: true }, "");
+            } else if (history.state?.foodSelection) history.back();
+            else selecting(false);
+        });
+        root.addEventListener("selection:close", () => selecting(false));
+        root.addEventListener("change", event => {
+            if (event.target.matches(".entry-check input")) refresh();
+        });
+        const sheet = document.getElementById("move-sheet");
+        const form = sheet.querySelector("[data-move-form]");
+        const dates = form.querySelector("[data-batch-date]");
+        dates.querySelectorAll("[data-date]").forEach(button => {
+            button.addEventListener("click", () => { form.elements.date.value = button.dataset.date; });
+        });
+        bar.querySelectorAll("[data-batch]").forEach(button => {
+            button.addEventListener("click", () => {
+                const entries = selected();
+                if (!entries.length) return;
+                dates.hidden = dates.disabled = false;
+                form.action = "/food/entries/batch";
+                form.setAttribute("data-replace", "");
+                form.elements.operation.value = button.dataset.batch;
+                ids(form, entries);
+                sheet.querySelector("#move-sheet-title").textContent = button.dataset.title;
+                sheet.querySelector("[data-move-entry-name]").hidden = true;
+                form.querySelectorAll("[data-move-option]").forEach(opt => { opt.hidden = false; });
+                window.gymSheet.show(sheet, button);
+            });
+        });
+    });
+
     // Swipe Move on a food row opens the meal picker sheet for that entry, hiding its current meal.
     document.addEventListener("click", (event) => {
         const button = event.target.closest("[data-move-entry]");
@@ -1254,6 +1323,11 @@
         const sheet = document.getElementById("move-sheet");
         const form = sheet?.querySelector("[data-move-form]");
         if (!sheet || !form) return;
+        const dates = form.querySelector("[data-batch-date]");
+        if (dates) dates.hidden = dates.disabled = true;
+        const title = sheet.querySelector("#move-sheet-title");
+        if (title) title.textContent = title.dataset.title;
+        form.removeAttribute("data-replace");
         form.action = `/food/entries/${button.dataset.moveEntry}/move`;
         const name = sheet.querySelector("[data-move-entry-name]");
         if (name) {

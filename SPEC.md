@@ -220,6 +220,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - Optional one-line Note up to 100 characters and Incomplete. Export as `food_days.csv`. Clearing both removes the row.
 
 **FoodLogEntry**
+- `UndoGroup` (nullable Guid) links entries removed together. `SplitOrigin` links replacement ingredients to that group.
 - `Id`, `UserId`, `Date`, `Meal` (Breakfast, Lunch, Dinner, Snack)
 - `Description` (what is shown in the log, e.g. "Chicken breast, grilled")
 - `Grams`: the amount, in `Unit`
@@ -235,7 +236,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 
 **FoodLogRequest** (user-owned, section 8)
 - Composite key `UserId`, `RequestId` (Guid), `CreatedAt`, `Location` (the first successful redirect).
-- A receipt committed atomically with a plain-POST food addition. Retained so an old form cannot add the same entries again, included in data export, and deleted with the account.
+- A receipt committed atomically with a plain-POST food addition, selection action or recipe split. Retained so an old form cannot add the same entries again, included in data export, and deleted with the account.
 
 **UsualFood** (user-owned, section 6.1)
 - `Id`, `UserId`, `Phrase` (up to 100 characters, the 5.10 key of a food's name as the user typed it; unique per user), `FoodItemId` (cascade on delete), `LastUsedAt`
@@ -831,6 +832,7 @@ The line between two rows of a card runs from one edge of the card to the other,
   - "Fix it for me only" opens the new-food form of Your foods filled in from the shared food, barcode included (`/settings/foods/new?from={id}`). Saving makes a private food, which this account's scans find first (section 4), and the account's usual foods (6.1) for the shared one move to it. Its Recent rows and past entries stay as they are, and nothing changes for others. When the account already has a private food with that barcode, that one opens instead. Only a shared food can be copied; any other answers 404.
   - "Report it" opens the feedback form with the food attached, as from a barcode result (section 11).
 - Recipes (5.12): the Recent tab has a Recipes group under Saved meals, each recipe with its kcal and protein per 100 g, its number of ingredients, an amount field (300 g to start) with Add, and Edit; under them, New recipe. Until the account has a recipe, a ? beside the heading says what one is for. The recipe page looks like the add page and Check foods: the name, the ingredients as Check foods cards (the stepper and the "pcs | g" switch, always in g; Change food; the cooked-or-dry choice; per-100 g values with fiber and saturated fat, where only an estimate's can be edited; unticking leaves one out), "Add ingredients" with a text box whose words go through the parser and matcher onto new cards ("Add these", counted against the parse limit and not recorded as a parse run, since they aren't a meal; a weighed staple the parser read as cooked starts on the dry food, with the note "Counted as weighed before cooking."), a search whose results add a food at its serving or 100 g (recipes are left out), "Weight when cooked" (optional, "Weigh the finished dish without the pot. Left empty, the raw weights are used."), under it the dish's kcal, protein, carbs and fat per 100 g as the cards change and, for a saved one, Delete recipe after the app's confirmation sheet. The bar above the tab bar keeps the number of ticked ingredients and their calories over Save recipe, which is disabled with none ticked. A refused save comes back with the rows and what to fix. Without a key, typed ingredients use the fallback parser and search works as always. A recipe is then an ordinary food of the account: in search under Your foods, in Recent (with its current values, not those of the last entry), and in text parsing; an entry of one links to "Edit recipe" on its page. The cooked-or-dry question is never asked about a recipe.
+- Select in the Food header replaces chevrons with checkboxes and disables swiping. The bar shows the count and kcal. Move and Copy choose today, yesterday or a past date and a meal. Copies keep the logged amounts and nutrients. Delete has one Undo for the selection. Done or Back leaves selection mode.
 - Saved meals: a meal's add sheet on the Food day saves its entries under a name. Saved meals are listed first on the Recent tab; tapping one opens a sheet with editable grams per item (quick items keep their numbers) and logs them all into the chosen meal. Rename or delete from the same sheet.
 - Deleting a food entry or a set, and removing an exercise from a session or a template, happen at once with an Undo toast for 6 seconds (no confirm). A toast is drawn over an open sheet, so that an error in the sheet can be read. Archiving a template, finishing or deleting a workout, removing a passkey, signing out everywhere and deleting a saved meal still ask first, in the app's own confirmation sheet (never the browser's `confirm`). The Undo toast belongs to the page it was shown on and goes away on another page; its timer pauses while it is pressed, and a failed undo says so.
 
@@ -1284,7 +1286,7 @@ Times are in the account's own zone: "2 h ago" in lists, the full date and time 
 - Choose which optional features appear in Settings → Features. Preserve previous choices.
 
 ### Phase 35: Food days and entries
-- Note a day and exclude incomplete intake from future calculations.
+- Note a day and exclude incomplete intake from future calculations. Select multiple entries to move, copy or delete together.
 
 ### Later
 Ideas not planned yet. The nutrition ideas should not start before real logs show fiber coverage is good.

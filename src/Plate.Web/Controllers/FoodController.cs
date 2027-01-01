@@ -549,6 +549,20 @@ public class FoodController(
         return this.BackToMeal(date, previous, fallbackOnly: true);
     }
 
+    [HttpPost("entries/batch")]
+    [IdempotentFoodPost]
+    public async Task<IActionResult> Batch(DateOnly day, List<int> ids, string operation, DateOnly? date, Meal? meal, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var first = await log.ApplySelectionAsync(day, ids, operation, date, meal, ct);
+        if (operation == "delete")
+        {
+            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{first}");
+            return Redirect($"/food?date={day:yyyy-MM-dd}");
+        }
+        return this.BackToMeal(date!.Value, meal!.Value);
+    }
+
     [HttpGet("entries/{id:int}")]
     public async Task<IActionResult> Entry(int id, CancellationToken ct)
     {

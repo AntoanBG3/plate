@@ -1564,5 +1564,11 @@
   "Add a note or mark a food day as incomplete.": "Добави бележка или отбележи, че не си записал всичко за деня.",
   "Day notes": "Бележки за деня",
   "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": "Непълните дни остават в дневника, но не участват в средните стойности и новите оценки на калориите за поддържане.",
-  "Not everything is logged": "Не всичко е записано"
+  "Not everything is logged": "Не всичко е записано",
+  "Choose a day and meal.": "Избери ден и хранене.",
+  "Copy": "Копирай",
+  "Copy to": "Копирай в",
+  "Select": "Избери",
+  "Select one or more entries.": "Избери поне един запис.",
+  "{0} entries deleted.": "Изтрити записи: {0}."
 }

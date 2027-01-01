@@ -27,7 +27,20 @@ public class UndoService(AppDbContext db, TimeProvider time)
                 var entry = await db.FoodLog.IgnoreQueryFilters(SoftDelete).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException();
                 if (Restorable(entry.DeletedAt))
                 {
-                    entry.DeletedAt = null;
+                    if (entry.UndoGroup is { } group)
+                    {
+                        var deleted = await db.FoodLog.IgnoreQueryFilters(SoftDelete)
+                            .Where(e => e.UndoGroup == group).ToListAsync(ct);
+                        foreach (var original in deleted)
+                        {
+                            original.DeletedAt = null;
+                            original.UndoGroup = null;
+                        }
+                        // A split replaces one entry with ingredients. A bulk deletion has no replacements.
+                        db.FoodLog.RemoveRange(await db.FoodLog.IgnoreQueryFilters(SoftDelete)
+                            .Where(e => e.SplitOrigin == group).ToListAsync(ct));
+                    }
+                    else entry.DeletedAt = null;
                 }
 
                 break;

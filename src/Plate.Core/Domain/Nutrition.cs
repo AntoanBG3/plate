@@ -196,6 +196,8 @@ public class FoodLogEntry
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
+    public Guid? UndoGroup { get; set; }
+    public Guid? SplitOrigin { get; set; }
 }
 
 /// <summary>Which food this account means by some typed words (SPEC 4, 6.1). Written on confirm, read before the ranking.</summary>

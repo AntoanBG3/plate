@@ -438,6 +438,18 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         }
 
         var source = await db.FoodLog.Where(e => e.Date == from && e.Meal == sourceMeal).OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
+        CopyEntries(source, to, meal);
+        await db.SaveChangesAsync(ct);
+        if (source.Count > 0)
+        {
+            totals.CountFeature(FoodFeatures.Recent);
+        }
+
+        return source.Count;
+    }
+
+    private void CopyEntries(IEnumerable<FoodLogEntry> source, DateOnly to, Meal meal)
+    {
         var now = time.GetUtcNow();
         foreach (var e in source)
         {
@@ -461,14 +473,43 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 CreatedAt = now,
             });
         }
+    }
 
-        await db.SaveChangesAsync(ct);
-        if (source.Count > 0)
+    /// <summary>Validate the whole selection before changing any entry. The request receipt and writes share a transaction.</summary>
+    public async Task<int> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, CancellationToken ct)
+    {
+        await FoodDays.EnsureNotFutureAsync(db, time, day, ct);
+        if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
+            throw new ValidationException("Select one or more entries.");
+        var entries = await db.FoodLog.Where(e => e.Date == day && ids.Contains(e.Id))
+            .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
+        if (entries.Count != ids.Count) throw new NotFoundException();
+
+        if (operation == "delete")
         {
-            totals.CountFeature(FoodFeatures.Recent);
+            var group = Guid.NewGuid();
+            var now = time.GetUtcNow();
+            foreach (var entry in entries)
+            {
+                entry.UndoGroup = group;
+                entry.DeletedAt = now;
+            }
         }
-
-        return source.Count;
+        else
+        {
+            if (operation is not ("move" or "copy") || date is not { } target || meal is not { } destination || !Enum.IsDefined(destination))
+                throw new ValidationException("Choose a day and meal.");
+            await FoodDays.EnsureNotFutureAsync(db, time, target, ct);
+            if (operation == "copy") CopyEntries(entries, target, destination);
+            else foreach (var entry in entries)
+            {
+                entry.Date = target;
+                entry.Meal = destination;
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        if (operation == "copy") totals.CountFeature(FoodFeatures.Recent);
+        return entries[0].Id;
     }
 
     private static decimal? Round(decimal? value, int decimals = 1) => value is { } v ? Math.Round(v, decimals) : null;

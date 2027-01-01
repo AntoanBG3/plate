@@ -963,6 +963,13 @@
             window.gymSheet.hide(sheet);
             return;
         }
+        const selection = document.querySelector(".food-day.selecting");
+        if (selection && !event.state?.foodSelection) {
+            const sheet = document.getElementById("move-sheet");
+            if (sheet && !sheet.hidden) window.gymSheet.hide(sheet);
+            selection.dispatchEvent(new Event("selection:close"));
+            return;
+        }
         const state = event.state || {};
         // After an iOS edge swipe the browser has already animated the page away; a second slide would replay it.
         go(new URL(location.href), { push: false, isBack: true, scrollY: state.scrollY || 0, open: state.open, instant: !!event.hasUAVisualTransition, fallback: () => location.reload() });

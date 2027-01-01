@@ -905,6 +905,9 @@
   "Choose Maintain: your target can't go any lower.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Choose a day and meal.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
@@ -955,6 +958,9 @@
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Copy": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Copy from another day": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
@@ -969,6 +975,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Copy previous day's snacks": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy to": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Copy yesterday's breakfast": [
@@ -1122,6 +1131,7 @@
     "wwwroot/js"
   ],
   "Date": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Day": [
@@ -1246,6 +1256,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Done": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml",
@@ -1411,7 +1422,8 @@
     "wwwroot/js"
   ],
   "Entry deleted.": [
-    "extra"
+    "extra",
+    "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "Equipment": [
     "src/Plate.Web/Views/Exercises/Index.cshtml",
@@ -3380,6 +3392,12 @@
   "Seen": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Select": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Select one or more entries.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
   "Selected foods": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -5014,6 +5032,9 @@
   ],
   "{0} days a week · about {1}–{2} min": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
+  "{0} entries deleted.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
   ],
   "{0} exercises": [
     "src/Plate.Web/Views/Templates/Index.cshtml",
