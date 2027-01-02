@@ -1325,6 +1325,9 @@
   "Dumbbell shrug": [
     "exercise"
   ],
+  "Dumbbell spider curl": [
+    "exercise"
+  ],
   "Duplicate": [
     "src/Plate.Web/Views/Templates/Edit.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml"
@@ -1334,6 +1337,9 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "EZ-bar curl": [
+    "exercise"
+  ],
+  "EZ-bar spider curl": [
     "exercise"
   ],
   "Each hand": [
@@ -2140,6 +2146,12 @@
   ],
   "Let's set you up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
+  ],
+  "Lie face down on a bench set to about 45 degrees and let your arms hang straight with a dumbbell in each hand. Bend your elbows without moving the upper arms and lower slowly.": [
+    "exercise"
+  ],
+  "Lie face down on a bench set to about 45 degrees and let your arms hang straight with the bar. Bend your elbows without moving the upper arms and lower slowly.": [
+    "exercise"
   ],
   "Lie face down with the pad just above your heels. Bend your knees to bring it towards your buttocks and lower it slowly.": [
     "exercise"

@@ -70,6 +70,8 @@ public static class ExerciseDescriptions
         ["EZ-bar curl"] = "Hold the angled parts of the bar, which are easier on the wrists. Bring it up to your chest with your elbows at your sides and lower it slowly.",
         ["Preacher curl"] = "Rest your upper arms on the sloping pad. Lift the bar until your forearms are upright and lower it slowly until your arms are almost straight.",
         ["Incline dumbbell curl"] = "Sit back on a bench set to about 45 degrees and let your arms hang. Bend your elbows without moving the upper arms forward and lower slowly.",
+        ["EZ-bar spider curl"] = "Lie face down on a bench set to about 45 degrees and let your arms hang straight with the bar. Bend your elbows without moving the upper arms and lower slowly.",
+        ["Dumbbell spider curl"] = "Lie face down on a bench set to about 45 degrees and let your arms hang straight with a dumbbell in each hand. Bend your elbows without moving the upper arms and lower slowly.",
         ["Concentration curl"] = "Sit and rest your elbow on the inside of your thigh. Lift the dumbbell towards your shoulder, pause and lower it slowly.",
         ["Reverse curl"] = "Hold the bar with your palms facing down. Bend your elbows without moving the upper arms and lower the bar slowly.",
         ["Wrist curl"] = "Rest your forearms on your thighs or a bench with your palms up. Let the bar pull your wrists down and curl it up using only the wrists.",

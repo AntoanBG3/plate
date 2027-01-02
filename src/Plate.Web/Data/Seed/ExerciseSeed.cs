@@ -100,6 +100,8 @@ public static class ExerciseSeed
         E("EZ-bar curl", Barbell, Biceps, Forearms),
         E("Preacher curl", Barbell, Biceps),
         E("Incline dumbbell curl", Dumbbell, Biceps),
+        E("EZ-bar spider curl", Barbell, Biceps),
+        E("Dumbbell spider curl", Dumbbell, Biceps),
         E("Concentration curl", Dumbbell, Biceps),
         E("Reverse curl", Barbell, Forearms, Biceps),
         E("Wrist curl", Barbell, Forearms),
