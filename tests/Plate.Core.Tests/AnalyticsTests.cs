@@ -58,8 +58,17 @@ public class OneRepMaxTests
     [Theory]
     [InlineData(8, 5.5)]
     [InlineData(12, 9.5)]
-    public void A_rating_that_takes_a_set_past_twelve_reps_is_left_out(int reps, decimal rpe) =>
-        OneRepMax.Estimate(100, reps, rpe).Should().Be(OneRepMax.Estimate(100, reps));
+    public void A_rating_counts_up_to_twelve_reps(int reps, decimal rpe) =>
+        OneRepMax.Estimate(100, reps, rpe).Should().Be(OneRepMax.Estimate(100, 12));
+
+    [Fact]
+    public void One_more_rep_at_the_same_rating_never_lowers_the_estimate()
+    {
+        for (var rpe = Effort.Easiest; rpe <= Effort.Hardest; rpe += Effort.Step)
+        {
+            Enumerable.Range(1, 12).Select(reps => OneRepMax.Estimate(100, reps, rpe)!.Value).Should().BeInAscendingOrder($"at {rpe}");
+        }
+    }
 
     [Fact]
     public void The_best_set_is_the_best_with_its_rating() =>
