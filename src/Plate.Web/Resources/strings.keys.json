@@ -1398,6 +1398,7 @@
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Enter a valid number.": [
+    "src/Plate.Web/Controllers/TrainController.cs",
     "src/Plate.Web/Features/DecimalBinding.cs"
   ],
   "Enter a weekly rate for a cut or bulk.": [

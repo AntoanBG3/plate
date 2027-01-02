@@ -7,6 +7,7 @@ using Plate.Web.Features.Profile;
 using Plate.Web.Features.Training;
 using Plate.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Plate.Web.Controllers;
 
@@ -232,6 +233,7 @@ public class TrainController(
     [HttpPost("sets")]
     public async Task<IActionResult> LogSet(LogSetForm form, CancellationToken ct)
     {
+        if (!ModelState.IsValid) throw new ValidationException("Enter a valid number.");
         var set = await sessions.LogSetAsync(
             new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt, form.RepsRight),
             ct);
@@ -248,10 +250,13 @@ public class TrainController(
         }
 
         var rows = new List<SetBatchRowViewModel>(sets.Count);
-        foreach (var form in sets)
+        for (int i = 0; i < sets.Count; i++)
         {
+            var form = sets[i];
             try
             {
+                if (ModelState.GetFieldValidationState($"sets[{i}]") == ModelValidationState.Invalid)
+                    throw new ValidationException("Enter a valid number.");
                 var set = await sessions.LogSetAsync(
                     new LogSetInput(form.ClientId, form.SessionExerciseId, form.WeightKg ?? 0, form.Reps ?? 0, form.Rpe, form.IsWarmup, form.CompletedAt, form.RepsRight),
                     ct);
@@ -273,6 +278,7 @@ public class TrainController(
     [HttpPost("sets/{id:int}/update")]
     public async Task<IActionResult> UpdateSet(int id, decimal? weightKg, int? reps, int? repsRight, decimal? rpe, CancellationToken ct)
     {
+        if (!ModelState.IsValid) throw new ValidationException("Enter a valid number.");
         if (weightKg is null || reps is null)
         {
             throw new ValidationException("Fill in both numbers of the set.");
