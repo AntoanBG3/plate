@@ -111,6 +111,9 @@ public class SessionExercise : ISupersetItem
     /// <summary>Warm-up rows added in this session; a blank one shows for each beyond the warm-ups logged.</summary>
     public int WarmupSlots { get; set; }
 
+    /// <summary>The rungs of the warm-up ramp whose rows were removed, a bit each, so a reload leaves out the same ones.</summary>
+    public int WarmupRungsRemoved { get; set; }
+
     public decimal WeightIncrementKg { get; set; }
 
     /// <summary>Copied from the exercise too, so a workout keeps what its sets were counted in.</summary>

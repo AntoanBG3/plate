@@ -1604,5 +1604,7 @@
   "All sets hit {0} with reps to spare, +{1} kg": "Всички серии достигнаха {0} с повторения в запас, +{1} кг",
   "Hit {0} at the top weight with reps to spare, +{1} kg": "Достигна {0} с най-голямото тегло и повторения в запас, +{1} кг",
   "Weights by reps": "Тегла според повторенията",
-  "From your best in the last {0} days: {1} kg": "Според най-доброто ти от последните {0} дни: {1} кг"
+  "From your best in the last {0} days: {1} kg": "Според най-доброто ти от последните {0} дни: {1} кг",
+  "Warm-up sets": "Загряващи серии",
+  "Warm-up fills in lighter sets that lead up to your working weight.": "„Загрявка“ попълва по-леки серии, които водят до работното ти тегло."
 }

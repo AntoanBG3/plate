@@ -4,7 +4,6 @@
     var warmups = Ex.Sets.Where(s => s.IsWarmup).OrderBy(s => s.SetNumber).ToList();
     var working = Ex.Sets.Where(s => !s.IsWarmup).OrderBy(s => s.SetNumber).ToList();
     var blanks = Math.Max(0, Ex.WorkingSets - working.Count);
-    var warmupBlanks = Math.Max(0, Ex.WarmupSlots - warmups.Count);
     var name = L.Exercise(Ex.Exercise);
     var planned = Math.Max(Ex.WorkingSets, working.Count);
     var target = Model.TargetFor(working.Count);
@@ -112,10 +111,7 @@
             {
                 <partial name="_SetRow" model="SetRowViewModel.For(set)" />
             }
-            @for (var i = 0; i < warmupBlanks; i++)
-            {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, true, timed: Ex.IsTimed, unilateral: Ex.IsUnilateral)" />
-            }
+            <partial name="_SetRows" model="SetRowViewModel.BlankWarmups(Ex, Model.Ramp ?? [])" />
         </div>
         <div class="rows working" id="rows-@Ex.Id">
             @for (var i = 0; i < working.Count; i++)

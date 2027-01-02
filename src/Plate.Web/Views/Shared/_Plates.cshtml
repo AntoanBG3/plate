@@ -34,5 +34,15 @@
         <p class="headline num" data-total="@load.TotalKg.Kg()">@(load.Exact
             ? L["{0} kg in total", load.TotalKg.Kg()]
             : L["Closest you can load: {0} kg (you asked for {1})", load.TotalKg.Kg(), Model.TargetKg!.Value.Kg()])</p>
+        @if (Model.Ramp.Count > 0)
+        {
+            <h3 class="section-header plates-ramp-head">@L["Warm-up"]</h3>
+            <div class="list">
+                @foreach (var (set, warmup) in Model.Ramp)
+                {
+                    <div class="row plates-ramp num"><span>@set.WeightKg.Kg() × @set.Reps</span><span class="row-sub">@(warmup.PerSide.Count == 0 ? L["Just the bar"] : string.Join(" + ", warmup.PerSide.Select(p => p.Kg())))</span></div>
+                }
+            </div>
+        }
     }
 </div>

@@ -913,6 +913,9 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plates-result { padding: var(--s-4) 0 0; display: grid; gap: var(--s-2); }
 /* Plates as they look on the sleeve: big plates tall, small ones short, in IWF colours (25 red, 20 blue, 15 yellow,
    10 green, 5 white; the small change plates repeat them). Colours were checked for 4.5:1 text contrast. */
+.plates-ramp-head { margin-top: var(--s-4); }
+.plates-ramp { justify-content: space-between; }
+.plates-ramp .row-sub { margin: 0; }
 .plate-stack { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding-left: var(--s-4); position: relative; }
 .plate-stack::before { content: ""; position: absolute; left: 0; top: 50%; width: calc(100% - 4px); max-width: 100%; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--fill-strong); z-index: 0; }
 .plate {

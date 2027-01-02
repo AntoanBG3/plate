@@ -1529,6 +1529,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int?>("SupersetGroup")
                         .HasColumnType("integer");
 
+                    b.Property<int>("WarmupRungsRemoved")
+                        .HasColumnType("integer");
+
                     b.Property<int>("WarmupSlots")
                         .HasColumnType("integer");
 

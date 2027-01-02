@@ -4593,7 +4593,14 @@
   ],
   "Warm-up": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "wwwroot/js"
+  ],
+  "Warm-up fills in lighter sets that lead up to your working weight.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
+  "Warm-up sets": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "We recognized 1 food": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
