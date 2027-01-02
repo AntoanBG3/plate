@@ -1615,10 +1615,6 @@
   "Fish and seafood": [
     "enum"
   ],
-  "Fits what's left": [
-    "src/Plate.Core/Domain/FeatureSwitches.cs",
-    "src/Plate.Web/Views/Food/Index.cshtml"
-  ],
   "Fix it for me only": [
     "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
@@ -1658,6 +1654,10 @@
   "Food search": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Food suggestions": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Food today": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
@@ -1669,6 +1669,9 @@
   ],
   "For example: seat 4, neutral grip": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
+  "For the {0} kcal left": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "For {0} kg, measured on {1}.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"

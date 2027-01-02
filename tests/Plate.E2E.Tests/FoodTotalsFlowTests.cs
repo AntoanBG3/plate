@@ -6,7 +6,7 @@ using Plate.Core.Time;
 
 namespace Plate.E2E.Tests;
 
-/// <summary>"Fits what's left", the sheets behind the day's totals and the protein sort, on a phone (SPEC 7 Food).</summary>
+/// <summary>"Food suggestions", the sheets behind the day's totals and the protein sort, on a phone (SPEC 7 Food).</summary>
 public class FoodTotalsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
     private static readonly DateOnly Today = UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
@@ -40,9 +40,13 @@ public class FoodTotalsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/food");
 
         var card = page.Locator(".fd-fits");
-        (await card.Locator("summary .fd-meta").InnerTextAsync()).Should().StartWith("Пилешко филе на скара, Извара, Скир", "the names already answer the question");
+        (await card.Locator("summary .fd-meta").InnerTextAsync()).Should().StartWith("Пилешко филе на скара · Извара · Скир", "the names already answer the question");
         (await card.Locator("form").First.IsVisibleAsync()).Should().BeFalse("the card is folded, so the meals stay where they are");
+        var gaps = await page.EvaluateAsync<double[]>(
+            "() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.fd-fits').top - r('.fd-summary').bottom, r('.fd-meals').top - r('.fd-fits').bottom]; }");
+        gaps[0].Should().BeApproximately(gaps[1], 1, "it belongs neither to the totals nor to the meals");
         await card.Locator("summary").TapAsync();
+        (await card.Locator("summary .fd-meta").InnerTextAsync()).Should().NotContain("Извара", "the rows name the foods now").And.Contain(bulgarian ? "ккал" : "kcal");
         (await card.Locator("form").CountAsync()).Should().Be(4);
         var first = card.Locator("form").First;
         (await first.Locator("button").EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 36; }")).Should().BeTrue();

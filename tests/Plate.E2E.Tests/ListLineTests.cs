@@ -103,6 +103,10 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
             (await CheckAsync(phone, path)).Should().BePositive("{0} has rows", path);
         }
 
+        await phone.GoAsync("/settings/features");
+        var switches = FeatureSwitches.All.GroupBy(f => f.Group).Sum(g => g.Count() - 1);
+        (await CheckAsync(phone, "Features")).Should().Be(switches, "every switch but the first of its card has a line above it");
+
         // A search hides the first rows and leaves three.
         await phone.GoAsync("/train/exercises");
         await phone.Page.Locator("input[data-filter]").FillAsync("fly");

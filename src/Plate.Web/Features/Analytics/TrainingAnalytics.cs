@@ -58,7 +58,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
     /// <summary>
     /// The session's best e1RM per exercise that beats every earlier session's. One side at a time and both are compared
-    /// apart: an arm alone lifts less.
+    /// apart: an arm alone lifts less. So are workouts from before the first weigh-in, which leave the bodyweight out.
     /// </summary>
     public async Task<List<PersonalRecord>> RecordsAsync(WorkoutSession session, CancellationToken ct)
     {
@@ -76,16 +76,16 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
         var records = new List<PersonalRecord>();
         foreach (var group in session.Exercises.GroupBy(e => (e.ExerciseId, e.IsUnilateral)))
         {
-            var best = OneRepMax.Best(group.SelectMany(e => e.Sets).Select(ToLogged));
+            var load = group.First();
+            var best = OneRepMax.Best(group.SelectMany(e => e.Sets).Select(s => ToLogged(s).CountedAs(load.DumbbellLoad)));
             if (best is null)
             {
                 continue;
             }
 
-            var previous = earlier
-                .Where(s => (s.ExerciseId, s.Set.Load.IsUnilateral) == group.Key)
-                .Select(s => OneRepMax.Estimate(EffectiveLoad.For(s.Set), s.Set.WorkingReps, s.Set.Rpe))
-                .Max();
+            var previous = OneRepMax.Best(earlier
+                .Where(s => (s.ExerciseId, s.Set.Load.IsUnilateral) == group.Key && s.Set.Load.BodyweightKg is null == load.BodyweightKg is null)
+                .Select(s => s.Set.CountedAs(load.DumbbellLoad)));
 
             // The first time an exercise is done is not a record, just a baseline.
             if (previous is not null && Round(best.Value) > Round(previous.Value))
@@ -137,7 +137,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .ToListAsync(ct);
     }
 
-    /// <summary>Best e1RM per session for one exercise, oldest first, done the way it was last: one side at a time or both.</summary>
+    /// <summary>Best e1RM per session for one exercise, oldest first, done the way it was last, one side at a time or both, and in that workout's dumbbell weight.</summary>
     public async Task<List<E1rmPoint>> E1rmSeriesAsync(int exerciseId, CancellationToken ct)
     {
         var zone = await ZoneAsync(ct);
@@ -148,14 +148,14 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
                         s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral)) })
             .ToListAsync(ct);
 
-        var oneSided = rows.MaxBy(r => r.StartedAt)?.Set.Load.IsUnilateral;
+        var last = rows.MaxBy(r => r.StartedAt)?.Set.Load ?? default;
         return rows
-            .Where(r => r.Set.Load.IsUnilateral == oneSided)
+            .Where(r => r.Set.Load.IsUnilateral == last.IsUnilateral)
             .GroupBy(r => new { r.SessionId, r.StartedAt })
             .Select(g => new
             {
                 g.Key.StartedAt,
-                Best = OneRepMax.Best(g.Select(r => r.Set)),
+                Best = OneRepMax.Best(g.Select(r => r.Set.CountedAs(last.DumbbellLoad))),
             })
             .Where(x => x.Best is not null)
             .OrderBy(x => x.StartedAt)
@@ -165,8 +165,9 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
     /// <summary>What the account did with one exercise in its finished workouts (SPEC 5.2).</summary>
     /// <param name="oneSided">One side at a time or both; null for the way it was done last.</param>
+    /// <param name="load">How dumbbells count in the best and the heaviest; null as they did last.</param>
     /// <returns>And whether there are workouts done the other way, which aren't in it.</returns>
-    public async Task<(ExerciseHistory History, bool OtherWay)> HistoryAsync(Exercise exercise, bool? oneSided, CancellationToken ct)
+    public async Task<(ExerciseHistory History, bool OtherWay)> HistoryAsync(Exercise exercise, bool? oneSided, DumbbellLoad? load, CancellationToken ct)
     {
         var zone = await ZoneAsync(ct);
         var rows = await db.Sets
@@ -183,7 +184,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .OrderByDescending(g => g.Key.StartedAt).ThenByDescending(g => g.Key.SessionId)
             .Select(g => new DoneSets(Plate.Core.Time.UserClock.Today(g.Key.StartedAt, zone), g.Select(r => r.Set).ToList()))
             .ToList();
-        return (ExerciseHistory.Of(sessions, exercise.IsTimed, exercise.IsAssisted, Plate.Core.Time.UserClock.Today(time.GetUtcNow(), zone)), sameWay.Count < rows.Count);
+        return (ExerciseHistory.Of(sessions, exercise.IsTimed, exercise.IsAssisted, Plate.Core.Time.UserClock.Today(time.GetUtcNow(), zone), load), sameWay.Count < rows.Count);
     }
 
     /// <summary>Working sets per muscle for this ISO week and the one before, in the user's time zone.</summary>

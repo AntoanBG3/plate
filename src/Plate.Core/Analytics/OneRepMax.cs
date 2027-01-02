@@ -8,7 +8,7 @@ public static class OneRepMax
     public const int MaxReps = 12;
 
     /// <summary>Null outside 1 to 12 reps or without a positive weight.</summary>
-    /// <param name="rpe">Reps left in reserve count as done, as long as the sum stays within the 12 the formula is good for.</param>
+    /// <param name="rpe">Reps left in reserve count as done, up to the 12 the formula is good for.</param>
     public static decimal? Estimate(decimal weightKg, int reps, decimal? rpe = null)
     {
         if (reps < 1 || reps > MaxReps || weightKg <= 0)
@@ -16,8 +16,8 @@ public static class OneRepMax
             return null;
         }
 
-        var possible = reps + (rpe is { } rated ? Effort.InReserve(rated) : 0);
-        if (possible > MaxReps) possible = reps;
+        // Capped, not left out: 10 reps with 3 left must not be worth less than 9 with 3 left.
+        var possible = Math.Min(MaxReps, reps + (rpe is { } rated ? Effort.InReserve(rated) : 0));
         return possible == 1 ? weightKg : weightKg * (1 + possible / 30m);
     }
 

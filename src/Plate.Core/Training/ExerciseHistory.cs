@@ -1,4 +1,5 @@
 using Plate.Core.Analytics;
+using Plate.Core.Domain;
 
 namespace Plate.Core.Training;
 
@@ -19,12 +20,14 @@ public record ExerciseHistory(DatedValue? Best, DatedValue? Heaviest, IReadOnlyL
     public const int SessionCount = 8;
     public const int RecentDays = 90;
 
-    /// <param name="sessions">Newest first.</param>
-    public static ExerciseHistory Of(IReadOnlyList<DoneSets> sessions, bool timed, bool assisted, DateOnly today)
+    /// <param name="sessions">Newest first. They are listed as they were typed.</param>
+    /// <param name="load">How dumbbells count in the comparisons; null as in the newest session.</param>
+    public static ExerciseHistory Of(IReadOnlyList<DoneSets> sessions, bool timed, bool assisted, DateOnly today, DumbbellLoad? load = null)
     {
+        var counted = load ?? sessions.SelectMany(s => s.Sets).FirstOrDefault()?.Load.DumbbellLoad ?? DumbbellLoad.Total;
         // An own exercise can change between repetitions and time; sets of the other kind are listed but not compared.
         var oldestFirst = sessions.Reverse()
-            .Select(s => (s.Date, Sets: s.Sets.Where(x => x.Seconds is not null == timed && (timed || x.Reps > 0)).ToList()))
+            .Select(s => (s.Date, Sets: s.Sets.Where(x => x.Seconds is not null == timed && (timed || x.Reps > 0)).Select(x => x.CountedAs(counted)).ToList()))
             .ToList();
         var bests = oldestFirst
             .Select(s => (s.Date, Value: timed ? s.Sets.Max(x => (decimal?)x.Seconds) : OneRepMax.Best(s.Sets)))

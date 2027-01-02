@@ -169,12 +169,16 @@
 
 @if (Model.Fits is { Count: > 0 } fits)
 {
-    @* Folded, so the meals stay where they are; the names already say what fits. *@
+    @* Folded, so the meals stay where they are; the names already say what fits. Open, the rows name the foods, so the line says what they fit instead. *@
     <details class="fd-card fd-fits fold">
         <summary>
+            <span class="fd-fits-icon" aria-hidden="true">@Ui.Icon("food", "icon-sm")</span>
             <span class="fd-meal-text">
-                <h2 class="fd-meal-name">@L["Fits what's left"]</h2>
-                <span class="fd-meta"><span>@string.Join(", ", fits.Select(f => L.Entry(f.Food.Description)))</span></span>
+                <h2 class="fd-meal-name">@L["Food suggestions"]</h2>
+                <span class="fd-meta">
+                    <span class="fd-fits-names">@string.Join(" · ", fits.Select(f => L.Entry(f.Food.Description)))</span>
+                    <span class="fd-fits-left">@L["For the {0} kcal left", (targetKcal ?? 0) - kcal]</span>
+                </span>
             </span>
             @Ui.Icon("chevron", "row-chevron")
         </summary>
