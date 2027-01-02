@@ -16,6 +16,7 @@
 @section TopbarTrailing {
     @if (session.IsActive)
     {
+        <button type="button" class="topbar-action" data-pocket-lock aria-label="@L["Lock screen"]">@Ui.Icon("lock")</button>
         <form method="post" asp-antiforgery="true" action="/train/sessions/@session.Id/finish" data-confirm="@L["Finish this workout?"]" data-confirm-unlogged-one="@L["1 planned set isn't logged. Finish anyway?"]" data-confirm-unlogged-many="@L["{0} planned sets aren't logged. Finish anyway?"]" data-finish-workout data-confirm-action="@L["Finish"]" data-confirm-style="primary">
             <button type="submit" class="topbar-action">@L["Finish"]</button>
         </form>
@@ -154,5 +155,15 @@
             </div>
         </div>
         <div id="rest-live" class="sr-only" aria-live="assertive"></div>
+        @* Over everything while the phone is in a pocket, since the wake lock keeps its screen on. Held for a second it goes (session.js). *@
+        <button type="button" id="pocket-lock" class="pocket-lock" hidden>
+            <span class="pocket-rest num" data-rest-time>0:00</span>
+            <span class="pocket-hold">
+                <svg viewBox="0 0 88 88" aria-hidden="true"><circle class="track" cx="44" cy="44" r="40"/><circle class="bar" cx="44" cy="44" r="40" pathLength="1"/></svg>
+                @Ui.Icon("lock")
+            </span>
+            <span>@L["Hold to unlock"]</span>
+        </button>
+        <div id="rest-flash" class="rest-flash" aria-hidden="true" hidden></div>
     }
 }

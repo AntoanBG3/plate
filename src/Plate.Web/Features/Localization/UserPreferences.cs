@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 namespace Plate.Web.Features.Localization;
 
 /// <summary>The language and theme for this request: the account's choice when signed in, else the device's cookies.</summary>
-public record UserPreferences(Theme Theme, Language Language)
+/// <param name="Effort">The scale a set's effort is shown on, only ever the account's.</param>
+public record UserPreferences(Theme Theme, Language Language, EffortScale Effort = EffortScale.Rpe)
 {
     public static readonly UserPreferences Default = new(Theme.Dark, Language.English);
 
@@ -43,7 +44,7 @@ public class UserPreferencesMiddleware(RequestDelegate next)
             // Loads the whole profile, which the page then reuses (ProfileService keeps it for the request).
             if (await profiles.FindAsync(context.RequestAborted) is { } profile)
             {
-                prefs = new UserPreferences(profile.Theme, profile.Language);
+                prefs = new UserPreferences(profile.Theme, profile.Language, profile.EffortScale);
                 Remember(context.Response, context.Request.Cookies, prefs);
             }
         }

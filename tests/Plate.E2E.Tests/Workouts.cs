@@ -59,6 +59,32 @@ public static class Workouts
         return id;
     }
 
+    /// <summary>Finished workouts of one exercise, every other day, 1 kg heavier each time: 3 sets of 5, the last at 79 kg + <paramref name="count"/>.</summary>
+    public static async Task SeedWorkoutsAsync(this Phone phone, E2EFixture app, string exercise, int count, decimal? rpe = null)
+    {
+        var id = await app.UserIdAsync(phone);
+        var exerciseId = await app.ExerciseIdAsync(exercise);
+        await using var db = app.Db.CreateContext(id);
+        for (var i = 0; i < count; i++)
+        {
+            var started = DateTimeOffset.UtcNow.AddDays(-2 * (count - i));
+            db.Sessions.Add(new Plate.Core.Domain.WorkoutSession
+            {
+                UserId = id, StartedAt = started, EndedAt = started.AddHours(1),
+                Exercises =
+                [
+                    new Plate.Core.Domain.SessionExercise
+                    {
+                        ExerciseId = exerciseId, RepMin = 5, RepMax = 8, WorkingSets = 3, WeightIncrementKg = 2.5m, RestSeconds = 120,
+                        Sets = [.. Enumerable.Range(1, 3).Select(n => new Plate.Core.Domain.SetEntry { ClientId = Guid.NewGuid(), SetNumber = n, WeightKg = 80 + i, Reps = 5, Rpe = rpe, CompletedAt = started.AddMinutes(n * 3) })],
+                    },
+                ],
+            });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>Starts a session from the template and opens it. Returns the session id.</summary>
     public static async Task<int> StartSessionAsync(this Phone phone, int templateId)
     {

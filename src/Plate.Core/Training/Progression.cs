@@ -34,6 +34,9 @@ public static class Progression
     public const int TimedStepSeconds = 5;
     public const int TimedMaxSeconds = 120;
 
+    /// <summary>How much of the load two increments at once may be.</summary>
+    public const decimal MaxDoubleStepShare = 0.1m;
+
     /// <param name="recentSessions">This exercise's sets from the most recent previous sessions, newest first. Only the first two are used.</param>
     /// <returns>Null when there is no usable history.</returns>
     public static ProgressionSuggestion? Suggest(ProgressionRules rules, IReadOnlyList<IReadOnlyList<LoggedSet>> recentSessions)
@@ -121,13 +124,20 @@ public static class Progression
         // Progress: every planned working set was done, and those at the top weight reached the top of the range.
         if (atCeiling)
         {
-            var next = RoundNearest(lastWeight + increment, increment);
+            // Two steps when every set was rated easy, unless that is too big a jump for the load.
+            var easy = workingSets[0].All(s => s.Rpe <= Effort.Easy) && increment * 2 <= lastWeight * MaxDoubleStepShare;
+            var next = RoundNearest(lastWeight + (easy ? 2 : 1) * increment, increment);
+            var step = Kg(next - lastWeight);
             return new ProgressionSuggestion(
                 ProgressionKind.Progress,
                 WithLighter(Repeat(new SetTarget(next, rules.RepMin), topCount)),
-                rising
-                    ? new LocalText("Hit {0} at the top weight, +{1} kg", rules.RepMax, Kg(next - lastWeight))
-                    : new LocalText("All sets hit {0}, +{1} kg", rules.RepMax, Kg(next - lastWeight)));
+                (rising, easy) switch
+                {
+                    (true, true) => new LocalText("Hit {0} at the top weight with reps to spare, +{1} kg", rules.RepMax, step),
+                    (true, false) => new LocalText("Hit {0} at the top weight, +{1} kg", rules.RepMax, step),
+                    (false, true) => new LocalText("All sets hit {0} with reps to spare, +{1} kg", rules.RepMax, step),
+                    _ => new LocalText("All sets hit {0}, +{1} kg", rules.RepMax, step),
+                });
         }
 
         // Hold: same weight, one more rep than last time on each set.

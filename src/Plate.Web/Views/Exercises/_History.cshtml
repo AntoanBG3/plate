@@ -1,0 +1,72 @@
+@model ExerciseHistoryViewModel
+@{
+    var h = Model.History;
+    var timed = Model.Exercise.IsTimed;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // The year only once the day alone could mean two of them.
+    string Day(DateOnly date) => Ui.DayMonth(date) + (Model.Today.DayNumber - date.DayNumber > 300 ? $" {date.Year}" : "");
+    var spark = Sparkline.From(h.Series.Select(p => new Plate.Core.Nutrition.TrendPoint(p.Date, p.Value, p.Value)).ToList());
+}
+@* Loaded into the exercise sheet over a running workout, which stays as it was underneath (SPEC 7). *@
+<div class="sheet-head"><span></span><span class="sheet-title" id="exercise-sheet-title">@L.Exercise(Model.Exercise)</span><button type="button" class="sheet-close" data-sheet-close>@L["Done"]</button></div>
+@if (h.Sessions.Count == 0)
+{
+    <p class="subhead ex-history-empty">@(Model.OtherWay ? L["No finished workouts done this way yet."] : L["No finished workouts with this exercise yet."])</p>
+}
+else
+{
+    <div class="list ex-history">
+        @if (h.Best is { } best)
+        {
+            <div class="row">
+                <div class="row-main">
+                    <div>@(timed ? L["Longest hold"] : L["Estimated 1RM"])</div>
+                    <div class="metric-value num">@best.Value.Kg(1)<span class="metric-unit">@(timed ? L["s"] : L["kg"])</span></div>
+                    <div class="footnote">@Day(best.Date)</div>
+                </div>
+                @if (spark is not null)
+                {
+                    <svg class="spark" viewBox="0 0 128 52" role="img" aria-label="@L["The best of each of the last {0} workouts", h.Series.Count]">
+                        <path class="spark-area" d="@spark.Area"/>
+                        @foreach (var (x, y) in spark.Dots)
+                        {
+                            <circle class="spark-dot" cx="@x.ToString("0.#", inv)" cy="@y.ToString("0.#", inv)" r="2"/>
+                        }
+                        <path class="spark-line" d="@spark.Line"/>
+                    </svg>
+                }
+            </div>
+        }
+        @if (h.Heaviest is { } heaviest)
+        {
+            <div class="row">
+                <div class="row-main">@(Model.Exercise.IsAssisted ? L["Least help"] : L["Heaviest weight"])<div class="footnote">@Day(heaviest.Date)</div></div>
+                <span class="num"><b>@heaviest.Value.Kg()</b> @L["kg"]</span>
+            </div>
+        }
+    </div>
+    @if (Model.Loads is { Count: > 0 } loads)
+    {
+        <details class="list fold ex-loads">
+            <summary><span class="row-main">@L["Weights by reps"]<span class="footnote">@L["From your best in the last {0} days: {1} kg", Plate.Core.Training.ExerciseHistory.RecentDays, h.RecentBest!.Value.Kg(1)]</span></span>@Ui.Icon("chevron", "row-chevron")</summary>
+            @foreach (var load in loads)
+            {
+                <div class="row ex-load num"><span class="row-sub">@load.Percent%</span><span>@load.WeightKg.Kg() × @load.Reps</span></div>
+            }
+        </details>
+    }
+    <h3 class="section-header ex-history-head">@L["Last workouts"]</h3>
+    <div class="list">
+        @foreach (var session in h.Sessions)
+        {
+            <div class="row ex-history-row">
+                <span class="row-sub">@Day(session.Date)</span>
+                <span class="num">@Format.Sets(session.Sets, Model.ShowRpe ? Context.Preferences().Effort : null)</span>
+            </div>
+        }
+    </div>
+}
+@if (Model.OtherWay)
+{
+    <p class="section-footer ex-history-other">@L["Sets with one arm or leg and sets with both have a history each. This one is for the way chosen in this workout."]</p>
+}

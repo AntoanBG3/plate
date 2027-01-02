@@ -44,7 +44,7 @@ else
         <input type="hidden" name="sessionExerciseId" value="@Model.SessionExerciseId" />
         <input type="hidden" name="isWarmup" value="@(Model.IsWarmup ? "true" : "false")" />
         @* Swiping an empty row reveals Remove; the server drops the stored row and the empty answer takes it off the page. *@
-        <button type="button" class="set-delete" hx-post="/train/session-exercises/@Model.SessionExerciseId/slots/remove?warmup=@(Model.IsWarmup ? "true" : "false")" hx-target="closest form" hx-swap="outerHTML swap:180ms">@L["Remove"]</button>
+        <button type="button" class="set-delete" hx-post="/train/session-exercises/@Model.SessionExerciseId/slots/remove?warmup=@(Model.IsWarmup ? "true" : "false")@(Model.Rung is { } rung ? $"&rung={rung}" : "")" hx-target="closest form" hx-swap="outerHTML swap:180ms">@L["Remove"]</button>
         <div class="set-content">
             <span class="set-n" aria-hidden="true">@(Model.IsWarmup ? Ui.Icon("warmup", "icon-sm") : Model.Number)</span>
             <span class="set-last num" data-set-last>@Model.Last</span>

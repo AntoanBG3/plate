@@ -34,13 +34,15 @@ public record TodayViewModel(
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
     IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
     Plate.Core.Analysis.Recommendation? Advice = null,
-    bool SuggestWorkouts = true)
+    bool SuggestWorkouts = true,
+    int NextMinutes = 0)
 {
     /// <summary>A workout in progress or finished today shows also when the account has workouts hidden.</summary>
     public bool ShowWorkouts => SuggestWorkouts || ActiveSession is not null || DoneToday is { Count: > 0 };
 }
 
-public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
+/// <param name="Profile">Its default sets and rest fill the templates' empty fields in their length.</param>
+public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, UserProfile Profile);
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Shared">Other accounts use it too: a change counts for all of them, and it is unshared instead of deleted.</param>
@@ -57,10 +59,19 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
 /// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false, bool Unilateral = false, int? CarriedRight = null)
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false, bool Unilateral = false, int? CarriedRight = null, int? Rung = null)
 {
     public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, bool timed = false, bool unilateral = false) =>
         new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Timed: timed, Unilateral: unilateral);
+
+    /// <summary>The warm-up rows still to log: the ramp's rungs left, then empty ones.</summary>
+    public static IEnumerable<SetRowViewModel> BlankWarmups(SessionExercise exercise, IReadOnlyList<SetTarget> ramp)
+    {
+        var rungs = WarmupRamp.Left(ramp, exercise);
+        return Enumerable.Range(0, Math.Max(0, exercise.WarmupSlots - exercise.Sets.Count(s => s.IsWarmup)))
+            .Select(i => rungs.ElementAtOrDefault(i))
+            .Select(rung => Blank(exercise.Id, true, rung?.Target, exercise.IsTimed, exercise.IsUnilateral) with { Rung = rung?.Index });
+    }
 
     public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId, Timed: set.Seconds is not null, Unilateral: set.SessionExercise?.IsUnilateral == true || set.RepsRight != null);
 
@@ -76,6 +87,7 @@ public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Lo
 public record SetBatchRowViewModel(Guid ClientId, int Status, SetRowViewModel? Row, string? Error);
 
 /// <param name="LastTime">The previous session's working sets per session exercise, for the "Last time" line.</param>
+/// <param name="RampPlatesKg">The plates a warm-up ramp can be made of; null when ramps are off.</param>
 public record SessionViewModel(
     WorkoutSession Session,
     IReadOnlyDictionary<int, ProgressionSuggestion?> Suggestions,
@@ -84,7 +96,8 @@ public record SessionViewModel(
     IReadOnlyDictionary<int, IReadOnlyList<LoggedSet>> LastTime,
     string? LastWorkoutNote = null,
     bool RestAlerts = false,
-    bool TrackRpe = false)
+    bool TrackRpe = false,
+    IReadOnlyCollection<decimal>? RampPlatesKg = null)
 {
     /// <summary>The RPE column: while it is on in Settings, and in a finished workout that has ratings.</summary>
     public bool ShowRpe => TrackRpe || (!Session.IsActive && Session.Exercises.Any(e => e.Sets.Any(s => s.Rpe is not null)));
@@ -127,11 +140,13 @@ public record SessionViewModel(
         bool? folded = null)
     {
         var settings = Settings.GetValueOrDefault(exercise.ExerciseId);
+        var suggestion = Suggestions.GetValueOrDefault(exercise.Id);
+        var bar = PlateMath.BarFor(exercise.Exercise.Equipment, settings?.BarWeightKg, ProfileBarKg);
         return new ExerciseCardViewModel(
             exercise,
-            Suggestions.GetValueOrDefault(exercise.Id),
+            suggestion,
             settings?.Note,
-            PlateMath.BarFor(exercise.Exercise.Equipment, settings?.BarWeightKg, ProfileBarKg),
+            bar,
             IsFirst: index == 0,
             IsLast: index == Session.Exercises.Count - 1,
             LastTime: LastTime.GetValueOrDefault(exercise.Id),
@@ -140,7 +155,8 @@ public record SessionViewModel(
             InSuperset: inSuperset,
             CanLinkNext: canLinkNext,
             SupersetLetter: supersetLetter,
-            ShowRpe: ShowRpe);
+            ShowRpe: ShowRpe,
+            Ramp: Session.IsActive && RampPlatesKg is { } plates ? WarmupRamp.For(exercise, suggestion, bar, plates) : []);
     }
 
     public SupersetCardViewModel SupersetCardFor(SupersetBlock<SessionExercise> block, int startIndex, bool folded)
@@ -179,7 +195,8 @@ public record ExerciseCardViewModel(
     bool InSuperset = false,
     bool CanLinkNext = false,
     string? SupersetLetter = null,
-    bool ShowRpe = false)
+    bool ShowRpe = false,
+    IReadOnlyList<SetTarget>? Ramp = null)
 {
     /// <summary>The n-th working set (0-based) of the last session, as the Last column shows it.</summary>
     public string? LastFor(int index) =>
@@ -204,6 +221,15 @@ public record ExerciseCardViewModel(
     }
 }
 
+/// <summary>The exercise sheet inside a workout: what was done before (SPEC 7).</summary>
+public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe, decimal IncrementKg, bool OtherWay)
+{
+    /// <summary>Only where the estimate is of the weight entered: with bodyweight or a counterweight in it, or for a hold, it isn't.</summary>
+    public IReadOnlyList<LoadRow> Loads =>
+        History.RecentBest is { } best && Exercise is { IsTimed: false, IsAssisted: false, BodyweightShare: null } && Exercise.Equipment != Equipment.Bodyweight
+            ? LoadTable.For(best.Value, IncrementKg) : [];
+}
+
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
 public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes);
 
@@ -217,7 +243,8 @@ public record ProgressViewModel(
     Plate.Web.Features.Food.WeekCard? Week,
     IReadOnlyList<Plate.Core.Analysis.Recommendation> Recommendations);
 
-public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load);
+/// <param name="Ramp">The warm-up sets that lead up to the weight, each with its plates.</param>
+public record PlatesViewModel(int SessionExerciseId, decimal BarKg, decimal? TargetKg, PlateLoad? Load, IReadOnlyList<(SetTarget Set, PlateLoad Load)> Ramp);
 
 /// <param name="DefaultWorkingSets">The profile's default set count, used where an exercise leaves its own empty.</param>
 /// <param name="DefaultRestSeconds">The profile's rest time, used where an exercise leaves its own empty.</param>

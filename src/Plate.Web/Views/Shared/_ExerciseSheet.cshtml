@@ -1,8 +1,9 @@
-@* One sheet for per-exercise forms (Exercise settings). Menu items load its body with htmx and open it. *@
+@* One sheet for what belongs to one exercise: its history and its settings. Its body is loaded with htmx when it opens. *@
+<partial name="_RemoteSheetStatus" />
 <div class="sheet" id="exercise-sheet" hidden>
     <div class="sheet-scrim"></div>
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="exercise-sheet-title">
         <div class="sheet-grabber" aria-hidden="true"></div>
-        <div id="exercise-sheet-body"></div>
+        <div id="exercise-sheet-body" data-remote-sheet></div>
     </div>
 </div>

@@ -794,6 +794,21 @@
         }
     }
 
+    // The screen flashes with the beep, for a loud gym where the beep is missed (iOS has no vibration). app.css draws the
+    // three pulses, or one steady tint with reduced motion.
+    const FLASH_MS = 1200;
+    let flashTimer = 0;
+
+    function flash() {
+        const layer = document.getElementById("rest-flash");
+        if (!layer || document.visibilityState !== "visible") {
+            return;
+        }
+        clearTimeout(flashTimer);
+        layer.hidden = false;
+        flashTimer = setTimeout(() => { layer.hidden = true; }, FLASH_MS);
+    }
+
     // `card` is the exercise just logged; Next starts looking from it.
     function startRest(seconds, card) {
         if (!sessionActive || !seconds) {
@@ -986,6 +1001,7 @@
             state.beeped = true;
             write(REST_KEY, state);
             beep();
+            flash();
             const live = document.getElementById("rest-live");
             if (live) {
                 live.textContent = t("Rest over");
@@ -1286,6 +1302,70 @@
         }
     }
 
+    // ---- pocket lock: with the wake lock on, a phone in a pocket stays lit and gets taps ----
+    // A black layer takes every tap until one finger holds still on it for a second. app.css fills the ring meanwhile.
+
+    const UNLOCK_MS = 1000;
+    const UNLOCK_MOVE_PX = 24;
+    let unlocking = null; // { x, y, timer } of the finger holding
+
+    const pocketLock = () => document.getElementById("pocket-lock");
+
+    function cancelUnlock() {
+        if (unlocking) {
+            clearTimeout(unlocking.timer);
+            unlocking = null;
+            pocketLock()?.classList.remove("is-holding");
+        }
+    }
+
+    function unlockScreen() {
+        cancelUnlock();
+        const lock = pocketLock();
+        if (lock) {
+            lock.hidden = true;
+        }
+        document.querySelector("[data-pocket-lock]")?.focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", (event) => {
+        if (event.target.closest("[data-pocket-lock]") && pocketLock()) {
+            unlockAudio();
+            keepAwake();
+            pocketLock().hidden = false;
+            pocketLock().focus({ preventScroll: true });
+        } else if (event.detail === 0 && event.target.closest("#pocket-lock")) {
+            unlockScreen(); // the keyboard or a screen reader, neither of which a pocket presses
+        }
+    });
+    document.addEventListener("pointerdown", (event) => {
+        if (!event.target.closest("#pocket-lock")) {
+            return;
+        }
+        if (unlocking) {
+            cancelUnlock(); // a second finger is a pocket
+            return;
+        }
+        unlocking = { x: event.clientX, y: event.clientY, timer: setTimeout(unlockScreen, UNLOCK_MS) };
+        pocketLock().classList.add("is-holding");
+    });
+    document.addEventListener("pointermove", (event) => {
+        if (unlocking && Math.hypot(event.clientX - unlocking.x, event.clientY - unlocking.y) > UNLOCK_MOVE_PX) {
+            cancelUnlock();
+        }
+    });
+    ["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, cancelUnlock));
+    document.addEventListener("contextmenu", (event) => {
+        if (event.target.closest("#pocket-lock")) {
+            event.preventDefault();
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Tab" && pocketLock()?.hidden === false) {
+            event.preventDefault();
+        }
+    });
+
     // ---- start ----
 
     if (navigator.storage && navigator.storage.persist) {
@@ -1315,6 +1395,7 @@
         alertAtEnd();
         return () => {
             if (hold) endHold();
+            cancelUnlock();
             clearInterval(clockTimer);
             clockTimer = null;
             if (rowsObserver) {

@@ -66,6 +66,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     const barRing = makeTrackedRing();
     const bigRing = makeTrackedRing();
     const restLive = makeTrackedText("");
+    const flash = { hidden: true };
     const timerEl = {
         id: "rest-timer",
         hidden: true,
@@ -114,6 +115,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
             if (id === "rest-time") return restTime;
             if (id === "rest-sheet") return restSheetEl;
             if (id === "rest-live") return restLive;
+            if (id === "rest-flash") return flash;
             return null;
         },
         querySelector(sel) {
@@ -242,7 +244,7 @@ function harness({ reducedMotion = false, initialNow = 1_700_000_000_000 } = {})
     }
 
     return {
-        store, document, timerEl, restSheetEl, restSheetPanel, restTime, bigTime, barRing, bigRing, restLive,
+        store, document, timerEl, restSheetEl, restSheetPanel, restTime, bigTime, barRing, bigRing, restLive, flash,
         timeouts, rafs, hiddenSheets, alerts,
         activeTimeouts, activeRafs,
         dispatch, mountSession, seedRest, advanceBy, runFrame, resetWriteCounts,
@@ -379,6 +381,37 @@ test("reduced motion keeps even the open rest sheet at once a second", () => {
     unmount();
 });
 
+test("the screen flashes once when a rest ends in view", () => {
+    const h = harness();
+    h.seedRest(2);
+    const unmount = h.mountSession();
+    h.advanceBy(1900);
+    assert.equal(h.flash.hidden, true);
+    h.advanceBy(200);
+    assert.equal(h.flash.hidden, false);
+    h.advanceBy(1250);
+    assert.equal(h.flash.hidden, true, "it is over before the timer goes");
+    h.advanceBy(10_000);
+    assert.equal(h.flash.hidden, true);
+    unmount();
+});
+
+test("a rest that was skipped, or ended out of view, doesn't flash", () => {
+    const skipped = harness();
+    skipped.seedRest(2);
+    skipped.mountSession();
+    skipped.store.delete("gym.restTimer.v2.u1");
+    skipped.advanceBy(3000);
+    assert.equal(skipped.flash.hidden, true);
+
+    const away = harness();
+    away.seedRest(2);
+    away.mountSession();
+    away.document.visibilityState = "hidden";
+    away.advanceBy(3000);
+    assert.equal(away.flash.hidden, true);
+});
+
 test("backgrounding the tab while rest-sheet is open switches to timeout so the beep still fires at 0:00", () => {
     const h = harness();
     h.seedRest(2);
@@ -423,7 +456,7 @@ test("reaching 0:00 with rest-sheet open stops animation frames and auto-hides a
     h.runFrame(1010);
     assert.equal(h.restTime.textContent, "0:00");
     assert.equal(h.activeRafs().length, 0, "0:00 linger does not run rAF");
-    assert.equal(h.activeTimeouts().length, 1);
+    assert.equal(h.activeTimeouts().length, 2, "the linger and the end of the flash");
 
     // Advance past the 4-second linger.
     h.advanceBy(4100);

@@ -227,6 +227,9 @@
   "About notifications on this device": [
     "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
+  "About one side at a time": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "About partial values": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
@@ -447,7 +450,7 @@
   "Added: {0}": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
-  "Adds an optional field to every set for how hard it was, from 5 to 10. 10 means you couldn't do another rep, 8 that you had two left. It doesn't change the suggested weights.": [
+  "Adds an optional field to every set for how hard it was. Effort goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. Or enter the reps you had left, from 0 to 5. In the gym they are also called RPE and RIR.": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Admin": [
@@ -485,6 +488,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "All sets held {0} s. Add weight or pick a harder variation": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
+  "All sets hit {0} with reps to spare, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
   "All sets hit {0}, +{1} kg": [
@@ -837,7 +843,6 @@
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
-    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
@@ -847,7 +852,8 @@
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
-    "src/Plate.Web/Views/Shared/_Layout.cshtml"
+    "src/Plate.Web/Views/Shared/_Layout.cshtml",
+    "src/Plate.Web/Views/Shared/_RemoteSheetStatus.cshtml"
   ],
   "Cancel dictation": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1109,9 +1115,6 @@
   "Current": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
-  "Current exercise": [
-    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
-  ],
   "Custom exercises": [
     "src/Plate.Web/Views/Exercises/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -1282,6 +1285,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Done": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
@@ -1392,7 +1396,14 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "Effort": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
+  ],
+  "Effort 5–10": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Effort must be between 5 and 10 in steps of 0.5.": [
+    "src/Plate.Core/Training/SetRules.cs"
   ],
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
@@ -1467,6 +1478,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Estimated 1RM": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -1481,6 +1493,9 @@
   ],
   "Estimated one-rep max per session": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Every set gets reps for left and right, and the weight is what one side lifts. Suggestions, records and history are kept apart from the sets with both sides.": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Exercise": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -1688,6 +1703,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "From your best in the last {0} days: {1} kg": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "From your earlier logs": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -1810,6 +1828,9 @@
   "Hanging leg raise": [
     "exercise"
   ],
+  "Heaviest weight": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "Height": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -1830,9 +1851,13 @@
     "exercise"
   ],
   "History": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "Hit {0} at the top weight with reps to spare, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Hit {0} at the top weight, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -1884,6 +1909,9 @@
   ],
   "Hold the dumbbells with your palms facing each other, as you would hold a hammer. Bend your elbows without turning your hands and lower slowly.": [
     "exercise"
+  ],
+  "Hold to unlock": [
+    "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Hold yourself up on the parallel bars with straight arms. Lean slightly forward, lower yourself until your upper arms are level with the floor, and push back up.": [
     "exercise"
@@ -2065,6 +2093,9 @@
   "Last weigh-in: {0} kg on {1}": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Last workouts": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "Lat pulldown": [
     "exercise"
   ],
@@ -2076,6 +2107,9 @@
   ],
   "Layout and design": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Least help": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Leave empty to use your default of {0} kg.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -2147,7 +2181,10 @@
     "extra"
   ],
   "Loading…": [
-    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
+    "src/Plate.Web/Views/Shared/_RemoteSheetStatus.cshtml"
+  ],
+  "Lock screen": [
+    "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -2187,6 +2224,9 @@
   ],
   "Logging workouts": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Longest hold": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Look up": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2484,8 +2524,14 @@
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
+  "No finished workouts done this way yet.": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "No finished workouts in this period.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "No finished workouts with this exercise yet.": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "No food found in that text.": [
     "src/Plate.Web/Integrations/FakeFoodParser.cs",
@@ -2656,6 +2702,9 @@
   "Notifications work": [
     "src/Plate.Web/Features/Push/PushSubscriptions.cs"
   ],
+  "Now": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
+  ],
   "Nutrition table": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"
   ],
@@ -2707,12 +2756,19 @@
   "On these days": [
     "src/Plate.Web/Views/Settings/Notifications.cshtml"
   ],
+  "One arm at a time": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
+  "One leg at a time": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "One serving": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
   "One side at a time": [
-    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Only the chosen exercises count. The food and the weight are for the whole period.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
@@ -3043,13 +3099,6 @@
   "R": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
-  "RPE": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
-  ],
-  "RPE must be between 5 and 10 in steps of 0.5.": [
-    "src/Plate.Core/Training/SetRules.cs"
-  ],
   "Raised to the minimum for your sex.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -3060,6 +3109,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Rate by": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Rate can't be negative.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
@@ -3067,8 +3119,11 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
-  "Rate sets (RPE)": [
+  "Rate your effort": [
     "src/Plate.Core/Domain/FeatureSwitches.cs",
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Rated sets make the estimated 1RM more accurate. When every set reaches the top of its range with 3 or more reps left, the next workout can suggest twice the weight increase.": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Reached {0} reps without help": [
@@ -3210,6 +3265,10 @@
   ],
   "Reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Reps left": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
   ],
   "Reps must be between 0 and {0}.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -3508,6 +3567,9 @@
   ],
   "Sets count seconds instead of reps, like a plank.": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Sets with one arm or leg and sets with both have a history each. This one is for the way chosen in this workout.": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Settings": [
     "src/Plate.Web/Views/AdminUnlock/Unlock.cshtml",
@@ -4053,6 +4115,9 @@
   "The assistant took too long. Try again, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
   ],
+  "The best of each of the last {0} workouts": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "The calories don't add up from the macros.": [
     "extra"
   ],
@@ -4299,6 +4364,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml",
     "wwwroot/js"
+  ],
+  "This workout already has sets of it, so the change starts with the next one.": [
+    "src/Plate.Web/Controllers/ExercisesController.cs"
   ],
   "Tick at least one food to save.": [
     "src/Plate.Web/Controllers/FoodController.cs"
@@ -4551,7 +4619,14 @@
   ],
   "Warm-up": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "wwwroot/js"
+  ],
+  "Warm-up fills in lighter sets that lead up to your working weight.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
+  "Warm-up sets": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "We recognized 1 food": [
     "src/Plate.Web/Views/Food/Confirm.cshtml"
@@ -4633,6 +4708,9 @@
   ],
   "Weight when cooked": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "Weights by reps": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Welcome": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
@@ -4909,6 +4987,10 @@
   "Yours": [
     "src/Plate.Web/Views/Exercises/Index.cshtml"
   ],
+  "about {0} min": [
+    "src/Plate.Web/Views/Today/Index.cshtml",
+    "src/Plate.Web/Views/Train/Index.cshtml"
+  ],
   "aim {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -4941,6 +5023,9 @@
   ],
   "e.g. dinner out, the amounts are a guess": [
     "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "effort": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "fat": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -5005,6 +5090,7 @@
   ],
   "kg": [
     "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -5022,6 +5108,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "kg each": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "left": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "max {0}": [
@@ -5069,6 +5158,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "s": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"

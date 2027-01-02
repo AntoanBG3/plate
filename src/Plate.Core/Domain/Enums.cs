@@ -47,6 +47,13 @@ public enum Goal
     Bulk,
 }
 
+/// <summary>How the account enters and reads a set's effort: its RPE, or the reps left in reserve. Ratings are stored as RPE.</summary>
+public enum EffortScale
+{
+    Rpe,
+    Rir,
+}
+
 public enum Theme
 {
     Dark,

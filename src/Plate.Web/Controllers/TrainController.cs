@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using Plate.Core.Training;
 using Plate.Web.Features;
 using Plate.Core.Text;
@@ -23,7 +24,7 @@ public class TrainController(
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct)));
+        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct), await profiles.GetAsync(ct)));
 
     [HttpGet("plans")]
     public async Task<IActionResult> Plans(CancellationToken ct)
@@ -68,7 +69,8 @@ public class TrainController(
             guidance.LastTime,
             session.IsActive ? await sessions.LastTemplateNoteAsync(session, ct) : null,
             profile.RestAlerts,
-            profile.TrackRpe));
+            profile.TrackRpe,
+            profile.HiddenFeatures.Enabled(HiddenFeatures.WarmupRamp) ? profile.PlatesKg : null));
     }
 
     [HttpGet("sessions/{id:int}/summary")]
@@ -208,25 +210,47 @@ public class TrainController(
             ?? throw new NotFoundException();
         var target = typed ? weight : weight ?? await sessions.LastWorkingWeightAsync(id, ct) ?? suggested;
         var load = target is > 0 and <= SetRules.MaxWeightKg ? PlateMath.PerSide(target.Value, bar, profile.PlatesKg) : null;
-        return PartialView("_Plates", new PlatesViewModel(id, bar, target, load));
+        var ramp = load is { BelowBar: false } && WarmupRamp.Leads(exercise) && profile.HiddenFeatures.Enabled(HiddenFeatures.WarmupRamp)
+            ? WarmupRamp.For(target!.Value, bar, profile.PlatesKg, exercise.WeightIncrementKg) : [];
+        return PartialView("_Plates", new PlatesViewModel(id, bar, target, load, ramp.Select(r => (r, PlateMath.PerSide(r.WeightKg, bar, profile.PlatesKg))).ToList()));
     }
 
-    /// <summary>Adds an empty row for an extra working set or a warmup, stored on the session exercise; htmx appends it.</summary>
+    /// <summary>
+    /// Adds an empty row for an extra working set or a warmup, stored on the session exercise; htmx appends it. The first
+    /// warm-up brings the whole ramp when the working weight is known (SPEC 5.16).
+    /// </summary>
     [HttpPost("session-exercises/{id:int}/slots")]
     public async Task<IActionResult> AddSlot(int id, bool warmup, CancellationToken ct)
     {
-        var exercise = await sessions.AddSlotAsync(id, warmup, ct);
+        if (warmup)
+        {
+            var ramp = await RampAsync(id, ct);
+            var (warmed, added) = await sessions.AddSlotAsync(id, true, ct, ramp.Count);
+            return PartialView("_SetRows", SetRowViewModel.BlankWarmups(warmed, ramp).TakeLast(added).ToList());
+        }
 
         // An extra working set starts from the last one logged.
-        var last = warmup ? null : exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
+        var (exercise, _) = await sessions.AddSlotAsync(id, false, ct);
+        var last = exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
         var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Amount);
-        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed, exercise.IsUnilateral) with { Carried = target is not null, CarriedRight = last?.RepsRight });
+        return PartialView("_SetRow", SetRowViewModel.Blank(id, false, target, exercise.IsTimed, exercise.IsUnilateral) with { Carried = target is not null, CarriedRight = last?.RepsRight });
+    }
+
+    /// <summary>The same ramp the session page draws for this exercise.</summary>
+    private async Task<IReadOnlyList<SetTarget>> RampAsync(int id, CancellationToken ct)
+    {
+        var profile = await profiles.GetAsync(ct);
+        if (!profile.HiddenFeatures.Enabled(HiddenFeatures.WarmupRamp)) return [];
+        var (exercise, _, _, suggestion) = await analytics.SuggestionInputsAsync(id, ct);
+        if (!exercise.Session.IsActive) return [];
+        var bar = PlateMath.BarFor(exercise.Exercise.Equipment, (await settings.GetAsync(exercise.ExerciseId, ct))?.BarWeightKg, profile.BarWeightKg);
+        return WarmupRamp.For(exercise, suggestion, bar, profile.PlatesKg);
     }
 
     /// <summary>Removes an empty row (swiped away). An empty response takes the row off the page; 400 when it can't go.</summary>
     [HttpPost("session-exercises/{id:int}/slots/remove")]
-    public async Task<IActionResult> RemoveSlot(int id, bool warmup, CancellationToken ct) =>
-        await sessions.RemoveSlotAsync(id, warmup, ct)
+    public async Task<IActionResult> RemoveSlot(int id, bool warmup, int? rung, CancellationToken ct) =>
+        await sessions.RemoveSlotAsync(id, warmup, ct, rung)
             ? Content("")
             : throw new ValidationException(warmup ? "There is no empty warm-up row to remove." : "An exercise keeps at least one set.");
 

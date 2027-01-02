@@ -82,6 +82,10 @@ public class FoodTotalsFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await page.Locator(".fd-opens .info-btn").TapAsync();
         await page.Locator(".fd-opens .info-popover.is-open").WaitForAsync();
         (await page.Locator("#made-of-fiber").IsVisibleAsync()).Should().BeFalse();
+        await phone.AnimationsDoneAsync(".fd-opens .info-popover");
+        (await page.Locator(".fd-opens .info-popover").EvaluateAsync<bool>(
+            "p => { const r = p.getBoundingClientRect(); return [0.1, 0.3, 0.5, 0.7, 0.9].every(y => [0.1, 0.5, 0.9].every(x => p.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)))); }"))
+            .Should().BeTrue("the rows under the explanation stay under it");
         await page.Keyboard.PressAsync("Escape");
         await page.Locator(".fd-opens .info-popover").WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Hidden });
 

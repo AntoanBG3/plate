@@ -186,6 +186,54 @@ public class ProgressionTests
             .Sets[0].WeightKg.Should().Be(deloaded);
     }
 
+    private static IReadOnlyList<LoggedSet> Rated(params (decimal Kg, int Reps, decimal? Rpe)[] sets) =>
+        sets.Select(s => new LoggedSet(s.Kg, s.Reps, Rpe: s.Rpe)).ToList();
+
+    [Fact]
+    public void Reps_to_spare_on_every_set_add_two_increments()
+    {
+        var s = Suggest(Rules, Rated((80, 12, 7), (80, 12, 6.5m), (80, 13, 7)))!;
+
+        s.Kind.Should().Be(ProgressionKind.Progress);
+        s.Sets.Should().OnlyContain(t => t.WeightKg == 85 && t.Reps == 8);
+        s.Reason.ToString().Should().Be("All sets hit 12 with reps to spare, +5 kg");
+    }
+
+    [Fact]
+    public void One_harder_or_unrated_set_adds_one_increment()
+    {
+        foreach (var rpe in new decimal?[] { 7.5m, null })
+        {
+            var s = Suggest(Rules, Rated((80, 12, 7), (80, 12, 7), (80, 12, rpe)))!;
+            s.Sets.Should().OnlyContain(t => t.WeightKg == 82.5m);
+            s.Reason.ToString().Should().Be("All sets hit 12, +2.5 kg");
+        }
+    }
+
+    [Theory]
+    [InlineData(50, 55)]   // 5 kg is the tenth it may be
+    [InlineData(47.5, 50)] // and here more than that
+    public void Two_increments_are_at_most_a_tenth_of_the_load(decimal weight, decimal next) =>
+        Suggest(Rules, Rated((weight, 12, 6), (weight, 12, 6), (weight, 12, 6)))!.Sets.Should().OnlyContain(t => t.WeightKg == next);
+
+    [Fact]
+    public void Rising_weights_add_two_increments_when_the_lighter_sets_were_easy_too()
+    {
+        var easy = Suggest(Rules, Rated((60, 12, 5), (70, 12, 6), (80, 12, 7)))!;
+        easy.Sets.Should().Equal(new SetTarget(60, 12), new SetTarget(70, 12), new SetTarget(85, 8));
+        easy.Reason.ToString().Should().Be("Hit 12 at the top weight with reps to spare, +5 kg");
+
+        Suggest(Rules, Rated((60, 12, 8), (70, 12, 7), (80, 12, 7)))!.Sets[^1].WeightKg.Should().Be(82.5m);
+    }
+
+    [Fact]
+    public void A_rating_alone_neither_deloads_nor_progresses()
+    {
+        var hard = Rated((80, 9, 10), (80, 9, 10), (80, 9, 10));
+        Suggest(Rules, hard, hard)!.Should().BeEquivalentTo(Suggest(Rules, Sets((80, 9), (80, 9), (80, 9))));
+        Suggest(Rules, Rated((80, 9, 5), (80, 9, 5), (80, 9, 5)))!.Kind.Should().Be(ProgressionKind.Hold);
+    }
+
     [Fact]
     public void Hold_rounds_an_odd_weight_to_the_nearest_increment()
     {

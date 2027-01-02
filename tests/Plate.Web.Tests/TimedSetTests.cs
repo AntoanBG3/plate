@@ -57,10 +57,10 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
         (await client.GetStringAsync($"/progress?exercise={plank}")).Should().NotContain("1 to 12 reps");
 
         await s.Sessions.FinishAsync(slot.SessionId, default);
-        (await client.GetStringAsync($"/train/sessions/{slot.SessionId}/summary")).Should().Contain("45 s").And.NotContain("0 × 0");
+        WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{slot.SessionId}/summary")).Should().Contain("45\u00a0s").And.NotContain("0\u00a0×\u00a00");
         var next = await StartWithAsync(s, plank);
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{next.SessionId}"));
-        page.Should().Contain("Hold each set 5 s longer").And.Contain("data-suggested=\"50\"").And.Contain("Last time: 45 s").And.NotContain("8–12 reps");
+        page.Should().Contain("Hold each set 5 s longer").And.Contain("data-suggested=\"50\"").And.Contain("Last time: 45\u00a0s").And.NotContain("8–12 reps");
         (await client.GetStringAsync($"/train/exercises/{plank}/settings")).Should().Contain("ex-note").And.NotContain("ex-increment");
     }
 
@@ -82,7 +82,7 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
 
         var next = await StartWithAsync(s, plank);
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{next.SessionId}"));
-        page.Should().Contain("data-suggested=\"45\"").And.Contain("Hold each set 5 s longer").And.Contain("Last time: 0 × 40");
+        page.Should().Contain("data-suggested=\"45\"").And.Contain("Hold each set 5 s longer").And.Contain("Last time: 0\u00a0×\u00a040");
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
 
         var next = await StartWithAsync(s, plank);
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/train/sessions/{next.SessionId}"));
-        page.Should().Contain("Last time: 0 × 45").And.Contain("aria-label=\"Seconds\"").And.NotContain("s longer");
+        page.Should().Contain("Last time: 0\u00a0×\u00a045").And.Contain("aria-label=\"Seconds\"").And.NotContain("s longer");
     }
 
     [Fact]
@@ -194,7 +194,9 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
     [Fact]
     public void A_set_reads_in_one_line()
     {
-        Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), rpe: true).Should().Be("80 × 8 @8.5");
+        Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), EffortScale.Rpe).Should().Be("80 × 8 @8.5");
+        Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), EffortScale.Rir).Should().Be("80 × 8 (1.5 left)");
+        Format.Set(new LoggedSet(80, 8), EffortScale.Rir).Should().Be("80 × 8");
         Format.Set(new LoggedSet(80, 8, Rpe: 8.5m)).Should().Be("80 × 8");
         Format.Set(new LoggedSet(0, 0, Seconds: 45)).Should().Be("45 s");
         Format.Set(new LoggedSet(10, 0, Seconds: 45)).Should().Be("10 × 45 s");

@@ -1529,6 +1529,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int?>("SupersetGroup")
                         .HasColumnType("integer");
 
+                    b.Property<int>("WarmupRungsRemoved")
+                        .HasColumnType("integer");
+
                     b.Property<int>("WarmupSlots")
                         .HasColumnType("integer");
 
@@ -1664,6 +1667,9 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool?>("OneSided")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("WeightIncrementKg")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
@@ -1720,6 +1726,11 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EffortScale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<string>("Goal")
                         .IsRequired()

@@ -16,10 +16,12 @@ On first sign-in, fill in your profile and goal to get starting targets. If the 
 
 Open **Train** and pick a starting plan, create a template, or start a freestyle session. Filter exercises by equipment or muscle, or add your own. The next time you open **Today**, you can start the suggested workout or resume the one in progress.
 
-- **Choose a weight.** Each exercise shows your last sets alongside the suggested weight and reps. For example, with three sets of 6–10 reps, Plate suggests adding reps until all three reach 10, then increasing the load. See the [progression rules](../SPEC.md#51-progression-double-progression) for mixed weights and deloads.
+- **Choose a weight.** Each exercise shows your last sets alongside the suggested weight and reps. For example, with three sets of 6–10 reps, Plate suggests adding reps until all three reach 10, then increasing the load. See the [progression rules](../SPEC.md#51-progression-double-progression) for mixed weights and deloads. Tap the exercise's name for its history, your best estimated 1RM and weights for fewer or more reps.
+- **Use one arm or both.** For dumbbell, cable and machine exercises, turn on **One arm at a time** in **Exercise settings**, in the exercise's menu. Each set then has reps for left and right, and its own suggestions and history.
+- **Warm up.** When a weight is suggested, **Warm-up** adds lighter sets that lead up to it. Swipe away the ones you don't want.
 - **Log the set.** Change the suggested numbers if needed and tap the circle. For a timed exercise such as a plank, start the timer and tap to record the elapsed seconds. You can edit a set after logging it.
-- **Rest between sets.** The timer shows the next set. For a superset, it starts after the round. Change the default rest time or turn on perceived effort ratings (RPE) in **Settings → Training**.
-- **Calculate plates.** Set your bar weight and available plates in **Settings → Training**. Use **Plates** on a barbell exercise to see what goes on each side. You can override the bar weight for a particular exercise.
+- **Rest between sets.** The timer shows the next set. For a superset, it starts after the round. Change the default rest time or turn on rating your effort (RPE, or the reps you had left) in **Settings → Training**. The screen flashes when the rest is over. Tap the lock at the top before you put the phone in a pocket, and hold it for a second to unlock.
+- **Calculate plates.** Set your bar weight and available plates in **Settings → Training**. Use **Plates** on a barbell exercise to see the loaded bar. You can override the bar weight for a particular exercise.
 
 Finish the workout to see new records. Add a note to a template workout and Plate will show it the next time you use that template. If you only track food, you can hide the workout section on **Today** in **Settings → Training**.
 

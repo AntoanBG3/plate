@@ -212,7 +212,9 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     public const int MaxWarmupSlots = 10;
 
     /// <summary>Adds an empty working-set or warm-up row to a session exercise. Stored, so a reload keeps it (SPEC 7).</summary>
-    public async Task<SessionExercise> AddSlotAsync(int sessionExerciseId, bool warmup, CancellationToken ct)
+    /// <param name="ramp">How many rows the whole warm-up ramp has: the first warm-up added brings them all.</param>
+    /// <returns>The exercise and how many rows it got.</returns>
+    public async Task<(SessionExercise Exercise, int Added)> AddSlotAsync(int sessionExerciseId, bool warmup, CancellationToken ct, int ramp = 0)
     {
         var exercise = await GetExerciseAsync(sessionExerciseId, ct);
         var logged = exercise.Sets.Count(s => s.IsWarmup == warmup);
@@ -223,17 +225,26 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             throw new ValidationException(new Plate.Core.Text.LocalText("This exercise already has {0} rows of this kind.", max));
         }
 
-        if (warmup) exercise.WarmupSlots = current + 1;
-        else exercise.WorkingSets = current + 1;
+        var added = 1;
+        if (!warmup)
+        {
+            exercise.WorkingSets = current + 1;
+        }
+        else
+        {
+            if (current == 0 && ramp > 0) (added, exercise.WarmupRungsRemoved) = (ramp, 0);
+            exercise.WarmupSlots = current + added;
+        }
 
         await db.SaveChangesAsync(ct);
-        return exercise;
+        return (exercise, added);
     }
 
     /// <summary>
     /// Removes one empty row. False when every row of that kind holds a logged set, or when it would leave no working set.
     /// </summary>
-    public async Task<bool> RemoveSlotAsync(int sessionExerciseId, bool warmup, CancellationToken ct)
+    /// <param name="rung">Which rung of the warm-up ramp the row was, if any.</param>
+    public async Task<bool> RemoveSlotAsync(int sessionExerciseId, bool warmup, CancellationToken ct, int? rung = null)
     {
         var exercise = await GetExerciseAsync(sessionExerciseId, ct);
         var logged = exercise.Sets.Count(s => s.IsWarmup == warmup);
@@ -245,6 +256,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         if (warmup)
         {
             exercise.WarmupSlots--;
+            if (rung is >= 0 and < MaxWarmupSlots) exercise.WarmupRungsRemoved |= 1 << rung.Value;
         }
         else
         {
@@ -343,6 +355,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
                 .ExecuteDeleteAsync(ct);
             item.ExerciseId = exercise.Id;
             item.WeightIncrementKg = increment;
+            item.WarmupRungsRemoved = 0;
             Snapshot(item, exercise, settings, weight);
             await db.SaveChangesAsync(ct);
             return (item.SessionId, item.Id);
@@ -588,14 +601,40 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             .Select(b => (decimal?)b.WeightKg).FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>
+    /// Counts an exercise in the running workout one side at a time or both, as its settings now say, so the choice made
+    /// before its first set counts at once.
+    /// </summary>
+    /// <returns>False when it has sets logged the other way; those and the rest of its card stay as they are.</returns>
+    public async Task<bool> ApplySidesAsync(int exerciseId, CancellationToken ct)
+    {
+        var settings = (await SettingsAsync([exerciseId], ct)).GetValueOrDefault(exerciseId);
+        var items = await db.SessionExercises.Include(e => e.Exercise).Include(e => e.Sets)
+            .Where(e => e.ExerciseId == exerciseId && e.Session.EndedAt == null)
+            .ToListAsync(ct);
+        var changed = items.Where(e => e.IsUnilateral != Sides.OneAtATime(e.Exercise, settings)).ToList();
+        foreach (var item in changed.Where(e => e.Sets.Count == 0))
+        {
+            // As in a swap: an undo can't put a set counted the other way back under it.
+            await db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+                .Where(s => s.SessionExerciseId == item.Id && s.DeletedAt != null)
+                .ExecuteDeleteAsync(ct);
+            item.IsUnilateral = Sides.OneAtATime(item.Exercise, settings);
+            item.DumbbellLoad = Sides.Load(item.Exercise, settings);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return changed.All(e => e.Sets.Count == 0);
+    }
+
     private static SessionExercise Snapshot(SessionExercise item, Exercise exercise, UserExerciseSettings? settings, decimal? weight)
     {
         item.IsTimed = exercise.IsTimed;
         item.BodyweightShare = exercise.BodyweightShare;
         item.BodyweightKg = exercise.BodyweightShare == null ? null : weight;
         item.IsAssisted = exercise.IsAssisted;
-        item.IsUnilateral = exercise.IsUnilateral;
-        item.DumbbellLoad = exercise.Equipment == Equipment.Dumbbell ? settings?.DumbbellLoad ?? exercise.DumbbellLoad : DumbbellLoad.Total;
+        item.IsUnilateral = Sides.OneAtATime(exercise, settings);
+        item.DumbbellLoad = Sides.Load(exercise, settings);
         return item;
     }
 

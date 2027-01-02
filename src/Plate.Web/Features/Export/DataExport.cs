@@ -65,7 +65,7 @@ public class DataExport(AppDbContext db)
             "activity_level", "language", "theme", "cut_started_on", "diet_break_until",
             "cut_check_dismissed_until", "bar_weight_kg", "plates_kg", "changelog_seen_at_utc", "onboarded_at_utc",
             "last_diet_break_started_on", "last_diet_break_ended_on", "goal_weight_kg", "goal_changed_on",
-            "weigh_in_reminder", "weigh_in_reminder_time", "weigh_in_reminder_days", "weigh_in_reminded_on", "rest_alerts", "hidden_features");
+            "weigh_in_reminder", "weigh_in_reminder_time", "weigh_in_reminder_days", "weigh_in_reminded_on", "rest_alerts", "hidden_features", "effort_scale");
         await foreach (var p in db.Profiles.AsNoTracking().AsAsyncEnumerable().WithCancellation(ct))
         {
             await csv.RowAsync([p.DisplayName, p.TimeZoneId, p.Sex?.ToString(), p.HeightCm, p.BirthYear, p.InitialMaintenanceKcal,
@@ -73,7 +73,7 @@ public class DataExport(AppDbContext db)
                 p.ActivityLevel, p.Language, p.Theme, p.CutStartedOn, p.DietBreakUntil,
                 p.CutCheckDismissedUntil, p.BarWeightKg, string.Join(";", p.PlatesKg.Select(kg => kg.ToString("G29", System.Globalization.CultureInfo.InvariantCulture))),
                 p.ChangelogSeenAt, p.OnboardedAt, p.LastDietBreakStartedOn, p.LastDietBreakEndedOn, p.GoalWeightKg, p.GoalChangedOn,
-                p.WeighInReminder, p.WeighInReminderTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), p.WeighInReminderDays.ToString(), p.WeighInRemindedOn, p.RestAlerts, (int)p.HiddenFeatures], ct);
+                p.WeighInReminder, p.WeighInReminderTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), p.WeighInReminderDays.ToString(), p.WeighInRemindedOn, p.RestAlerts, (int)p.HiddenFeatures, p.EffortScale], ct);
         }
     }
 
@@ -246,15 +246,15 @@ public class DataExport(AppDbContext db)
 
     private async Task ExerciseSettingsAsync(Csv csv, CancellationToken ct)
     {
-        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg", "dumbbell_load");
+        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg", "dumbbell_load", "one_sided");
         var settings = (from s in db.ExerciseSettings.AsNoTracking()
                         join e in db.Exercises.AsNoTracking() on s.ExerciseId equals e.Id
                         orderby s.ExerciseId
-                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad })
+                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad, s.OneSided })
             .AsAsyncEnumerable().WithCancellation(ct);
         await foreach (var s in settings)
         {
-            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad], ct);
+            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad, s.OneSided], ct);
         }
     }
 

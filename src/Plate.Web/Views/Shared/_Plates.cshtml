@@ -19,20 +19,32 @@
     }
     else
     {
-        <p class="footnote">@L["Bar {0} kg", Model.BarKg.Kg()] · @L["Per side"]</p>
-        <div class="plate-stack">
-            @if (load.PerSide.Count == 0)
+        <p class="footnote">@(load.PerSide.Count == 0 ? L["Just the bar"] : L["Bar {0} kg", Model.BarKg.Kg()])</p>
+        @* The bar from the front with both sides loaded, the heaviest plates innermost. *@
+        <div class="barbell num" role="img" aria-label="@L["Per side"]: @(load.PerSide.Count == 0 ? L["Just the bar"] : string.Join(" + ", load.PerSide.Select(p => p.Kg())))">
+            @foreach (var side in new[] { "left", "right" })
             {
-                <span class="subhead">@L["Just the bar"]</span>
-            }
-            @foreach (var plate in load.PerSide)
-            {
-                <span class="plate num" data-plate="@plate.Kg()">@plate.Kg()</span>
+                <div class="barbell-side is-@side">
+                    @foreach (var plate in load.PerSide)
+                    {
+                        <span class="plate" data-plate="@plate.Kg()" style="--kg: @plate.Kg()"><span>@plate.Kg()</span></span>
+                    }
+                </div>
             }
         </div>
         @* One line: the total when it is exact, else what can be loaded and what was asked for. *@
         <p class="headline num" data-total="@load.TotalKg.Kg()">@(load.Exact
             ? L["{0} kg in total", load.TotalKg.Kg()]
             : L["Closest you can load: {0} kg (you asked for {1})", load.TotalKg.Kg(), Model.TargetKg!.Value.Kg()])</p>
+        @if (Model.Ramp.Count > 0)
+        {
+            <h3 class="section-header plates-ramp-head"><span>@L["Warm-up"]</span><span>@L["Per side"]</span></h3>
+            <div class="list">
+                @foreach (var (set, warmup) in Model.Ramp)
+                {
+                    <div class="row plates-ramp num"><span>@set.WeightKg.Kg() × @set.Reps</span><span class="row-sub">@(warmup.PerSide.Count == 0 ? L["Just the bar"] : string.Join(" + ", warmup.PerSide.Select(p => p.Kg())))</span></div>
+                }
+            </div>
+        }
     }
 </div>

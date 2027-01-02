@@ -591,6 +591,8 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 /* A total's row opens what it is made of. The button lies under the row's text, so a press tints behind it; it fills the
    space between the rows, which makes it high enough to tap. */
 .fd-opens { position: relative; isolation: isolate; }
+/* Each row is a layer of its own, so the one with a ? goes over the rows after it, or they are drawn on its popover. */
+.fd-opens:has(.info-wrap) { z-index: 1; }
 .fd-open { position: absolute; z-index: -1; inset: calc(var(--s-3) / -2) calc(-1 * var(--s-2)); border-radius: var(--r-sm); }
 .fd-open:is(:active, .is-pressed) { background: var(--fill); }
 .fd-opens > .fd-open ~ * { pointer-events: none; }
@@ -869,6 +871,21 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .ex-head .icon-btn { margin: -7px -8px 0 0; }
 .ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
 /* A session's exercises: the name inside its card. */
+/* The name opens the exercise's history. Its text stays where a plain heading had it; the tap area reaches past it. */
+.ex-name-btn { position: relative; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; }
+.ex-name-btn::before { content: ""; position: absolute; inset: -12px -8px; }
+.ex-history-head { margin-top: var(--s-5); }
+.ex-history-empty { margin: var(--s-3) 0 var(--s-5); }
+.ex-history .metric-value { margin: 6px 0 4px; }
+/* On a narrow phone the chart gives way, not the number. */
+.ex-history .row-main { min-width: min-content; }
+.ex-history .spark { flex: 0 1 128px; min-width: 0; margin-right: 3px; }
+.ex-loads { margin-top: var(--s-3); }
+.ex-loads > summary { padding-block: var(--s-2); }
+.ex-loads .footnote { display: block; }
+:is(.ex-history-row, .ex-load) { align-items: baseline; font-size: var(--text-subhead); }
+:is(.ex-history-row, .ex-load) .row-sub { flex: none; min-width: 5.5em; margin: 0; }
+.ex-history-row .num { min-width: 0; overflow-wrap: anywhere; }
 .ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
 .ex-card .ex-head > div:first-child { padding-top: var(--s-1); }
 /* Its middle on the middle of the name's first line. */
@@ -887,7 +904,9 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choices-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
 /* When to remind is asked only while the reminder is on. */
-.list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when] { display: none; }
+.list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when],
+.list:has([name="trackRpe"]:not(:checked)) .effort-scale,
+.list:is(:has([data-usual="both"]:checked), :has([data-usual="one"]:not(:checked))) [data-dumbbell-load] { display: none; }
 .day-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
@@ -895,23 +914,32 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choice input:checked + span { background: var(--accent); color: var(--on-accent); }
 .plate-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .plates-result { padding: var(--s-4) 0 0; display: grid; gap: var(--s-2); }
-/* Plates as they look on the sleeve: big plates tall, small ones short, in IWF colours (25 red, 20 blue, 15 yellow,
-   10 green, 5 white; the small change plates repeat them). Colours were checked for 4.5:1 text contrast. */
-.plate-stack { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding-left: var(--s-4); position: relative; }
-.plate-stack::before { content: ""; position: absolute; left: 0; top: 50%; width: calc(100% - 4px); max-width: 100%; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--fill-strong); z-index: 0; }
+.plates-ramp-head { display: flex; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); }
+.plates-ramp { justify-content: space-between; }
+.plates-ramp .row-sub { margin: 0; }
+/* The bar from the front. Plates are equally thick discs, so their height goes by the square root of their weight and
+   their face by the weight itself. The colours are the IWF ones (25 red, 20 blue, 15 yellow, 10 green, 5 white; the small
+   change plates repeat them), checked for 4.5:1 text contrast. The sides take what they need and the middle the rest. */
+.barbell { --full: 72px; display: grid; grid-template-columns: minmax(34%, auto) minmax(20px, 1fr) minmax(34%, auto); align-items: center; height: var(--full); }
+.barbell::before { content: ""; grid-area: 1 / 2; height: 4px; background: var(--fill-strong); }
+.barbell-side { grid-row: 1; position: relative; display: flex; align-items: center; gap: 1px; min-width: 0; padding-inline: 5px 14px; }
+.barbell-side.is-left { direction: rtl; }
+.barbell-side.is-right { grid-column: 3; }
+.barbell-side::before { content: ""; position: absolute; inset: calc(50% - 4px) 0 auto; height: 8px; border-radius: 2px; background: var(--fill-strong); }
+.barbell-side::after { content: ""; position: absolute; inset-block: calc(50% - 9px); inset-inline-start: 0; width: 4px; border-radius: 1px; background: var(--label-3); }
 .plate {
-    position: relative; z-index: 1; display: inline-grid; place-items: center; min-width: 40px; height: 88px; padding: 0 6px;
-    border-radius: 7px; background: var(--fill-strong); color: var(--label); font-weight: var(--weight-semibold); font-size: var(--text-footnote);
+    position: relative; z-index: 1; width: 23px; min-width: 0; height: calc(sqrt(var(--kg) / 25) * var(--full)); min-height: 14px; display: grid; place-items: center;
+    container-type: inline-size; overflow: hidden; border-radius: 4px; background: var(--fill-strong); color: var(--label); font-weight: var(--weight-semibold); font-size: 11px; line-height: 1; letter-spacing: -0.02em;
 }
+.plate[data-plate*="."] { flex-shrink: 0; font-size: 10px; letter-spacing: -0.05em; }
+/* Past about 400 kg there is no room for a number, and half of one would be wrong. */
+@container (max-width: 14px) { .plate > span { visibility: hidden; } }
 .plate[data-plate="25"], .plate[data-plate="2.5"] { background: #d62d20; color: #fff; }
 .plate[data-plate="20"], .plate[data-plate="2"] { background: #1f57c3; color: #fff; }
 .plate[data-plate="15"], .plate[data-plate="1.5"] { background: #f2c230; color: #000; }
 .plate[data-plate="10"], .plate[data-plate="1"] { background: #1e7b34; color: #fff; }
 .plate[data-plate="5"], .plate[data-plate="0.5"] { background: #f2f2f2; color: #000; }
 .plate[data-plate="1.25"] { background: #8e8e93; color: #000; }
-.plate:is([data-plate="5"]) { height: 64px; }
-.plate:is([data-plate="2.5"], [data-plate="2"]) { height: 52px; }
-.plate:is([data-plate="1.5"], [data-plate="1.25"], [data-plate="1"], [data-plate="0.5"]) { height: 44px; }
 .ex-meta { font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); margin-top: 2px; }
 /* The Last column carries last time's sets; only a phone too narrow for it gets the one-line version. */
 .ex-last-line { display: none; }
@@ -1076,7 +1104,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .topbar .menu { z-index: 31; }
 /* The exercise picker when adding: tick several, the Add button stays in reach above the tab bar. */
 .pick-row { display: flex; align-items: center; gap: var(--s-3); cursor: pointer; }
-.pick-row .row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); min-width: 0; }
+.pick-row .row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-width: 0; }
+.pick-row .chip { flex: none; margin-block: 0; }
 /* The name in the other language, on a line of its own under the name and its chip. */
 .pick-row .row-sub { flex-basis: 100%; margin-top: 0; }
 /* Swap: the button fills its row, so a tap anywhere on it counts. */
@@ -1132,8 +1161,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
     position: fixed; left: 0; top: 0; z-index: 80;
     width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--s-3) var(--s-4);
-    background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
-    border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
+    background: var(--surface-2); border: 0.5px solid var(--separator);
+    border-radius: var(--r-md); box-shadow: var(--shadow-float);
     font-size: var(--text-footnote); font-weight: var(--weight-regular); line-height: 1.42; letter-spacing: -0.006em; color: var(--label);
     text-align: left; white-space: normal;
     opacity: 0; transform: translateY(4px) scale(0.98); visibility: hidden; pointer-events: none;
@@ -1175,6 +1204,24 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .rest-timer.done .rest-time, .rest-sheet.done .rest-big-time { color: var(--accent-text); }
 .rest-timer.done .rest-ring .bar { stroke: var(--success); }
 
+/* When a rest ends in view: three pulses, no more than three in a second. Under the toast and deaf to taps, so Undo works. */
+.rest-flash { position: fixed; z-index: 59; inset: 0; pointer-events: none; background: var(--accent); opacity: 0; animation: rest-flash 400ms ease-in-out 3; }
+body.sheet-open .rest-flash { z-index: 77; }
+@keyframes rest-flash { 50% { opacity: 0.6; } }
+/* Black, so that an OLED screen is dark in the pocket; the rest and the flash still show on it. */
+.pocket-lock {
+    position: fixed; z-index: 90; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: var(--s-4);
+    background: #000; color: rgb(255 255 255 / 0.55); font-size: var(--text-subhead); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.pocket-lock[hidden] { display: none; }
+.pocket-lock:not([hidden]) ~ .rest-flash { z-index: 91; }
+.pocket-rest { visibility: hidden; font-size: var(--text-metric-xl); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
+body:has(#rest-timer:not([hidden])) .pocket-rest { visibility: visible; }
+.pocket-hold { position: relative; display: grid; place-items: center; width: 88px; height: 88px; }
+.pocket-hold svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 4; }
+.pocket-hold .track { stroke: rgb(255 255 255 / 0.15); }
+.pocket-hold .bar { stroke: var(--accent); stroke-dasharray: 1; stroke-dashoffset: 1; }
+.pocket-lock.is-holding .bar { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
 .rest-big-wrap { position: relative; width: min(256px, 70vw); aspect-ratio: 1; margin: var(--s-5) auto var(--s-2); }
 .rest-big { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rest-big-time { position: absolute; inset: 0; display: grid; place-content: center; font-size: var(--text-metric-xl); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
@@ -1249,7 +1296,7 @@ body.sheet-open #main {
 /* ---------- motion ---------- */
 
 /* Tap feedback: a quick press, released with the snappy spring. */
-.btn, .tap, .tab, .icon-btn, .done-btn, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button {
+.btn, .tap, .tab, .icon-btn, .done-btn, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .ex-name-btn {
     transition: transform var(--dur-page) var(--ease-snappy), background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
 }
 .is-pressed { transform: scale(0.97); transition-duration: var(--dur-tap); transition-timing-function: var(--ease-out); }
@@ -1354,6 +1401,8 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
     ::view-transition-old(*) { animation: 150ms linear both vt-fade-out !important; }
     ::view-transition-new(*) { animation: 150ms linear both vt-fade-in !important; }
     .tab.is-active .icon { animation: none; }
+    .rest-flash { animation: none; opacity: 0.35; }
+    .pocket-lock.is-holding .bar { transition-duration: 1s !important; }
     /* "Saved" stays until site.js takes it away, instead of folding at once. */
     .set-row.is-saved .set-save, form.is-saved .autosave-status { animation: none; }
 }

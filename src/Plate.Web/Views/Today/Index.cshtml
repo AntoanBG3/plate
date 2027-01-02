@@ -269,7 +269,7 @@ else if (Model.Weekly.CanWrite)
         <div class="card card-pad" data-up-next>
             <p class="footnote">@L["Up next"]</p>
             <p class="large-title" style="font-size: var(--text-title-1); margin: 4px 0 2px; view-transition-name: none">@next.Name</p>
-            <p class="subhead" style="margin-bottom: var(--s-4)">@L.Count(next.Exercises.Count, "1 exercise", "{0} exercises")</p>
+            <p class="subhead" style="margin-bottom: var(--s-4)">@L.Count(next.Exercises.Count, "1 exercise", "{0} exercises")@(next.Exercises.Count > 0 ? $" · {L["about {0} min", Model.NextMinutes]}" : "")</p>
             <form method="post" asp-antiforgery="true" action="/train/start">
                 <input type="hidden" name="templateId" value="@next.Id" />
                 <button type="submit" class="btn btn-primary btn-block" aria-label="@L["Start {0}", next.Name]">@Ui.Icon("play")@L["Start"]</button>
