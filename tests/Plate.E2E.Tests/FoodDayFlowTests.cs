@@ -28,10 +28,18 @@ public class FoodDayFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await page.Locator("input[name=note]").FillAsync("Lunch out");
         await page.Locator("input[name=incomplete]").CheckAsync();
         await page.Locator("form.is-saved").WaitForAsync();
+        (await page.Locator("[data-day-note]").TextContentAsync(new() { Timeout = 2000 })).Should().Be("Lunch out");
         await phone.GoAsync(page.Url);
         (await page.Locator("[data-day-note]").InnerTextAsync()).Should().Be("Lunch out");
         (await page.Locator("input[name=incomplete]").IsCheckedAsync()).Should().BeTrue();
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
+        await page.Locator("input[name=note]").FillAsync("");
+        await page.Locator("input[name=note]").BlurAsync();
+        await page.Locator("form.is-saved").WaitForAsync();
+        (await page.Locator("[data-day-note]").IsVisibleAsync()).Should().BeFalse();
+        await page.Locator("input[name=note]").FillAsync("Lunch out");
+        await page.Locator("input[name=note]").BlurAsync();
+        await page.Locator("form.is-saved").WaitForAsync();
         await phone.GoAsync("/today");
         (await missing.InnerTextAsync()).Should().Contain("10");
         await phone.GoAsync("/settings/features");

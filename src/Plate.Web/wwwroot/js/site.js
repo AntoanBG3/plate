@@ -194,7 +194,16 @@
         const form = event.detail.elt;
         if (event.detail.successful && form.matches && form.matches(AUTOSAVE) && form.getAttribute("hx-swap") === "none") {
             form.classList.remove("is-saving");
-            if (!form.classList.contains("is-dirty")) markSaved(form);
+            if (!form.classList.contains("is-dirty")) {
+                markSaved(form);
+                if (form.matches("[data-day-form]")) {
+                    const heading = document.querySelector("[data-day-note]");
+                    if (heading) {
+                        heading.textContent = form.elements.note.value.trim();
+                        heading.hidden = !heading.textContent;
+                    }
+                }
+            }
         }
     });
     // A field the browser refuses (a required rate left empty) stops the save; say which, under it.
