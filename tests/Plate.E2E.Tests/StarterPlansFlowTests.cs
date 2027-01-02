@@ -42,7 +42,7 @@ public class StarterPlansFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => upNext.Locator("button[type=submit]").ClickAsync());
         phone.Page.Url.Should().Contain("/train/sessions/");
         var firstHint = phone.Page.Locator(".exercise").First.Locator("[data-first-time-hint]");
-        (await firstHint.TextContentAsync())!.Trim().Should().Be("Първи път: избери тежест, с която можеш да направиш още 2–3 повторения.");
+        (await firstHint.TextContentAsync())!.Trim().Should().Be("Първи път: избери тежест, с която в края на серията да можеш да направиш още 2–3 повторения.");
 
         // Log a working set, save a workout note, and finish.
         var firstRow = phone.Page.Locator(".exercise").First.Locator(".rows.working .set-row").First;

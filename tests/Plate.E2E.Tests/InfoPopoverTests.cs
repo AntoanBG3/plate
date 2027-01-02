@@ -69,7 +69,7 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.FitsAsync("/progress/measurements/new", "main .btn");
         await OpensAsync(phone, "За измерването на талията", "Измервай талията");
         await phone.FitsAsync("/settings/foods", "main .btn");
-        await OpensAsync(phone, "За твоите храни", "Храна с отметка „Споделена“");
+        await OpensAsync(phone, "За твоите храни", "Храните с отметка „Споделена“");
         await phone.FitsAsync($"/settings/foods/{food.Id}", "main .btn");
         await OpensAsync(phone, "За промяната на храна", "Промяната важи");
         await phone.GoAsync("/settings/foods/new");
@@ -81,7 +81,7 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.TapAsync("main [data-sheet-open=exercise-sheet]");
         await phone.Page.Locator("#ex-increment").WaitForAsync();
         await phone.AnimationsDoneAsync("#exercise-sheet");
-        await OpensAsync(phone, "За качването на тежестта", "Остави празно");
+        await OpensAsync(phone, "За увеличението на тежестта", "Остави празно");
 
         await phone.FitsAsync("/food/add?meal=Lunch&tab=recent", "main .info-btn");
         await OpensAsync(phone, "За рецептите", "Въведи съставките");
@@ -91,7 +91,7 @@ public class InfoPopoverTests(E2EFixture app) : IClassFixture<E2EFixture>
         await OpensAsync(phone, "За усилието", "от 5 до 10");
         await phone.FitsAsync("/settings/notifications", "main .info-btn");
         await OpensAsync(phone, "За напомнянето за измерване", "за които още няма измерване");
-        await OpensAsync(phone, "За известията за почивка", "иска връзка с интернет");
+        await OpensAsync(phone, "За известията за почивка", "изисква връзка с интернет");
         await phone.FitsAsync("/settings/exercises/new", "main .info-btn");
         await OpensAsync(phone, "За упражненията със задържане", "броят в секунди");
         await phone.TapAsync(".info-btn");
