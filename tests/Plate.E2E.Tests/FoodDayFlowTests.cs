@@ -44,6 +44,16 @@ public class FoodDayFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync(page.Url);
         (await page.Locator("[data-day-note]").InnerTextAsync()).Should().Be("Lunch out");
         (await page.Locator("#day-counts").IsCheckedAsync()).Should().BeFalse();
+        Task<bool> LeftOutAsync() => db.FoodDays.AnyAsync(d => d.Date == yesterday && d.Incomplete);
+        (await LeftOutAsync()).Should().BeTrue();
+        foreach (var counts in new[] { true, false })
+        {
+            await page.Locator("#day-counts").SetCheckedAsync(counts);
+            await page.Locator("form.is-saved").WaitForAsync();
+            (await LeftOutAsync()).Should().Be(!counts, "the switch works in both directions");
+            await phone.GoAsync(page.Url);
+            (await page.Locator("#day-counts").IsCheckedAsync()).Should().Be(counts);
+        }
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
         await page.Locator("textarea[name=note]").FillAsync("");
         await page.Locator("textarea[name=note]").BlurAsync();
