@@ -34,13 +34,15 @@ public record TodayViewModel(
     Plate.Web.Features.Summary.WeeklySummaryState Weekly,
     IReadOnlyList<Plate.Web.Features.Training.HistoryItem>? DoneToday = null,
     Plate.Core.Analysis.Recommendation? Advice = null,
-    bool SuggestWorkouts = true)
+    bool SuggestWorkouts = true,
+    int NextMinutes = 0)
 {
     /// <summary>A workout in progress or finished today shows also when the account has workouts hidden.</summary>
     public bool ShowWorkouts => SuggestWorkouts || ActiveSession is not null || DoneToday is { Count: > 0 };
 }
 
-public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates);
+/// <param name="Profile">Its default sets and rest fill the templates' empty fields in their length.</param>
+public record TrainViewModel(WorkoutSession? ActiveSession, IReadOnlyList<WorkoutTemplate> Templates, UserProfile Profile);
 
 /// <summary>The form for one of the account's own foods: a new one when <paramref name="Id"/> is null.</summary>
 /// <param name="Shared">Other accounts use it too: a change counts for all of them, and it is unshared instead of deleted.</param>

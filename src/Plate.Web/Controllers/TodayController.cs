@@ -47,6 +47,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
                 .ToList()
             : [];
         var nextId = NextWorkout.Pick(list.Select(t => new TemplateOrder(t.Id, t.SortOrder)).ToList(), lastTemplateId, today, templateHistory);
+        var next = list.FirstOrDefault(t => t.Id == nextId);
         var day = await food.DayAsync(today, ct);
         var doneToday = active is not null ? [] : recent
             .Where(s => Plate.Core.Time.UserClock.Today(s.EndedAt!.Value, profile.TimeZoneId) == today)
@@ -62,7 +63,7 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             await bodyweights.GetForDayAsync(today, ct),
             await bodyweights.LatestAsync(ct),
             active,
-            list.FirstOrDefault(t => t.Id == nextId),
+            next,
             day.Totals,
             dailyTargets,
             weights.Points.TakeLast(15).ToList(),
@@ -72,7 +73,8 @@ public class TodayController(ProfileService profiles, BodyweightService bodyweig
             await summaries.StateAsync(ct),
             doneToday,
             Recommendations.ForToday(await analysis.RecommendationsAsync(dailyTargets, ct), cutChecks, CutCheck.Dismissed(profile, today), profile.ShowWorkoutsOnToday),
-            profile.ShowWorkoutsOnToday));
+            profile.ShowWorkoutsOnToday,
+            next is null ? 0 : TemplateLength.Minutes(next, profile)));
     }
 
     /// <summary>Writes last week's summary when Today had none to show (SPEC 6.5); empty when it can't.</summary>

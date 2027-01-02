@@ -427,7 +427,7 @@ Built-in starting plans (`StarterPlans` in Core, data in code, exercises referen
 - **Full body, 3 days** (`full-body-3`, Full body A and Full body B alternating): 8 to 12 reps (10 to 15 on lateral raises). Suggested otherwise.
 - **Upper / Lower, 4 days** (`upper-lower-4`, Upper A, Lower A, Upper B, Lower B): 6 to 10 reps on compound lifts and 10 to 15 on accessories.
 - **Recommendation** (`StarterPlans.Recommend`): returns `full-body-2` when `birthYear` is set and `currentYear - birthYear >= 65`, else `full-body-3`.
-- **Estimated session length** (`StarterPlans.EstimatedMinutes`): sum of `workingSets × (restSeconds + 45 s)` across the template's exercises, rounded to the nearest minute (40 to 75 minutes for every starter template).
+- **Estimated session length** (`StarterPlans.EstimatedMinutes`): by the rule in 5.17, 40 to 75 minutes for every starter template.
 - **Weekly volume:** computed through 5.3, chest, back, quads, hamstrings, glutes and shoulders reach 6 to 20 sets/week in the 2-day plan and 10 to 20 sets/week in both the 3-day (A–B–A and B–A–B weeks) and 4-day plans.
 
 Test: `Recommend` at age 64, 65 and with no birth year; every exercise resolves to a seed exercise; every template is estimated at 40 to 75 minutes; 5.3 weekly volume falls in 6 to 20 (2-day) and 10 to 20 (3-day and 4-day) for all six muscle groups; English and Bulgarian names exist for every plan, summary and template.
@@ -534,6 +534,10 @@ Changing any of these swaps the report under the form without leaving the page, 
 A rung that isn't heavier than the one before it, or isn't lighter than the working weight, is left out. In a workout the working weight is that of the first suggested set (5.1). There is no ramp without a suggestion, for timed exercises, for bodyweight alone, or on assisted machines, where a share of the help is harder than all of it.
 
 Only the number of warm-up rows is stored (`SessionExercise.WarmupSlots`), and which rungs had their row removed (`WarmupRungsRemoved`, a bit each). The targets are worked out again every time the rows are drawn: the rungs not removed, without the nearest one to each warm-up already logged. A reload, a draft and the offline queue therefore find the same rows.
+
+### 5.17 Workout length
+
+`TemplateLength.Minutes`: each working set takes 45 s and is followed by the exercise's rest, and the total is rounded to the nearest minute. Empty fields take the profile's default sets and rest. A superset rests once a round: 45 s for each exercise still in the round, plus the longest of their rests. Warm-ups and changing stations aren't counted, so it is shown as "about 52 min".
 
 ## 6. External integrations (Plate.Web/Integrations)
 
@@ -800,7 +804,7 @@ The line between two rows of a card runs from one edge of the card to the other,
 - Small text showing the maintenance estimate and whether it is Initial or Adaptive, with days of data.
 
 ### Train
-- List of templates with Start buttons; option to start an empty freestyle session. While the account has no unarchived templates, the empty state shows "Pick a starting plan" above "Create a template".
+- List of templates with Start buttons, each with about how long it takes (5.17) and its exercises; option to start an empty freestyle session. While the account has no unarchived templates, the empty state shows "Pick a starting plan" above "Create a template".
 - **Starting plans** (`/train/plans`, 5.11): lists each plan's days a week, estimated session length, summary and templates with localized exercise names, marks the recommended plan "Suggested for you", and ends "A starting point, not a prescription. Swap or remove anything." Choosing a plan creates its templates in the account's language and opens Train.
 - **Active session view:**
   - When started from a template whose latest finished session for the same account has a note, shows that note under the title: "Last time you wrote: …".

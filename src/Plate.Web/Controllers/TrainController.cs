@@ -24,7 +24,7 @@ public class TrainController(
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken ct) =>
-        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct)));
+        View(new TrainViewModel(await sessions.GetActiveAsync(ct), await templates.ListAsync(ct), await profiles.GetAsync(ct)));
 
     [HttpGet("plans")]
     public async Task<IActionResult> Plans(CancellationToken ct)

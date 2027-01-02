@@ -29,7 +29,6 @@ public static class StarterPlans
     public const string UpperLower4Id = "upper-lower-4";
 
     public const int SeniorRecommendedAge = 65;
-    public const int SecondsPerSet = 45;
 
     public static IReadOnlyList<StarterPlan> All { get; } =
     [
@@ -144,12 +143,8 @@ public static class StarterPlans
         return Find(id)!;
     }
 
-    /// <summary>Estimated session length in minutes: sum of sets * (rest + 45 s), rounded to the nearest minute.</summary>
-    public static int EstimatedMinutes(StarterTemplate template)
-    {
-        var totalSeconds = template.Exercises.Sum(e => e.WorkingSets * (e.RestSeconds + SecondsPerSet));
-        return (int)Math.Round(totalSeconds / 60.0, MidpointRounding.AwayFromZero);
-    }
+    public static int EstimatedMinutes(StarterTemplate template) =>
+        TemplateLength.Minutes(template.Exercises.Select(e => new PlannedExercise(e.WorkingSets, e.RestSeconds)).ToList());
 
     public static (int MinMinutes, int MaxMinutes) EstimatedMinutesRange(StarterPlan plan)
     {
