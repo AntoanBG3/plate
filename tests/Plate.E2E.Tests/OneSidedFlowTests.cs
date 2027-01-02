@@ -57,7 +57,10 @@ public class OneSidedFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await card.EvaluateAsync("e => e.scrollIntoView({ block: 'start', behavior: 'instant' })");
 
         await card.Locator("[data-menu-trigger]").TapAsync();
-        await card.Locator("[role=menuitem][hx-get*='/settings']").TapAsync();
+        // By its place on the screen: Playwright's own tap scrolls the page when it retries on the opening menu, and with
+        // the top of the page in view the notice is there to read, so no toast comes.
+        var settings = await Phone.BoxAsync(card.Locator("[role=menuitem][hx-get*='/settings']"));
+        await page.Touchscreen.TapAsync(settings.X + settings.Width / 2, settings.Y + settings.Height / 2);
         await page.Locator("#dumbbell-load").SelectOptionAsync("Total");
         await phone.NavigateByAsync(() => page.Locator("#exercise-sheet button[type=submit]").TapAsync());
 
