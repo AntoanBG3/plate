@@ -146,6 +146,8 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.Locator("#rest-timer:not([hidden])").WaitForAsync();
         (await phone.Page.Locator("[data-rest-next-short]").TextContentAsync()).Should().Be("Set 2 · 50 × 10");
         (await phone.Page.Locator("[data-sets-progress]").TextContentAsync()).Should().Be("1 of 6 sets");
+        (await cards.Nth(1).Locator("[data-ex-badge]").EvaluateAsync<double>("b => Number(getComputedStyle(b).getPropertyValue('--done'))"))
+            .Should().BeApproximately(1 / 3d, .001, "the ring around the count fills by the share of the sets done");
 
         // Its last set: the bar names the exercise that comes next, wrapping round, and that card opens.
         await phone.Page.Locator("#rest-skip").TapAsync();

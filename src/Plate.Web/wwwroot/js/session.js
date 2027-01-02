@@ -1246,7 +1246,10 @@
             card.classList.toggle("is-started", sets.length > 0 && !complete);
             card.classList.toggle("is-complete", complete);
             const badge = card.querySelector(":scope > .ex-fold [data-ex-badge]");
-            if (badge) badge.innerHTML = complete ? CHECK : `${sets.length}/${rows.length}`;
+            if (badge) {
+                badge.innerHTML = complete ? CHECK : `${sets.length}/${rows.length}`;
+                badge.style.setProperty("--done", rows.length ? String(sets.length / rows.length) : "0");
+            }
             const summary = card.querySelector(":scope > .ex-fold [data-ex-summary]");
             if (summary) {
                 if (sets.length === 0) {
