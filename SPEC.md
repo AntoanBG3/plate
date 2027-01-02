@@ -295,7 +295,7 @@ Epley: `e1RM = weight * (1 + reps / 30)`. Only calculate for working sets with r
 
 ### 5.3 Weekly volume
 
-Working sets per muscle per ISO week. A set belongs to the local week in which its workout started. A set counts 1.0 toward the exercise's primary muscle and 0.5 toward each secondary muscle.
+Working sets per muscle per ISO week. A row for both sides counts as one set regardless of the rep counts or number of dumbbells. A set belongs to the local week in which its workout started. A set counts 1.0 toward the exercise's primary muscle and 0.5 toward each secondary muscle.
 
 ### 5.4 Trend weight
 

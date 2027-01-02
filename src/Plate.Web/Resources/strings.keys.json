@@ -2117,10 +2117,10 @@
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
   ],
-  "Log a few workouts to see your strength trend.": [
+  "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
-  "Log a set with added weight and 1 to 12 reps to see an estimate.": [
+  "Log a few workouts to see your strength trend.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Log everything you eat, every day.": [

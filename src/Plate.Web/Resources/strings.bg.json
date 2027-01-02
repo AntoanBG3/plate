@@ -12,7 +12,7 @@
   "Enter {0} or less.": "Въведи най-много {0}.",
   "Enter {0} or more.": "Въведи поне {0}.",
   "Loading…": "Зареждане…",
-  "Log a set with added weight and 1 to 12 reps to see an estimate.": "Запиши серия с тежест и от 1 до 12 повторения, за да видиш оценката.",
+  "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": "Запиши от 1 до 12 повторения с положително натоварване. За упражнения със собствено тегло запиши и теглото си.",
   "Looking it up…": "Търсене…",
   "Name must be 1 to 50 characters.": "Името трябва да е от 1 до 50 символа.",
   "Some sets are still waiting to send. Try finishing again when you have signal.": "Някои серии още чакат да се изпратят. Опитай да приключиш, когато имаш връзка.",
