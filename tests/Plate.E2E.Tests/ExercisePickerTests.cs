@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Playwright;
 
 namespace Plate.E2E.Tests;
 
@@ -12,13 +13,18 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
         await phone.GoAsync($"/train/templates/{template}/add-exercise");
 
-        var bench = phone.Page.Locator("[data-filter-item]").Filter(new() { HasText = "Bench press" }).First;
+        ILocator Exercise(string name) => phone.Page.Locator("[data-filter-item]").Filter(new()
+        {
+            Has = phone.Page.GetByText(name, new() { Exact = true }),
+        });
+
+        var bench = Exercise("Bench press");
         (await bench.Locator("[data-added]").CountAsync()).Should().Be(1, "exercises already in the template are marked");
 
-        await phone.Page.Locator("[data-filter-item]").Filter(new() { HasText = "Barbell row" }).First.TapAsync();
-        await phone.Page.Locator("[data-filter-item]").Filter(new() { HasText = "Overhead press" }).First.TapAsync();
-        await phone.Page.Locator("[data-filter-item]").Filter(new() { HasText = "Dip" }).First.TapAsync();
-        await phone.Page.Locator("[data-filter-item]").Filter(new() { HasText = "Overhead press" }).First.TapAsync(); // changed my mind
+        await Exercise("Barbell row").TapAsync();
+        await Exercise("Overhead press").TapAsync();
+        await Exercise("Dip").TapAsync();
+        await Exercise("Overhead press").TapAsync(); // changed my mind
         (await phone.Page.Locator("[data-pick-submit]").TextContentAsync())!.Trim().Should().Be("Add 2");
 
         await phone.NavigateByAsync(() => phone.Page.Locator("[data-pick-submit]").TapAsync());
