@@ -35,4 +35,32 @@ public class FoodDayTests(AppFixture host) : IClassFixture<AppFixture>
             .IsSuccessStatusCode.Should().BeTrue();
         (await s.FoodLog.WeekBeforeAsync(today, default)).Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task The_count_switch_saves_both_ways_and_a_note_alone_leaves_the_day_counting()
+    {
+        var (client, id) = await host.App.SignedInUserAsync();
+        var day = UserClock.Today(DateTimeOffset.UtcNow, Plate.Core.Domain.UserProfile.DefaultTimeZoneId).AddDays(-1);
+        var page = $"/food?date={day:yyyy-MM-dd}";
+        var token = await AppFactory.TokenAsync(client, page);
+        await using var db = host.Db.CreateContext(id);
+        // What the form sends: the switch's "false" before the hidden "true" while on, the hidden one alone while off.
+        async Task<bool> SaveAsync(string note, params string[] incomplete)
+        {
+            var fields = incomplete.Select(v => new KeyValuePair<string, string>("incomplete", v))
+                .Concat([new("date", $"{day:yyyy-MM-dd}"), new("note", note), new("__RequestVerificationToken", token)]);
+            (await client.PostAsync("/food/day", new FormUrlEncodedContent(fields))).StatusCode.Should().Be(HttpStatusCode.Redirect);
+            return await db.FoodDays.AnyAsync(d => d.Date == day && d.Incomplete);
+        }
+        async Task<bool> ShownOnAsync() =>
+            System.Text.RegularExpressions.Regex.Match(await client.GetStringAsync(page), "<input id=\"day-counts\"[^>]*>").Value.Contains("checked");
+
+        (await ShownOnAsync()).Should().BeTrue();
+        (await SaveAsync("Lunch out", "false", "true")).Should().BeFalse();
+        (await ShownOnAsync()).Should().BeTrue();
+        (await SaveAsync("Lunch out", "true")).Should().BeTrue();
+        (await ShownOnAsync()).Should().BeFalse();
+        (await SaveAsync("", "false", "true")).Should().BeFalse();
+        (await ShownOnAsync()).Should().BeTrue();
+    }
 }

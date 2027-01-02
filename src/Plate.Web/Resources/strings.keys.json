@@ -209,6 +209,9 @@
   "About exercises held for time": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "About incomplete days": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "About label photos": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -906,6 +909,7 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a day and meal.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "Choose a day between 1 January 2000 and today.": [
@@ -1050,6 +1054,9 @@
   "Count dumbbell weight": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "Count this day": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Counted as weighed after cooking.": [
     "extra",
     "wwwroot/js"
@@ -1137,6 +1144,9 @@
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
+  ],
+  "Day note": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Day notes": [
     "src/Plate.Core/Domain/FeatureSwitches.cs"
@@ -1938,9 +1948,6 @@
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
-  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
-  ],
   "Ingredients (raw)": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -2549,9 +2556,6 @@
   "Not enough weigh-ins yet": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
-  "Not everything is logged": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
-  ],
   "Not found": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -2569,7 +2573,6 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
-    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
@@ -3412,6 +3415,9 @@
   ],
   "Select one or more entries.": [
     "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
+  "Selected": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Selected foods": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -4390,6 +4396,9 @@
   "Turn on notifications": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate.": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Turning speech into text…": [
     "wwwroot/js"
   ],
@@ -4900,6 +4909,9 @@
   ],
   "e.g. 500 g potatoes, 400 g minced beef, 2 eggs": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "e.g. dinner out, the amounts are a guess": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "fat": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",

@@ -70,7 +70,7 @@ public class FoodController(
     public async Task<IActionResult> SaveDay(DateOnly date, string? note, bool incomplete, CancellationToken ct)
     {
         if (!ModelState.IsValid) return BadRequest();
-        await log.SaveDayAsync(date, note, incomplete, ct);
+        if (await log.SaveDayAsync(date, note, incomplete, ct)) await targets.DayCountChangedAsync(date, ct);
         return Request.Headers.ContainsKey("HX-Request") ? NoContent() : Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 
@@ -542,10 +542,7 @@ public class FoodController(
     {
         var target = RequireMeal(meal);
         var (date, previous) = await log.UpdateQuickAsync(id, description ?? "", target, kcal, protein ?? 0, carbs ?? 0, fat ?? 0, fiber, saturatedFat, ct);
-        if (previous != target)
-        {
-            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
-        }
+        OfferMoveBack(date, date, target, [new(id, previous)]);
         return this.BackToMeal(date, previous, fallbackOnly: true);
     }
 
@@ -553,14 +550,21 @@ public class FoodController(
     [IdempotentFoodPost]
     public async Task<IActionResult> Batch(DateOnly day, List<int> ids, string operation, DateOnly? date, Meal? meal, [FromForm] Guid requestId, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return BadRequest();
-        var first = await log.ApplySelectionAsync(day, ids, operation, date, meal, requestId, ct);
+        if (!ModelState.IsValid) throw new ValidationException("Choose a day and meal.");
+        var before = await log.ApplySelectionAsync(day, ids, operation, date, meal, requestId, ct);
         if (operation == "delete")
         {
-            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{first}?group={requestId}");
+            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{ids[0]}?group={requestId}");
             return Redirect($"/food?date={day:yyyy-MM-dd}");
         }
-        return this.BackToMeal(date!.Value, meal!.Value);
+        var (target, destination) = (date!.Value, meal!.Value);
+        if (operation == "move")
+        {
+            OfferMoveBack(day, target, destination, before);
+            // Within the day the page stays where it is, as after any other change to a row.
+            if (target == day) return this.BackToMeal(day, before[0].Before, fallbackOnly: true);
+        }
+        return this.BackToMeal(target, destination);
     }
 
     [HttpPost("entries/{id:int}/split")]
@@ -596,23 +600,24 @@ public class FoodController(
     {
         var target = RequireMeal(meal);
         var (date, previous) = await log.UpdateAsync(id, description, grams, target, ct);
-        if (previous != target)
-        {
-            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
-        }
+        OfferMoveBack(date, date, target, [new(id, previous)]);
         return this.BackToMeal(date, previous, fallbackOnly: true);
     }
 
-    [HttpPost("entries/{id:int}/move")]
-    public async Task<IActionResult> MoveEntry(int id, Meal? meal, bool undo, CancellationToken ct)
+    /// <summary>Undo of a move, of one entry or several: each goes back to the day and meal it came from.</summary>
+    [HttpPost("entries/move-back")]
+    public async Task<IActionResult> MoveBack(DateOnly day, DateOnly from, Meal meal, [FromQuery] List<int> ids, [FromQuery] List<Meal> meals, CancellationToken ct)
     {
-        var target = RequireMeal(meal);
-        var (date, previous) = await log.MoveAsync(id, target, ct);
-        if (!undo && previous != target)
-        {
-            TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
-        }
-        return this.BackToMeal(date, previous, fallbackOnly: true);
+        if (!ModelState.IsValid || ids.Count == 0 || ids.Count != meals.Count) return BadRequest();
+        await log.MoveBackAsync(from, meal, day, ids.Zip(meals, (id, before) => new MovedEntry(id, before)).ToList(), ct);
+        return this.BackToMeal(day, meals[0], fallbackOnly: true);
+    }
+
+    private void OfferMoveBack(DateOnly day, DateOnly to, Meal meal, IReadOnlyList<MovedEntry> moved)
+    {
+        if (day == to && moved.All(m => m.Before == meal)) return;
+        var entries = string.Concat(moved.Select(m => $"&ids={m.Id}&meals={m.Before}"));
+        TempData.Undo(new LocalText(MovedTo[meal]), $"/food/entries/move-back?day={day:yyyy-MM-dd}&from={to:yyyy-MM-dd}&meal={meal}{entries}");
     }
 
     private Meal RequireMeal(Meal? meal) =>

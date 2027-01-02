@@ -1563,8 +1563,6 @@
   "{0} off": "{0} изключени",
   "Add a note or mark a food day as incomplete.": "Добави бележка или отбележи, че не си записал всичко за деня.",
   "Day notes": "Бележки за деня",
-  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": "Непълните дни остават в дневника, но не участват в средните стойности и новите оценки на калориите за поддържане.",
-  "Not everything is logged": "Не всичко е записано",
   "Choose a day and meal.": "Избери ден и хранене.",
   "Copy": "Копирай",
   "Copy to": "Копирай в",
@@ -1576,5 +1574,11 @@
   "Recipe split.": "Рецептата е разделена на съставки.",
   "Reached {0} reps without help": "Достигна {0} повторения без помощ",
   "Hit {0} with the least help, −{1} kg of help": "Достигна {0} с най-малко помощ, −{1} кг помощ",
-  "Only {0} of {1} sets last time. Keep {2} kg of help": "Само {0} от {1} серии миналия път. Запази {2} кг помощ"
+  "Only {0} of {1} sets last time. Keep {2} kg of help": "Само {0} от {1} серии миналия път. Запази {2} кг помощ",
+  "Day note": "Бележка за деня",
+  "e.g. dinner out, the amounts are a guess": "напр. вечеря навън, количествата са на око",
+  "About incomplete days": "За непълните дни",
+  "Selected": "Избрани",
+  "Count this day": "Отчитай този ден",
+  "Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate.": "Изключи го, ако не си записал всичко. Денят остава в дневника, но не влиза в средните стойности и в оценката на калориите ти."
 }

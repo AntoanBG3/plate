@@ -48,11 +48,24 @@ Test environment:
 - Text never assumes there are only two users. Shared things are saved "for everyone" or for "other users".
 - Numbers are written with a dot in both languages.
 
+## Interface
+Each of these was missed once and came back as a complaint from a phone, with every test passing.
+- **Look at it.** Before calling a visible change done, take screenshots at 390 px in dark and light, in Bulgarian, and look at them, including what is above, below and behind the new part. A new card was stuck to the one above it because no test measured the gap.
+- **Use what the app has.** Find the closest existing screen first and copy its parts: `.fd-card` with a heading, `.textarea`, `.segmented`, `.switch`, the round checks, the sheets. No native checkbox, bare input or row of text links where the app has its own.
+- **Explanations go behind a ?** (`.info-wrap`, `.info-btn`, `.info-popover`), not in fine print under a card.
+- **What floats must stand out.** In dark mode `--material` is almost the colour of the Food cards, so a bar over them uses `--surface-2`, a border and `--shadow-float`.
+- **Actions stay in reach.** On a page that scrolls, an action for the whole page goes in the top bar (the `TopbarTrailing` section) or a floating bar, not in a header that scrolls away.
+- **One action, one way.** The same action from two places (a swipe, a selection, an entry's page) uses the same sheet, request, icon, colour and Undo. Extend the flow that exists instead of adding a second one.
+- **Switches say what on means,** in the positive, and their default is true as it stands: "Count this day", on, not "Not everything is logged", off.
+- **Nothing jumps.** A state such as Saved or a check takes a place already there instead of pushing the rest of the page.
+
 ## Changes that need extra care
 These came up in reviews; check them before calling a change done.
 - **Client storage keys.** Per-account keys are scoped by user. `wwwroot/js/queue.js` holds pending sets (`gym.pendingSets.v2.<user>`) and pending feedback (`gym.pendingFeedback.v2.<user>`) in `localStorage`; `session.js` holds the rest timer (`gym.restTimer.v2.<user>`) and set drafts (`gym.setDrafts.v2.<user>`) in `localStorage`; `site.js` holds food-review drafts (`plate.food-reviews.<userId>`) and the foods picked on the Search tab (`plate.food-picks.<userId>`) in `sessionStorage`; `push.js` keeps this browser's notification address (`plate.push.<userId>`) and the dismissal of its Today card (`plate.push.card.dismissed.<userId>`) in `localStorage` and whether the server was told this session (`plate.push.checked.<userId>`) in `sessionStorage`; `install.js` keeps the install-hint dismissal (`gym.installHint.dismissed.<user>`) in `localStorage`, `feedback.js` the last errors (`gym.recentErrors.v2.<user>`) in `sessionStorage`, and `motion.js`, `pages.js` and `progress.js` unscoped `gym.nav`, `gym.seen` and `gym.charts.seen` in `sessionStorage`. Renaming or versioning a key must migrate what is under the old key, or give the user a way to deal with it. Never leave pending work where nothing reads it. Write a `tests/js` test that starts with the old key populated. The `gym.` key prefixes and the `gym-static-vNN` and `gym-lib-v1` service worker cache names are historical; don't rename them casually.
 - **Stored JSON.** A jsonb column or any persisted payload has fixed property names of its own, independent of the C# records it maps to, plus a test that pins a literal JSON sample (see `TargetDayValues` and `TargetDayValuesTests`). Otherwise a rename silently reads old rows back as zeros.
 - **History.** Past days, charts and summaries must show the values in force then, not values recomputed from today's profile. When a change alters what existing rows display, compare the same past day before and after the change.
+- **Corrections show at once.** When someone corrects what a stored or weekly result was worked out from, today's value follows straight away and past days stay. Test it as they would see it: change the day, then read today's target. Marking half-logged days once changed nothing for a week.
+- **Dropped columns.** The deploy's automatic rollback brings back the old image, not the database. Before merging a migration that drops or renames something, run it on a throwaway copy of the live database on wizard, and say in the pull request how to go back.
 - **GET requests.** Don't write on every page load. Read first and write only when something changed.
 - **Migrations.** Look at the generated migration and the model snapshot; `TargetHistoryModelTests` asserts there are no pending model changes (`HasPendingModelChanges()` covers the whole model).
 - **Regression tests.** A new test must fail without the fix. Check that once, by reverting the fix locally, before relying on the test.

@@ -15,6 +15,13 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
             .Append(new("__RequestVerificationToken", token))
             .Append(new("requestId", Guid.NewGuid().ToString())));
 
+    /// <summary>What the move sheet posts, for a swiped row as for a selection.</summary>
+    private static FormUrlEncodedContent MoveForm(string token, int id, string? meal, string date = "2026-10-04") =>
+        Form(token, [("day", "2026-10-04"), ("operation", "move"), ("ids", id.ToString()), ("date", date), .. meal is null ? Array.Empty<(string, string)>() : [("meal", meal)]]);
+
+    private static string MoveBackUrl(int id, string meal) =>
+        $"/food/entries/move-back?day=2026-10-04&from=2026-10-04&meal={meal}&ids={id}&meals=Breakfast";
+
     private static async Task<(HttpClient Client, string Token, int Id)> WithQuickEntryAsync(AppFactory app, string meal = "Breakfast", string description = "Oats")
     {
         var (client, _) = await app.SignedInClientAsync();
@@ -30,13 +37,13 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
     {
         var (client, token, id) = await WithQuickEntryAsync(app, meal: "Breakfast", description: "Morning bowl");
 
-        var moved = await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Dinner")));
+        var moved = await client.PostAsync("/food/entries/batch", MoveForm(token, id, "Dinner"));
         moved.StatusCode.Should().Be(HttpStatusCode.Redirect);
         moved.Headers.Location!.ToString().Should().Be("/food?date=2026-10-04");
 
         var after = await client.GetStringAsync(moved.Headers.Location!.ToString());
         after.Should().Contain("data-scroll-to=\"meal-breakfast\" data-scroll-fallback");
-        after.Should().Contain($"data-undo-url=\"/food/entries/{id}/move?meal=Breakfast&amp;undo=true\"");
+        after.Should().Contain($"data-undo-url=\"{MoveBackUrl(id, "Dinner").Replace("&", "&amp;")}\"");
         after.Should().Contain("data-undo-text=\"Moved to dinner.\"");
 
         await using (var db = host.Db.CreateContext(null))
@@ -49,7 +56,7 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
         }
 
         // Undo moves it straight back without offering a second Undo toast.
-        var undone = await client.PostAsync($"/food/entries/{id}/move?meal=Breakfast&undo=true", Form(token));
+        var undone = await client.PostAsync(MoveBackUrl(id, "Dinner"), Form(token));
         undone.StatusCode.Should().Be(HttpStatusCode.Redirect);
         var back = await client.GetStringAsync(undone.Headers.Location!.ToString());
         back.Should().NotContain("data-undo-url");
@@ -72,7 +79,7 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
 
         after.Should().Contain("data-scroll-to=\"meal-breakfast\" data-scroll-fallback");
         after.Should().NotContain("data-scroll-to=\"meal-dinner\"");
-        after.Should().Contain($"data-undo-url=\"/food/entries/{id}/move?meal=Breakfast&amp;undo=true\"");
+        after.Should().Contain($"data-undo-url=\"{MoveBackUrl(id, "Dinner").Replace("&", "&amp;")}\"");
     }
 
     [Theory]
@@ -83,12 +90,11 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
     {
         var (client, token, id) = await WithQuickEntryAsync(app, meal: "Dinner");
 
-        var content = meal is null ? Form(token) : Form(token, ("meal", meal));
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/food/entries/{id}/move") { Content = content };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/food/entries/batch") { Content = MoveForm(token, id, meal) };
         request.Headers.Add("X-Gym-Nav", "1");
         var response = await client.SendAsync(request);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).Should().Be("Choose a meal.");
+        (await response.Content.ReadAsStringAsync()).Should().Be("Choose a day and meal.");
 
         await using var db = host.Db.CreateContext(null);
         (await db.FoodLog.IgnoreQueryFilters().SingleAsync(e => e.Id == id)).Meal.Should().Be(Meal.Dinner);
@@ -99,12 +105,12 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
     {
         var (client, token, id) = await WithQuickEntryAsync(app, meal: "Lunch");
 
-        var same = await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Lunch")));
+        var same = await client.PostAsync("/food/entries/batch", MoveForm(token, id, "Lunch"));
         same.StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await client.GetStringAsync(same.Headers.Location!.ToString())).Should().NotContain("data-undo-url");
 
         await client.PostAsync($"/food/entries/{id}/delete", Form(token));
-        (await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Dinner")))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await client.PostAsync("/food/entries/batch", MoveForm(token, id, "Dinner"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -133,7 +139,7 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
         html.Should().Contain("data-scroll-to=\"meal-breakfast\" data-scroll-fallback");
         html.Should().Contain("data-undo-text=\"Moved to lunch.\"");
 
-        var moved = await client.PostAsync($"/food/entries/{id}/move", Form(token, ("meal", "Dinner")));
+        var moved = await client.PostAsync("/food/entries/batch", MoveForm(token, id, "Dinner"));
         moved.StatusCode.Should().Be(HttpStatusCode.Redirect);
         await using (var db = host.Db.CreateContext(null))
         {
@@ -151,7 +157,7 @@ public class FoodMoveTests(AppFixture host) : IClassFixture<AppFixture>
         var (other, _) = await app.SignedInClientAsync();
         var otherToken = await AppFactory.TokenAsync(other, "/food");
 
-        var response = await other.PostAsync($"/food/entries/{id}/move", Form(otherToken, ("meal", "Dinner")));
+        var response = await other.PostAsync("/food/entries/batch", MoveForm(otherToken, id, "Dinner"));
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await using var db = host.Db.CreateContext(null);

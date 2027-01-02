@@ -65,4 +65,40 @@ public class EntryActionTests(AppFixture host) : IClassFixture<AppFixture>
         (await db.FoodLog.CountAsync(e => e.Meal == Meal.Dinner)).Should().Be(6);
         (await db.FoodLogRequests.CountAsync()).Should().Be(4);
     }
+
+    [Fact]
+    public async Task Undoing_a_move_returns_each_entry_to_its_own_meal_unless_it_has_moved_on()
+    {
+        var (client, id) = await host.App.SignedInUserAsync();
+        var (stranger, _) = await host.App.SignedInUserAsync();
+        var mine = await SeedAsync(id);
+        var token = await AppFactory.TokenAsync(client, "/food");
+        await using var db = host.Db.CreateContext(id);
+        await db.FoodLog.Where(e => e.Id == mine[1]).ExecuteUpdateAsync(p => p.SetProperty(e => e.Meal, Meal.Snack));
+        async Task<string> MoveAsync(int[] ids, string day, string date, string meal)
+        {
+            var fields = new Dictionary<string, string> { ["requestId"] = Guid.NewGuid().ToString(), ["operation"] = "move", ["day"] = day, ["date"] = date, ["meal"] = meal };
+            for (var i = 0; i < ids.Length; i++) fields[$"ids[{i}]"] = ids[i].ToString();
+            var moved = await AppFactory.PostAsync(client, "/food/entries/batch", token, fields);
+            moved.Headers.Location!.ToString().Should().Be($"/food?date={date}");
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync(moved.Headers.Location));
+            return System.Text.RegularExpressions.Regex.Match(page, "data-undo-url=\"([^\"]+)\"").Groups[1].Value;
+        }
+        Task<List<(DateOnly, Meal)>> PlacesAsync() => db.FoodLog.AsNoTracking().OrderBy(e => e.Id).Select(e => new ValueTuple<DateOnly, Meal>(e.Date, e.Meal)).ToListAsync();
+        var start = await PlacesAsync();
+
+        var undo = await MoveAsync(mine, "2026-08-01", "2026-07-31", "Dinner");
+        (await PlacesAsync()).Should().OnlyContain(p => p.Item1 == Day.AddDays(-1) && p.Item2 == Meal.Dinner);
+        await AppFactory.PostAsync(stranger, undo, await AppFactory.TokenAsync(stranger, "/food"));
+        (await PlacesAsync()).Should().OnlyContain(p => p.Item2 == Meal.Dinner, "someone else's Undo finds nothing");
+        var back = await AppFactory.PostAsync(client, undo, token);
+        back.Headers.Location!.ToString().Should().Be("/food?date=2026-08-01");
+        (await PlacesAsync()).Should().Equal(start);
+
+        undo = await MoveAsync(mine, "2026-08-01", "2026-08-01", "Dinner");
+        await MoveAsync([mine[0]], "2026-08-01", "2026-08-01", "Breakfast");
+        await AppFactory.PostAsync(client, undo, token);
+        (await PlacesAsync()).Select(p => p.Item2).Should().Equal(Meal.Breakfast, Meal.Snack, Meal.Lunch);
+        (await AppFactory.PostAsync(client, "/food/entries/move-back?day=2026-08-01&from=2026-08-01&meal=Dinner&ids=1", token)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }
