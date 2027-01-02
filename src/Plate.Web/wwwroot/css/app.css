@@ -591,6 +591,8 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 /* A total's row opens what it is made of. The button lies under the row's text, so a press tints behind it; it fills the
    space between the rows, which makes it high enough to tap. */
 .fd-opens { position: relative; isolation: isolate; }
+/* Each row is a layer of its own, so the one with a ? goes over the rows after it, or they are drawn on its popover. */
+.fd-opens:has(.info-wrap) { z-index: 1; }
 .fd-open { position: absolute; z-index: -1; inset: calc(var(--s-3) / -2) calc(-1 * var(--s-2)); border-radius: var(--r-sm); }
 .fd-open:is(:active, .is-pressed) { background: var(--fill); }
 .fd-opens > .fd-open ~ * { pointer-events: none; }
@@ -1157,8 +1159,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
     position: fixed; left: 0; top: 0; z-index: 80;
     width: min(320px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--s-3) var(--s-4);
-    background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
-    border-radius: var(--r-md); box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--separator);
+    background: var(--surface-2); border: 0.5px solid var(--separator);
+    border-radius: var(--r-md); box-shadow: var(--shadow-float);
     font-size: var(--text-footnote); font-weight: var(--weight-regular); line-height: 1.42; letter-spacing: -0.006em; color: var(--label);
     text-align: left; white-space: normal;
     opacity: 0; transform: translateY(4px) scale(0.98); visibility: hidden; pointer-events: none;
