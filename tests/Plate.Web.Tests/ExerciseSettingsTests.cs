@@ -135,4 +135,16 @@ public class ExerciseSettingsTests(PostgresFixture fixture) : IClassFixture<Post
         profile.BarWeightKg.Should().Be(20m);
         profile.PlatesKg.Should().Equal(25m, 20m, 15m, 10m, 5m, 2.5m, 1.25m);
     }
+
+    [Fact]
+    public async Task Bodyweight_equipment_respects_the_load_switch_on_create_and_edit()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var ex = await s.Exercises.CreateAsync("My crunch", Muscle.Chest, Equipment.Bodyweight, [], false, default);
+        ex.BodyweightShare.Should().BeNull();
+        await s.Exercises.UpdateAsync(ex.Id, "Crunch variation", Muscle.Chest, Equipment.Bodyweight, [], false, default, bodyweight: true);
+        ex.BodyweightShare.Should().Be(1);
+        await s.Exercises.UpdateAsync(ex.Id, ex.Name, Muscle.Chest, Equipment.Bodyweight, [], false, default);
+        ex.BodyweightShare.Should().BeNull();
+    }
 }

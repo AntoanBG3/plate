@@ -100,7 +100,7 @@ public class ExerciseService(AppDbContext db, ICurrentUser currentUser)
         exercise.IsTimed = timed;
         exercise.IsAssisted = !timed && assisted;
         exercise.IsUnilateral = !timed && unilateral;
-        exercise.BodyweightShare = !timed && (bodyweight || assisted || equipment == Equipment.Bodyweight) ? 1m : null;
+        exercise.BodyweightShare = !timed && (bodyweight || assisted) ? 1m : null;
         exercise.SecondaryMuscles = secondary.Where(m => m != primary).Distinct().ToList();
     }
 
