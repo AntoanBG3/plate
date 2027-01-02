@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Plate.Core.Domain;
 using Plate.Web.Data;
+using Plate.Web.Data.Seed;
 using Plate.Web.Features.Analysis;
 using Plate.Web.Features.Body;
 using Plate.Web.Features.Profile;
@@ -83,5 +84,40 @@ public class LoadMigrationTests(PostgresFixture fixture) : IClassFixture<Postgre
         var body = new BodyweightService(db, new FixedCurrentUser("a"));
         var reports = new ReportService(db, new ProfileService(db, TimeProvider.System), body, new BodyAnalytics(db, body));
         (await reports.GetAsync(new ReportQuery(day, day), default)).Training.TonnageKg.Should().Be(10 * (.65m * 80 + 5) + 10 * 5);
+    }
+
+    [Fact]
+    public async Task A_migrated_library_and_what_is_logged_get_the_same_shares_as_a_new_library()
+    {
+        var connection = await fixture.CopyDatabaseAsync();
+        await using var db = fixture.CreateContext("a", connection);
+        db.Users.Add(new AppUser { Id = "a", UserName = "a@test" });
+        db.Bodyweights.Add(new BodyweightEntry { UserId = "a", Date = new DateOnly(2026, 8, 1), WeightKg = 80 });
+        var start = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+        var library = await db.Exercises.AsNoTracking().Where(e => e.OwnerUserId == null).OrderBy(e => e.Id).ToListAsync();
+        db.Sessions.Add(new WorkoutSession
+        {
+            UserId = "a", StartedAt = start, EndedAt = start.AddHours(1),
+            Exercises = [.. library.Select((e, i) => new SessionExercise
+            {
+                ExerciseId = e.Id, SortOrder = i, BodyweightShare = e.BodyweightShare, BodyweightKg = e.BodyweightShare == null ? null : 80,
+            })],
+        });
+        await db.SaveChangesAsync();
+        async Task<Dictionary<string, decimal?>> SharesAsync() => await db.Exercises.AsNoTracking()
+            .Where(e => e.OwnerUserId == null).ToDictionaryAsync(e => e.Name, e => e.BodyweightShare);
+
+        db.ChangeTracker.Clear();
+        await db.GetService<IMigrator>().MigrateAsync("BenchDipBodyweight");
+        var before = await SharesAsync();
+        before["Crunch"].Should().BeNull();
+        before["Hanging leg raise"].Should().Be(1);
+        before["Bench dip"].Should().Be(.65m);
+        await db.Database.MigrateAsync();
+
+        (await SharesAsync()).Should().BeEquivalentTo(ExerciseSeed.All().ToDictionary(e => e.Name, e => e.BodyweightShare));
+        var logged = await db.SessionExercises.AsNoTracking().Include(e => e.Exercise).ToListAsync();
+        logged.Should().HaveCount(library.Count).And.OnlyContain(e => e.BodyweightShare == e.Exercise.BodyweightShare
+            && e.BodyweightKg == (e.Exercise.BodyweightShare == null ? null : (decimal?)80));
     }
 }

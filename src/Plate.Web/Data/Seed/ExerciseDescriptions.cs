@@ -108,6 +108,7 @@ public static class ExerciseDescriptions
         // Abs
         ["Hanging leg raise"] = "Hang from the bar with straight arms. Raise your legs almost straight up to hip height or higher without swinging, and lower them slowly.",
         ["Cable crunch"] = "Kneel facing the high pulley and hold the rope beside your head. Curl your upper body down towards your knees using your abs and return slowly.",
+        ["Machine crunch"] = "Sit in the machine with your back against the pad and hold the handles. Curl your upper body down towards your knees using your abs and return slowly.",
         ["Plank"] = "Rest on your forearms and toes with your body in a straight line. Tighten your abs and buttocks and hold without letting your hips drop.",
         ["Crunch"] = "Lie on your back with bent knees. Lift your head and shoulders by curling your upper body, without pulling on your neck, and lower them slowly.",
         ["Hanging knee raise"] = "Hang from the bar with straight arms. Bring your knees up towards your chest without swinging and lower them slowly.",
