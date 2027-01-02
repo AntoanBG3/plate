@@ -279,7 +279,7 @@ When sets in the last session used different weights, use the weight of the heav
 
 Round suggested weights to the nearest multiple of the increment, keeping a positive logged load if rounding a hold would make it zero. Bodyweight exercises progress reps only (weight stays 0 unless the user logged added weight).
 
-Use the lower rep count for one-sided work. On assisted machines the least counterweight is the hardest load. Progress reduces help by one increment down to zero. A deload adds 10% help rounded up to the increment, with at least one increment. Otherwise hold help and add a rep.
+Use the lower rep count for one-sided work. On assisted machines the least counterweight is the hardest load. Progress reduces help by one increment down to zero. Decreasing help follows the rising-load rule above, keeping the easier sets. A deload adds the greater of 10% help or one increment, then rounds the result up to the increment. Otherwise hold help and add a rep up to the ceiling. At zero help with every planned set at the ceiling, repeat those sets without asking for more reps.
 
 **Timed exercises** have no rep range: each set keeps its last weight and is suggested 5 s longer, up to 120 s ("Hold each set 5 s longer"). A set already held longer than that keeps its time, and once every planned set reached 120 s the reason says to add weight or pick a harder variation; with fewer sets than planned it asks for 120 s on each of them. Only timed sets count as history for a timed exercise, and only repetitions for another one; when an exercise switched from one to the other, the last sessions of its present kind are read, however long ago. RPE changes no suggestion.
 

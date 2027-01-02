@@ -1573,5 +1573,8 @@
   "{0} entries deleted.": "Изтрити записи: {0}.",
   "Split into ingredients": "Раздели на съставки",
   "Uses the current recipe. If you edited it, the totals may change.": "Използва се текущата рецепта. Ако си я променил, общите стойности може да се различават.",
-  "Recipe split.": "Рецептата е разделена на съставки."
+  "Recipe split.": "Рецептата е разделена на съставки.",
+  "Reached {0} reps without help": "Достигна {0} повторения без помощ",
+  "Hit {0} with the least help, −{1} kg of help": "Достигна {0} с най-малко помощ, −{1} кг помощ",
+  "Only {0} of {1} sets last time. Keep {2} kg of help": "Само {0} от {1} серии миналия път. Запази {2} кг помощ"
 }

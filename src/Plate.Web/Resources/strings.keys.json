@@ -1807,6 +1807,9 @@
   ],
   "Hold a dumbbell at each side and take a long step forward. Lower yourself until the back knee almost touches the floor and push back up.": [
     "exercise"
+  "Hit {0} with the least help, −{1} kg of help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   ],
   "Hold a dumbbell at each side with straight arms. Lift your shoulders straight up towards your ears, pause and lower them.": [
     "exercise"
@@ -2700,6 +2703,9 @@
   ],
   "Open Food Facts": [
     "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
+  "Only {0} of {1} sets last time. Keep {2} kg of help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
     "wwwroot/js"
   ],
   "Open Food Facts didn't answer. Enter it from the label, or try again later.": [
@@ -3039,6 +3045,9 @@
   ],
   "Read from the photo": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
+  "Reached {0} reps without help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   ],
   "Read it": [
     "src/Plate.Web/Views/Food/Add.cshtml"
