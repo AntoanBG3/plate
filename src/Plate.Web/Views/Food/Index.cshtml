@@ -243,17 +243,19 @@
             <partial name="_AutosaveStatus" />
         </div>
         <textarea id="day-note" name="note" class="textarea" rows="2" maxlength="@FoodDay.MaxNoteLength" placeholder="@L["e.g. dinner out, the amounts are a guess"]" autocomplete="off" enterkeyhint="done" data-one-line>@Model.Notes?.Note</textarea>
-        <label class="field-row switch-row" for="day-incomplete">
+        <label class="field-row switch-row" for="day-counts">
             <span class="info-row">
-                <span id="day-incomplete-label">@L["Not everything is logged"]</span>
+                <span id="day-counts-label">@L["Count this day"]</span>
                 <span class="info-wrap">
                     <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About incomplete days"]">@Ui.Icon("help", "icon-sm")</button>
                     <div class="info-popover" role="region">
-                        <p>@L["Incomplete days stay in your log and are left out of averages and new maintenance estimates."]</p>
+                        <p>@L["Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate."]</p>
                     </div>
                 </span>
             </span>
-            <input id="day-incomplete" aria-labelledby="day-incomplete-label" type="checkbox" class="switch" name="incomplete" value="true" checked="@(Model.Notes?.Incomplete == true)" />
+            @* On: "false" comes first and counts. Off: only the hidden "true" is sent. *@
+            <input id="day-counts" aria-labelledby="day-counts-label" type="checkbox" class="switch" name="incomplete" value="false" checked="@(Model.Notes?.Incomplete != true)" />
+            <input type="hidden" name="incomplete" value="true" />
         </label>
         <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
     </form>

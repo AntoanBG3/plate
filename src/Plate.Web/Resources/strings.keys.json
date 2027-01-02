@@ -1054,6 +1054,9 @@
   "Count dumbbell weight": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "Count this day": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Counted as weighed after cooking.": [
     "extra",
     "wwwroot/js"
@@ -1945,9 +1948,6 @@
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
-  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
-  ],
   "Ingredients (raw)": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -2555,9 +2555,6 @@
   ],
   "Not enough weigh-ins yet": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
-  ],
-  "Not everything is logged": [
-    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Not found": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
@@ -4398,6 +4395,9 @@
   ],
   "Turn on notifications": [
     "src/Plate.Web/Views/Today/Index.cshtml"
+  ],
+  "Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate.": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Turning speech into text…": [
     "wwwroot/js"

@@ -32,18 +32,18 @@ public class FoodDayFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await page.Locator("[data-day-form] .info-btn").TapAsync();
         await page.Locator("[data-day-form] .info-popover.is-open").WaitForAsync();
         (await help.InnerTextAsync()).Should().NotBeEmpty();
-        (await page.Locator("input[name=incomplete]").IsCheckedAsync()).Should().BeFalse("the question mark is not the switch");
+        (await page.Locator("#day-counts").IsCheckedAsync()).Should().BeTrue("a day counts until told otherwise, and the question mark is not the switch");
         await page.Keyboard.PressAsync("Escape");
         await page.Locator("textarea[name=note]").FillAsync("Lunch out");
         await page.Locator("textarea[name=note]").PressAsync("Enter");
         await page.Locator("form.is-saved").WaitForAsync();
         (await page.Locator("textarea[name=note]").InputValueAsync()).Should().Be("Lunch out", "Done saves without adding a line");
-        await page.Locator("input[name=incomplete]").CheckAsync();
+        await page.Locator("#day-counts").UncheckAsync();
         await page.Locator("form.is-saved").WaitForAsync();
         (await page.Locator("[data-day-note]").TextContentAsync(new() { Timeout = 2000 })).Should().Be("Lunch out");
         await phone.GoAsync(page.Url);
         (await page.Locator("[data-day-note]").InnerTextAsync()).Should().Be("Lunch out");
-        (await page.Locator("input[name=incomplete]").IsCheckedAsync()).Should().BeTrue();
+        (await page.Locator("#day-counts").IsCheckedAsync()).Should().BeFalse();
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
         await page.Locator("textarea[name=note]").FillAsync("");
         await page.Locator("textarea[name=note]").BlurAsync();
@@ -58,7 +58,7 @@ public class FoodDayFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await page.Locator("#feature-DayNotes").UncheckAsync();
         await page.Locator("form.is-saved").WaitForAsync();
         await phone.GoAsync("/food");
-        (await page.Locator("input[name=incomplete]").CountAsync()).Should().Be(0);
+        (await page.Locator("#day-counts").CountAsync()).Should().Be(0);
         (await db.FoodDays.SingleAsync()).Note.Should().Be("Lunch out");
         phone.ShouldHaveNoErrors();
     }
