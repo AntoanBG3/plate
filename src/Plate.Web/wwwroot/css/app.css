@@ -1103,7 +1103,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .topbar .menu { z-index: 31; }
 /* The exercise picker when adding: tick several, the Add button stays in reach above the tab bar. */
 .pick-row { display: flex; align-items: center; gap: var(--s-3); cursor: pointer; }
-.pick-row .row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-2); min-width: 0; }
+.pick-row .row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); min-width: 0; }
+.pick-row .chip { flex: none; margin-block: 0; }
 /* The name in the other language, on a line of its own under the name and its chip. */
 .pick-row .row-sub { flex-basis: 100%; margin-top: 0; }
 /* Swap: the button fills its row, so a tap anywhere on it counts. */

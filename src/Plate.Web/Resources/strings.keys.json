@@ -1112,9 +1112,6 @@
   "Current": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
-  "Current exercise": [
-    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
-  ],
   "Custom exercises": [
     "src/Plate.Web/Views/Exercises/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -2695,6 +2692,9 @@
   ],
   "Notifications work": [
     "src/Plate.Web/Features/Push/PushSubscriptions.cs"
+  ],
+  "Now": [
+    "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
   "Nutrition table": [
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml"

@@ -99,12 +99,13 @@ else
                             <div class="row pick-row is-current" data-current-exercise data-filter-item="@exName @otherName" data-muscle="@exercise.PrimaryMuscle" data-equipment="@exercise.Equipment">
                                 <span class="row-main">
                                     <span class="row-title">@exName</span>
-                                    <span class="chip">@L["Current exercise"]</span>
                                     @if (otherName is not null)
                                     {
                                         <span class="row-sub" lang="@otherLanguage">@otherName</span>
                                     }
                                 </span>
+                                @* Where the other rows have their equipment. *@
+                                <span class="chip">@L["Now"]</span>
                             </div>
                             continue;
                         }
