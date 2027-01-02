@@ -554,10 +554,12 @@
         navigator.serviceWorker.register("/sw.js").catch((error) => window.gymReport?.("service-worker", error));
     }
 
-    // A one-line text area (a food name that wraps to fit): Enter doesn't add a line break.
+    // A one-line text area (a food name that wraps to fit): Enter doesn't add a line break. One whose key says Done
+    // also closes the keyboard, and leaving the field saves it.
     document.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && event.target.matches && event.target.matches("textarea[data-one-line]")) {
             event.preventDefault();
+            if (event.target.getAttribute("enterkeyhint") === "done" && !event.isComposing) event.target.blur();
         }
     });
 

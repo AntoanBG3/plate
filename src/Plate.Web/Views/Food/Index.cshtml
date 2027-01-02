@@ -231,19 +231,27 @@
 
 @if (Model.ShowNotes)
 {
-    <form method="post" asp-antiforgery="true" action="/food/day" data-day-form data-autosave
+    @* The meal card's anatomy: a heading, here with the save state beside it so nothing below moves, then the rows. *@
+    <form method="post" asp-antiforgery="true" action="/food/day" class="fd-card fd-day-note" data-day-form data-autosave
           hx-post="/food/day" hx-trigger="change delay:300ms, submit" hx-sync="this:replace" hx-swap="none">
         <input type="hidden" name="date" value="@Iso(day.Date)" />
-        <div class="list">
-            <label class="field-row"><span>@L["Note"]</span>
-                <input type="text" name="note" value="@Model.Notes?.Note" maxlength="@FoodDay.MaxNoteLength" autocomplete="off" />
-            </label>
-            <label class="field-row switch-row"><span>@L["Not everything is logged"]</span>
-                <input type="checkbox" class="switch" name="incomplete" value="true" checked="@(Model.Notes?.Incomplete == true)" />
-            </label>
+        <div class="fd-day-note-head">
+            <h2 class="fd-meal-name"><label for="day-note">@L["Day note"]</label></h2>
+            <partial name="_AutosaveStatus" />
         </div>
-        <p class="section-footer">@L["Incomplete days stay in your log and are left out of averages and new maintenance estimates."]</p>
-        <partial name="_AutosaveStatus" />
+        <textarea id="day-note" name="note" class="textarea" rows="2" maxlength="@FoodDay.MaxNoteLength" placeholder="@L["e.g. dinner out, the amounts are a guess"]" autocomplete="off" enterkeyhint="done" data-one-line>@Model.Notes?.Note</textarea>
+        <label class="field-row switch-row" for="day-incomplete">
+            <span class="info-row">
+                <span id="day-incomplete-label">@L["Not everything is logged"]</span>
+                <span class="info-wrap">
+                    <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About incomplete days"]">@Ui.Icon("help", "icon-sm")</button>
+                    <div class="info-popover" role="region">
+                        <p>@L["Incomplete days stay in your log and are left out of averages and new maintenance estimates."]</p>
+                    </div>
+                </span>
+            </span>
+            <input id="day-incomplete" aria-labelledby="day-incomplete-label" type="checkbox" class="switch" name="incomplete" value="true" checked="@(Model.Notes?.Incomplete == true)" />
+        </label>
         <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
     </form>
 }

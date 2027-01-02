@@ -38,7 +38,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     {
         await FoodDays.EnsureNotFutureAsync(db, time, date, ct);
         var user = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
-        var text = note?.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        var text = note?.ReplaceLineEndings(" ").Trim();
         if (text?.Length > FoodDay.MaxNoteLength)
             throw new ValidationException(new LocalText("Notes can be at most {0} characters.", FoodDay.MaxNoteLength));
         if (string.IsNullOrEmpty(text) && !incomplete)

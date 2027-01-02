@@ -613,6 +613,13 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fd-chevron svg { stroke-width: 2.25; }
 
 /* This week: the meal card's header and rows (Food and Progress). */
+/* The day's note and the incomplete switch, in a card like a meal's. */
+.fd-day-note { margin-top: var(--s-6); }
+.fd-day-note-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--s-3); }
+.fd-day-note .autosave-status { padding: 0; }
+.fd-day-note .field-error { flex-basis: 100%; padding: var(--s-2) 0 0; }
+.fd-day-note .textarea { display: block; margin-top: var(--s-3); background: var(--surface-2); field-sizing: content; min-height: calc(2 * 1.35em + 20px); }
+.fd-day-note .switch-row { margin: var(--s-4) calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); min-height: 52px; border-top: 0.5px solid var(--separator); }
 .fd-week { margin-top: var(--s-7); }
 .section > .fd-week { margin-top: 0; }
 .section > .fd-week .fd-week-head { min-height: 0; }

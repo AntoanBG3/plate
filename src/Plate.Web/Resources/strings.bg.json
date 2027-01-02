@@ -1576,5 +1576,8 @@
   "Recipe split.": "Рецептата е разделена на съставки.",
   "Reached {0} reps without help": "Достигна {0} повторения без помощ",
   "Hit {0} with the least help, −{1} kg of help": "Достигна {0} с най-малко помощ, −{1} кг помощ",
-  "Only {0} of {1} sets last time. Keep {2} kg of help": "Само {0} от {1} серии миналия път. Запази {2} кг помощ"
+  "Only {0} of {1} sets last time. Keep {2} kg of help": "Само {0} от {1} серии миналия път. Запази {2} кг помощ",
+  "Day note": "Бележка за деня",
+  "e.g. dinner out, the amounts are a guess": "напр. вечеря навън, количествата са на око",
+  "About incomplete days": "За непълните дни"
 }

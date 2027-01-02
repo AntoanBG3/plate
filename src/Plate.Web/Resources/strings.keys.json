@@ -209,6 +209,9 @@
   "About exercises held for time": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "About incomplete days": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "About label photos": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
@@ -1137,6 +1140,9 @@
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
+  ],
+  "Day note": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Day notes": [
     "src/Plate.Core/Domain/FeatureSwitches.cs"
@@ -2569,7 +2575,6 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
-    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
@@ -4900,6 +4905,9 @@
   ],
   "e.g. 500 g potatoes, 400 g minced beef, 2 eggs": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "e.g. dinner out, the amounts are a guess": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "fat": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
