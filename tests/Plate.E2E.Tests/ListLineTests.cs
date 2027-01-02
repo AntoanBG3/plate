@@ -17,12 +17,12 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     /// <summary>
     /// Every line across a card, an element's own top border or one drawn with ::before or ::after, and what it leaves
-    /// bare. Lines beside each other in two columns count as one. A list in a sheet has no card and is as wide as the fields.
+    /// bare. Lines beside each other in two columns count as one. A list in a sheet has no card, so its lines run to the sheet's edges.
     /// </summary>
     private const string Measure = """
         () => {
           const px = parseFloat, cards = new Map();
-          const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && !e.closest("[hidden]") && getComputedStyle(e).visibility !== "hidden"; };
+          const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && (r.height > 1 || e.matches("[role=separator]")) && !e.closest("[hidden]") && getComputedStyle(e).visibility !== "hidden"; };
           const card = (e) => {
             for (; e && e !== document.body; e = e.parentElement) {
               // The end rows of a list with menus are round like the card they are in.
@@ -51,10 +51,12 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
             }
           }
           return JSON.stringify([...cards].flatMap(([on, lines]) => [...lines.values()].map((parts) => {
-            const box = on.getBoundingClientRect();
+            const edge = on.matches(".sheet-panel .list") ? on.closest(".sheet-panel") : on, c = getComputedStyle(edge), r = edge.getBoundingClientRect();
+            // Inside the card's own border, which a menu has.
+            const box = { left: r.left + px(c.borderLeftWidth), right: r.right - px(c.borderRightWidth) }, first = on.getBoundingClientRect().top;
             let at = box.left, bare = 0;
             for (const p of parts.sort((a, b) => a.left - b.left)) { bare = Math.max(bare, p.left - at); at = Math.max(at, p.right); }
-            return { row: `${parts[0].row.className}: ${parts[0].row.innerText.trim().split("\n")[0]}`, bare: Math.max(bare, box.right - at), over: Math.max(at - box.right, box.left - parts[0].left), top: parts[0].y - box.top };
+            return { row: `${parts[0].row.className}: ${parts[0].row.innerText.trim().split("\n")[0]}`, bare: Math.max(bare, box.right - at), over: Math.max(at - box.right, box.left - parts[0].left), top: parts[0].y - first };
           })));
         }
         """;
@@ -125,7 +127,10 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         // The sheets of a running workout.
         await phone.StartSessionAsync(template);
-        await CheckAsync(phone, "a workout");
+        var rows = await CheckAsync(phone, "a workout");
+        await phone.Page.Locator(".exercise [data-menu-trigger]").First.TapAsync();
+        await phone.AnimationsDoneAsync(".menu.is-open");
+        (await CheckAsync(phone, "an exercise's menu")).Should().Be(rows + 3, "the menu has four groups");
         foreach (var (sheet, from) in new[] { ("exercise", "[hx-get*='/settings']"), ("plates", "") })
         {
             // The exercise's settings are in its menu, which a script's click needn't open.
