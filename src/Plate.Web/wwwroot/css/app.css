@@ -1200,6 +1200,10 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .rest-timer.done .rest-time, .rest-sheet.done .rest-big-time { color: var(--accent-text); }
 .rest-timer.done .rest-ring .bar { stroke: var(--success); }
 
+/* When a rest ends in view: three pulses, no more than three in a second. Under the toast and deaf to taps, so Undo works. */
+.rest-flash { position: fixed; z-index: 59; inset: 0; pointer-events: none; background: var(--accent); opacity: 0; animation: rest-flash 400ms ease-in-out 3; }
+body.sheet-open .rest-flash { z-index: 77; }
+@keyframes rest-flash { 50% { opacity: 0.6; } }
 .rest-big-wrap { position: relative; width: min(256px, 70vw); aspect-ratio: 1; margin: var(--s-5) auto var(--s-2); }
 .rest-big { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rest-big-time { position: absolute; inset: 0; display: grid; place-content: center; font-size: var(--text-metric-xl); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
@@ -1379,6 +1383,7 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
     ::view-transition-old(*) { animation: 150ms linear both vt-fade-out !important; }
     ::view-transition-new(*) { animation: 150ms linear both vt-fade-in !important; }
     .tab.is-active .icon { animation: none; }
+    .rest-flash { animation: none; opacity: 0.35; }
     /* "Saved" stays until site.js takes it away, instead of folding at once. */
     .set-row.is-saved .set-save, form.is-saved .autosave-status { animation: none; }
 }

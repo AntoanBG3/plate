@@ -794,6 +794,21 @@
         }
     }
 
+    // The screen flashes with the beep, for a loud gym where the beep is missed (iOS has no vibration). app.css draws the
+    // three pulses, or one steady tint with reduced motion.
+    const FLASH_MS = 1200;
+    let flashTimer = 0;
+
+    function flash() {
+        const layer = document.getElementById("rest-flash");
+        if (!layer || document.visibilityState !== "visible") {
+            return;
+        }
+        clearTimeout(flashTimer);
+        layer.hidden = false;
+        flashTimer = setTimeout(() => { layer.hidden = true; }, FLASH_MS);
+    }
+
     // `card` is the exercise just logged; Next starts looking from it.
     function startRest(seconds, card) {
         if (!sessionActive || !seconds) {
@@ -986,6 +1001,7 @@
             state.beeped = true;
             write(REST_KEY, state);
             beep();
+            flash();
             const live = document.getElementById("rest-live");
             if (live) {
                 live.textContent = t("Rest over");
