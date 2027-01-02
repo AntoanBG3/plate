@@ -2,6 +2,7 @@ using Plate.Core.Text;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
+using Plate.Web.Features.Undo;
 using Plate.Web.Features.Counting;
 using Microsoft.EntityFrameworkCore;
 
@@ -115,8 +116,10 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
 
     /// <summary>Saves several entries at once, or none if any is invalid.</summary>
     /// <param name="feature">How they were logged, for the daily totals, when the entries' source doesn't say.</param>
-    public async Task AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct, string? feature = null, Guid? splitOrigin = null)
+    /// <returns>The ids of the new entries, in the order given.</returns>
+    public async Task<IReadOnlyList<int>> AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct, string? feature = null, Guid? splitOrigin = null)
     {
+        var added = new List<FoodLogEntry>(entries.Count);
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         foreach (var date in entries.Select(e => e.Date).Distinct())
         {
@@ -140,7 +143,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
 
             var grams = Math.Round(e.Grams, 1, MidpointRounding.AwayFromZero);
             var totals = FoodMath.For(e.Per100, grams);
-            db.FoodLog.Add(new FoodLogEntry
+            added.Add(new FoodLogEntry
             {
                 UserId = userId,
                 Date = e.Date,
@@ -166,12 +169,15 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             });
         }
 
+        db.FoodLog.AddRange(added);
         await db.SaveChangesAsync(ct);
         if (entries.Count > 0)
         {
             // Once per save, however many foods were in it.
             totals.CountFeature(feature ?? FoodFeatures.For(entries[0].Source));
         }
+
+        return added.Select(e => e.Id).ToList();
     }
 
     /// <summary>Logs calories and macros typed directly, with no food item and no grams.</summary>
@@ -325,6 +331,28 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     {
         var rows = await RecentRowsAsync(today.AddDays(-RecentOrder.Days), ct);
         return await RecentFoodsAsync(rows, RecentOrder.For(rows.Select(r => r.Use), meal, today), ct);
+    }
+
+    /// <summary>The account's Recent foods that fit what is left of today's calories (SPEC 5.10). Reads only.</summary>
+    public async Task<IReadOnlyList<RecentFood>> FitsNowAsync(DayLog today, int targetKcal, int? targetProteinG, Meal meal, CancellationToken ct)
+    {
+        // As the page shows it, so a food of 500 kcal fits "500 left".
+        var kcalLeft = targetKcal - Math.Round(today.Totals.Kcal);
+        if (kcalLeft < FitsNow.MinKcalLeft)
+        {
+            return [];
+        }
+
+        var recents = await RecentsAsync(today.Date, meal, ct);
+        bool Logged(RecentFood r) => today.Entries.Any(e => r.FoodItemId is { } id
+            ? e.FoodItemId == id
+            : e.FoodItemId is null && string.Equals(e.Description, r.Description, StringComparison.OrdinalIgnoreCase));
+        var candidates = recents.Select((r, i) =>
+        {
+            var portion = FoodMath.For(r.Per100, r.LastGrams);
+            return new FitCandidate(i, portion.Kcal, portion.ProteinG, Logged(r));
+        });
+        return FitsNow.Pick(candidates, kcalLeft, (targetProteinG ?? 0) - today.Totals.ProteinG).Select(c => recents[c.Id]).ToList();
     }
 
     /// <summary>
@@ -521,6 +549,14 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             }
         }
         return [];
+    }
+
+    /// <summary>Undoes an add. An entry that has been moved or deleted since then stays as it is.</summary>
+    public Task TakeBackAsync(int id, DateOnly day, Meal meal, CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        return db.FoodLog.Where(e => e.Id == id && e.Date == day && e.Meal == meal && e.CreatedAt >= now - UndoService.Window)
+            .ExecuteUpdateAsync(p => p.SetProperty(e => e.DeletedAt, now), ct);
     }
 
     /// <summary>Undoes a move. An entry that has left the place it was moved to since then stays where it is.</summary>

@@ -148,6 +148,7 @@ html:not(.is-navigating) body > .pending-input:placeholder-shown { opacity: 0; p
 /* The choices under a search field that narrow the same list. */
 .filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s-2); margin-top: var(--s-2); }
 .filter-bar .select { min-width: 0; text-overflow: ellipsis; }
+.fa-filters { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin-top: var(--s-4); }
 .section-header { margin: 0 0 var(--s-2); font-size: var(--text-footnote); color: var(--label-2); }
 .section-footer { margin: var(--s-2) var(--s-4) 0; font-size: var(--text-footnote); line-height: 1.38; color: var(--label-2); overflow-wrap: anywhere; }
@@ -586,6 +587,26 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .is-first-sight :is(.fd-bar, .fd-kcal-bar) i { animation: fd-fill 600ms var(--ease-out) 60ms backwards; }
 @keyframes fd-fill { from { clip-path: inset(0 100% 0 0); } }
 .fd-note { margin-top: var(--s-3); font-size: var(--text-footnote); line-height: 1.3846; color: var(--label-2); }
+
+/* A total's row opens what it is made of. The button lies under the row's text, so a press tints behind it; it fills the
+   space between the rows, which makes it high enough to tap. */
+.fd-opens { position: relative; isolation: isolate; }
+.fd-open { position: absolute; z-index: -1; inset: calc(var(--s-3) / -2) calc(-1 * var(--s-2)); border-radius: var(--r-sm); }
+.fd-open:is(:active, .is-pressed) { background: var(--fill); }
+.fd-opens > .fd-open ~ * { pointer-events: none; }
+.fd-opens .info-wrap { pointer-events: auto; }
+.fd-nutrients > .fd-opens:not(:has(.fd-bar)) { min-height: 32px; display: grid; align-items: center; }
+.fd-part-value { flex: none; text-align: right; font-size: var(--text-subhead); line-height: 1.3333; }
+.fd-part-value .fd-meta { justify-content: flex-end; }
+
+/* A card that stays folded to one row until it is tapped. */
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary .row-chevron { flex: none; transition: transform var(--dur-small) var(--ease-out); }
+.fold[open] > summary .row-chevron { transform: rotate(90deg); }
+.fd-fits { margin-top: var(--s-3); }
+.fd-fits .fd-meta > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-fits-list { margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
 
 /* Meals: one card each, name and one meta line, kcal, then + (always there, so every kcal ends at the same x). */
 .fd-meals { margin-top: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
@@ -1801,7 +1822,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
 .food-add .portion-line .grams { min-height: var(--tap); align-items: center; padding: 0 var(--s-3); border-radius: 10px; background: var(--fill); }
 .food-add .portion-line .grams::before { inset: 0; }
 .food-add .portion-line .btn { white-space: nowrap; }
-.food-add .fa-quick-plus { width: var(--tap); padding: 0; }
+:is(.food-add, .food-day) .fa-quick-plus { width: var(--tap); padding: 0; }
 @media (max-width: 359px) {
     .food-add .btn-with-info .btn, .food-add .fa-cta-secondary { font-size: var(--text-subhead); padding-inline: var(--s-2); gap: 6px; }
 }
@@ -1940,7 +1961,7 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     body:not(.sheet-open):has(#rest-timer:not([hidden])) .toast { bottom: calc(env(safe-area-inset-bottom) + var(--s-4) + var(--rest-timer-h) + var(--s-2)); }
 }
 @media (min-width: 1024px) and (hover: hover) {
-    .tab:not(.is-active):hover, .row-link:hover { background: var(--fill); }
+    .tab:not(.is-active):hover, .row-link:hover, .fd-open:hover { background: var(--fill); }
 }
 
 /* One row logs both sides. Keep the previous sets above the row to leave room for both inputs. */

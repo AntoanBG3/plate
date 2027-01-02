@@ -420,6 +420,18 @@
   "Added something I didn't eat": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Added to breakfast.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Added to dinner.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Added to lunch.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
+  "Added to snacks.": [
+    "src/Plate.Web/Controllers/FoodController.cs"
+  ],
   "Added when all sets hit the top reps.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
@@ -691,6 +703,9 @@
   "Bend forward with your upper arm along your body. Straighten the elbow until the arm is level with your back and return slowly.": [
     "exercise"
   ],
+  "Best match": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Biceps": [
     "enum"
   ],
@@ -786,6 +801,7 @@
   ],
   "Calories": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml",
@@ -1578,6 +1594,10 @@
   "Fish and seafood": [
     "enum"
   ],
+  "Fits what's left": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Fix it for me only": [
     "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
@@ -2312,6 +2332,9 @@
   ],
   "Most growth comes from about 10 to 20 sets a week per muscle; fewer still works, especially when starting out.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
+  ],
+  "Most protein": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
   ],
   "Move": [
     "src/Plate.Web/Views/Food/Index.cshtml"
@@ -3662,6 +3685,9 @@
     "src/Plate.Web/Views/Food/Entry.cshtml",
     "src/Plate.Web/Views/Food/_SharedFoodSheet.cshtml"
   ],
+  "Sort by": [
+    "src/Plate.Web/Views/Food/Add.cshtml"
+  ],
   "Speed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
@@ -3796,6 +3822,9 @@
   ],
   "Straight-arm pulldown": [
     "exercise"
+  ],
+  "Suggest recent foods for the calories left today.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "Suggest the next workout. Active and finished workouts still appear.": [
     "src/Plate.Core/Domain/FeatureSwitches.cs"
@@ -5009,6 +5038,9 @@
   "ml": [
     "src/Plate.Web/Features/Localization/Localizer.cs"
   ],
+  "no value": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "of which saturated": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
@@ -5259,6 +5291,9 @@
   ],
   "{0}: do at least {1} sets a week.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
+  ],
+  "{0}: what it is made of": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "{0}–{1} g": [
     "src/Plate.Web/Views/Today/Index.cshtml"

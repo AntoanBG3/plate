@@ -61,9 +61,14 @@ public class FoodController(
 
         var week = shown == today && dayTargets is not null ? await log.WeekCardAsync(today, dayTargets, ct) : null;
         var previous = await log.DayAsync(shown.AddDays(-1), ct);
-        var showNotes = (await profiles.GetAsync(ct)).HiddenFeatures.Enabled(HiddenFeatures.DayNotes);
+        var hidden = (await profiles.GetAsync(ct)).HiddenFeatures;
+        var showNotes = hidden.Enabled(HiddenFeatures.DayNotes);
+        var now = await DefaultMealAsync();
+        var fits = shown == today && hidden.Enabled(HiddenFeatures.FitsLeft) && dayTargets?.Kcal is { } target
+            ? await log.FitsNowAsync(day, target, dayTargets.ProteinG, now, ct)
+            : [];
         return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct),
-            showNotes, showNotes ? await log.NoteAsync(shown, ct) : null));
+            showNotes, showNotes ? await log.NoteAsync(shown, ct) : null, fits.Select(f => new RecentRowModel(f, today, now)).ToList()));
     }
 
     [HttpPost("day")]
@@ -75,7 +80,7 @@ public class FoodController(
     }
 
     [HttpGet("add")]
-    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null, FoodCategory? category = null)
+    public async Task<IActionResult> Add(DateOnly? date, Meal? meal, string? tab, string? q, bool off, CancellationToken ct, string? text = null, int? from = null, Guid? draft = null, FoodCategory? category = null, string? sort = null)
     {
         var today = await profiles.TodayAsync(ct);
         if (date is { } asked && !FoodDays.IsOpenable(asked, today))
@@ -87,8 +92,14 @@ public class FoodController(
         var m = meal ?? await DefaultMealAsync();
         tab = Tabs.Contains(tab) ? tab! : "text";
 
-        var local = tab == "search" ? await foods.SearchForPickerAsync(q ?? "", 20, ct, category: category) : [];
+        var mostProtein = sort == FoodAddViewModel.ProteinSort;
+        var local = tab == "search" ? await foods.SearchForPickerAsync(q ?? "", 20, ct, category: category, mostProtein: mostProtein) : [];
         var offResults = tab == "search" && off && !string.IsNullOrWhiteSpace(q) ? await foods.SearchOpenFoodFactsAsync(q, ct) : null;
+        if (mostProtein && offResults is not null)
+        {
+            offResults = offResults with { Products = offResults.Products.OrderByDescending(p => FoodMath.ProteinPer100Kcal(p.Per100)).ToList() };
+        }
+
         var recents = tab == "recent" ? await log.RecentsAsync(today, m, ct) : [];
         var saved = tab == "recent" ? await savedMeals.ListAsync(ct) : [];
         var recipeList = tab == "recent" ? await recipes.ListAsync(ct) : null;
@@ -99,7 +110,7 @@ public class FoodController(
             : tab == "text" && (from is not null || draft is not null) ? await parseRuns.ReviewTextAsync(from, draft, ct)
             : null;
         return View(new FoodAddViewModel(d, m, tab, initialText, null, q, local, offResults, recents, saved, labelAvailable, lastGrams, Recipes: recipeList,
-            VoiceAvailable: voiceAvailable, Category: category, PhotoAvailable: tab == "text" && await parseRuns.PhotosAvailableAsync(ct)));
+            VoiceAvailable: voiceAvailable, Category: category, PhotoAvailable: tab == "text" && await parseRuns.PhotosAvailableAsync(ct), MostProtein: mostProtein));
     }
 
     /// <summary>
@@ -249,7 +260,7 @@ public class FoodController(
         PartialView("_Candidates", string.IsNullOrWhiteSpace(q) ? [] : await foods.SearchForPickerAsync(q, 20, ct, excludeRecipes));
 
     [HttpGet("barcode")]
-    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null, FoodCategory? category = null)
+    public async Task<IActionResult> Barcode(DateOnly date, Meal meal, string? code, CancellationToken ct, string? from = null, string? q = null, FoodCategory? category = null, string? sort = null)
     {
         var digits = Barcodes.Normalize(code);
         if (!Barcodes.IsValid(digits))
@@ -275,7 +286,7 @@ public class FoodController(
         return View(new BarcodeViewModel(date, meal, digits, result,
             AddedByAnother: result.Item is { } item && FoodItemService.AddedByAnother(item, currentUser.UserId),
             LabelAvailable: result.Item is null && await labels.IsAvailableAsync(ct),
-            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null, SearchCategory: category));
+            LastGrams: last, SearchQuery: from == "search" && q is { Length: <= 200 } ? q : null, SearchCategory: category, SearchSort: sort == FoodAddViewModel.ProteinSort ? sort : null));
     }
 
     /// <summary>The food the app already has for a barcode typed or scanned into the manual form (SPEC 7). Local only: no Open Food Facts call.</summary>
@@ -306,7 +317,7 @@ public class FoodController(
     public async Task<IActionResult> LogItem(DateOnly date, Meal meal, int foodItemId, decimal grams, EntrySource source, string? name, string? next, CancellationToken ct)
     {
         var entry = await FoodEntryAsync(date, meal, foodItemId, grams, source, name, ct);
-        await log.AddAsync([entry], ct);
+        var id = (await log.AddAsync([entry], ct))[0];
         if (next == "scan" && source == EntrySource.Barcode)
         {
             // The Barcode tab for the same day and meal; the camera starts on the user's tap, as always (SPEC 7).
@@ -314,6 +325,7 @@ public class FoodController(
             return Redirect($"/food/add?date={date:yyyy-MM-dd}&meal={meal}&tab=barcode");
         }
 
+        OfferTakeBack(id, date, meal);
         return this.BackToMeal(date, meal);
     }
 
@@ -485,7 +497,8 @@ public class FoodController(
     {
         if (!ModelState.IsValid || !Enum.IsDefined(unit))
             throw new ValidationException("This food form is out of date. Check whether it was saved, then reload before trying again.");
-        await log.AddAsync([new NewEntry(date, meal, description, grams, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), foodItemId, EntrySource.Recent, Unit: unit)], ct);
+        var added = await log.AddAsync([new NewEntry(date, meal, description, grams, new Per100g(kcal, protein, carbs, fat, fiber, saturatedFat), foodItemId, EntrySource.Recent, Unit: unit)], ct);
+        OfferTakeBack(added[0], date, meal);
         return this.BackToMeal(date, meal);
     }
 
@@ -613,6 +626,18 @@ public class FoodController(
         return this.BackToMeal(day, meals[0], fallbackOnly: true);
     }
 
+    /// <summary>Undo of one tap on Add: the entry goes out again.</summary>
+    [HttpPost("entries/{id:int}/take-back")]
+    public async Task<IActionResult> TakeBack(int id, DateOnly day, Meal meal, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        await log.TakeBackAsync(id, day, meal, ct);
+        return this.BackToMeal(day, meal, fallbackOnly: true);
+    }
+
+    private void OfferTakeBack(int id, DateOnly day, Meal meal) =>
+        TempData.Undo(new LocalText(AddedTo[meal]), $"/food/entries/{id}/take-back?day={day:yyyy-MM-dd}&meal={meal}");
+
     private void OfferMoveBack(DateOnly day, DateOnly to, Meal meal, IReadOnlyList<MovedEntry> moved)
     {
         if (day == to && moved.All(m => m.Before == meal)) return;
@@ -624,6 +649,14 @@ public class FoodController(
         ModelState[nameof(meal)]?.Errors.Count > 0 || meal is not { } target || !Enum.IsDefined(target)
             ? throw new ValidationException("Choose a meal.")
             : target;
+
+    private static readonly Dictionary<Meal, string> AddedTo = new()
+    {
+        [Meal.Breakfast] = "Added to breakfast.",
+        [Meal.Lunch] = "Added to lunch.",
+        [Meal.Dinner] = "Added to dinner.",
+        [Meal.Snack] = "Added to snacks.",
+    };
 
     private static readonly Dictionary<Meal, string> MovedTo = new()
     {

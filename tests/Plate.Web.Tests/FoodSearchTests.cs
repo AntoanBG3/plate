@@ -19,6 +19,25 @@ public class FoodSearchTests(PostgresFixture fixture) : IClassFixture<PostgresFi
     }
 
     [Fact]
+    public async Task Sorting_by_protein_compares_every_match_keeps_the_words_typed_and_puts_own_foods_first()
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        s.Db.FoodItems.Add(new() { Name = "Cheese of my own", OwnerUserId = s.UserId, Source = Plate.Core.Domain.FoodSource.Manual, KcalPer100g = 400, ProteinPer100g = 5 });
+        await s.Db.SaveChangesAsync();
+
+        var byName = await s.Foods.SearchForPickerAsync("cheese", 20, default);
+        var byProtein = await s.Foods.SearchForPickerAsync("cheese", 20, default, mostProtein: true);
+
+        static decimal Ratio(Plate.Web.Features.Food.FoodMatch f) => Plate.Core.Nutrition.FoodMath.ProteinPer100Kcal(f.Per100);
+        byProtein[0].Name.Should().Be("Cheese of my own");
+        byProtein.Skip(1).Select(Ratio).Should().BeInDescendingOrder();
+        Ratio(byProtein[1]).Should().BeGreaterThan(byName.Max(Ratio), "the leanest cheese isn't among the twenty best names");
+        byProtein.Should().OnlyContain(f => (f.Name + " " + f.NameBg).Contains("cheese", StringComparison.OrdinalIgnoreCase));
+        (await s.Foods.SearchForPickerAsync("izvara", 20, default, mostProtein: true)).Should().NotBeEmpty("Bulgarian in Latin letters is read here too");
+        (await s.Foods.SearchForPickerAsync("", 20, default, mostProtein: true)).Should().BeEmpty("there is nothing to sort yet");
+    }
+
+    [Fact]
     public async Task Bulgarian_typed_in_Latin_letters_finds_its_Cyrillic_products()
     {
         // QA 2026-11-24 M4: "boza" listed borage. A scanned product may have a Cyrillic name only; the seed's have both.
