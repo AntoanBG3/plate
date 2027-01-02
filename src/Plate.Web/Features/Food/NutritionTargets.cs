@@ -129,6 +129,50 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
         await CaptureEarlierDaysAsync(profile, weighIns, UserClock.Today(time.GetUtcNow(), profile.TimeZoneId), ct);
     }
 
+    /// <summary>
+    /// After a past day started or stopped counting: works out the estimates that used it again, so that today's targets
+    /// follow at once instead of a week later. The targets shown on past days are snapshots and stay as they were.
+    /// </summary>
+    public async Task DayCountChangedAsync(DateOnly day, CancellationToken ct)
+    {
+        // Older days hardly weigh on the latest estimate any more.
+        var rows = await db.MaintenanceEstimates.OrderBy(e => e.CalculatedOn).ToListAsync(ct);
+        if (rows.Count == 0 || rows[^1].CalculatedOn <= day || rows[^1].CalculatedOn > day.AddDays(AdaptiveMaintenance.WindowDays + AdaptiveMaintenance.RecentDays))
+        {
+            return;
+        }
+
+        var profile = await profiles.GetAsync(ct);
+        var weighIns = await bodyweights.WeighInsAsync(ct);
+        await CaptureEarlierDaysAsync(profile, weighIns, UserClock.Today(time.GetUtcNow(), profile.TimeZoneId), ct);
+        var intake = await IntakeAsync(day.AddDays(-AdaptiveMaintenance.WindowDays), rows[^1].CalculatedOn, ct);
+        var redone = AdaptiveMaintenance.Redo(rows.Select(r => new StoredEstimate(r.CalculatedOn, r.EstimatedTdeeKcal, r.Method)), day,
+            on => Maintenance.Prior(profile, TrendWeight.On(weighIns, on), on.Year), weighIns, intake);
+        foreach (var (on, result) in redone)
+        {
+            Store(rows.Single(r => r.CalculatedOn == on), result);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>What was eaten on each day that counts, from one day up to another that is left out.</summary>
+    private Task<Dictionary<DateOnly, decimal>> IntakeAsync(DateOnly from, DateOnly until, CancellationToken ct) =>
+        db.CompleteFoodLog()
+            .Where(e => e.Date >= from && e.Date < until)
+            .GroupBy(e => e.Date)
+            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })
+            .ToDictionaryAsync(x => x.Date, x => x.Kcal, ct);
+
+    private static void Store(MaintenanceEstimate estimate, MaintenanceResult result)
+    {
+        estimate.EstimatedTdeeKcal = result.TdeeKcal;
+        estimate.DaysOfData = result.DaysOfData;
+        estimate.LoggingCompleteness = decimal.Round(result.LoggingCompleteness, 3);
+        estimate.Method = result.Method;
+        estimate.LowConfidence = result.LowConfidence;
+    }
+
     private Task<NutritionTargetDay?> SnapshotOnAsync(DateOnly date, CancellationToken ct) =>
         db.NutritionTargetDays.AsNoTracking().Where(x => x.Date <= date).OrderByDescending(x => x.Date).FirstOrDefaultAsync(ct);
 
@@ -209,12 +253,7 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
             .Select(e => new { e.CalculatedOn, e.EstimatedTdeeKcal })
             .Take(AdaptiveMaintenance.RecentDays / AdaptiveMaintenance.CadenceDays)
             .ToListAsync(ct);
-        var from = today.AddDays(-AdaptiveMaintenance.WindowDays);
-        var intake = await db.CompleteFoodLog()
-            .Where(e => e.Date >= from && e.Date < today)
-            .GroupBy(e => e.Date)
-            .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })
-            .ToDictionaryAsync(x => x.Date, x => x.Kcal, ct);
+        var intake = await IntakeAsync(today.AddDays(-AdaptiveMaintenance.WindowDays), today, ct);
 
         var result = AdaptiveMaintenance.Calculate(new MaintenanceInput(
             today, prior, adaptive.FirstOrDefault()?.EstimatedTdeeKcal, weighIns, intake, adaptive.Count(e => e.CalculatedOn >= recentFrom)));
@@ -252,14 +291,10 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
             CalculatedOn = today,
         }).Entity;
         var target = GoalTargets.Calculate(result.TdeeKcal, profile, trend, today);
-        estimate.EstimatedTdeeKcal = result.TdeeKcal;
+        Store(estimate, result);
         estimate.TargetKcal = target.Kcal;
         estimate.TargetProteinG = target.ProteinG;
         estimate.TrendWeightKg = trend is { } t ? decimal.Round(t, 2) : null;
-        estimate.DaysOfData = result.DaysOfData;
-        estimate.LoggingCompleteness = decimal.Round(result.LoggingCompleteness, 3);
-        estimate.Method = result.Method;
-        estimate.LowConfidence = result.LowConfidence;
 
         try
         {

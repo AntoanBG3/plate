@@ -303,7 +303,7 @@ Exponential moving average with smoothing factor 0.1, seeded with the first weig
 
 ### 5.5 Adaptive maintenance estimate
 
-A day marked incomplete counts as missing, even over 200 kcal. This changes future calculations only. Stored estimates and target snapshots stay as saved.
+A day marked incomplete counts as missing, even over 200 kcal. Marking or unmarking a past day works out the stored estimates after it again, in order, each as of its own day and from the one before it, so today's targets follow at once and repeating it changes nothing. If too few days are left, the estimate is the last one the logs still support, or the prior, as in step 3. Days more than 84 days before the latest estimate change nothing. Target snapshots stay as saved: past days keep the targets they had.
 
 Checked when the Today page loads. An estimate from the logs is updated **once per week**: if the latest stored `MaintenanceEstimate` for the user is `Adaptive` and less than 7 days old, it is reused as is; otherwise a new one is calculated and stored. (Every update moves part of the way to what the logs say, so daily updates would compound seven times a week.) An `Initial` one doesn't hold the first real one back: while it is the latest, the data requirements are checked on every load, and the day they are met the adaptive estimate is stored, in the same row if the initial one is from that day. A load that changes nothing writes nothing.
 

@@ -37,23 +37,26 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     public Task<FoodDay?> NoteAsync(DateOnly date, CancellationToken ct) =>
         db.FoodDays.AsNoTracking().SingleOrDefaultAsync(d => d.Date == date, ct);
 
-    public async Task SaveDayAsync(DateOnly date, string? note, bool incomplete, CancellationToken ct)
+    /// <returns>Whether the day started or stopped counting.</returns>
+    public async Task<bool> SaveDayAsync(DateOnly date, string? note, bool incomplete, CancellationToken ct)
     {
         await FoodDays.EnsureNotFutureAsync(db, time, date, ct);
         var user = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         var text = note?.ReplaceLineEndings(" ").Trim();
         if (text?.Length > FoodDay.MaxNoteLength)
             throw new ValidationException(new LocalText("Notes can be at most {0} characters.", FoodDay.MaxNoteLength));
+        var changed = incomplete != await db.FoodDays.AnyAsync(d => d.Date == date && d.Incomplete, ct);
         if (string.IsNullOrEmpty(text) && !incomplete)
         {
             await db.FoodDays.Where(d => d.Date == date).ExecuteDeleteAsync(ct);
-            return;
+            return changed;
         }
 
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO "FoodDays" ("UserId", "Date", "Note", "Incomplete") VALUES ({user}, {date}, {text}, {incomplete})
             ON CONFLICT ("UserId", "Date") DO UPDATE SET "Note" = EXCLUDED."Note", "Incomplete" = EXCLUDED."Incomplete"
             """, ct);
+        return changed;
     }
 
     public async Task<DayLog> DayAsync(DateOnly date, CancellationToken ct)

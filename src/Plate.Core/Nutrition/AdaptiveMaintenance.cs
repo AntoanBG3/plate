@@ -36,6 +36,9 @@ public record MaintenanceResult(
     bool LowConfidence,
     AdaptiveMissing Missing);
 
+/// <summary>An estimate as it was stored.</summary>
+public record StoredEstimate(DateOnly On, int TdeeKcal, MaintenanceMethod Method);
+
 /// <summary>The weekly adaptive maintenance estimate (SPEC 5.5).</summary>
 public static class AdaptiveMaintenance
 {
@@ -110,6 +113,41 @@ public static class AdaptiveMaintenance
         var tdee = (int)Math.Round(previous + Math.Clamp(change, -MaxWeeklyChangeKcal, MaxWeeklyChangeKcal), MidpointRounding.AwayFromZero);
 
         return new MaintenanceResult(tdee, MaintenanceMethod.Adaptive, days, loggedShare, logsVariance > Square(LowConfidenceKcal), missing);
+    }
+
+    /// <summary>
+    /// Works out the estimates after <paramref name="changed"/> again, in order and each as of its own day, once that day
+    /// counts or stops counting. Each starts from the one before it, so a half-logged day no longer pulls on any of them,
+    /// and repeating this gives the same result. A starting estimate that used no logs is left out: nothing in it changes.
+    /// </summary>
+    public static IReadOnlyList<(DateOnly On, MaintenanceResult Result)> Redo(
+        IEnumerable<StoredEstimate> stored, DateOnly changed, Func<DateOnly, int?> prior,
+        IReadOnlyCollection<WeighIn> weighIns, IReadOnlyDictionary<DateOnly, decimal> intakeByDay)
+    {
+        var ordered = stored.OrderBy(e => e.On).ToList();
+        var adaptive = ordered.Where(e => e.On <= changed && e.Method == MaintenanceMethod.Adaptive).ToList();
+        var redone = new List<(DateOnly, MaintenanceResult)>();
+        foreach (var estimate in ordered.Where(e => e.On > changed))
+        {
+            var recent = adaptive.Count(a => a.On >= estimate.On.AddDays(-RecentDays));
+            if (Calculate(new(estimate.On, prior(estimate.On), adaptive.LastOrDefault()?.TdeeKcal, weighIns, intakeByDay, recent)) is not { } result)
+            {
+                continue;
+            }
+
+            if (result.Method == MaintenanceMethod.Adaptive)
+            {
+                adaptive.Add(new StoredEstimate(estimate.On, result.TdeeKcal, result.Method));
+            }
+            else if (estimate.Method == MaintenanceMethod.Initial && adaptive.Count == 0)
+            {
+                continue;
+            }
+
+            redone.Add((estimate.On, result));
+        }
+
+        return redone;
     }
 
     private static AdaptiveMissing Missing(List<DayValue> weighIns, int foodDays, int days, DateOnly end)

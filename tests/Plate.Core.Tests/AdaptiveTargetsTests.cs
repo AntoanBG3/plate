@@ -386,4 +386,36 @@ public class GoalTargetsTests
         target.Macros.SaturatedFatMaxG.Should().Be(17, "10% of 1,500 kcal / 9 = 16.7");
         target.ProteinG.Should().Be(target.Macros.ProteinAimG);
     }
+
+    [Fact]
+    public void Redoing_estimates_after_a_day_stops_counting_clears_its_pull_from_every_one_after_it()
+    {
+        var start = new DateOnly(2026, 3, 1);
+        var weights = Enumerable.Range(0, 42).Select(i => new WeighIn(start.AddDays(i), 80)).ToList();
+        var intake = Enumerable.Range(0, 42).ToDictionary(i => start.AddDays(i), i => i is >= 15 and <= 20 ? 800m : 2500m);
+        DateOnly[] on = [start.AddDays(14), start.AddDays(21), start.AddDays(28), start.AddDays(35)];
+        List<StoredEstimate> Weekly(IReadOnlyDictionary<DateOnly, decimal> eaten)
+        {
+            var stored = new List<StoredEstimate>();
+            foreach (var day in on)
+            {
+                var result = AdaptiveMaintenance.Calculate(new(day, 2500, stored.LastOrDefault()?.TdeeKcal, weights, eaten, stored.Count))!;
+                stored.Add(new(day, result.TdeeKcal, result.Method));
+            }
+            return stored;
+        }
+
+        var dragged = Weekly(intake);
+        dragged[^1].TdeeKcal.Should().BeLessThan(2400);
+        var counted = intake.Where(d => d.Value > 800).ToDictionary();
+
+        var redone = AdaptiveMaintenance.Redo(dragged, start.AddDays(15), _ => 2500, weights, counted);
+        redone.Select(r => r.On).Should().Equal(on[1..], "the first estimate never saw those days");
+        redone.Should().OnlyContain(r => r.Result.TdeeKcal == 2500 && r.Result.Method == MaintenanceMethod.Adaptive);
+        AdaptiveMaintenance.Redo(dragged, start.AddDays(15), _ => 2500, weights, intake).Select(r => r.Result.TdeeKcal)
+            .Should().Equal(dragged.Skip(1).Select(e => e.TdeeKcal), "with the same days it gives the same estimates");
+        AdaptiveMaintenance.Redo(dragged, on[^1], _ => 2500, weights, counted).Should().BeEmpty();
+        AdaptiveMaintenance.Redo([new(on[0], 3000, MaintenanceMethod.Initial)], start, _ => 2500, weights, new Dictionary<DateOnly, decimal>())
+            .Should().BeEmpty("a starting estimate used no logs");
+    }
 }

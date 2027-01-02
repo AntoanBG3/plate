@@ -70,7 +70,7 @@ public class FoodController(
     public async Task<IActionResult> SaveDay(DateOnly date, string? note, bool incomplete, CancellationToken ct)
     {
         if (!ModelState.IsValid) return BadRequest();
-        await log.SaveDayAsync(date, note, incomplete, ct);
+        if (await log.SaveDayAsync(date, note, incomplete, ct)) await targets.DayCountChangedAsync(date, ct);
         return Request.Headers.ContainsKey("HX-Request") ? NoContent() : Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 

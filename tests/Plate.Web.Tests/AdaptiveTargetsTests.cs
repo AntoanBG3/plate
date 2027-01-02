@@ -72,6 +72,39 @@ public class AdaptiveTargetsTests(PostgresFixture fixture) : IClassFixture<Postg
     }
 
     [Fact]
+    public async Task Leaving_out_half_logged_days_changes_todays_target_at_once_and_no_past_day()
+    {
+        await using var x = await SetupAsync(statedMaintenance: 2500);
+        await LogDaysAsync(x.Scope, 21, 80m, 2500m);
+        var half = Enumerable.Range(1, 6).Select(i => Today.AddDays(-i)).ToList();
+        await x.Scope.Db.FoodLog.Where(e => half.Contains(e.Date)).ExecuteUpdateAsync(p => p.SetProperty(e => e.Kcal, 900m));
+        var dragged = (await x.Targets.ForTodayAsync(default)).Kcal!.Value;
+        dragged.Should().BeLessThan(2300, "900 kcal days pull the estimate down");
+        x.Clock.Day = Today.AddDays(3);
+        (await x.Targets.ForTodayAsync(default)).Kcal.Should().Be(dragged);
+
+        async Task CountAsync(DateOnly day, bool counts)
+        {
+            if (await x.Scope.FoodLog.SaveDayAsync(day, null, !counts, default)) await x.Targets.DayCountChangedAsync(day, default);
+        }
+        foreach (var day in half) await CountAsync(day, false);
+        var now = await x.Targets.ForTodayAsync(default);
+        now.Kcal.Should().Be(2500, "the days that count were all at 2500 kcal");
+        now.Estimate!.Method.Should().Be(MaintenanceMethod.Adaptive);
+        now.Estimate.CalculatedOn.Should().Be(Today, "it is the same weekly estimate, not an extra one");
+        (await x.Targets.ForDateAsync(Today, default)).Targets!.Kcal.Should().Be(dragged, "a past day keeps the target it had");
+
+        await CountAsync(Today.AddDays(-7), false);
+        await CountAsync(Today.AddDays(-8), false);
+        var tooFew = await x.Targets.ForTodayAsync(default);
+        tooFew.Estimate!.Method.Should().Be(MaintenanceMethod.Initial);
+        tooFew.Unadapted!.Missing.FoodDays.Should().BeGreaterThan(0, "Today says how many days are still needed");
+
+        foreach (var day in half.Append(Today.AddDays(-7)).Append(Today.AddDays(-8))) await CountAsync(day, true);
+        (await x.Targets.ForTodayAsync(default)).Kcal.Should().Be(dragged, "counting them again undoes it");
+    }
+
+    [Fact]
     public async Task Without_logs_the_target_is_the_prior_marked_initial()
     {
         await using var x = await SetupAsync(statedMaintenance: 2500);
