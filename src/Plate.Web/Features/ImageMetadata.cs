@@ -34,7 +34,7 @@ public static class ImageMetadata
             if (marker == 0xd9)
             {
                 output.Write(b[start..i]);
-                return scan && i == b.Length;
+                return scan; // Discard any appended preview, motion clip or other trailer.
             }
             if (marker is < 0xc0 or >= 0xd0 and <= 0xd8 || b.Length - i < 2) return false;
             var length = ReadUInt16BigEndian(b[i..]);
@@ -46,7 +46,20 @@ public static class ImageMetadata
             }
             i += length;
             // Canvas applies orientation before upload. A plain screenshot can lose its EXIF rotation.
-            if (marker is not (0xe1 or 0xed or 0xfe)) output.Write(b[start..i]);
+            // Keep only known image headers and colour information from application segments.
+            var payload = b.Slice(i - length + 2, length - 2);
+            if (marker == 0xe0 && payload.Length >= 14 && payload.StartsWith("JFIF\0"u8))
+            {
+                // A JFIF header may also carry an unfiltered thumbnail.
+                output.Write(b[start..(i - length)]);
+                output.Write([0, 16]);
+                output.Write(payload[..12]);
+                output.Write([0, 0]);
+            }
+            else if (marker is not (>= 0xe0 and <= 0xef or 0xfe) ||
+                marker == 0xe2 && payload.StartsWith("ICC_PROFILE\0"u8) ||
+                marker == 0xee && payload.Length == 12 && payload.StartsWith("Adobe"u8))
+                output.Write(b[start..i]);
             if (marker != 0xda) continue;
             if (!frame || length < 8) return false;
             scan = true;
@@ -54,9 +67,12 @@ public static class ImageMetadata
             start = i;
             while (i + 1 < b.Length)
             {
-                if (b[i] != 0xff) i++;
-                else if (b[i + 1] is 0 or >= 0xd0 and <= 0xd7) i += 2;
-                else break;
+                if (b[i] != 0xff) { i++; continue; }
+                int next = i + 1;
+                while (next < b.Length && b[next] == 0xff) next++;
+                if (next == b.Length) return false;
+                if (b[next] is not (0 or >= 0xd0 and <= 0xd7)) break;
+                i = next + 1;
             }
             if (start == i) return false;
             output.Write(b[start..i]);
@@ -77,7 +93,7 @@ public static class ImageMetadata
             var kind = chunk[4..8];
             if (i == 8 ? !kind.SequenceEqual("IHDR"u8) || size != 13 : kind.SequenceEqual("IHDR"u8)) return false;
             if (kind.SequenceEqual("IDAT"u8) && size > 0) pixels = true;
-            if (!kind.SequenceEqual("eXIf"u8) && !kind.SequenceEqual("tEXt"u8) &&
+            if (!kind.SequenceEqual("tIME"u8) && !kind.SequenceEqual("eXIf"u8) && !kind.SequenceEqual("tEXt"u8) &&
                 !kind.SequenceEqual("iTXt"u8) && !kind.SequenceEqual("zTXt"u8)) output.Write(chunk);
             i += chunk.Length;
             if (kind.SequenceEqual("IEND"u8)) return pixels && size == 0 && i == b.Length;

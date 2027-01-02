@@ -19,4 +19,14 @@ public class ImageMetadataTests
         for (int i = 0; i < original.Length; i++)
             ImageMetadata.Strip(original[..i], type).Should().BeNull();
     }
+
+    [Fact]
+    public void Jpeg_preserves_restart_fill_bytes_and_drops_private_segments_and_appended_images()
+    {
+        var clean = UploadFixtures.Read("clean.jpg");
+        byte[] withRestart = [.. clean[..^2], 0xff, 0xff, 0xd0, 0x11, 0xff, 0xd9];
+        ImageMetadata.Strip(withRestart, "image/jpeg").Should().Equal(withRestart);
+        byte[] combined = [.. clean[..2], 0xff, 0xec, 0, 4, 1, 2, .. clean[2..], .. UploadFixtures.Read("gps.jpg")];
+        ImageMetadata.Strip(combined, "image/jpeg").Should().Equal(clean);
+    }
 }
