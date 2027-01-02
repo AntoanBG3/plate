@@ -49,15 +49,10 @@ Test environment:
 - Numbers are written with a dot in both languages.
 
 ## Interface
-Each of these was missed once and came back as a complaint from a phone, with every test passing.
-- **Look at it.** Before calling a visible change done, take screenshots at 390 px in dark and light, in Bulgarian, and look at them, including what is above, below and behind the new part. A new card was stuck to the one above it because no test measured the gap.
-- **Use what the app has.** Find the closest existing screen first and copy its parts: `.fd-card` with a heading, `.textarea`, `.segmented`, `.switch`, the round checks, the sheets. No native checkbox, bare input or row of text links where the app has its own.
-- **Explanations go behind a ?** (`.info-wrap`, `.info-btn`, `.info-popover`), not in fine print under a card.
-- **What floats must stand out.** In dark mode `--material` is almost the colour of the Food cards, so a bar over them uses `--surface-2`, a border and `--shadow-float`.
-- **Actions stay in reach.** On a page that scrolls, an action for the whole page goes in the top bar (the `TopbarTrailing` section) or a floating bar, not in a header that scrolls away.
-- **One action, one way.** The same action from two places (a swipe, a selection, an entry's page) uses the same sheet, request, icon, colour and Undo. Extend the flow that exists instead of adding a second one.
-- **Switches say what on means,** in the positive, and their default is true as it stands: "Count this day", on, not "Not everything is logged", off.
-- **Nothing jumps.** A state such as Saved or a check takes a place already there instead of pushing the rest of the page.
+- **Look at it.** Before calling a visible change done, take screenshots at 390 px in dark and light, in Bulgarian. Check the gaps around the new part, that a floating bar stands out from the cards under it (`--surface-2`, a border and `--shadow-float`; in dark mode `--material` blends in), and that saving or selecting doesn't move the page. Tests passed on screens that looked broken.
+- **Use what the app has.** Copy the parts of the closest existing screen: `.fd-card` with a heading, `.textarea`, `.segmented`, `.switch`, the round checks, the sheets. Explanations go behind a ? (`.info-wrap`), not in fine print.
+- **One action, one way.** The same action from a swipe, a selection or an entry's page uses the same sheet, request, icon and Undo. An action for the whole page stays in reach while scrolling, in the top bar (`TopbarTrailing`) or a floating bar.
+- **Switches say what on means,** in the positive: "Count this day", not "Not everything is logged".
 
 ## Changes that need extra care
 These came up in reviews; check them before calling a change done.
