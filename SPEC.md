@@ -136,7 +136,7 @@ Muscle enum: Chest, Back, Shoulders, Biceps, Triceps, Forearms, Quads, Hamstring
 Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary Bulgarian lifters use (bench press, incline dumbbell press, squat, Romanian deadlift, deadlift, pull-up, lat pulldown, barbell row, cable row, overhead press, lateral raise, leg press, leg curl, leg extension, calf raise, curls, triceps pushdown, etc.).
 
 **UserExerciseSettings**
-- Optional `DumbbellLoad` overrides the exercise default from the next session.
+- Optional `DumbbellLoad` overrides the exercise default, in the running workout too while the exercise has no sets there, else from the next one.
 - `OneSided` (nullable; one arm or leg at a time, or both, where the exercise can be done either way; null as the exercise says). See 5.2.
 - `UserId`, `ExerciseId` (composite key)
 - `Note` (up to 200 characters, e.g. "seat 4, neutral grip"), `WeightIncrementKg` (nullable; overrides the profile's default weight increase for this exercise across templates and freestyle sessions), `BarWeightKg` (nullable; overrides the profile's bar, and turns the plate calculator on for non-barbell exercises)
@@ -308,11 +308,13 @@ The estimates use the segment masses in Winter, *Biomechanics and Motor Control 
 
 **One arm or leg at a time** (`Sides`) is the account's choice for dumbbell, cable, machine and other exercises. It isn't for barbells, bodyweight, holds and assisted machines, nor for leg exercises that are one-legged by nature, such as split squats. Done one arm at a time, a dumbbell exercise counts one dumbbell, and a one-armed one done with both counts one in each hand; for the legs "Count dumbbell weight" still decides. Suggestions, Last time, records and histories compare only sets done the same way, and the chart on Progress shows the way the exercise was done last.
 
+**A change in how a weight is counted** is neither a record nor a step back. Records, the chart on Progress and the history of one exercise read dumbbell sets in the present way: 20 kg in each hand is 40 kg together. The chart uses the last workout's way, the history the card's, and the workouts listed in it stay as they were typed. Records compare a bodyweight exercise only with workouts that knew the bodyweight too, so the first weigh-in doesn't make one.
+
 The migration applies these defaults to existing shared exercises and past workouts using each account's local workout date. Past reports and records can change. A missing right count means equal sides. Previous custom exercises retain their rules.
 
 Epley: `e1RM = weight * (1 + reps / 30)`. Only calculate for working sets with reps between 1 and 12; a single rep returns the weight itself. Per session, an exercise's e1RM is the best set's value.
 
-**Rated sets** (2027-01): reps left in reserve count as done, `reps + (10 - RPE)` in place of `reps`, while the sum is at most 12; past that the rating is left out. RPE 10 gives the unrated value, and 5 reps at RPE 8 that of 7 reps. Estimates are worked out when shown, so the rule also applies to sets rated before it.
+**Rated sets** (2027-01): reps left in reserve count as done, `reps + (10 - RPE)` in place of `reps`, up to 12. Past that it stays 12, so that one more rep at the same rating never lowers the estimate. RPE 10 gives the unrated value, and 5 reps at RPE 8 that of 7 reps. Estimates are worked out when shown, so the rule also applies to sets rated before it.
 
 **Weights by reps** (`LoadTable`), from the best e1RM of the last 90 days: 95%, 90%, 85%, 80%, 75%, 70%, 65% and 60% of it, each rounded to the exercise's increment, with the most reps whose Epley estimate stays within it. A weight two shares round to is listed once. Not for timed or assisted exercises, nor where bodyweight is part of the load.
 

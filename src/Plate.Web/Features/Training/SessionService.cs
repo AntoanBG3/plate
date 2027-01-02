@@ -602,17 +602,17 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     }
 
     /// <summary>
-    /// Counts an exercise in the running workout one side at a time or both, as its settings now say, so the choice made
-    /// before its first set counts at once.
+    /// Counts an exercise in the running workout as its settings now say, one side at a time or both and dumbbells per hand
+    /// or together, so the choice made before its first set counts at once.
     /// </summary>
     /// <returns>False when it has sets logged the other way; those and the rest of its card stay as they are.</returns>
-    public async Task<bool> ApplySidesAsync(int exerciseId, CancellationToken ct)
+    public async Task<bool> ApplyCountingAsync(int exerciseId, CancellationToken ct)
     {
         var settings = (await SettingsAsync([exerciseId], ct)).GetValueOrDefault(exerciseId);
         var items = await db.SessionExercises.Include(e => e.Exercise).Include(e => e.Sets)
             .Where(e => e.ExerciseId == exerciseId && e.Session.EndedAt == null)
             .ToListAsync(ct);
-        var changed = items.Where(e => e.IsUnilateral != Sides.OneAtATime(e.Exercise, settings)).ToList();
+        var changed = items.Where(e => e.IsUnilateral != Sides.OneAtATime(e.Exercise, settings) || e.DumbbellLoad != Sides.Load(e.Exercise, settings)).ToList();
         foreach (var item in changed.Where(e => e.Sets.Count == 0))
         {
             // As in a swap: an undo can't put a set counted the other way back under it.
