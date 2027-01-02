@@ -253,4 +253,39 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         reads.Count.Should().Be(1);
         reads.Commands[0].Should().Contain("FROM \"Exercises\"").And.Contain("EXISTS").And.NotContain("GROUP BY");
     }
+
+    [Fact]
+    public async Task Switching_to_bodyweight_does_not_repeat_the_old_weight_as_added_weight()
+    {
+        var (scope, clock, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        var ex = await s.Exercises.CreateAsync("Custom press", Muscle.Chest, Equipment.Machine, [], false, default);
+        var template = await s.Templates.CreateAsync("Press", default);
+        await s.Templates.AddExerciseAsync(template.Id, ex.Id, default);
+        await SessionAsync(s, sessions, template.Id, (60, 10));
+        clock.Now = clock.Now.AddDays(1);
+        await s.Exercises.UpdateAsync(ex.Id, ex.Name, ex.PrimaryMuscle, ex.Equipment, [], false, default, bodyweight: true);
+        var current = await sessions.GetAsync((await sessions.StartAsync(template.Id, default)).Id, default);
+        var guidance = await analytics.GuidanceAsync(current, default);
+        guidance.LastTime.Should().BeEmpty();
+        guidance.Suggestions.Values.Single().Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Switching_from_total_to_each_hand_does_not_repeat_the_combined_weight()
+    {
+        var (scope, clock, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        var press = await s.Db.Exercises.SingleAsync(e => e.Name == "Dumbbell bench press");
+        var template = await s.Templates.CreateAsync("Press", default);
+        await s.Templates.AddExerciseAsync(template.Id, press.Id, default);
+        await s.ExerciseSettings.SaveAsync(press.Id, null, null, null, default, DumbbellLoad.Total);
+        await SessionAsync(s, sessions, template.Id, (40, 9));
+        clock.Now = clock.Now.AddDays(1);
+        await s.ExerciseSettings.SaveAsync(press.Id, null, null, null, default, DumbbellLoad.PerHand);
+        var current = await sessions.GetAsync((await sessions.StartAsync(template.Id, default)).Id, default);
+        var guidance = await analytics.GuidanceAsync(current, default);
+        guidance.Suggestions.Values.Single().Should().BeNull();
+        guidance.LastTime.Should().BeEmpty();
+    }
 }

@@ -20,12 +20,12 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     public async Task<(Dictionary<int, ProgressionSuggestion?> Suggestions, Dictionary<int, IReadOnlyList<LoggedSet>> LastTime)>
         GuidanceAsync(WorkoutSession session, CancellationToken ct)
     {
-        var histories = await RecentHistoryAsync(session.Exercises.Select(e => e.ExerciseId).Distinct().ToArray(), session, ct);
+        var histories = await RecentHistoryAsync(session.Exercises.Select(e => e.Id).ToArray(), session, ct);
         var suggestions = new Dictionary<int, ProgressionSuggestion?>();
         var lastTime = new Dictionary<int, IReadOnlyList<LoggedSet>>();
         foreach (var exercise in session.Exercises)
         {
-            var history = histories.GetValueOrDefault(exercise.ExerciseId) ?? [];
+            var history = histories.GetValueOrDefault(exercise.Id) ?? [];
             suggestions[exercise.Id] = Progression.Suggest(Rules(exercise), await SameKindAsync(exercise, history, session, ct));
             if (history.Count > 0)
             {
@@ -50,8 +50,8 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .Include(e => e.Session)
             .Include(e => e.Exercise)
             .FirstOrDefaultAsync(e => e.Id == sessionExerciseId, ct) ?? throw new NotFoundException("Exercise not found.");
-        var histories = await RecentHistoryAsync([exercise.ExerciseId], exercise.Session, ct);
-        var history = await SameKindAsync(exercise, histories.GetValueOrDefault(exercise.ExerciseId) ?? [], exercise.Session, ct);
+        var histories = await RecentHistoryAsync([exercise.Id], exercise.Session, ct);
+        var history = await SameKindAsync(exercise, histories.GetValueOrDefault(exercise.Id) ?? [], exercise.Session, ct);
         var rules = Rules(exercise);
         return (exercise, rules, history, Progression.Suggest(rules, history));
     }
@@ -188,23 +188,28 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
     private async Task<List<IReadOnlyList<LoggedSet>>> SameKindAsync(
         SessionExercise exercise, List<IReadOnlyList<LoggedSet>> history, WorkoutSession current, CancellationToken ct) =>
         history.Any(session => session.Any(s => !s.IsWarmup && s.Seconds is not null != exercise.IsTimed))
-            ? (await RecentHistoryAsync([exercise.ExerciseId], current, ct, exercise.IsTimed)).GetValueOrDefault(exercise.ExerciseId) ?? []
+            ? (await RecentHistoryAsync([exercise.Id], current, ct, exercise.IsTimed)).GetValueOrDefault(exercise.Id) ?? []
             : history;
 
     /// <param name="timed">Only sessions with a working set of this kind; null for the last ones of either.</param>
-    private async Task<Dictionary<int, List<IReadOnlyList<LoggedSet>>>> RecentHistoryAsync(int[] exerciseIds, WorkoutSession current, CancellationToken ct, bool? timed = null)
+    private async Task<Dictionary<int, List<IReadOnlyList<LoggedSet>>>> RecentHistoryAsync(int[] slotIds, WorkoutSession current, CancellationToken ct, bool? timed = null)
     {
         var rows = await (
-            from exercise in db.Exercises.Where(e => exerciseIds.Contains(e.Id))
+            // Do not carry a combined weight into a per-hand slot, or added weight into assistance.
+            from exercise in db.SessionExercises.Where(e => e.SessionId == current.Id && slotIds.Contains(e.Id))
             from previous in db.Sessions.Where(s => s.StartedAt < current.StartedAt &&
-                s.Exercises.Any(e => e.ExerciseId == exercise.Id && e.Sets.Any(set => !set.IsWarmup && (timed == null || set.Seconds != null == timed))))
+                s.Exercises.Any(e => e.ExerciseId == exercise.ExerciseId && e.DumbbellLoad == exercise.DumbbellLoad &&
+                    e.BodyweightShare == exercise.BodyweightShare && e.IsAssisted == exercise.IsAssisted && e.IsUnilateral == exercise.IsUnilateral &&
+                    e.Sets.Any(set => !set.IsWarmup && (timed == null || set.Seconds != null == timed))))
                 .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.Id).Take(2)
-            from set in db.Sets.Where(s => s.SessionExercise.SessionId == previous.Id && s.SessionExercise.ExerciseId == exercise.Id)
+            from set in db.Sets.Where(s => s.SessionExercise.SessionId == previous.Id && s.SessionExercise.ExerciseId == exercise.ExerciseId &&
+                s.SessionExercise.DumbbellLoad == exercise.DumbbellLoad && s.SessionExercise.IsAssisted == exercise.IsAssisted &&
+                s.SessionExercise.BodyweightShare == exercise.BodyweightShare && s.SessionExercise.IsUnilateral == exercise.IsUnilateral)
             orderby previous.StartedAt descending, previous.Id descending, set.CompletedAt, set.SetNumber, set.Id
-            select new { ExerciseId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.Seconds, set.Rpe, set.RepsRight }
+            select new { SlotId = exercise.Id, SessionId = previous.Id, set.WeightKg, set.Reps, set.IsWarmup, set.Seconds, set.Rpe, set.RepsRight }
         ).ToListAsync(ct);
 
-        return rows.GroupBy(r => r.ExerciseId).ToDictionary(g => g.Key, g => g.GroupBy(r => r.SessionId)
+        return rows.GroupBy(r => r.SlotId).ToDictionary(g => g.Key, g => g.GroupBy(r => r.SessionId)
             .Select(session => (IReadOnlyList<LoggedSet>)session.Select(r => new LoggedSet(r.WeightKg, r.Reps, r.IsWarmup, r.Seconds, r.Rpe, r.RepsRight)).ToList())
             .ToList());
     }

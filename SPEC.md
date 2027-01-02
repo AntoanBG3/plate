@@ -264,7 +264,7 @@ Each of these is a pure service with its own unit test class. Tests must cover t
 
 ### 5.1 Progression (double progression)
 
-Input: the exercise's rep range and increment, plus working sets from the last two sessions containing this exercise for this user.
+Input: the exercise's rep range and increment, plus working sets from the last two sessions containing this exercise for this user. Suggestions and Last time use only sets with the same bodyweight share, dumbbell counting mode, assistance setting and one-sided setting as the current slot.
 Output: suggested weight and target reps per working set, and a reason string shown in the UI ("All sets hit 12, +2.5 kg").
 
 Rules, applied in order:

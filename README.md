@@ -27,7 +27,7 @@
 
 Plate puts your next workout, remaining calories, and weight trend on one screen. Install it on your phone or use it in a browser. The interface is available in English and Bulgarian, with light and dark themes.
 
-- **Training** · Pick a two-, three-, or four-day plan, build a template, or start an empty workout. Plate uses your last session to suggest the next weight and reps. Log both sides separately, count dumbbells per hand or together, and track assistance on pull-ups and dips.
+- **Training** · Pick a two-, three-, or four-day plan, build a template, or start an empty workout. Plate uses your last session with matching load settings to suggest the next weight and reps. Log both sides separately, count dumbbells per hand or together, and track assistance on pull-ups and dips.
 - **Nutrition** · Type a meal, scan a barcode, or reuse a recipe. Split a recipe into ingredients, move or copy several entries at once, and mark partial days to leave them out of your averages.
 - **Progress** · Compare strength, weekly sets per muscle, bodyweight, and food intake. Past days keep the targets you had at the time. Choose which features appear under Settings → Features.
 - **Your server** · Create separate accounts by invitation, sign in with a password or passkey, and export your data as CSV files.
