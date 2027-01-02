@@ -183,6 +183,12 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
         await s.Sessions.FinishAsync(slot.SessionId, default);
         await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.HiddenFeatures, x => x.HiddenFeatures | Plate.Core.Domain.HiddenFeatures.RateSets));
         (await client.GetStringAsync(page)).Should().Contain("has-rpe");
+        var added = await AppFactory.PostAsync(client, $"/train/session-exercises/{slot.Id}/slots", token);
+        (await added.Content.ReadAsStringAsync()).Should().Contain("name=\"rpe\"");
+        var rated = await s.Db.Sets.SingleAsync();
+        await AppFactory.PostAsync(client, $"/train/sets/{rated.Id}/delete", token);
+        var another = await AppFactory.PostAsync(client, $"/train/session-exercises/{slot.Id}/slots", token);
+        (await another.Content.ReadAsStringAsync()).Should().Contain("name=\"rpe\"");
     }
 
     [Fact]

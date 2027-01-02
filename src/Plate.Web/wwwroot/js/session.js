@@ -488,6 +488,11 @@
         fillSuggestions(form);
         if (!form.reportValidity()) {
             return;
+    // An existing draft keeps its rating while the optional column is turned off.
+    function draftRating(row) {
+        return (row.querySelector('select[name="rpe"]')?.value ?? row.dataset.draftRpe) || undefined;
+    }
+
         }
         form.classList.add("just-done");
 
@@ -501,7 +506,7 @@
             // Seconds in a timed exercise; the server knows which it is.
             reps: form.querySelector('input[name="reps"]').value,
             repsRight: form.querySelector('input[name="repsRight"]')?.value || undefined,
-            rpe: form.querySelector('select[name="rpe"]')?.value || undefined,
+            rpe: draftRating(form),
             isWarmup: form.querySelector('input[name="isWarmup"]').value === "true",
             completedAt: new Date().toISOString(),
         };
@@ -656,7 +661,7 @@
             }
             const kg = row.querySelector('input[name="weightKg"]').value;
             const reps = row.querySelector('input[name="reps"]').value;
-            const rpe = row.querySelector('select[name="rpe"]')?.value || undefined;
+            const rpe = draftRating(row);
             const repsRight = row.querySelector('input[name="repsRight"]')?.value || undefined;
             if (kg !== "" || reps !== "" || repsRight || rpe) {
                 drafts[draftKey(rows, i)] = { kg, reps, repsRight, rpe, at: Date.now() };
@@ -686,7 +691,10 @@
                     right.placeholder = reps.value || reps.placeholder;
                 }
                 const rpe = row.querySelector('select[name="rpe"]');
-                if (rpe && draft.rpe) rpe.value = draft.rpe;
+                if (draft.rpe) {
+                    if (rpe) rpe.value = draft.rpe;
+                    else row.dataset.draftRpe = draft.rpe;
+                }
             });
         });
     }

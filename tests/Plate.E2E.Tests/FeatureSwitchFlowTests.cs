@@ -5,6 +5,31 @@ namespace Plate.E2E.Tests;
 
 public class FeatureSwitchFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
+    [Fact]
+    public async Task Editing_a_draft_while_ratings_are_hidden_keeps_its_rating()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        var template = await phone.CreateTemplateAsync(app, "Upper", "Bench press");
+        var session = await phone.StartSessionAsync(template);
+        var row = phone.Page.Locator(".rows.working .set-row").First;
+        async Task SetRatingsAsync(bool enabled)
+        {
+            await phone.GoAsync("/settings/features");
+            await phone.Page.Locator("#feature-RateSets").SetCheckedAsync(enabled);
+            await phone.Page.Locator("form.is-saved:has(#feature-RateSets)").WaitForAsync();
+            await phone.GoAsync($"/train/sessions/{session}");
+        }
+
+        await SetRatingsAsync(true);
+        await row.Locator("select[name=rpe]").SelectOptionAsync("8");
+        await SetRatingsAsync(false);
+        await row.Locator("input[name=weightKg]").FillAsync("15");
+        await SetRatingsAsync(true);
+        (await row.Locator("input[name=weightKg]").InputValueAsync()).Should().Be("15");
+        (await row.Locator("select[name=rpe]").InputValueAsync()).Should().Be("8");
+        phone.ShouldHaveNoErrors();
+    }
+
     [Theory]
     [MemberData(nameof(PhoneLayouts.Cases), MemberType = typeof(PhoneLayouts))]
     public async Task Changing_effort_applies_to_the_current_workout(string browser, int width, bool bulgarian, Theme theme)

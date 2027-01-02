@@ -1,8 +1,9 @@
 @model SetRowViewModel
-@inject ProfileService Profiles
 @{
     var set = Model.Logged;
-    var showRpe = ViewData["ShowRpe"] as bool? ?? (await Profiles.GetAsync(Context.RequestAborted)).TrackRpe;
+    // A standalone row can return to a finished page after its last rating was deleted.
+    // The existing .has-rpe grid controls whether that cell is visible until the next full render.
+    var showRpe = ViewData["ShowRpe"] as bool? ?? true;
     const string Check = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path class=\"check\" pathLength=\"1\" d=\"M5.5 12.5l4.25 4.25L18.5 7.5\"/></svg>";
     // The second field is seconds in a timed exercise. It keeps its name, so the offline queue and the drafts carry
     // either; the server knows which the exercise counts (SessionService.LogSetAsync).
