@@ -204,6 +204,9 @@ public record ExerciseCardViewModel(
     }
 }
 
+/// <summary>The exercise sheet inside a workout: what was done before (SPEC 7).</summary>
+public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe);
+
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
 public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes);
 

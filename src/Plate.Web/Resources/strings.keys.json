@@ -837,7 +837,6 @@
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml",
     "src/Plate.Web/Views/Food/_LabelPhotoSlots.cshtml",
     "src/Plate.Web/Views/Food/_QuickAddForm.cshtml",
-    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Food/_SavedMeal.cshtml",
     "src/Plate.Web/Views/Food/_ScannerSheet.cshtml",
@@ -847,7 +846,8 @@
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml",
-    "src/Plate.Web/Views/Shared/_Layout.cshtml"
+    "src/Plate.Web/Views/Shared/_Layout.cshtml",
+    "src/Plate.Web/Views/Shared/_RemoteSheetStatus.cshtml"
   ],
   "Cancel dictation": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1282,6 +1282,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Done": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
@@ -1467,6 +1468,7 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Estimated 1RM": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
@@ -1810,6 +1812,9 @@
   "Hanging leg raise": [
     "exercise"
   ],
+  "Heaviest weight": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "Height": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -1830,6 +1835,7 @@
     "exercise"
   ],
   "History": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
@@ -2065,6 +2071,9 @@
   "Last weigh-in: {0} kg on {1}": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Last workouts": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "Lat pulldown": [
     "exercise"
   ],
@@ -2076,6 +2085,9 @@
   ],
   "Layout and design": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Least help": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Leave empty to use your default of {0} kg.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
@@ -2147,7 +2159,7 @@
     "extra"
   ],
   "Loading…": [
-    "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
+    "src/Plate.Web/Views/Shared/_RemoteSheetStatus.cshtml"
   ],
   "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
@@ -2187,6 +2199,9 @@
   ],
   "Logging workouts": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Longest hold": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Look up": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -2486,6 +2501,9 @@
   ],
   "No finished workouts in this period.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "No finished workouts with this exercise yet.": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "No food found in that text.": [
     "src/Plate.Web/Integrations/FakeFoodParser.cs",
@@ -4053,6 +4071,9 @@
   "The assistant took too long. Try again, or use the form.": [
     "src/Plate.Web/Integrations/OpenRouterOnboardingAssistant.cs"
   ],
+  "The best of each of the last {0} workouts": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "The calories don't add up from the macros.": [
     "extra"
   ],
@@ -5005,6 +5026,7 @@
   ],
   "kg": [
     "src/Plate.Web/Views/Analysis/Index.cshtml",
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
@@ -5069,6 +5091,7 @@
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "s": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml",
     "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Templates/_TemplateExerciseForm.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"

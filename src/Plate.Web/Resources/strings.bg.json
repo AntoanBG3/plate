@@ -1591,5 +1591,11 @@
   "no value": "няма стойност",
   "Sort by": "Подреди по",
   "Best match": "По сходство",
-  "Most protein": "По протеин"
+  "Most protein": "По протеин",
+  "Heaviest weight": "Най-голямо тегло",
+  "Last workouts": "Последни тренировки",
+  "Least help": "Най-малко помощ",
+  "Longest hold": "Най-дълго задържане",
+  "No finished workouts with this exercise yet.": "Още нямаш завършена тренировка с това упражнение.",
+  "The best of each of the last {0} workouts": "Най-доброто от всяка от последните {0} тренировки"
 }

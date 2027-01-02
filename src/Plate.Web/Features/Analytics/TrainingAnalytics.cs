@@ -158,6 +158,25 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .ToList();
     }
 
+    /// <summary>What the account did with one exercise in its finished workouts (SPEC 5.2).</summary>
+    public async Task<ExerciseHistory> HistoryAsync(Exercise exercise, CancellationToken ct)
+    {
+        var zone = await ZoneAsync(ct);
+        var rows = await db.Sets
+            .Where(s => !s.IsWarmup && s.SessionExercise.ExerciseId == exercise.Id && s.SessionExercise.Session.EndedAt != null)
+            .OrderBy(s => s.CompletedAt).ThenBy(s => s.SetNumber).ThenBy(s => s.Id)
+            .Select(s => new { s.SessionExercise.SessionId, s.SessionExercise.Session.StartedAt, Set = new LoggedSet(s.WeightKg, s.Reps, s.IsWarmup, s.Seconds, s.Rpe, s.RepsRight,
+                    new LoadRules(s.SessionExercise.BodyweightShare, s.SessionExercise.BodyweightKg, s.SessionExercise.IsAssisted,
+                        s.SessionExercise.DumbbellLoad, s.SessionExercise.IsUnilateral)) })
+            .ToListAsync(ct);
+        var sessions = rows
+            .GroupBy(r => (r.SessionId, r.StartedAt))
+            .OrderByDescending(g => g.Key.StartedAt).ThenByDescending(g => g.Key.SessionId)
+            .Select(g => new DoneSets(Plate.Core.Time.UserClock.Today(g.Key.StartedAt, zone), g.Select(r => r.Set).ToList()))
+            .ToList();
+        return ExerciseHistory.Of(sessions, exercise.IsTimed, exercise.IsAssisted);
+    }
+
     /// <summary>Working sets per muscle for this ISO week and the one before, in the user's time zone.</summary>
     public async Task<VolumeComparison> VolumeAsync(CancellationToken ct)
     {

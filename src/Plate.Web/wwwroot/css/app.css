@@ -869,6 +869,18 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .ex-head .icon-btn { margin: -7px -8px 0 0; }
 .ex-name { font-size: var(--text-title-2); line-height: 1.27; font-weight: var(--weight-bold); letter-spacing: 0.016em; overflow-wrap: anywhere; }
 /* A session's exercises: the name inside its card. */
+/* The name opens the exercise's history. Its text stays where a plain heading had it; the tap area reaches past it. */
+.ex-name-btn { position: relative; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; }
+.ex-name-btn::before { content: ""; position: absolute; inset: -12px -8px; }
+.ex-history-head { margin-top: var(--s-5); }
+.ex-history-empty { margin: var(--s-3) 0 var(--s-5); }
+.ex-history .metric-value { margin: 6px 0 4px; }
+/* On a narrow phone the chart gives way, not the number. */
+.ex-history .row-main { min-width: min-content; }
+.ex-history .spark { flex: 0 1 128px; min-width: 0; margin-right: 3px; }
+.ex-history-row { align-items: baseline; font-size: var(--text-subhead); }
+.ex-history-row .row-sub { flex: none; min-width: 5.5em; margin: 0; }
+.ex-history-row .num { min-width: 0; overflow-wrap: anywhere; }
 .ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
 .ex-card .ex-head > div:first-child { padding-top: var(--s-1); }
 /* Its middle on the middle of the name's first line. */
@@ -1249,7 +1261,7 @@ body.sheet-open #main {
 /* ---------- motion ---------- */
 
 /* Tap feedback: a quick press, released with the snappy spring. */
-.btn, .tap, .tab, .icon-btn, .done-btn, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button {
+.btn, .tap, .tab, .icon-btn, .done-btn, .mode-tab, .rest-btn, .topbar-back, .topbar-action, .ex-actions button, .ex-name-btn {
     transition: transform var(--dur-page) var(--ease-snappy), background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
 }
 .is-pressed { transform: scale(0.97); transition-duration: var(--dur-tap); transition-timing-function: var(--ease-out); }

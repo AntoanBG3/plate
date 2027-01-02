@@ -1,4 +1,5 @@
 using Plate.Web.Features;
+using Plate.Web.Features.Analytics;
 using Plate.Web.Features.Profile;
 using Plate.Web.Features.Training;
 using Plate.Web.ViewModels;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Plate.Web.Controllers;
 
 [Route("train/exercises")]
-public class ExercisesController(ExerciseService exercises, ExerciseSettingsService settings, ProfileService profiles) : Controller
+public class ExercisesController(ExerciseService exercises, ExerciseSettingsService settings, ProfileService profiles, TrainingAnalytics analytics) : Controller
 {
     /// <summary>Every exercise to choose from, the shared library and the user's own; each opens its page.</summary>
     [HttpGet("")]
@@ -18,6 +19,15 @@ public class ExercisesController(ExerciseService exercises, ExerciseSettingsServ
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Show(int id, string? returnUrl, CancellationToken ct) =>
         View(new ExerciseViewModel(await exercises.GetAsync(id, ct), Url.IsLocalUrl(returnUrl) ? returnUrl : null));
+
+    /// <summary>What the account did with it before, loaded into the exercise sheet over a running workout.</summary>
+    [HttpGet("{id:int}/history")]
+    public async Task<IActionResult> History(int id, CancellationToken ct)
+    {
+        var exercise = await exercises.GetAsync(id, ct);
+        var profile = await profiles.GetAsync(ct);
+        return PartialView("_History", new ExerciseHistoryViewModel(exercise, await analytics.HistoryAsync(exercise, ct), await profiles.TodayAsync(ct), profile.TrackRpe));
+    }
 
     /// <summary>The exercise settings form (note, weight increase, bar), loaded into the exercise sheet.</summary>
     [HttpGet("{id:int}/settings")]
