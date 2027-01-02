@@ -10,6 +10,15 @@ namespace Plate.Web.Tests;
 public class ExerciseSeedTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     [Fact]
+    public void Every_bodyweight_exercise_in_the_library_counts_some_of_it()
+    {
+        // Without a share, a set with no added weight counts as 0 kg. Holds are logged in seconds.
+        ExerciseSeed.All().Where(e => e.Equipment == Equipment.Bodyweight && !e.IsTimed)
+            .Should().OnlyContain(e => e.BodyweightShare > 0 && e.BodyweightShare <= 1);
+        ExerciseSeed.All().Where(e => e.IsTimed).Should().OnlyContain(e => e.BodyweightShare == null);
+    }
+
+    [Fact]
     public async Task Seeding_an_existing_library_adds_only_the_missing_exercises()
     {
         var connection = await fixture.CopyDatabaseAsync(seeded: false);

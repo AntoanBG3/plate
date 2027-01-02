@@ -11,11 +11,18 @@ public static class ExerciseSeed
         new() { Name = name, Equipment = equipment, PrimaryMuscle = primary, SecondaryMuscles = [.. secondary],
             BodyweightShare = name switch
             {
-                "Pull-up" or "Neutral-grip pull-up" or "Chin-up" or "Dip" or "Hanging leg raise" or "Hanging knee raise"
-                    or "Assisted pull-up" or "Assisted dip" => 1m,
-                "Push-up" => .64m,
-                // An estimate: the feet carry the rest, and no measurement was found (SPEC 5.2).
+                "Pull-up" or "Neutral-grip pull-up" or "Chin-up" or "Dip" or "Assisted pull-up" or "Assisted dip" => 1m,
+                // Measured (SPEC 5.2 has the studies).
+                "Inverted row" => .73m,
+                "Push-up" or "Diamond push-up" => .64m,
+                // Estimates: what the hands carry while the feet or knees carry the rest, or the parts of the body that move.
                 "Bench dip" => .65m,
+                "Ab wheel rollout" => .5m,
+                "Back extension" => .68m,
+                "Glute bridge" => .4m,
+                "Hanging leg raise" or "Hanging knee raise" or "Lying leg raise" => .32m,
+                "Crunch" => .3m,
+                "Russian twist" => .1m,
                 _ => null,
             },
             IsAssisted = name is "Assisted pull-up" or "Assisted dip",

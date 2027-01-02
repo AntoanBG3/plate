@@ -289,7 +289,22 @@ Edge cases to test: no history, one prior session only (deload cannot trigger), 
 
 ### 5.2 Estimated 1RM
 
-For estimates and records, add the bodyweight share to the entered weight. On assisted machines subtract the entered counterweight from the share, floored at zero. Without a weigh-in use the entered weight, including the counterweight for assisted exercises. Pull-ups (including neutral grip), chin-ups, dips, hanging leg and knee raises, and assisted variants count full bodyweight. Standard push-ups use 64% ([Ebben et al., 2011](https://doi.org/10.1519/JSC.0b013e31820c8587)). Bench dips use 65%, an estimate for feet on the floor: no measurement was found, and body-segment masses put it between about 60% with bent knees and 80% with straight legs. Dumbbell estimates use the typed weight. Uneven sides use the lower reps.
+For estimates and records, add the bodyweight share to the entered weight. On assisted machines subtract the entered counterweight from the share, floored at zero. Without a weigh-in use the entered weight, including the counterweight for assisted exercises. The shares are below. Holds have none, because they are logged in seconds. Dumbbell estimates use the typed weight. Uneven sides use the lower reps.
+
+| Share of bodyweight | Exercises | Where it comes from |
+|---|---|---|
+| 100% | Pull-up, neutral-grip pull-up, chin-up, dip, assisted pull-up, assisted dip | The hands carry all of it |
+| 73% | Inverted row | Measured with the feet on the ground ([Vural et al., 2023](https://doi.org/10.1371/journal.pone.0291608)) |
+| 64% | Push-up, diamond push-up | Measured for the standard push-up ([Ebben et al., 2011](https://doi.org/10.1519/JSC.0b013e31820c8587)) |
+| 65% | Bench dip | Estimate with the feet on the floor: about 60% with bent knees, 80% with straight legs |
+| 50% | Ab wheel rollout | Estimate from the knees: about 60% at the start, 40% at full stretch |
+| 68% | Back extension | Everything above the hips |
+| 40% | Glute bridge | The hips, and the trunk and thighs by how far they rise |
+| 32% | Hanging leg raise, hanging knee raise, lying leg raise | Both legs |
+| 30% | Crunch | Head, arms and the upper half of the chest |
+| 10% | Russian twist | Both arms; the rest turns but isn't lifted |
+
+The estimates use the segment masses in Winter, *Biomechanics and Motor Control of Human Movement*, table 4.1. A new library exercise done with bodyweight needs a share, and a migration when it is already in the library.
 
 **One arm or leg at a time** (`Sides`) is the account's choice for dumbbell, cable, machine and other exercises. It isn't for barbells, bodyweight, holds and assisted machines, nor for leg exercises that are one-legged by nature, such as split squats. Done one arm at a time, a dumbbell exercise counts one dumbbell, and a one-armed one done with both counts one in each hand; for the legs "Count dumbbell weight" still decides. Suggestions, Last time, records and histories compare only sets done the same way, and the chart on Progress shows the way the exercise was done last.
 
