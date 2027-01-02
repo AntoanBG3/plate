@@ -29,8 +29,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
         var maxOrder = await db.Templates.MaxAsync(t => (int?)t.SortOrder, ct) ?? -1;
         var template = new WorkoutTemplate { UserId = userId, Name = CleanName(name), SortOrder = maxOrder + 1 };
         db.Templates.Add(template);
-        await db.ShowWorkoutsOnTodayAsync(ct);
-        await db.SaveChangesAsync(ct);
+        await db.SaveAndShowWorkoutsAsync(ct);
         return template;
     }
 
@@ -82,8 +81,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             created.Add(template);
         }
 
-        await db.ShowWorkoutsOnTodayAsync(ct);
-        await db.SaveChangesAsync(ct);
+        await db.SaveAndShowWorkoutsAsync(ct);
         return created;
     }
 
@@ -118,8 +116,7 @@ public class TemplateService(AppDbContext db, ICurrentUser currentUser, TimeProv
             }).ToList(),
         };
         db.Templates.Add(copy);
-        await db.ShowWorkoutsOnTodayAsync(ct);
-        await db.SaveChangesAsync(ct);
+        await db.SaveAndShowWorkoutsAsync(ct);
         return copy;
     }
 
