@@ -1281,7 +1281,7 @@
             }
             refresh();
         }
-        toggle.hidden = false;
+        toggle.disabled = false;
         toggle.addEventListener("click", () => {
             if (bar.hidden) {
                 selecting(true);

@@ -1952,6 +1952,8 @@ body:has(.food-review) .topbar-back { color: var(--rv-accent-text); }
     padding: 0 6px; font-size: var(--text-subhead); font-weight: var(--weight-semibold);
 }
 .fd-select { margin-left: auto; }
+/* Reserve the button's width before navigation restores scroll, even when the date wraps. */
+.fd-select:disabled { visibility: hidden; }
 .entry-check:not([hidden]) { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: flex-end; align-items: center; padding-right: var(--s-4); }
 .entry-check input { width: 22px; height: 22px; accent-color: var(--accent); }
 .selecting .fd-chevron { visibility: hidden; width: 22px; }

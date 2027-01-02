@@ -245,7 +245,7 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.NavigateByAsync(() => phone.Page.Locator(".tabbar a[href='/food']").TapAsync(), "/food");
         var entry = phone.Page.Locator("#meal-breakfast a.fd-entry", new() { HasText = "Breakfast item 5" });
         await entry.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
-        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('.is-pending-rise, .is-rising')");
+        await phone.Page.WaitForFunctionAsync("s => !document.querySelector(s).closest('.is-pending-rise, .is-rising')", "#meal-breakfast .fd-entry");
         var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
         scrolled.Should().BeGreaterThan(200);
 
@@ -290,7 +290,7 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync("/food");
         var row = phone.Page.Locator("#meal-breakfast [data-swipe-row]", new() { HasText = "Swipe meal 4" });
         await row.EvaluateAsync("e => window.scrollBy(0, e.getBoundingClientRect().top - 160)");
-        await phone.Page.WaitForFunctionAsync("() => !document.querySelector('.is-pending-rise, .is-rising')");
+        await phone.Page.WaitForFunctionAsync("s => !document.querySelector(s).closest('.is-pending-rise, .is-rising')", "#meal-breakfast .fd-entry");
         var scrolled = await phone.Page.EvaluateAsync<double>("() => scrollY");
         scrolled.Should().BeGreaterThan(150);
 

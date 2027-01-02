@@ -90,7 +90,7 @@
     </div>
     @if (day.Entries.Count > 0)
     {
-        <button type="button" class="tap fd-select" data-select-entries data-select="@L["Select"]" data-done="@L["Done"]" hidden>@L["Select"]</button>
+        <button type="button" class="tap fd-select" data-select-entries data-select="@L["Select"]" data-done="@L["Done"]" disabled>@L["Select"]</button>
     }
     <nav class="fd-steps" aria-label="@L["Day"]">
         <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></a>
