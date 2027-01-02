@@ -105,7 +105,7 @@
             {
                 <span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span>
             }
-            @if (Model.ShowRpe) { <span class="set-rpe">@(Context.Preferences().Effort == EffortScale.Rir ? L["RIR"] : L["RPE"])</span> }<span></span></div>
+            @if (Model.ShowRpe) { <span class="set-rpe">@(Context.Preferences().Effort == EffortScale.Rir ? L["left"] : L["effort"])</span> }<span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {

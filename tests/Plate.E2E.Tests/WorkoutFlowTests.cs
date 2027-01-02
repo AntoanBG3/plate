@@ -22,7 +22,7 @@ public class WorkoutFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync(new Uri(await phone.PostAsync($"/train/sessions/{session}/finish")).PathAndQuery);
 
         // Summary: sets kept apart, back to Train, and the first-ever bench press listed as a baseline, not a record.
-        (await phone.Page.Locator("[data-exercises] .row-sub").First.TextContentAsync()).Should().Be("60\u00a0×\u00a010 · 60\u00a0×\u00a09");
+        (await phone.Page.Locator("[data-exercises] .row-sub").First.TextContentAsync()).Should().Be("60\u00a0×\u00a010\u00a0· 60\u00a0×\u00a09");
         (await phone.Page.Locator(".topbar-back").GetAttributeAsync("href")).Should().Be("/train");
         (await phone.Page.Locator(".topbar-back").TextContentAsync())!.Trim().Should().Be("Train");
         (await phone.Page.Locator("[data-first-time]").TextContentAsync()).Should().Contain("Bench press");
@@ -35,7 +35,7 @@ public class WorkoutFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.StartSessionAsync(template);
         (await phone.Page.Locator(".exercise").First.Locator("[data-last-time]").TextContentAsync())
-            .Should().Be("Last time: 60\u00a0×\u00a010 · 60\u00a0×\u00a09");
+            .Should().Be("Last time: 60\u00a0×\u00a010\u00a0· 60\u00a0×\u00a09");
         (await phone.Page.Locator(".exercise").Nth(1).Locator("[data-last-time]").CountAsync()).Should().Be(0, "no row was ever logged");
         phone.ShouldHaveNoErrors();
     }

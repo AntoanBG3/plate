@@ -18,18 +18,23 @@ public static class Format
         return total >= 3600 ? $"{total / 3600}:{total / 60 % 60:00}:{total % 60:00}" : $"{total / 60}:{total % 60:00}";
     }
 
-    /// <summary>A set in one line: "80 × 8", "80 × 8 @8.5", "80 × 8 @1.5 RIR", "10 × 45 s", or "45 s" for a timed set without weight.</summary>
+    /// <summary>A set in one line: "80 × 8", "80 × 8 @8.5", "80 × 8 (1.5 left)", "10 × 45 s", or "45 s" for a timed set without weight.</summary>
     /// <param name="effort">The scale to show its rating on; null leaves the rating out.</param>
     public static string Set(LoggedSet set, EffortScale? effort = null)
     {
         var amount = set.Seconds is { } s ? $"{s}{SecondsUnit}" : set.RepsRight is { } right && right != set.Reps ? $"{set.Reps}/{right}" : set.Reps.ToString(CultureInfo.InvariantCulture);
         return (set.Seconds is not null && set.WeightKg == 0 ? amount : $"{set.WeightKg.Kg()} × {amount}")
-            + (effort is { } scale && set.Rpe is { } r ? $" @{Rating(scale, r)}{(scale == EffortScale.Rir ? " RIR" : "")}" : "");
+            + (effort, set.Rpe) switch
+            {
+                (EffortScale.Rpe, { } rpe) => $" @{Rating(EffortScale.Rpe, rpe)}",
+                (EffortScale.Rir, { } rpe) => $" ({Rating(EffortScale.Rir, rpe)} {(Localization.Localizer.IsBulgarian ? "в запас" : "left")})",
+                _ => "",
+            };
     }
 
     /// <summary>Several sets in a row, which wraps between them and never inside one.</summary>
     public static string Sets(IEnumerable<LoggedSet> sets, EffortScale? effort = null) =>
-        string.Join(" · ", sets.Select(s => Set(s, effort).Replace(' ', '\u00a0')));
+        string.Join("\u00a0· ", sets.Select(s => Set(s, effort).Replace(' ', '\u00a0')));
 
     /// <summary>A stored RPE as the account's scale writes it.</summary>
     public static string Rating(EffortScale scale, decimal rpe) => Effort.On(scale, rpe).ToString("0.#", CultureInfo.InvariantCulture);

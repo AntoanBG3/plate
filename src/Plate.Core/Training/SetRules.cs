@@ -34,7 +34,7 @@ public static class SetRules
 
         if (rpe is { } r && (r < Effort.Easiest || r > Effort.Hardest || r % Effort.Step != 0))
         {
-            return "RPE must be between 5 and 10 in steps of 0.5.";
+            return "Effort must be between 5 and 10 in steps of 0.5.";
         }
 
         return null;

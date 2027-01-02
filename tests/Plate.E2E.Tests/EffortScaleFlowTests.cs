@@ -19,7 +19,7 @@ public class EffortScaleFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var scale = page.Locator(".effort-scale");
         (await scale.IsVisibleAsync()).Should().BeFalse("there is nothing to choose while rating is off");
         await page.Locator("input[name=trackRpe]").CheckAsync();
-        await scale.Locator(".segment", new() { HasText = "RIR" }).TapAsync();
+        await scale.Locator(".segment:has(input[value=Rir])").TapAsync();
         await page.Locator("form.is-saved").WaitForAsync();
         await phone.GoAsync("/settings/training");
         (await scale.Locator("input[value=Rir]").IsCheckedAsync()).Should().BeTrue();
@@ -27,8 +27,8 @@ public class EffortScaleFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Legs", "Squat"));
         var card = page.Locator(".session-card").First;
         var rows = card.Locator(".rows.working .set-row");
-        (await card.Locator("[data-last-time]").InnerTextAsync()).Should().Contain("×\u00a05\u00a0@2\u00a0RIR");
-        (await card.Locator(".set-head .set-rpe").InnerTextAsync()).Should().Be("RIR");
+        (await card.Locator("[data-last-time]").InnerTextAsync()).Should().Contain($"×\u00a05\u00a0(2\u00a0{(bulgarian ? "в\u00a0запас" : "left")})");
+        (await card.Locator(".set-head .set-rpe").InnerTextAsync()).Should().Be(bulgarian ? "запас" : "left");
         (await rows.First.Locator("select[name=rpe] option").AllInnerTextsAsync()).Should().Equal("–", "0", "0.5", "1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5");
 
         await rows.First.Locator("select[name=rpe]").SelectOptionAsync(new Microsoft.Playwright.SelectOptionValue { Label = "1.5" });

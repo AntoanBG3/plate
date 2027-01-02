@@ -24,7 +24,7 @@ public static class FeatureSwitches
     [
         new(HiddenFeatures.Workouts, new LocalText("Training"), new LocalText("Show workouts on Today"),
             new LocalText("Suggest the next workout. Active and finished workouts still appear.")),
-        new(HiddenFeatures.RateSets, new LocalText("Training"), new LocalText("Rate sets (RPE)"),
+        new(HiddenFeatures.RateSets, new LocalText("Training"), new LocalText("Rate your effort"),
             new LocalText("Show the effort field while logging sets.")),
         new(HiddenFeatures.WarmupRamp, new LocalText("Training"), new LocalText("Warm-up sets"),
             new LocalText("Warm-up fills in lighter sets that lead up to your working weight.")),

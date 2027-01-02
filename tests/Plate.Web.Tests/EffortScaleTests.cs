@@ -37,7 +37,7 @@ public class EffortScaleTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
-    public async Task Choosing_RIR_changes_what_a_rating_reads_as_and_not_what_is_stored()
+    public async Task Choosing_reps_left_changes_what_a_rating_reads_as_and_not_what_is_stored()
     {
         var (client, id) = await host.App.SignedInUserAsync();
         await using var s = new UserScope(host.Db, id);
@@ -54,11 +54,11 @@ public class EffortScaleTests(AppFixture host) : IClassFixture<AppFixture>
 
         (await AppFactory.PostAsync(client, "/settings/training", token, form)).IsSuccessStatusCode.Should().BeTrue();
         var rpe = await TextAsync(client, page);
-        rpe.Should().Contain("80 × 9 @8.5 ·").And.MatchRegex("value=\"8.5\"[^>]*>8.5</option>").And.NotContain("RIR");
+        rpe.Should().Contain("80 × 9 @8.5 ·").And.MatchRegex("value=\"8.5\"[^>]*>8.5</option>").And.Contain("<span class=\"set-rpe\">effort</span>");
 
         (await AppFactory.PostAsync(client, "/settings/training", token, new(form) { ["effortScale"] = "Rir" })).IsSuccessStatusCode.Should().BeTrue();
         var rir = await TextAsync(client, page);
-        rir.Should().Contain("80 × 9 @1.5 RIR ·").And.Contain("<span class=\"set-rpe\">RIR</span>");
+        rir.Should().Contain("80 × 9 (1.5 left) ·").And.Contain("<span class=\"set-rpe\">left</span>");
         rir.Should().MatchRegex("value=\"10\"[^>]*>0</option>").And.MatchRegex("value=\"8.5\"[^>]*>1.5</option>").And.MatchRegex("value=\"5\"[^>]*>5</option>");
         (await s.Db.Sets.AsNoTracking().Select(x => x.Rpe).Distinct().ToListAsync()).Should().Equal(8.5m);
 

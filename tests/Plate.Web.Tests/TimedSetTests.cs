@@ -195,7 +195,7 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
     public void A_set_reads_in_one_line()
     {
         Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), EffortScale.Rpe).Should().Be("80 × 8 @8.5");
-        Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), EffortScale.Rir).Should().Be("80 × 8 @1.5 RIR");
+        Format.Set(new LoggedSet(80, 8, Rpe: 8.5m), EffortScale.Rir).Should().Be("80 × 8 (1.5 left)");
         Format.Set(new LoggedSet(80, 8), EffortScale.Rir).Should().Be("80 × 8");
         Format.Set(new LoggedSet(80, 8, Rpe: 8.5m)).Should().Be("80 × 8");
         Format.Set(new LoggedSet(0, 0, Seconds: 45)).Should().Be("45 s");

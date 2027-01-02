@@ -56,7 +56,7 @@
                 <span class="info-wrap">
                     <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About effort"]">@Ui.Icon("help", "icon-sm")</button>
                     <div class="info-popover" role="region">
-                        <p>@L["Adds an optional field to every set for how hard it was. RPE goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. RIR is the reps you had left, from 0 to 5."]</p>
+                        <p>@L["Adds an optional field to every set for how hard it was. Effort goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. Or enter the reps you had left, from 0 to 5. In the gym they are also called RPE and RIR."]</p>
                         <p>@L["Rated sets make the estimated 1RM more accurate. When every set reaches the top of its range with 3 or more reps left, the next workout can suggest twice the weight increase."]</p>
                     </div>
                 </span>
@@ -64,14 +64,14 @@
         </h2>
         <div class="list">
             <label class="field-row switch-row">
-                <span>@L["Rate sets (RPE)"]</span>
+                <span>@L["Rate your effort"]</span>
                 <input type="checkbox" class="switch" name="trackRpe" value="true" checked="@Model.TrackRpe" />
             </label>
             <div class="field-row stacked effort-scale">
-                <span class="field-label">@L["Scale"]</span>
-                <div class="segmented" role="radiogroup" aria-label="@L["Scale"]">
-                    <label class="segment"><input type="radio" name="effortScale" value="Rpe" checked="@(Model.EffortScale == EffortScale.Rpe)" />@L["RPE"]</label>
-                    <label class="segment"><input type="radio" name="effortScale" value="Rir" checked="@(Model.EffortScale == EffortScale.Rir)" />@L["RIR"]</label>
+                <span class="field-label">@L["Rate by"]</span>
+                <div class="segmented" role="radiogroup" aria-label="@L["Rate by"]">
+                    <label class="segment"><input type="radio" name="effortScale" value="Rpe" checked="@(Model.EffortScale == EffortScale.Rpe)" />@L["Effort 5–10"]</label>
+                    <label class="segment"><input type="radio" name="effortScale" value="Rir" checked="@(Model.EffortScale == EffortScale.Rir)" />@L["Reps left"]</label>
                 </div>
             </div>
         </div>

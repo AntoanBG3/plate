@@ -447,7 +447,7 @@
   "Added: {0}": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
-  "Adds an optional field to every set for how hard it was. RPE goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. RIR is the reps you had left, from 0 to 5.": [
+  "Adds an optional field to every set for how hard it was. Effort goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. Or enter the reps you had left, from 0 to 5. In the gym they are also called RPE and RIR.": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Admin": [
@@ -1396,7 +1396,14 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "Effort": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
+  ],
+  "Effort 5–10": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Effort must be between 5 and 10 in steps of 0.5.": [
+    "src/Plate.Core/Training/SetRules.cs"
   ],
   "Email": [
     "src/Plate.Web/Views/Account/Login.cshtml",
@@ -3076,19 +3083,6 @@
   "R": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
-  "RIR": [
-    "src/Plate.Web/Views/Settings/Training.cshtml",
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
-  ],
-  "RPE": [
-    "src/Plate.Web/Views/Settings/Training.cshtml",
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
-    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
-  ],
-  "RPE must be between 5 and 10 in steps of 0.5.": [
-    "src/Plate.Core/Training/SetRules.cs"
-  ],
   "Raised to the minimum for your sex.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -3099,6 +3093,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Rate by": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
   "Rate can't be negative.": [
     "src/Plate.Core/Domain/ProfileRules.cs"
   ],
@@ -3106,7 +3103,7 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
-  "Rate sets (RPE)": [
+  "Rate your effort": [
     "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
@@ -3252,6 +3249,10 @@
   ],
   "Reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Reps left": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
   ],
   "Reps must be between 0 and {0}.": [
     "src/Plate.Core/Training/SetRules.cs"
@@ -3410,9 +3411,6 @@
   "Saving…": [
     "src/Plate.Web/Views/Shared/_AutosaveStatus.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
-  ],
-  "Scale": [
-    "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Scan a barcode": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -5004,6 +5002,9 @@
   "e.g. dinner out, the amounts are a guess": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
+  "effort": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "fat": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml"
@@ -5085,6 +5086,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
   "kg each": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "left": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "max {0}": [
