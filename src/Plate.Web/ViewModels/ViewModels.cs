@@ -57,7 +57,7 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
 /// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false, bool Unilateral = false)
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false, bool Unilateral = false, int? CarriedRight = null)
 {
     public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, bool timed = false, bool unilateral = false) =>
         new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Timed: timed, Unilateral: unilateral);

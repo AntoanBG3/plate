@@ -220,7 +220,7 @@ public class TrainController(
         // An extra working set starts from the last one logged.
         var last = warmup ? null : exercise.Sets.Where(s => !s.IsWarmup).MaxBy(s => s.SetNumber);
         var target = last is null ? null : new Plate.Core.Training.SetTarget(last.WeightKg, last.Amount);
-        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed, exercise.IsUnilateral) with { Carried = target is not null });
+        return PartialView("_SetRow", SetRowViewModel.Blank(id, warmup, target, exercise.IsTimed, exercise.IsUnilateral) with { Carried = target is not null, CarriedRight = last?.RepsRight });
     }
 
     /// <summary>Removes an empty row (swiped away). An empty response takes the row off the page; 400 when it can't go.</summary>

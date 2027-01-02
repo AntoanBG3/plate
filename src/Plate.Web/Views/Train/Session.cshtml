@@ -47,6 +47,9 @@
 <template id="pending-set-row">
     <partial name="_SetRow" model="SetRowViewModel.Blank(0, false)" />
 </template>
+<template id="pending-unilateral-row">
+    <partial name="_SetRow" model="SetRowViewModel.Blank(0, false, unilateral: true)" />
+</template>
 
 @{
     var exerciseIndex = 0;

@@ -52,7 +52,7 @@ else
             <label class="set-field"><input type="number" name="reps" placeholder="@(Model.Target?.Reps)" data-suggested="@(Model.Target?.Reps)" inputmode="numeric" step="1" min="@min" max="@max" aria-label="@(Model.Unilateral ? amount : Model.Target is not { } r ? amount : Model.Timed ? L["Seconds, suggested {0}", r.Reps] : L["Reps, suggested {0}", r.Reps])" required /></label>
             @if (Model.Unilateral)
             {
-                <label class="set-field"><input type="number" name="repsRight" placeholder="@Model.Target?.Reps" inputmode="numeric" min="0" max="@max" aria-label="@L["Right reps"]" /></label>
+                <label class="set-field"><input type="number" name="repsRight" placeholder="@(Model.CarriedRight ?? Model.Target?.Reps)" data-carried-right="@Model.CarriedRight" inputmode="numeric" min="0" max="@max" aria-label="@L["Right reps"]" /></label>
             }
             @if (showRpe) { <partial name="_RpeField" model="(decimal?)null" /> }
             <button type="submit" class="done-btn" aria-label="@L["Log set"]"><span class="disc">@Html.Raw(Check)</span></button>

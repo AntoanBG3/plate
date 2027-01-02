@@ -35,6 +35,9 @@ public class LoadFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await row.Locator("select[name=rpe]").SelectOptionAsync("8");
         await row.Locator(".done-btn").TapAsync();
         await page.Locator("#queue-status").WaitForAsync();
+        var second = page.Locator(".rows.working .set-row").Nth(1);
+        (await second.Locator("input[name=repsRight]").GetAttributeAsync("placeholder")).Should().Be("8");
+        (await page.Locator(".ex-fold [data-ex-summary]").First.TextContentAsync()).Should().Contain("10/8");
         await page.Context.SetOfflineAsync(false);
         await page.EvaluateAsync("() => window.dispatchEvent(new Event('online'))");
         await page.Locator(".set-row.done").First.WaitForAsync();
@@ -44,6 +47,9 @@ public class LoadFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var db = app.Db.CreateContext(await app.UserIdAsync(phone));
         var set = await db.Sets.SingleAsync();
         (set.Reps, set.RepsRight, set.Rpe).Should().Be((10, 8, 8m));
+        await second.Locator(".done-btn").TapAsync();
+        await page.Locator(".set-row.done").Nth(1).WaitForAsync();
+        (await db.Sets.CountAsync(s => s.Reps == 10 && s.RepsRight == 8)).Should().Be(2);
         await page.Locator("[data-ex-toggle]").Nth(1).TapAsync();
         var assisted = page.Locator(".exercise").Nth(1);
         (await assisted.Locator(".set-head").InnerTextAsync()).Should().Contain(bulgarian ? "Помощ" : "Help");
@@ -56,7 +62,7 @@ public class LoadFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
             await phone.LogSetAsync(exercise.Locator(".rows.working .set-row").First, kg, "6");
             await exercise.Locator(".set-row.done").WaitForAsync();
         }
-        (await db.Sets.CountAsync()).Should().Be(5);
+        (await db.Sets.CountAsync()).Should().Be(6);
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
         await phone.PostAsync($"/train/sessions/{session}/finish");
         var pullUp = await app.ExerciseIdAsync("Pull-up");

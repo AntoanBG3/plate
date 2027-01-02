@@ -123,7 +123,7 @@
             }
             @for (var i = 0; i < blanks; i++)
             {
-                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i), Ex.IsTimed, Ex.IsUnilateral) with { Number = working.Count + i + 1, Carried = Model.Carried, Last = Model.LastFor(working.Count + i) }" />
+                <partial name="_SetRow" model="SetRowViewModel.Blank(Ex.Id, false, Model.TargetFor(working.Count + i), Ex.IsTimed, Ex.IsUnilateral) with { Number = working.Count + i + 1, Carried = Model.Carried, CarriedRight = Model.Carried ? working.LastOrDefault()?.RepsRight : null, Last = Model.LastFor(working.Count + i) }" />
             }
         </div>
         <div class="ex-actions">
