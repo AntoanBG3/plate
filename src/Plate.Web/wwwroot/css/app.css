@@ -1204,6 +1204,20 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 .rest-flash { position: fixed; z-index: 59; inset: 0; pointer-events: none; background: var(--accent); opacity: 0; animation: rest-flash 400ms ease-in-out 3; }
 body.sheet-open .rest-flash { z-index: 77; }
 @keyframes rest-flash { 50% { opacity: 0.6; } }
+/* Black, so that an OLED screen is dark in the pocket; the rest and the flash still show on it. */
+.pocket-lock {
+    position: fixed; z-index: 90; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: var(--s-4);
+    background: #000; color: rgb(255 255 255 / 0.55); font-size: var(--text-subhead); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.pocket-lock[hidden] { display: none; }
+.pocket-lock:not([hidden]) ~ .rest-flash { z-index: 91; }
+.pocket-rest { visibility: hidden; font-size: var(--text-metric-xl); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
+body:has(#rest-timer:not([hidden])) .pocket-rest { visibility: visible; }
+.pocket-hold { position: relative; display: grid; place-items: center; width: 88px; height: 88px; }
+.pocket-hold svg:not(.icon) { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 4; }
+.pocket-hold .track { stroke: rgb(255 255 255 / 0.15); }
+.pocket-hold .bar { stroke: var(--accent); stroke-dasharray: 1; stroke-dashoffset: 1; }
+.pocket-lock.is-holding .bar { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
 .rest-big-wrap { position: relative; width: min(256px, 70vw); aspect-ratio: 1; margin: var(--s-5) auto var(--s-2); }
 .rest-big { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rest-big-time { position: absolute; inset: 0; display: grid; place-content: center; font-size: var(--text-metric-xl); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
@@ -1384,6 +1398,7 @@ html[data-nav="back"]::view-transition-new(large-title) { animation: var(--dur-p
     ::view-transition-new(*) { animation: 150ms linear both vt-fade-in !important; }
     .tab.is-active .icon { animation: none; }
     .rest-flash { animation: none; opacity: 0.35; }
+    .pocket-lock.is-holding .bar { transition-duration: 1s !important; }
     /* "Saved" stays until site.js takes it away, instead of folding at once. */
     .set-row.is-saved .set-save, form.is-saved .autosave-status { animation: none; }
 }

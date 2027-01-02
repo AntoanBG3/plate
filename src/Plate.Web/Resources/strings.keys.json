@@ -1900,6 +1900,9 @@
   "Hold the dumbbells with your palms facing each other, as you would hold a hammer. Bend your elbows without turning your hands and lower slowly.": [
     "exercise"
   ],
+  "Hold to unlock": [
+    "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
   "Hold yourself up on the parallel bars with straight arms. Lean slightly forward, lower yourself until your upper arms are level with the floor, and push back up.": [
     "exercise"
   ],
@@ -2169,6 +2172,9 @@
   ],
   "Loading…": [
     "src/Plate.Web/Views/Shared/_RemoteSheetStatus.cshtml"
+  ],
+  "Lock screen": [
+    "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"

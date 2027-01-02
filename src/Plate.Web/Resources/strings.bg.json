@@ -1607,5 +1607,7 @@
   "From your best in the last {0} days: {1} kg": "Според най-доброто ти от последните {0} дни: {1} кг",
   "Warm-up sets": "Загряващи серии",
   "Warm-up fills in lighter sets that lead up to your working weight.": "„Загрявка“ попълва по-леки серии, които водят до работното ти тегло.",
-  "about {0} min": "около {0} мин"
+  "about {0} min": "около {0} мин",
+  "Lock screen": "Заключи екрана",
+  "Hold to unlock": "Задръж, за да отключиш"
 }
