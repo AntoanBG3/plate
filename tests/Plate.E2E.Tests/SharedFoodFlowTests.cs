@@ -38,7 +38,7 @@ public class SharedFoodFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await phone.NavigateByAsync(() => Row().TapAsync(), path);
         await phone.TapAsync("form[action$='/stop-sharing'] button");
-        await Assertions.Expect(phone.Page.Locator("#confirm-sheet")).ToContainTextAsync("Да спре ли споделянето");
+        await Assertions.Expect(phone.Page.Locator("#confirm-sheet")).ToContainTextAsync("Да спра ли споделянето");
         await phone.NavigateByAsync(() => phone.TapAsync("#confirm-sheet [data-confirm-yes]"), "/settings/foods");
         (await phone.Page.Locator(".banner").TextContentAsync()).Should().Contain("Вече само ти виждаш тази храна.");
         (await Row().TextContentAsync()).Should().NotContain("Споделена");

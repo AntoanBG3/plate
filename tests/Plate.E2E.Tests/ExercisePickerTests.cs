@@ -103,7 +103,7 @@ public class ExercisePickerTests(E2EFixture app) : IClassFixture<E2EFixture>
         [
             ("Lat pulldown", "Скрипец към гърди"),
             ("Seated cable row", "Гребане на долен скрипец"),
-            ("Straight-arm pulldown", "Привеждане на скрипец с прави ръце"),
+            ("Straight-arm pulldown", "Издърпване на скрипец с прави ръце"),
         ];
         var expected = bulgarian ? cableBack.Select(e => (Shown: e.Other, Other: e.Shown)).ToArray() : cableBack;
         var rows = phone.Page.Locator("[data-filter-item]:visible");

@@ -200,6 +200,9 @@
   "About cooked weight": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
+  "About dumbbell weight": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
   "About effort": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
@@ -4757,6 +4760,9 @@
   ],
   "What you ate minus your daily need on that day. Below zero you lose weight, above it you gain. The need already covers training.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
+  ],
+  "What you enter as kg. With two 20 kg dumbbells, that's 20 for each hand or 40 for both together.": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "What's new": [
     "src/Plate.Web/Views/Today/Index.cshtml"

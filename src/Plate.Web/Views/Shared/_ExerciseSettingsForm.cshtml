@@ -33,11 +33,19 @@
             var load = Model.Settings?.DumbbellLoad ?? Model.Exercise.DumbbellLoad;
             @* Hidden while an arm exercise is set the other way than usual: then the hands hold one dumbbell, or one each. *@
             <div class="field-row stacked" data-dumbbell-load>
-                <label for="dumbbell-load">@L["Count dumbbell weight"]</label>
-                <select id="dumbbell-load" name="dumbbellLoad">
-                    <option value="PerHand" selected="@(load == DumbbellLoad.PerHand)">@L["Each hand"]</option>
-                    <option value="Total" selected="@(load == DumbbellLoad.Total)">@L["Both together"]</option>
-                </select>
+                <span class="info-row">
+                    <span id="dumbbell-load-label">@L["Count dumbbell weight"]</span>
+                    <span class="info-wrap">
+                        <button type="button" class="info-btn" data-info-trigger aria-expanded="false" aria-label="@L["About dumbbell weight"]">@Ui.Icon("help", "icon-sm")</button>
+                        <div class="info-popover" role="region">
+                            <p>@L["What you enter as kg. With two 20 kg dumbbells, that's 20 for each hand or 40 for both together."]</p>
+                        </div>
+                    </span>
+                </span>
+                <div class="segmented" role="radiogroup" aria-labelledby="dumbbell-load-label">
+                    <label class="segment"><input type="radio" name="dumbbellLoad" value="PerHand" checked="@(load == DumbbellLoad.PerHand)" />@L["Each hand"]</label>
+                    <label class="segment"><input type="radio" name="dumbbellLoad" value="Total" checked="@(load == DumbbellLoad.Total)" />@L["Both together"]</label>
+                </div>
             </div>
         }
         @if (Model.Exercise.IsTimed)
