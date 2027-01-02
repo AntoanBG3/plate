@@ -11,7 +11,7 @@
 <div class="sheet-head"><span></span><span class="sheet-title" id="exercise-sheet-title">@L.Exercise(Model.Exercise)</span><button type="button" class="sheet-close" data-sheet-close>@L["Done"]</button></div>
 @if (h.Sessions.Count == 0)
 {
-    <p class="subhead ex-history-empty">@L["No finished workouts with this exercise yet."]</p>
+    <p class="subhead ex-history-empty">@(Model.OtherWay ? L["No finished workouts done this way yet."] : L["No finished workouts with this exercise yet."])</p>
 }
 else
 {
@@ -65,4 +65,8 @@ else
             </div>
         }
     </div>
+}
+@if (Model.OtherWay)
+{
+    <p class="section-footer ex-history-other">@L["Sets with one arm or leg and sets with both have a history each. This one is for the way chosen in this workout."]</p>
 }

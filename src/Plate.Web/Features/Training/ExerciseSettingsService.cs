@@ -1,4 +1,5 @@
 using Plate.Core.Domain;
+using Plate.Core.Training;
 using Plate.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,8 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
         db.ExerciseSettings.AsNoTracking().SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
 
     /// <summary>Remove the row when all overrides are empty.</summary>
-    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, decimal? weightIncrementKg, CancellationToken ct, DumbbellLoad? dumbbellLoad = null)
+    /// <param name="oneSided">One arm or leg at a time; null keeps what is stored, for a page that doesn't ask.</param>
+    public async Task SaveAsync(int exerciseId, string? note, decimal? barWeightKg, decimal? weightIncrementKg, CancellationToken ct, DumbbellLoad? dumbbellLoad = null, bool? oneSided = null)
     {
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         var exercise = await db.Exercises.SingleOrDefaultAsync(e => e.Id == exerciseId, ct);
@@ -46,7 +48,9 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
         }
 
         var row = await db.ExerciseSettings.SingleOrDefaultAsync(x => x.ExerciseId == exerciseId, ct);
-        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null && weightIncrementKg is null && dumbbellLoad is null)
+        oneSided ??= row?.OneSided;
+        if (!Sides.CanChoose(exercise) || oneSided == exercise.IsUnilateral) oneSided = null;
+        if (string.IsNullOrEmpty(trimmed) && barWeightKg is null && weightIncrementKg is null && dumbbellLoad is null && oneSided is null)
         {
             if (row is not null)
             {
@@ -65,6 +69,7 @@ public class ExerciseSettingsService(AppDbContext db, ICurrentUser currentUser)
             row.BarWeightKg = barWeightKg;
             row.WeightIncrementKg = weightIncrementKg;
             row.DumbbellLoad = dumbbellLoad;
+            row.OneSided = oneSided;
         }
 
         await db.SaveChangesAsync(ct);

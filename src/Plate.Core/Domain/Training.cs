@@ -182,4 +182,7 @@ public class UserExerciseSettings
     /// <summary>What progression adds once every set reaches the top of the range; null uses the profile's default.</summary>
     public decimal? WeightIncrementKg { get; set; }
     public DumbbellLoad? DumbbellLoad { get; set; }
+
+    /// <summary>Done one arm or leg at a time, or with both; null as the exercise itself says.</summary>
+    public bool? OneSided { get; set; }
 }

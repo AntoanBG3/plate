@@ -601,14 +601,40 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
             .Select(b => (decimal?)b.WeightKg).FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>
+    /// Counts an exercise in the running workout one side at a time or both, as its settings now say, so the choice made
+    /// before its first set counts at once.
+    /// </summary>
+    /// <returns>False when it has sets logged the other way; those and the rest of its card stay as they are.</returns>
+    public async Task<bool> ApplySidesAsync(int exerciseId, CancellationToken ct)
+    {
+        var settings = (await SettingsAsync([exerciseId], ct)).GetValueOrDefault(exerciseId);
+        var items = await db.SessionExercises.Include(e => e.Exercise).Include(e => e.Sets)
+            .Where(e => e.ExerciseId == exerciseId && e.Session.EndedAt == null)
+            .ToListAsync(ct);
+        var changed = items.Where(e => e.IsUnilateral != Sides.OneAtATime(e.Exercise, settings)).ToList();
+        foreach (var item in changed.Where(e => e.Sets.Count == 0))
+        {
+            // As in a swap: an undo can't put a set counted the other way back under it.
+            await db.Sets.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter])
+                .Where(s => s.SessionExerciseId == item.Id && s.DeletedAt != null)
+                .ExecuteDeleteAsync(ct);
+            item.IsUnilateral = Sides.OneAtATime(item.Exercise, settings);
+            item.DumbbellLoad = Sides.Load(item.Exercise, settings);
+        }
+
+        await db.SaveChangesAsync(ct);
+        return changed.All(e => e.Sets.Count == 0);
+    }
+
     private static SessionExercise Snapshot(SessionExercise item, Exercise exercise, UserExerciseSettings? settings, decimal? weight)
     {
         item.IsTimed = exercise.IsTimed;
         item.BodyweightShare = exercise.BodyweightShare;
         item.BodyweightKg = exercise.BodyweightShare == null ? null : weight;
         item.IsAssisted = exercise.IsAssisted;
-        item.IsUnilateral = exercise.IsUnilateral;
-        item.DumbbellLoad = exercise.Equipment == Equipment.Dumbbell ? settings?.DumbbellLoad ?? exercise.DumbbellLoad : DumbbellLoad.Total;
+        item.IsUnilateral = Sides.OneAtATime(exercise, settings);
+        item.DumbbellLoad = Sides.Load(exercise, settings);
         return item;
     }
 

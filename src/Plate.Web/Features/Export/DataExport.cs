@@ -246,15 +246,15 @@ public class DataExport(AppDbContext db)
 
     private async Task ExerciseSettingsAsync(Csv csv, CancellationToken ct)
     {
-        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg", "dumbbell_load");
+        csv.Row("exercise_id", "exercise", "note", "bar_weight_kg", "weight_increment_kg", "dumbbell_load", "one_sided");
         var settings = (from s in db.ExerciseSettings.AsNoTracking()
                         join e in db.Exercises.AsNoTracking() on s.ExerciseId equals e.Id
                         orderby s.ExerciseId
-                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad })
+                        select new { s.ExerciseId, e.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad, s.OneSided })
             .AsAsyncEnumerable().WithCancellation(ct);
         await foreach (var s in settings)
         {
-            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad], ct);
+            await csv.RowAsync([s.ExerciseId, s.Name, s.Note, s.BarWeightKg, s.WeightIncrementKg, s.DumbbellLoad, s.OneSided], ct);
         }
     }
 

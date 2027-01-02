@@ -222,7 +222,7 @@ public record ExerciseCardViewModel(
 }
 
 /// <summary>The exercise sheet inside a workout: what was done before (SPEC 7).</summary>
-public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe, decimal IncrementKg)
+public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe, decimal IncrementKg, bool OtherWay)
 {
     /// <summary>Only where the estimate is of the weight entered: with bodyweight or a counterweight in it, or for a hold, it isn't.</summary>
     public IReadOnlyList<LoadRow> Loads =>

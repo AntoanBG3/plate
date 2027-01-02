@@ -905,7 +905,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
 /* When to remind is asked only while the reminder is on. */
 .list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when],
-.list:has([name="trackRpe"]:not(:checked)) .effort-scale { display: none; }
+.list:has([name="trackRpe"]:not(:checked)) .effort-scale,
+.list:is(:has([data-usual="both"]:checked), :has([data-usual="one"]:not(:checked))) [data-dumbbell-load] { display: none; }
 .day-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }
