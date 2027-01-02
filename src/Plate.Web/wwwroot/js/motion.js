@@ -1004,11 +1004,21 @@
         }
     }
     offerUndo(document.getElementById("main"));
+
+    // A page that keeps its place, or opens further down, has its message above what is on screen: say it in a toast.
+    function repeatMessage(main) {
+        const banner = main && main.querySelector(":scope > .banner:is(.is-success, .is-info)");
+        if (banner && banner.getBoundingClientRect().bottom <= (document.querySelector("[data-topbar]")?.offsetHeight || 0)
+            && !main.querySelector("[data-undo-url]")) {
+            window.gymToast(banner.textContent.trim());
+        }
+    }
     document.addEventListener("gym:page", () => {
         if (toastEl && toastEl.dataset.path && toastEl.dataset.path !== location.pathname + location.search) {
             hideToast(false);
         }
         offerUndo(document.getElementById("main"));
+        repeatMessage(document.getElementById("main"));
     });
     document.body.addEventListener("gym:undo", (event) => {
         window.gymToast(t(event.detail.text), { label: t("Undo"), url: event.detail.url });

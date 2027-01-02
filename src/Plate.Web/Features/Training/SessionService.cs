@@ -605,8 +605,11 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
     /// Counts an exercise in the running workout as its settings now say, one side at a time or both and dumbbells per hand
     /// or together, so the choice made before its first set counts at once.
     /// </summary>
-    /// <returns>False when it has sets logged the other way; those and the rest of its card stay as they are.</returns>
-    public async Task<bool> ApplyCountingAsync(int exerciseId, CancellationToken ct)
+    /// <returns>
+    /// Applied is false when it has sets logged the other way; those and the rest of its card stay as they are. Slot is its
+    /// place in the running workout, null when it isn't in one.
+    /// </returns>
+    public async Task<(bool Applied, int? Slot)> ApplyCountingAsync(int exerciseId, CancellationToken ct)
     {
         var settings = (await SettingsAsync([exerciseId], ct)).GetValueOrDefault(exerciseId);
         var items = await db.SessionExercises.Include(e => e.Exercise).Include(e => e.Sets)
@@ -624,7 +627,7 @@ public class SessionService(AppDbContext db, ICurrentUser currentUser, ProfileLo
         }
 
         await db.SaveChangesAsync(ct);
-        return changed.All(e => e.Sets.Count == 0);
+        return (changed.All(e => e.Sets.Count == 0), items.FirstOrDefault()?.Id);
     }
 
     private static SessionExercise Snapshot(SessionExercise item, Exercise exercise, UserExerciseSettings? settings, decimal? weight)
