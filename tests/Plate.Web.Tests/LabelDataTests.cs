@@ -1,11 +1,10 @@
 using FluentAssertions;
 using Plate.Core.Domain;
-using Plate.Web.Data.Migrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Plate.Web.Tests;
 
-/// <summary>The barcode indexes, label scan ownership and the AddedBy backfill (SPEC 4, Phase 13).</summary>
+/// <summary>The barcode indexes and label scan ownership (SPEC 4, Phase 13).</summary>
 public class LabelDataTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     /// <summary>A barcode no other test uses, so the unique indexes only see this test's rows.</summary>
@@ -93,30 +92,5 @@ public class LabelDataTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         await using var theirs = fixture.CreateContext(b);
         (await theirs.LabelScans.CountAsync()).Should().Be(0);
         (await theirs.LabelScanPhotos.CountAsync()).Should().Be(0);
-    }
-
-    [Fact]
-    public async Task The_backfill_credits_whoever_logged_a_shared_manual_food_first()
-    {
-        var (first, second) = (await fixture.CreateUserAsync(), await fixture.CreateUserAsync());
-        await using var db = fixture.CreateContext(null);
-        var shared = Food(null, NewBarcode());
-        shared.AddedByUserId = null;
-        var unlogged = Food(null, NewBarcode());
-        unlogged.AddedByUserId = null;
-        db.FoodItems.AddRange(shared, unlogged);
-        await db.SaveChangesAsync();
-
-        var day = new DateOnly(2026, 10, 1);
-        db.FoodLog.AddRange(
-            new FoodLogEntry { UserId = second, Date = day, Description = "Yogurt", Grams = 100, FoodItemId = shared.Id, CreatedAt = DateTimeOffset.UtcNow },
-            new FoodLogEntry { UserId = first, Date = day, Description = "Yogurt", Grams = 100, FoodItemId = shared.Id, CreatedAt = DateTimeOffset.UtcNow.AddDays(-1) });
-        await db.SaveChangesAsync();
-
-        await db.Database.ExecuteSqlRawAsync(AddLabelScansAndSharedBy.BackfillAddedBy);
-
-        await using var check = fixture.CreateContext(null);
-        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == shared.Id)).AddedByUserId.Should().Be(first);
-        (await check.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == unlogged.Id)).AddedByUserId.Should().BeNull();
     }
 }

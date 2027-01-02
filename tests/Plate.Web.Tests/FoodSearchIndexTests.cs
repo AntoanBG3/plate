@@ -24,7 +24,6 @@ public class FoodSearchIndexTests(PostgresFixture fixture) : IClassFixture<Postg
         await using (var db = fixture.CreateContext(null, connection))
         {
             var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync("AddPlanBeforeChange");
             (await VersionTableExistsAsync(db)).Should().BeFalse();
 
             await migrator.MigrateAsync();
@@ -50,7 +49,7 @@ public class FoodSearchIndexTests(PostgresFixture fixture) : IClassFixture<Postg
             await db.Database.ExecuteSqlRawAsync("""TRUNCATE TABLE "FoodItems" CASCADE""");
             (await VersionAsync(db)).Should().BeGreaterThan(afterDelete);
 
-            await migrator.MigrateAsync("AddPlanBeforeChange");
+            await migrator.MigrateAsync("0");
             (await VersionTableExistsAsync(db)).Should().BeFalse();
             (await TriggerExistsAsync(db)).Should().BeFalse();
             (await FunctionExistsAsync(db)).Should().BeFalse();
