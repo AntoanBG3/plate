@@ -362,7 +362,8 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
 
     /// <summary>
     /// The menu is longer than a card with few sets. Playwright scrolls inside a box that clips, which a finger can't, so
-    /// this asks what is really under the middle of each row.
+    /// this asks what is really under the middle of each row, with the menu's button at the top of the screen, in its
+    /// middle and near the tab bar, and the rest timer running. Nothing has to be scrolled to.
     /// </summary>
     [Theory]
     [InlineData(E2EFixture.Chromium, 320)]
@@ -371,20 +372,29 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
     {
         await using var phone = await app.SignedInPhoneAsync(browser, width: width);
         var page = phone.Page;
-        await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Arms", "Barbell curl", "Lateral raise", "Push-up"));
-        var card = page.Locator(".exercise").Nth(1);
+        await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Arms", "Barbell curl", "Hammer curl", "Lateral raise", "Push-up", "Squat", "Bench press"));
+        var card = page.Locator(".exercise").Nth(2);
         await card.Locator("[data-ex-toggle]").TapAsync();
-        await card.Locator("[data-menu-trigger]").TapAsync();
-        await card.Locator(".menu.is-open").WaitForAsync();
-        await phone.AnimationsDoneAsync(".menu.is-open");
-        var hidden = await card.Locator(".menu").EvaluateAsync<string[]>("""
-            menu => [...menu.querySelectorAll("[role=menuitem]")].filter(item => {
-                window.scrollTo({ top: item.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: "instant" });
-                const r = item.getBoundingClientRect();
-                return !item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-            }).map(item => item.textContent.trim())
-            """);
-        hidden.Should().BeEmpty();
+        await phone.LogSetAsync(card.Locator(".rows.working .set-row").First, "8", "12");
+        await page.Locator("#rest-timer:not([hidden])").WaitForAsync();
+        var trigger = card.Locator("[data-menu-trigger]");
+        // Room to bring the button to any height.
+        await page.EvaluateAsync("document.getElementById('main').style.paddingBlock = '100vh'");
+        foreach (var height in new[] { 70, 400, 740 })
+        {
+            await trigger.EvaluateAsync("(e, y) => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - y, behavior: 'instant' })", height);
+            await trigger.EvaluateAsync("e => e.click()");
+            await card.Locator(".menu.is-open").WaitForAsync();
+            await phone.AnimationsDoneAsync(".menu.is-open");
+            var hidden = await card.Locator(".menu").EvaluateAsync<string[]>("""
+                menu => [...menu.querySelectorAll("[role=menuitem]")].filter(item => {
+                    const r = item.getBoundingClientRect();
+                    return !item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+                }).map(item => item.textContent.trim())
+                """);
+            hidden.Should().BeEmpty($"the button is {height} px from the top");
+            await trigger.EvaluateAsync("e => e.click()");
+        }
     }
 
     /// <summary>

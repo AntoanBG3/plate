@@ -1098,10 +1098,13 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 /* Context menu: grows a little out of its trigger and is there within 180 ms; it leaves faster than it came. Opened
    many times a day, so no more than that: it starts near full size (never from nothing) and its items don't stagger. */
 .menu-wrap { position: relative; }
+/* As wide as its longest action, so a label takes one line wherever the screen has room for it. motion.js moves it up
+   when it would end under the tab bar. */
 .menu {
-    position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 230px;
-    background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
-    border-radius: var(--r-md); box-shadow: var(--shadow-float); overflow: hidden;
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 25;
+    width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 52px)); padding: 6px 0;
+    background: var(--menu-bg); border: 0.5px solid var(--separator);
+    border-radius: var(--r-lg); box-shadow: var(--shadow-float); overflow: hidden; font-size: var(--text-subhead);
     transform-origin: top right; transform: scale(0.94); opacity: 0; pointer-events: none;
     /* Hidden once the close animation ends, so a closed menu can't be tabbed to or read out (apple.com's nav does the
        same with visibility step-end); visible from the first frame when it opens. */
@@ -1112,8 +1115,14 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
     transform: none; opacity: 1; pointer-events: auto; visibility: visible;
     transition: transform var(--dur-menu) var(--ease-out), opacity var(--dur-tap) var(--ease-out), visibility 0s;
 }
-.menu form + form, .menu > * + * { border-top: 0.5px solid var(--separator); }
-.menu button, .menu a { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: var(--s-4); min-height: var(--tap); padding: 0 var(--s-4); color: var(--label); text-align: left; }
+/* Actions that belong together stand together; a line only between the groups. */
+.menu > [role=separator] { margin: 6px 0; border-top: 0.5px solid var(--separator); }
+.menu > [role=separator]:first-child { display: none; }
+/* The icon comes last in the markup, after its words, and stands first. */
+.menu button, .menu a { display: flex; flex-direction: row-reverse; justify-content: flex-end; width: 100%; align-items: center; gap: var(--s-3); min-height: var(--tap); padding: 8px var(--s-4); color: var(--label); text-align: left; line-height: 1.25; }
+.menu :is(button, a):is(:active, .is-pressed) { background: var(--fill); transform: none; }
+/* Reached with a keyboard, a row is filled from edge to edge, as menus on a computer do, and not framed. */
+.menu :is(button, a):focus-visible { outline: none; border-radius: 0; background: var(--fill-strong); }
 .menu .danger { color: var(--destructive); }
 .topbar .menu { z-index: 31; }
 /* The exercise picker when adding: tick several, the Add button stays in reach above the tab bar. */
@@ -1153,7 +1162,8 @@ form[data-status-near] .autosave-status, form[data-status-near] .field-error { m
 }
 /* The app's "are you sure" sheet (site.js). */
 .confirm-text { overflow-wrap: anywhere; margin: var(--s-2) var(--s-2) var(--s-5); font-size: var(--text-body); text-align: center; color: var(--label); }
-.menu .icon { width: 20px; height: 20px; }
+.menu .icon { width: 20px; height: 20px; flex: none; color: var(--label-2); }
+.menu .danger .icon { color: inherit; }
 /* A list's overflow clip would hide a menu that drops below its row, so round the end rows instead. */
 .list:has(.menu-wrap) { overflow: visible; }
 .list:has(.menu-wrap) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
@@ -1264,6 +1274,9 @@ body:has(#rest-timer:not([hidden])) .pocket-rest { visibility: visible; }
 /* Lists inside a sheet sit on the sheet's own surface, so remove their card inset to align flush with inputs and buttons. */
 .sheet-panel .list { border-radius: 0; box-shadow: none; background: transparent; }
 .sheet-panel .list :is(.row, .field-row) { padding-inline: 0; background: transparent; }
+/* Their lines still run from edge to edge, here the sheet's. */
+.sheet-panel:not(.full) .list { overflow: visible; }
+.sheet-panel:not(.full) .list :is(.row, .field-row)::before { inset-inline: calc(-1 * var(--s-5)); }
 .sheet-panel :is(.section-footer, .thinking) { margin-inline: 0; }
 body.sheet-open .sheet-scrim { opacity: var(--sheet-progress, 1); transition-duration: var(--dur-medium); }
 body.sheet-open .sheet-panel { transform: none; transition-duration: var(--dur-sheet); }

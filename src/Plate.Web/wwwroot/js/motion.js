@@ -600,6 +600,23 @@
             }
         });
     }
+    // Under its button, above it when that is where it fits, and otherwise as low as the bars at the bottom allow.
+    function placeMenu(menu) {
+        const gap = 4, edge = 8;
+        const at = menu.parentElement.getBoundingClientRect();
+        // The tab bar (a side bar on a wide screen) and the rest timer over it.
+        const bars = $$(".tabbar, #rest-timer:not([hidden])").map((bar) => bar.getBoundingClientRect()).filter((r) => r.width > r.height);
+        const floor = Math.min(window.innerHeight, ...bars.map((r) => r.top)) - edge;
+        const ceiling = (document.querySelector("[data-topbar]")?.getBoundingClientRect().bottom || 0) + edge;
+        const height = menu.offsetHeight;
+        let top = at.bottom + gap;
+        if (top + height > floor && !menu.closest("[data-topbar]")) {
+            const above = at.top - gap - height;
+            top = above >= ceiling ? above : Math.max(ceiling, floor - height);
+        }
+        menu.style.top = `${Math.round(top - at.top)}px`;
+        menu.style.transformOrigin = `right ${Math.round((at.top + at.bottom) / 2 - top)}px`;
+    }
     document.addEventListener("click", (event) => {
         const trigger = event.target.closest("[data-menu-trigger]");
         if (trigger) {
@@ -607,6 +624,7 @@
             const menu = trigger.parentElement.querySelector(".menu");
             closeMenus(menu);
             const open = menu.classList.toggle("is-open");
+            if (open) placeMenu(menu);
             trigger.setAttribute("aria-expanded", String(open));
             if (open) {
                 const first = menu.querySelector("button, a");

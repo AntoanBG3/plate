@@ -18,6 +18,7 @@
     --suggested: #8e8e93;
     --separator: rgb(84 84 88 / 0.6);
     --material: rgb(28 28 30 / 0.78);
+    --menu-bg: var(--surface-2); /* lighter than the card under it; in light mode white, with a shadow */
     /* The selected segment, lighter than its track (iOS's dark thumb); empty meter and ring tracks. */
     --segment-thumb: #636366;
     --meter-track: var(--fill);
@@ -114,6 +115,7 @@
     --suggested: #86868b;
     --separator: rgb(60 60 67 / 0.16);
     --material: rgb(250 250 252 / 0.8);
+    --menu-bg: var(--surface);
     --segment-thumb: #ffffff;
     --meter-track: var(--fill-strong);
     --accent: #c84a12;
@@ -148,6 +150,7 @@
         --suggested: #86868b;
         --separator: rgb(60 60 67 / 0.16);
         --material: rgb(250 250 252 / 0.8);
+        --menu-bg: var(--surface);
     --segment-thumb: #ffffff;
     --meter-track: var(--fill-strong);
         --accent: #c84a12;

@@ -44,6 +44,7 @@ else
                                 <button type="button" class="icon-btn" data-menu-trigger aria-expanded="false" aria-label="@L["Actions for {0}", title]">@Ui.Icon("more")</button>
                                 <div class="menu" role="menu">
                                     <a href="/train/sessions/@item.Id/summary" role="menuitem">@L["Summary"]@Ui.Icon("medal")</a>
+                                    <div role="separator"></div>
                                     <form method="post" asp-antiforgery="true" action="/train/sessions/@item.Id/delete" data-confirm="@L["Delete this workout and all its sets? This can't be undone."]" data-confirm-action="@L["Delete"]">
                                         @if (Model.Number > 1)
                                         {

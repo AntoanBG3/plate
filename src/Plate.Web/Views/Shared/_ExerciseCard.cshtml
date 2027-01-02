@@ -75,8 +75,10 @@
                 {
                     <form method="post" asp-antiforgery="true" action="/train/session-exercises/@Ex.Id/unlink"><button type="submit" role="menuitem">@L["Remove from superset"]@Ui.Icon("unlink")</button></form>
                 }
+                <div role="separator"></div>
                 <a href="/train/exercises/@Ex.ExerciseId?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" role="menuitem">@L["How to do it"]@Ui.Icon("play")</a>
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/history?oneSided=@(Ex.IsUnilateral ? "true" : "false")&amp;load=@Ex.DumbbellLoad" hx-target="#exercise-sheet-body" hx-sync="#exercise-sheet-body:replace" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["History"]@Ui.Icon("history")</button>
+                <div role="separator"></div>
                 <button type="button" role="menuitem" hx-get="/train/exercises/@Ex.ExerciseId/settings?returnUrl=@Uri.EscapeDataString($"/train/sessions/{Ex.SessionId}")" hx-target="#exercise-sheet-body" hx-swap="innerHTML" data-sheet-open="exercise-sheet">@L["Exercise settings"]@Ui.Icon("settings")</button>
                 @* In a finished workout a swap with sets would add an empty exercise to it, so there it is only a rename. *@
                 @if (Model.IsActive || Ex.Sets.Count == 0)
@@ -87,6 +89,7 @@
                 {
                     <a href="/feedback/new?about=Progression&id=@Ex.Id" role="menuitem">@L["Report this suggestion"]@Ui.Icon("flag")</a>
                 }
+                <div role="separator"></div>
                 <form method="post" asp-antiforgery="true" action="/train/session-exercises/@Ex.Id/remove"><button type="submit" role="menuitem" class="danger">@L["Remove exercise"]@Ui.Icon("trash")</button></form>
             </div>
         </div>
