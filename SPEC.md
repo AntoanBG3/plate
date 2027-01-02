@@ -812,6 +812,8 @@ Tapping a shortcut that starts with typing opens the phone keyboard and keeps an
 
 The line between two rows of a card runs from one edge of the card to the other, past the icon or checkbox the rows start with. Where the rows stand in two columns it goes across both. In a sheet, a list has no card and its lines are as wide as the fields.
 
+The top bar is clear while nothing is under it. It gets its background as soon as the page's heading starts to go under, so its buttons are never drawn over the heading's, and its title once the large one is gone.
+
 ### Today
 - Calories remaining and protein remaining as two large progress bars, with consumed and target numbers. The protein bar counts toward the aim and marks the minimum.
 - Under them, three small meters: fat (floor to ceiling), carbs (the range) and fiber (the minimum).

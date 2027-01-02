@@ -106,12 +106,19 @@
         if (!bar) {
             return;
         }
-        bar.classList.remove("is-compact", "always-title");
+        bar.classList.remove("is-compact", "is-covering", "always-title");
         if (title && "IntersectionObserver" in window) {
-            titleObserver = new IntersectionObserver(([entry]) => {
-                bar.classList.toggle("is-compact", !entry.isIntersecting);
-            }, { rootMargin: `-${bar.offsetHeight}px 0px 0px 0px` });
+            // The bar gets its background as soon as the top of the page goes under it, or the two are drawn over each
+            // other, and its title once the large one is gone.
+            const head = title.closest(".page-head, .fd-head") || title;
+            titleObserver = new IntersectionObserver((entries) => {
+                for (const entry of entries) {
+                    if (entry.target === title) bar.classList.toggle("is-compact", !entry.isIntersecting);
+                    if (entry.target === head) bar.classList.toggle("is-covering", entry.intersectionRatio < 0.99);
+                }
+            }, { rootMargin: `-${bar.offsetHeight}px 0px 0px 0px`, threshold: [0, 0.99] });
             titleObserver.observe(title);
+            if (head !== title) titleObserver.observe(head);
         } else if (!title) {
             bar.classList.add("is-compact", "always-title");
         }

@@ -82,7 +82,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
     border-bottom: 0.5px solid transparent;
     transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
 }
-.topbar.is-compact {
+.topbar:is(.is-compact, .is-covering) {
     background: var(--material);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
