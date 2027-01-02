@@ -1325,6 +1325,9 @@
   "Dumbbell shrug": [
     "exercise"
   ],
+  "Dumbbell spider curl": [
+    "exercise"
+  ],
   "Duplicate": [
     "src/Plate.Web/Views/Templates/Edit.cshtml",
     "src/Plate.Web/Views/Templates/Index.cshtml"
@@ -1334,6 +1337,9 @@
     "src/Plate.Web/Views/Train/Summary.cshtml"
   ],
   "EZ-bar curl": [
+    "exercise"
+  ],
+  "EZ-bar spider curl": [
     "exercise"
   ],
   "Each hand": [
@@ -2056,9 +2062,6 @@
   "Kneel on the pad and pull your chin above the bar. Lower slowly. More counterweight makes the pull-up easier.": [
     "exercise"
   ],
-  "L": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
-  ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -2123,6 +2126,9 @@
   "Leave the bar empty to use {0} kg for barbell exercises. Set it on any exercise to get the plate calculator, 0 for a plate-loaded machine.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "Left": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Left reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
@@ -2140,6 +2146,12 @@
   ],
   "Let's set you up": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"
+  ],
+  "Lie face down on a bench set to about 45 degrees and let your arms hang straight with a dumbbell in each hand. Bend your elbows without moving the upper arms and lower slowly.": [
+    "exercise"
+  ],
+  "Lie face down on a bench set to about 45 degrees and let your arms hang straight with the bar. Bend your elbows without moving the upper arms and lower slowly.": [
+    "exercise"
   ],
   "Lie face down with the pad just above your heels. Bend your knees to bring it towards your buttocks and lower it slowly.": [
     "exercise"
@@ -3099,9 +3111,6 @@
   "Quick add, typed in": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
-  "R": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
-  ],
   "Raised to the minimum for your sex.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -3336,6 +3345,9 @@
   ],
   "Reverse pec deck": [
     "exercise"
+  ],
+  "Right": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Right reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -5170,6 +5182,9 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "seconds": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "spare": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "srvs": [
