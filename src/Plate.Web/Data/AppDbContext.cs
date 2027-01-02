@@ -55,7 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
     /// <summary>Entries for historical averages. A partial day remains visible in the food log.</summary>
     public IQueryable<FoodLogEntry> CompleteFoodLog() =>
-        FoodLog.Where(e => !FoodDays.Any(d => d.Date == e.Date && d.Incomplete));
+        FoodDay.CompleteEntries(FoodLog, FoodDays);
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

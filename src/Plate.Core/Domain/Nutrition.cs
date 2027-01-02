@@ -136,6 +136,10 @@ public class FoodShortName
 /// <summary>Optional context for a local food day. Entries keep their own date and meal.</summary>
 public class FoodDay
 {
+    /// <summary>Entries eligible for historical averages, including days with a note alone.</summary>
+    public static IQueryable<FoodLogEntry> CompleteEntries(IQueryable<FoodLogEntry> entries, IQueryable<FoodDay> days) =>
+        entries.Where(e => !days.Any(d => d.UserId == e.UserId && d.Date == e.Date && d.Incomplete));
+
     public const int MaxNoteLength = 100;
     public string UserId { get; set; } = "";
     public DateOnly Date { get; set; }
