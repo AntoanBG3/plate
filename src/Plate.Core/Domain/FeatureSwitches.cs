@@ -30,7 +30,7 @@ public static class FeatureSwitches
             new LocalText("Warm-up fills in lighter sets that lead up to your working weight.")),
         new(HiddenFeatures.DayNotes, new LocalText("Food"), new LocalText("Day notes"),
             new LocalText("Add a note or mark a food day as incomplete.")),
-        new(HiddenFeatures.FitsLeft, new LocalText("Food"), new LocalText("Fits what's left"),
+        new(HiddenFeatures.FitsLeft, new LocalText("Food"), new LocalText("Food suggestions"),
             new LocalText("Suggest recent foods for the calories left today.")),
         new(HiddenFeatures.WeeklySummary, new LocalText("Progress"), new LocalText("Weekly summary"),
             new LocalText("Show last week’s summary on Today.")),
