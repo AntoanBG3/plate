@@ -75,7 +75,7 @@
             {
                 <div class="field-row"><label for="m-barcode">@L["Barcode"]</label><input id="m-barcode" class="num" type="text" name="barcode" value="@Model.BarcodeValue" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" data-barcode-input /><button type="button" class="icon-btn" data-scan-into aria-label="@L["Scan the barcode"]">@Ui.Icon("barcode")</button></div>
             }
-            <partial name="_FoodCategoryField" model='("m-category", Model.Category)' />
+            <partial name="_FoodCategoryField" model='("m-category", Model.Category ?? label?.Category, Model.Category is null && label?.Category is not null)' />
         </div>
         @if (Model.BarcodeField)
         {

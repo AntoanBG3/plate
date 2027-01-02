@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Plate.Core.Domain;
 using Plate.Core.Nutrition;
@@ -43,11 +44,11 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     private static Task<HttpResponseMessage> ReadAsync(Account a, byte[] photo, string? name = null, string? barcode = null, bool barcodeField = true, bool? share = null,
-        string? grams = null, string? servingGrams = null) =>
-        ReadManyAsync(a, [photo], name, barcode, barcodeField, share, grams, servingGrams);
+        string? grams = null, string? servingGrams = null, string? category = null) =>
+        ReadManyAsync(a, [photo], name, barcode, barcodeField, share, grams, servingGrams, category);
 
     private static Task<HttpResponseMessage> ReadManyAsync(Account a, IReadOnlyList<byte[]> photos, string? name = null, string? barcode = null, bool barcodeField = true, bool? share = null,
-        string? grams = null, string? servingGrams = null)
+        string? grams = null, string? servingGrams = null, string? category = null)
     {
         var form = new MultipartFormDataContent
         {
@@ -80,6 +81,11 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             form.Add(new StringContent(servingGrams), "servingGrams");
         }
 
+        if (category is not null)
+        {
+            form.Add(new StringContent(category), "category");
+        }
+
         for (var i = 0; i < photos.Count; i++)
         {
             var file = new ByteArrayContent(photos[i]);
@@ -101,7 +107,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     private static int ScanIdIn(string html) =>
         int.Parse(System.Text.RegularExpressions.Regex.Match(html, "name=\"labelScanId\" value=\"(\\d+)\"").Groups[1].Value);
 
-    private static Task<HttpResponseMessage> SaveAsync(Account a, int? scanId, string protein)
+    private static Task<HttpResponseMessage> SaveAsync(Account a, int? scanId, string protein, string category = "")
     {
         var fields = new Dictionary<string, string>
         {
@@ -115,6 +121,7 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
             ["saturatedFat"] = "2.3",
             ["servingGrams"] = "400",
             ["grams"] = "150",
+            ["category"] = category,
         };
         if (scanId is { } id)
         {
@@ -143,6 +150,52 @@ public class LabelScanTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         html.Should().MatchRegex("id=\"m-grams\"[^>]*value=\"400\"");
         html.Should().MatchRegex("id=\"m-name\"[^>]*value=\"Кисело мляко 3.6%\"");
         ScanIdIn(html).Should().BePositive();
+    }
+
+    [Theory]
+    [InlineData("", "DairyAndEggs", "true")]
+    [InlineData("Drinks", "Drinks", null)]
+    public async Task The_photos_category_fills_an_empty_choice_and_leaves_a_made_one(string chosen, string expected, string? fromLabel)
+    {
+        var (app, reader) = NewApp();
+        await using var _app = app;
+        reader.Next = new LabelReadResult(FakeLabelReader.Yogurt with { Category = FoodCategory.DairyAndEggs }, "{}", null, "test/label");
+        var a = await SignInAsync(app);
+
+        var html = await HtmlAsync(await ReadAsync(a, Jpeg(5000), category: chosen));
+
+        html.Should().Contain($"<option value=\"{expected}\" selected=\"selected\">");
+        Regex.Matches(html, "<option [^>]*selected").Should().ContainSingle();
+        Regex.Match(html, "<select id=\"m-category\"[^>]*>").Value.Contains("data-from-label=\"true\"").Should().Be(fromLabel is not null);
+    }
+
+    [Fact]
+    public async Task A_photo_without_a_category_leaves_the_choice_empty()
+    {
+        var (app, _) = NewApp();
+        await using var _app = app;
+        var a = await SignInAsync(app);
+
+        (await HtmlAsync(await ReadAsync(a, Jpeg(5000)))).Should().NotMatchRegex("<option [^>]*selected");
+    }
+
+    [Fact]
+    public async Task A_category_is_stored_with_the_scan_and_changing_it_is_no_misread()
+    {
+        var (app, reader) = NewApp();
+        await using var _app = app;
+        reader.Next = new LabelReadResult(FakeLabelReader.Yogurt with { Category = FoodCategory.DairyAndEggs }, "{}", null, "test/label");
+        var a = await SignInAsync(app);
+
+        var id = ScanIdIn(await HtmlAsync(await ReadAsync(a, Jpeg(100))));
+        (await SaveAsync(a, id, protein: "3.2", category: "Drinks")).StatusCode.Should().Be(HttpStatusCode.Redirect);
+
+        await using var db = fixture.CreateContext(a.UserId);
+        var scan = await db.LabelScans.SingleAsync(s => s.Id == id);
+        JsonDocument.Parse(scan.Values!).RootElement.GetProperty("category").GetString().Should().Be("DairyAndEggs");
+        JsonDocument.Parse(scan.Saved!).RootElement.GetProperty("category").GetString().Should().Be("Drinks");
+        scan.Edited.Should().BeFalse("the label doesn't print a category");
+        (await db.FoodItems.SingleAsync(f => f.Id == scan.FoodItemId)).Category.Should().Be(FoodCategory.Drinks);
     }
 
     [Fact]

@@ -46,6 +46,12 @@ public record LabelDetails(string Per, IReadOnlyList<ComparedValue> Values, bool
         Add("Saturated", read.SaturatedFat, saved?.SaturatedFat, ReportDetails.Grams, always: false);
         Add("Fiber", read.Fiber, saved?.Fiber, ReportDetails.Grams, always: false);
         Add("Serving", read.ServingGrams, saved?.ServingGrams, v => $"{ReportDetails.Number(v)} {savedUnit}", always: false);
+        if (read.Category is not null || saved?.Category is not null)
+        {
+            var category = read.Category?.ToString() ?? Empty;
+            rows.Add(new ComparedValue("Category", category, saved is null ? category : saved.Category ?? Empty));
+        }
+
         return new LabelDetails(unit == savedUnit ? $" per 100 {unit}" : "", rows, saved is not null, [.. read.Notes ?? [], .. read.Warnings ?? []]);
     }
 }

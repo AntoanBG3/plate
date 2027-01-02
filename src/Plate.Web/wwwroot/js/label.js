@@ -122,7 +122,8 @@ window.gymModule("label", (root) => {
     // What the user typed in a field. A value an earlier read filled in and nobody changed is left out, so a read with
     // more photos can replace it (a name from the front of the pack beats the one the table gave).
     function typed(input) {
-        if (!input || (input.dataset.fromLabel === "true" && input.value === input.defaultValue)) {
+        const filled = input?.options ? [...input.options].find((option) => option.defaultSelected)?.value : input?.defaultValue;
+        if (!input || (input.dataset.fromLabel === "true" && input.value === filled)) {
             return "";
         }
         return input.value.trim();
@@ -189,7 +190,7 @@ window.gymModule("label", (root) => {
                     data.set(field, value.replace(",", "."));
                 }
             }
-            data.set("category", form.elements.category?.value ?? "");
+            data.set("category", typed(form.elements.category));
             const share = form.querySelector("input[type=checkbox][name=share]");
             if (share) {
                 data.set("share", String(share.checked));

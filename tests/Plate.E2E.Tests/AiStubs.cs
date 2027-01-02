@@ -69,7 +69,7 @@ public sealed class StubWeeklySummaryWriter : IWeeklySummaryWriter
 /// <summary>
 /// Reads every photo as a carton of ayran. A form posted with the name "slow" answers late (the second-photo test), and
 /// one named "no label" finds no nutrition table (the failed-read test). A second or third photo stands for the front of
-/// the pack: it adds the brand and a 250 g serving.
+/// the pack: it adds the brand, a 250 g serving and another category.
 /// </summary>
 public sealed class StubLabelReader(Microsoft.AspNetCore.Http.IHttpContextAccessor http) : ILabelReader
 {
@@ -91,7 +91,8 @@ public sealed class StubLabelReader(Microsoft.AspNetCore.Http.IHttpContextAccess
 
         var more = images.Count > 1;
         return new(new LabelReading(true, slow ? "Slow ayran" : more ? "Айрян Верея" : "Айрян", more ? "Верея" : null, LabelBasis.Per100ml,
-            more ? 250 : null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null), "{}", null, "test/label");
+            more ? 250 : null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null,
+            more ? Plate.Core.Domain.FoodCategory.Drinks : Plate.Core.Domain.FoodCategory.DairyAndEggs), "{}", null, "test/label");
     }
 }
 

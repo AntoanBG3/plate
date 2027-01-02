@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 
 namespace Plate.Core.Tests;
@@ -9,6 +10,12 @@ public class LabelValuesTests
         LabelBasis basis = LabelBasis.Per100g, decimal? serving = null, decimal? kcal = 250, decimal? kj = null,
         decimal? protein = 10, decimal? carbs = 30, decimal? fat = 10, decimal? sat = 4, decimal? fiber = 2, bool isLabel = true) =>
         new(isLabel, "Кисело мляко", "Danone", basis, serving, kcal, kj, protein, carbs, fat, sat, fiber);
+
+    [Theory]
+    [InlineData(FoodCategory.DairyAndEggs)]
+    [InlineData(null)]
+    public void TheCategoryIsPassedOnAsTheModelGaveIt(FoodCategory? category) =>
+        LabelValues.Normalize(Label() with { Category = category }).Values!.Category.Should().Be(category);
 
     [Fact]
     public void NotALabelIsNotFound() =>

@@ -58,7 +58,7 @@
         {
             <div class="field-row is-wide"><label for="barcode">@L["Barcode"]</label><input id="barcode" class="num" type="text" name="barcode" value="@food.Barcode" inputmode="numeric" pattern="[0-9 \-]{8,16}" autocomplete="off" placeholder="@L["Optional"]" /></div>
         }
-        <partial name="_FoodCategoryField" model='("category", food.Category)' />
+        <partial name="_FoodCategoryField" model='("category", food.Category, false)' />
     </div>
     <h2 class="section-header" style="margin-top: var(--s-5)">@L["From the label"]</h2>
     <partial name="_FoodUnitChoice" model="food.Unit" />

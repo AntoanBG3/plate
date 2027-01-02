@@ -200,7 +200,10 @@ public class MillilitreFoodTests(PostgresFixture fixture) : IClassFixture<Postgr
         JsonSerializer.Deserialize<Plate.Web.Features.Food.StoredLabelValues>(before, json)!.ToValues().Unit.Should().Be(FoodUnit.Grams);
 
         const string after = """{"name":"Айрян","brand":null,"kcal":38,"protein":1.8,"carbs":2.6,"fat":2.2,"saturatedFat":1.4,"fiber":null,"servingGrams":250,"converted":0,"notes":[],"warnings":[],"unit":"Millilitres"}""";
-        JsonSerializer.Deserialize<Plate.Web.Features.Food.StoredLabelValues>(after, json)!.ToValues().Unit.Should().Be(FoodUnit.Millilitres);
+        var read = JsonSerializer.Deserialize<Plate.Web.Features.Food.StoredLabelValues>(after, json)!.ToValues();
+        (read.Unit, read.Category).Should().Be((FoodUnit.Millilitres, (FoodCategory?)null), "scans from before the category have none");
+        var withCategory = after.Replace("\"unit\":\"Millilitres\"", "\"unit\":\"Millilitres\",\"category\":\"DairyAndEggs\"");
+        JsonSerializer.Deserialize<Plate.Web.Features.Food.StoredLabelValues>(withCategory, json)!.ToValues().Category.Should().Be(FoodCategory.DairyAndEggs);
 
         var written = JsonSerializer.Serialize(Plate.Web.Features.Food.StoredLabelValues.From(LabelValues.Normalize(Ayran).Values!), json);
         written.Should().Contain("\"unit\":\"Millilitres\"");

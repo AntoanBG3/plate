@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Core.Text;
 
@@ -9,7 +11,7 @@ namespace Plate.Web.Integrations;
 
 /// <summary>
 /// Reads a nutrition label photo with an OpenRouter vision model and strict structured output (SPEC 6.6). The model
-/// transcribes; LabelValues.Normalize does the arithmetic.
+/// transcribes, apart from the food's category; LabelValues.Normalize does the arithmetic.
 /// </summary>
 public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, ILogger<OpenRouterLabelReader> log)
 {
@@ -35,9 +37,20 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
           take each value from the photo that prints it clearly. If two photos print different numbers for the same
           row, use the earlier photo's.
         - is_label is false only when no photo shows a nutrition table.
+        - category is the only thing you judge instead of copying: what kind of food the product is, from its name,
+          ingredients and packaging. What it is decides first (drinks, sweets_and_snacks, sauces_and_spices, dishes), and
+          only then its main ingredient: a bean soup is dishes, not legumes. Milk drinks are dairy_and_eggs; juices and
+          plant milks are drinks; butter is fats_and_oils; potatoes, olives and pickles are vegetables; savory pastries
+          are bread_and_grains; crisps, ice cream and honey are sweets_and_snacks; lyutenitsa is sauces_and_spices.
+          Use "none" when the photos don't show what the product is, or when nothing fits. Never guess it from the
+          numbers alone.
         """;
 
-    private static readonly JsonObject Schema = JsonNode.Parse("""
+    /// <summary>The categories by the names the model answers with ("dairy_and_eggs").</summary>
+    private static readonly Dictionary<string, FoodCategory> Categories =
+        Enum.GetValues<FoodCategory>().ToDictionary(c => JsonNamingPolicy.SnakeCaseLower.ConvertName(c.ToString()));
+
+    private static readonly JsonObject Schema = WithCategories(JsonNode.Parse("""
         {
           "type": "object",
           "properties": {
@@ -52,12 +65,19 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
             "carbs": { "type": ["number", "null"] },
             "fat": { "type": ["number", "null"] },
             "saturated_fat": { "type": ["number", "null"] },
-            "fiber": { "type": ["number", "null"] }
+            "fiber": { "type": ["number", "null"] },
+            "category": { "type": "string" }
           },
-          "required": ["is_label", "name", "brand", "basis", "serving_grams", "energy_kcal", "energy_kj", "protein", "carbs", "fat", "saturated_fat", "fiber"],
+          "required": ["is_label", "name", "brand", "basis", "serving_grams", "energy_kcal", "energy_kj", "protein", "carbs", "fat", "saturated_fat", "fiber", "category"],
           "additionalProperties": false
         }
-        """)!.AsObject();
+        """)!.AsObject());
+
+    private static JsonObject WithCategories(JsonObject schema)
+    {
+        schema["properties"]!["category"]!["enum"] = new JsonArray([.. Categories.Keys.Append("none").Select(name => JsonValue.Create(name))]);
+        return schema;
+    }
 
     /// <summary>The energy printed on the bundled sample label (tools/labels/sample-label.html).</summary>
     public const decimal SampleKcal = 250;
@@ -189,7 +209,8 @@ public class OpenRouterLabelReader(HttpClient http, OpenRouterModels catalog, IL
             };
             return new LabelReadResult(
                 new LabelReading(isLabel.GetValue<bool>(), Str(o["name"]), Str(o["brand"]), basis, Num(o["serving_grams"]),
-                    Num(o["energy_kcal"]), Num(o["energy_kj"]), Num(o["protein"]), Num(o["carbs"]), Num(o["fat"]), Num(o["saturated_fat"]), Num(o["fiber"])),
+                    Num(o["energy_kcal"]), Num(o["energy_kj"]), Num(o["protein"]), Num(o["carbs"]), Num(o["fat"]), Num(o["saturated_fat"]), Num(o["fiber"]),
+                    Str(o["category"]) is { } category && Categories.TryGetValue(category, out var known) ? known : null),
                 json, null, model);
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or FormatException)
