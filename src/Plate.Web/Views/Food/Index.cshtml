@@ -1,4 +1,6 @@
 @model FoodDayViewModel
+@using Microsoft.AspNetCore.Html
+@using Plate.Core.Nutrition
 @{
     ViewData["Title"] = L["Food"];
     var day = Model.Day;
@@ -27,13 +29,13 @@
     var protein = Math.Round(day.Totals.ProteinG);
     if (macros is not null)
     {
-        rows.Add(new(L["Protein"], L["{0} g", protein], Range(macros.ProteinMinG, macros.ProteinAimG), day.Totals.ProteinG, macros.ProteinAimG,
+        rows.Add(new(NutrientKind.Protein, L["Protein"], L["{0} g", protein], Range(macros.ProteinMinG, macros.ProteinAimG), day.Totals.ProteinG, macros.ProteinAimG,
             macros.ProteinMinG < macros.ProteinAimG ? [macros.ProteinMinG, macros.ProteinAimG] : [macros.ProteinAimG], false,
             L["{0} of {1} g protein, minimum {2} g", protein, macros.ProteinAimG, macros.ProteinMinG]));
     }
     else
     {
-        rows.Add(new(L["Protein"], L["{0} g", protein], targetProtein is { } tp ? L["aim {0}", tp] : null, day.Totals.ProteinG, targetProtein ?? 0,
+        rows.Add(new(NutrientKind.Protein, L["Protein"], L["{0} g", protein], targetProtein is { } tp ? L["aim {0}", tp] : null, day.Totals.ProteinG, targetProtein ?? 0,
             targetProtein is { } t ? [t] : [], false, null));
     }
     var carbs = Math.Round(day.Totals.CarbsG);
@@ -43,23 +45,23 @@
     var partial = !q.FiberComplete || !q.SaturatedFatComplete;
     if (macros is not null)
     {
-        rows.Add(new(L["Carbs"], L["{0} g", carbs], macros.CarbsMaxG > 0 ? Range(macros.CarbsMinG, macros.CarbsMaxG) : null, day.Totals.CarbsG,
+        rows.Add(new(NutrientKind.Carbs, L["Carbs"], L["{0} g", carbs], macros.CarbsMaxG > 0 ? Range(macros.CarbsMinG, macros.CarbsMaxG) : null, day.Totals.CarbsG,
             macros.CarbsMaxG, [macros.CarbsMinG, macros.CarbsMaxG], carbs > macros.CarbsMaxG && macros.CarbsMaxG > 0,
             L["{0} g carbs, range {1} to {2} g", carbs, macros.CarbsMinG, macros.CarbsMaxG]));
-        rows.Add(new(L["Fat"], L["{0} g", fat], Range(macros.FatMinG, macros.FatMaxG), day.Totals.FatG, macros.FatMaxG,
+        rows.Add(new(NutrientKind.Fat, L["Fat"], L["{0} g", fat], Range(macros.FatMinG, macros.FatMaxG), day.Totals.FatG, macros.FatMaxG,
             [macros.FatMinG, macros.FatMaxG], fat > macros.FatMaxG, L["{0} g fat, range {1} to {2} g", fat, macros.FatMinG, macros.FatMaxG]));
-        rows.Add(new(L["Fiber"], Partial(q.FiberG, q.FiberComplete), L["min {0}", macros.FiberMinG], fiber, macros.FiberMinG, [macros.FiberMinG], false,
+        rows.Add(new(NutrientKind.Fiber, L["Fiber"], Partial(q.FiberG, q.FiberComplete), L["min {0}", macros.FiberMinG], fiber, macros.FiberMinG, [macros.FiberMinG], false,
             L["{0} of {1} g fiber", Math.Round(fiber), macros.FiberMinG], Info: partial));
-        rows.Add(new(L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), L["max {0}", macros.SaturatedFatMaxG], saturated,
+        rows.Add(new(NutrientKind.SaturatedFat, L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), L["max {0}", macros.SaturatedFatMaxG], saturated,
             macros.SaturatedFatMaxG, [macros.SaturatedFatMaxG], q.SaturatedFatComplete && Math.Round(saturated) > macros.SaturatedFatMaxG,
             L["{0} g saturated fat, up to {1} g", Math.Round(saturated), macros.SaturatedFatMaxG], Unknown: !q.SaturatedFatComplete));
     }
     else
     {
-        rows.Add(new(L["Carbs"], L["{0} g", carbs], null, 0, 0, [], false, null));
-        rows.Add(new(L["Fat"], L["{0} g", fat], null, 0, 0, [], false, null));
-        rows.Add(new(L["Fiber"], Partial(q.FiberG, q.FiberComplete), null, 0, 0, [], false, null, Info: partial));
-        rows.Add(new(L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), null, 0, 0, [], false, null));
+        rows.Add(new(NutrientKind.Carbs, L["Carbs"], L["{0} g", carbs], null, 0, 0, [], false, null));
+        rows.Add(new(NutrientKind.Fat, L["Fat"], L["{0} g", fat], null, 0, 0, [], false, null));
+        rows.Add(new(NutrientKind.Fiber, L["Fiber"], Partial(q.FiberG, q.FiberComplete), null, 0, 0, [], false, null, Info: partial));
+        rows.Add(new(NutrientKind.SaturatedFat, L["Saturated fat"], Partial(q.SaturatedFatG, q.SaturatedFatComplete), null, 0, 0, [], false, null));
     }
 
     // "1 бр. · 120 г" for a clean count of pieces, otherwise the amount in the entry's unit: г, or мл for a food from a per-100 ml label.
@@ -111,7 +113,8 @@
 
 <div class="columns">
 <section class="fd-card fd-summary" aria-label="@L["Day"]">
-    <div class="fd-kcal-row">
+    <div class="fd-kcal-row fd-opens">
+        @Open(NutrientKind.Kcal, L["Calories"])
         <div><span class="fd-kcal" data-count="@kcal">@kcal</span><span class="fd-grey"> @L["kcal"]@if (targetKcal is { } tk)
             {<text> · @L["aim {0}", tk]</text>}</span></div>
         @if (targetKcal is { } target)
@@ -131,7 +134,8 @@
         @foreach (var r in rows)
         {
             var scale = r.Top * 1.15m;
-            <div>
+            <div class="fd-opens">
+                @Open(r.Kind, r.Label)
                 <div class="fd-line">
                     <span class="fd-label">@r.Label@if (r.Info)
                         {
@@ -163,6 +167,25 @@
     }
 </section>
 
+@if (Model.Fits is { Count: > 0 } fits)
+{
+    @* Folded, so the meals stay where they are; the names already say what fits. *@
+    <details class="fd-card fd-fits fold">
+        <summary>
+            <span class="fd-meal-text">
+                <h2 class="fd-meal-name">@L["Fits what's left"]</h2>
+                <span class="fd-meta"><span>@string.Join(", ", fits.Select(f => L.Entry(f.Food.Description)))</span></span>
+            </span>
+            @Ui.Icon("chevron", "row-chevron")
+        </summary>
+        <div class="fd-fits-list in-two">
+            @foreach (var f in fits)
+            {
+                <partial name="_RecentRow" model="f" />
+            }
+        </div>
+    </details>
+}
 <div class="fd-meals">
 @foreach (var meal in Enum.GetValues<Meal>())
 {
@@ -287,6 +310,49 @@
 
 @section Overlays {
     <partial name="_RemoteSheetStatus" />
+    @if (day.Entries.Count > 0)
+    {
+        @* What each total is made of. In the page already, so it opens at once and without a connection. *@
+        @foreach (var (kind, label, total) in rows.Select(r => (r.Kind, r.Label, r.Value)).Prepend((NutrientKind.Kcal, L["Calories"], L["{0} kcal", kcal])))
+        {
+            var id = $"made-of-{kind.ToString().ToLowerInvariant()}";
+            <div class="sheet fd-sheet" id="@id" hidden>
+                <div class="sheet-scrim"></div>
+                <div class="sheet-panel fd-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="@id-title">
+                    <div class="sheet-grabber" aria-hidden="true"></div>
+                    <div class="fd-sheet-head sheet-drag">
+                        <h2 id="@id-title">@label <span class="fd-grey num">@total</span></h2>
+                        <button type="button" class="fd-sheet-close" data-sheet-close aria-label="@L["Close"]"><span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></span></button>
+                    </div>
+                    <div class="fd-sheet-list">
+                        @foreach (var part in NutrientBreakdown.Of(day.Entries, kind))
+                        {
+                            <a class="fd-sheet-row fd-part" href="/food/entries/@part.Entry.Id">
+                                <span class="fd-entry-text">
+                                    <span class="fd-entry-name">@L.Entry(part.Entry.Description)</span>
+                                    <span class="fd-meta"><span>@(part.Entry.Source == EntrySource.Quick ? "" : Amount(part.Entry) + " · ")@L.Enum(part.Entry.Meal)</span></span>
+                                </span>
+                                <span class="fd-part-value num">
+                                    @if (part.Amount is { } amount)
+                                    {
+                                        <span>@(kind == NutrientKind.Kcal ? L["{0} kcal", Math.Round(amount)] : L["{0} g", amount.ToString("0.#", inv)])</span>
+                                        @if (part.Share is { } share)
+                                        {
+                                            <span class="fd-meta">@(share is > 0 and < 0.005m ? "<1%" : $"{Math.Round(share * 100, MidpointRounding.AwayFromZero)}%")</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="fd-grey">@L["no value"]</span>
+                                    }
+                                </span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
     @foreach (var meal in Enum.GetValues<Meal>())
     {
         var slug = meal.ToString().ToLowerInvariant();
@@ -405,10 +471,16 @@
 }
 
 @functions {
+    /// <summary>A button over a total's whole row. The row keeps its look, and its ? stays tappable above this.</summary>
+    private IHtmlContent Open(NutrientKind kind, string label) => Model.Day.Entries.Count == 0
+        ? HtmlString.Empty
+        : new HtmlContentBuilder().AppendHtml($"<button type=\"button\" class=\"fd-open\" data-sheet-open=\"made-of-{kind.ToString().ToLowerInvariant()}\" aria-label=\"")
+            .Append(L["{0}: what it is made of", label]).AppendHtml("\"></button>");
+
     /// <summary>One row of the totals card: its value, its target in the shared grammar and its bar.</summary>
     /// <param name="Eaten">The amount the bar fills to.</param>
     /// <param name="Top">The upper target; the bar's scale is this × 1.15.</param>
-    private record Nutrient(string Label, string Value, string? Target, decimal Eaten, decimal Top, int[] Notches, bool Over, string? Aria, bool Info = false, bool Unknown = false);
+    private record Nutrient(NutrientKind Kind, string Label, string Value, string? Target, decimal Eaten, decimal Top, int[] Notches, bool Over, string? Aria, bool Info = false, bool Unknown = false);
 
     // Whole phrases per meal: Bulgarian meal names change form inside a sentence.
     private static readonly Dictionary<Meal, string> CopyPrevious = new()

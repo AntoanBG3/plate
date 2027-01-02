@@ -32,6 +32,15 @@ public static class FoodMath
     }
 
     /// <summary>
+    /// Grams of protein per 100 kcal, for sorting foods by it. 0 for a food with under 1 g of protein per 100 g: the
+    /// trace in black coffee would otherwise beat meat.
+    /// </summary>
+    public static decimal ProteinPer100Kcal(Per100g per100) =>
+        per100.Kcal > 0 && per100.Protein >= MinProteinToRank ? per100.Protein / per100.Kcal * 100 : 0;
+
+    public const decimal MinProteinToRank = 1m;
+
+    /// <summary>
     /// True when the stated calories disagree with 4/4/9 kcal per gram of protein/carbs/fat by more
     /// than 15% of the stated calories (SPEC 6.1). Fibre and alcohol cause small honest gaps.
     /// </summary>

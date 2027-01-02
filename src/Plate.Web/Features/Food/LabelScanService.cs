@@ -112,12 +112,14 @@ internal record StoredLabelValues(
     string[] Notes,
     string[] Warnings,
     // Absent in scans stored before per-100 ml labels were kept, which were all read as per 100 g.
-    [property: JsonPropertyName("unit"), JsonConverter(typeof(JsonStringEnumConverter<FoodUnit>))] FoodUnit Unit = FoodUnit.Grams)
+    [property: JsonPropertyName("unit"), JsonConverter(typeof(JsonStringEnumConverter<FoodUnit>))] FoodUnit Unit = FoodUnit.Grams,
+    // Absent in scans stored before the model gave one.
+    [property: JsonPropertyName("category"), JsonConverter(typeof(JsonStringEnumConverter<FoodCategory>))] FoodCategory? Category = null)
 {
     public static StoredLabelValues From(LabelValues v) => new(v.Name, v.Brand, v.Kcal, v.Protein, v.Carbs, v.Fat, v.SaturatedFat, v.Fiber,
-        v.ServingGrams, v.Converted, v.Notes.Select(n => n.ToString()).ToArray(), v.Warnings.Select(w => w.ToString()).ToArray(), v.Unit);
+        v.ServingGrams, v.Converted, v.Notes.Select(n => n.ToString()).ToArray(), v.Warnings.Select(w => w.ToString()).ToArray(), v.Unit, v.Category);
 
-    public LabelValues ToValues() => new(Name, Brand, Kcal, Protein, Carbs, Fat, SaturatedFat, Fiber, ServingGrams, Converted, [], [], Unit);
+    public LabelValues ToValues() => new(Name, Brand, Kcal, Protein, Carbs, Fat, SaturatedFat, Fiber, ServingGrams, Converted, [], [], Unit, Category);
 }
 
 /// <summary>What was saved from a scan, as stored in LabelScan.Saved. The names are fixed: rows from before keep theirs.</summary>
@@ -129,8 +131,9 @@ internal record SavedLabelValues(
     [property: JsonPropertyName("saturatedFatPer100g")] decimal? SaturatedFat,
     [property: JsonPropertyName("fiberPer100g")] decimal? Fiber,
     [property: JsonPropertyName("defaultServingGrams")] decimal? ServingGrams,
-    [property: JsonPropertyName("unit")] string? Unit)
+    [property: JsonPropertyName("unit")] string? Unit,
+    [property: JsonPropertyName("category")] string? Category = null)
 {
     public static SavedLabelValues From(FoodItem f) =>
-        new(f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.SaturatedFatPer100g, f.FiberPer100g, f.DefaultServingGrams, f.Unit.ToString());
+        new(f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.SaturatedFatPer100g, f.FiberPer100g, f.DefaultServingGrams, f.Unit.ToString(), f.Category?.ToString());
 }

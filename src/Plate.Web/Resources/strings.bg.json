@@ -1580,5 +1580,16 @@
   "About incomplete days": "За непълните дни",
   "Selected": "Избрани",
   "Count this day": "Отчитай този ден",
-  "Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate.": "Изключи го, ако не си записал всичко. Денят остава в дневника, но не влиза в средните стойности и в оценката на калориите ти."
+  "Turn this off if you didn't log everything. The day stays in your log but is left out of your averages and calorie estimate.": "Изключи го, ако не си записал всичко. Денят остава в дневника, но не влиза в средните стойности и в оценката на калориите ти.",
+  "Added to breakfast.": "Добавено към закуска.",
+  "Added to lunch.": "Добавено към обяд.",
+  "Added to dinner.": "Добавено към вечеря.",
+  "Added to snacks.": "Добавено към междинно хранене.",
+  "Fits what's left": "Какво още да хапнеш",
+  "Suggest recent foods for the calories left today.": "Предлага скорошни храни за калориите, които ти остават днес.",
+  "{0}: what it is made of": "{0}: от какво се събира",
+  "no value": "няма стойност",
+  "Sort by": "Подреди по",
+  "Best match": "По сходство",
+  "Most protein": "По протеин"
 }

@@ -284,12 +284,17 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     /// same food from two sources is listed once, and half the places are for shop products when that many match. The matcher keeps its own ranking (<see cref="SearchAsync"/>).
     /// </summary>
     /// <param name="category">Only foods of this category (SPEC 6.8). With it the search can be empty, to look through the category.</param>
-    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null)
+    public async Task<List<FoodMatch>> SearchForPickerAsync(string query, int take, CancellationToken ct, bool excludeRecipes = false, FoodCategory? category = null, bool mostProtein = false)
     {
         var q = query.Trim();
         if (q.Length < 2 && category is null)
         {
             return [];
+        }
+
+        if (mostProtein)
+        {
+            return await MostProteinAsync(q, take, excludeRecipes, category, ct);
         }
 
         var found = q.Length < 2 ? await InCategoryAsync(category!.Value, take, excludeRecipes, ct) : await PickAsync(q, take, excludeRecipes, category, ct);
@@ -320,6 +325,42 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
             .ToHashSet();
         var listed = found.Where(f => keep.Contains(f.Id)).Take(take).ToList();
         return q.Length < 2 || listed.Count < take ? listed : await WithProductsAsync(listed, q, excludeRecipes, category, ct);
+    }
+
+    /// <summary>
+    /// The matches with the most protein per calorie, the user's own first. All of them are compared, not only the best
+    /// named ones, but only those with every word typed: a look-alike with more protein would come first otherwise.
+    /// </summary>
+    private async Task<List<FoodMatch>> MostProteinAsync(string q, int take, bool excludeRecipes, FoodCategory? category, CancellationToken ct)
+    {
+        List<FoodMatch> found;
+        if (q.Length < 2)
+        {
+            found = await InCategoryAsync(category!.Value, take, excludeRecipes, ct, mostProtein: true);
+        }
+        else
+        {
+            var everyday = EverydayFoods.Find(q);
+            found = (await PickAsync(q, ProductPool, excludeRecipes, category, ct)).Where(f => HasWords(f, q)).ToList();
+            if (found.Count == 0 && Plate.Core.Text.BulgarianLatin.ToCyrillic(q) is { } reading)
+            {
+                everyday ??= EverydayFoods.Find(reading);
+                found = (await PickAsync(reading, ProductPool, excludeRecipes, category, ct)).Where(f => HasWords(f, reading)).ToList();
+            }
+
+            if (everyday is not null)
+            {
+                found = found.Concat(await PlainFoodsAsync(everyday, category, ct)).DistinctBy(f => f.Id).ToList();
+            }
+        }
+
+        return found
+            .GroupBy(SameFood)
+            .Select(g => g.FirstOrDefault(IsProduct) ?? g.MinBy(f => f.Id)!)
+            .OrderByDescending(f => f.Own)
+            .ThenByDescending(f => FoodMath.ProteinPer100Kcal(f.Per100))
+            .ThenByDescending(f => f.Score).ThenBy(f => f.Id)
+            .Take(take).ToList();
     }
 
     /// <summary>Foods with the same key are one to the user; a product goes by the name on its package.</summary>
@@ -445,13 +486,17 @@ public class FoodItemService(AppDbContext db, ICurrentUser currentUser, IFoodDat
     }
 
     /// <summary>The first foods of a category: the user's own, then the plain ones before those of a brand, the shortest names (as shown) first.</summary>
-    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, bool excludeRecipes, CancellationToken ct)
+    private Task<List<FoodMatch>> InCategoryAsync(FoodCategory category, int take, bool excludeRecipes, CancellationToken ct, bool mostProtein = false)
     {
         var userId = currentUser.UserId ?? "";
         var bulgarian = Localization.Localizer.IsBulgarian;
-        return db.FoodItems
-            .Where(f => f.Category == category && (!excludeRecipes || f.Source != FoodSource.Recipe))
-            .OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Brand != null).ThenBy(f => (bulgarian ? f.NameBg ?? f.Name : f.Name).Length).ThenBy(f => f.Id)
+        var foods = db.FoodItems.Where(f => f.Category == category && (!excludeRecipes || f.Source != FoodSource.Recipe));
+        // The same order as FoodMath.ProteinPer100Kcal.
+        var ordered = mostProtein
+            ? foods.OrderByDescending(f => f.OwnerUserId != null)
+                .ThenByDescending(f => f.KcalPer100g > 0 && f.ProteinPer100g >= FoodMath.MinProteinToRank ? f.ProteinPer100g / f.KcalPer100g : 0).ThenBy(f => f.Id)
+            : foods.OrderByDescending(f => f.OwnerUserId != null).ThenBy(f => f.Brand != null).ThenBy(f => (bulgarian ? f.NameBg ?? f.Name : f.Name).Length).ThenBy(f => f.Id);
+        return ordered
             .Take(take * 2)
             .Select(f => new FoodMatch(f.Id, f.Name, f.NameBg, f.Brand, f.KcalPer100g, f.ProteinPer100g, f.CarbsPer100g, f.FatPer100g, f.FiberPer100g,
                 f.SaturatedFatPer100g, f.DefaultServingGrams, f.OwnerUserId != null,

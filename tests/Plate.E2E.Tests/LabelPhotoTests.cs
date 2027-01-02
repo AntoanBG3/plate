@@ -32,7 +32,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
             new FilePayload { Name = "label.jpg", MimeType = "image/jpeg", Buffer = Plate.Web.Tests.UploadFixtures.Read("gps.jpg") });
         await phone.Page.Locator("[data-label-form] .label-read").First.WaitForAsync();
 
-        (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "a label doesn't say it, so the choice stays");
+        (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "the choice made before the photo stays");
         (await phone.Page.InputValueAsync("#m-kcal")).Should().Be("38");
         (await phone.Page.InputValueAsync("#m-protein")).Should().Be("1.8");
         (await phone.Page.InputValueAsync("#m-name")).Should().Be("Айрян");
@@ -200,6 +200,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await ReadOneAsync(phone);
         (await phone.Page.InputValueAsync("#m-name")).Should().Be("Айрян");
         (await phone.Page.InputValueAsync("#m-serving")).Should().BeEmpty();
+        (await phone.Page.InputValueAsync("#m-category")).Should().Be("DairyAndEggs", "the photo fills an empty choice");
         await MoreAsync(phone);
         await phone.Page.Locator("[data-label-form] .info-btn[aria-label='About more photos']").TapAsync();
         await Panel(phone).Locator(".info-popover.is-open", new() { HasTextString = "Add the front or another side" }).WaitForAsync();
@@ -212,6 +213,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.Page.WaitForFunctionAsync("() => document.querySelector('#m-name')?.value === 'Айрян Верея'");
 
         (await phone.Page.InputValueAsync("#m-serving")).Should().Be("250");
+        (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "the first photo's category wasn't a choice");
         (await Panel(phone).IsVisibleAsync()).Should().BeFalse("a read closes the slots");
         await MoreAsync(phone);
         await ThumbAsync(phone, 1);

@@ -136,13 +136,30 @@ public class AdminFoodAndPeopleTests(AppFixture shared) : IClassFixture<AppFixtu
         page.Should().Contain("Saved with changes").And.Contain("Values per 100 g").And.Contain("Read in kJ.");
     }
 
+    [Theory]
+    [InlineData("""{"kcal":62,"converted":0,"category":"DairyAndEggs"}""", """{"kcalPer100g":62,"category":"Drinks"}""", "Category: DairyAndEggs > Drinks *")]
+    [InlineData("""{"kcal":62,"converted":0,"category":"DairyAndEggs"}""", null, "Category: DairyAndEggs > DairyAndEggs")]
+    [InlineData("""{"kcal":62,"converted":0}""", """{"kcalPer100g":62}""", null)]
+    public void A_label_scans_page_compares_the_category_when_there_is_one(string values, string? saved, string? expected)
+    {
+        var row = new LabelScanRow(1, DateTimeOffset.UtcNow, "?", "m", 1, null, saved is not null, false, 1);
+
+        var category = LabelDetails.Of(new LabelScanDetail(row, null, values, saved, null)).Values.SingleOrDefault(v => v.Label == "Category");
+
+        (category is null ? null : $"Category: {category.Suggested} > {category.Saved}{(category.Suggested == category.Saved ? "" : " *")}").Should().Be(expected);
+    }
+
     [Fact]
     public void Saved_label_values_keep_the_names_they_are_stored_under()
     {
-        var food = new FoodItem { KcalPer100g = 64, ProteinPer100g = 3.4m, CarbsPer100g = 4.7m, FatPer100g = 3.2m, SaturatedFatPer100g = 2, DefaultServingGrams = 150, Unit = FoodUnit.Millilitres };
-        const string stored = """{"kcalPer100g":64,"proteinPer100g":3.4,"carbsPer100g":4.7,"fatPer100g":3.2,"saturatedFatPer100g":2,"fiberPer100g":null,"defaultServingGrams":150,"unit":"Millilitres"}""";
+        var food = new FoodItem { KcalPer100g = 64, ProteinPer100g = 3.4m, CarbsPer100g = 4.7m, FatPer100g = 3.2m, SaturatedFatPer100g = 2, DefaultServingGrams = 150, Unit = FoodUnit.Millilitres, Category = FoodCategory.Drinks };
+        const string stored = """{"kcalPer100g":64,"proteinPer100g":3.4,"carbsPer100g":4.7,"fatPer100g":3.2,"saturatedFatPer100g":2,"fiberPer100g":null,"defaultServingGrams":150,"unit":"Millilitres","category":"Drinks"}""";
         JsonSerializer.Serialize(SavedLabelValues.From(food), LabelScanService.Json).Should().Be(stored);
         JsonSerializer.Deserialize<SavedLabelValues>(stored, LabelScanService.Json).Should().Be(SavedLabelValues.From(food));
+
+        // Scans saved before the category was kept.
+        var before = stored.Replace(",\"category\":\"Drinks\"", "");
+        JsonSerializer.Deserialize<SavedLabelValues>(before, LabelScanService.Json)!.Category.Should().BeNull();
     }
 
     [Fact]

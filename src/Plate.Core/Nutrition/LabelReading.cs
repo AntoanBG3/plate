@@ -11,6 +11,7 @@ public enum LabelBasis
 }
 
 /// <summary>What the label model read from a photo, as printed in the column it chose (SPEC 6.6). Nothing is computed.</summary>
+/// <param name="Category">What kind of food it is, the one thing the model judges instead of copying; null when it can't tell.</param>
 public record LabelReading(
     bool IsLabel,
     string? Name,
@@ -23,7 +24,8 @@ public record LabelReading(
     decimal? Carbs,
     decimal? Fat,
     decimal? SaturatedFat,
-    decimal? Fiber);
+    decimal? Fiber,
+    FoodCategory? Category = null);
 
 /// <param name="Raw">The model's answer as returned, stored on the scan.</param>
 public record LabelReadResult(LabelReading? Reading, string? Raw, LocalText? Error, string? Model)
@@ -72,7 +74,8 @@ public record LabelValues(
     LabelField Converted,
     IReadOnlyList<LocalText> Notes,
     IReadOnlyList<LocalText> Warnings,
-    FoodUnit Unit = FoodUnit.Grams)
+    FoodUnit Unit = FoodUnit.Grams,
+    FoodCategory? Category = null)
 {
     public static readonly LocalText NotFound = new LocalText("Couldn't find a nutrition table in that photo.");
     public static readonly LocalText PerServingOnly = new LocalText("The label only gives values per serving. Enter them by hand or photograph the per-100 g column.");
@@ -177,11 +180,14 @@ public record LabelValues(
         var serving = r.ServingGrams is >= FoodMath.MinGrams and <= FoodMath.MaxGrams ? Math.Round(r.ServingGrams.Value, 1, MidpointRounding.AwayFromZero) : (decimal?)null;
         return new LabelOutcome(
             new LabelValues(Clean(r.Name), Clean(r.Brand), outKcal, protein, carbs, fat, saturated, fiber, serving, converted, notes, warnings,
-                r.Basis == LabelBasis.Per100ml ? FoodUnit.Millilitres : FoodUnit.Grams),
+                r.Basis == LabelBasis.Per100ml ? FoodUnit.Millilitres : FoodUnit.Grams, r.Category),
             null);
     }
 
-    /// <summary>Whether what was saved differs from what was suggested beyond rounding (0.5 kcal, 0.05 g), or in its unit.</summary>
+    /// <summary>
+    /// Whether what was saved differs from what was suggested beyond rounding (0.5 kcal, 0.05 g), or in its unit. The
+    /// category doesn't count: it isn't printed on the label, so a different choice is no misread.
+    /// </summary>
     public static bool Edited(LabelValues suggested, Per100g saved, decimal? savedServing, FoodUnit savedUnit = FoodUnit.Grams) =>
         suggested.Unit != savedUnit
         || Differs(suggested.Kcal, saved.Kcal, 0.5m)

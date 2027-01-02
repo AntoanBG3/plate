@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Nutrition;
 using Plate.Web.Data;
 using Plate.Web.Features;
@@ -834,7 +835,7 @@ public class OpenRouterNamerTests
 
 public class OpenRouterLabelReaderTests
 {
-    private const string Ayran = """{"is_label":true,"name":"Айрян","brand":null,"basis":"per_100ml","serving_grams":null,"energy_kcal":38,"energy_kj":159,"protein":1.8,"carbs":2.6,"fat":2.2,"saturated_fat":1.4,"fiber":null}""";
+    private const string Ayran = """{"is_label":true,"name":"Айрян","brand":null,"basis":"per_100ml","serving_grams":null,"energy_kcal":38,"energy_kj":159,"protein":1.8,"carbs":2.6,"fat":2.2,"saturated_fat":1.4,"fiber":null,"category":"dairy_and_eggs"}""";
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0x01];
 
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -893,7 +894,36 @@ public class OpenRouterLabelReaderTests
         result.Error.Should().BeNull();
         result.Model.Should().Be("google/gemini-helium");
         result.Raw.Should().Be(Ayran);
-        result.Reading.Should().Be(new LabelReading(true, "Айрян", null, LabelBasis.Per100ml, null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null));
+        result.Reading.Should().Be(new LabelReading(true, "Айрян", null, LabelBasis.Per100ml, null, 38, 159, 1.8m, 2.6m, 2.2m, 1.4m, null, FoodCategory.DairyAndEggs));
+    }
+
+    [Theory]
+    [InlineData("\"none\"")]
+    [InlineData("\"pet_food\"")]
+    [InlineData("null")]
+    [InlineData("3")]
+    public async Task A_category_the_app_does_not_have_is_left_out_and_the_values_stay(string category)
+    {
+        var answer = Ayran.Replace("\"dairy_and_eggs\"", category);
+
+        var result = await new StubOpenRouter(completion: StubOpenRouter.Completion(answer)).Label()
+            .ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
+
+        (result.Reading!.Category, result.Reading.EnergyKcal).Should().Be(((FoodCategory?)null, 38m));
+    }
+
+    [Fact]
+    public async Task The_model_may_only_answer_with_one_of_the_apps_categories_or_none()
+    {
+        var stub = new StubOpenRouter(completion: StubOpenRouter.Completion(Ayran));
+
+        await stub.Label().ReadAsync([new LabelImage(Jpeg, "image/jpeg")], "k", "google/gemini-helium", default);
+
+        var schema = stub.SentBody!["response_format"]!["json_schema"]!["schema"]!;
+        schema["properties"]!["category"]!["enum"]!.AsArray().Select(n => n!.GetValue<string>()).Should().Equal(
+            "meat", "fish_and_seafood", "dairy_and_eggs", "bread_and_grains", "legumes", "vegetables", "fruit", "nuts_and_seeds",
+            "fats_and_oils", "sweets_and_snacks", "drinks", "dishes", "sauces_and_spices", "none");
+        schema["required"]!.AsArray().Select(n => n!.GetValue<string>()).Should().Contain("category");
     }
 
     [Fact]
