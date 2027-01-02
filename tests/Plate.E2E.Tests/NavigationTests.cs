@@ -313,6 +313,7 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await moveBtn.EvaluateAsync("el => el.click()");
         var sheet = phone.Page.Locator("#move-sheet");
+        (await sheet.Locator("form").EvaluateAsync<bool>("f => new FormData(f).has('requestId')")).Should().BeFalse();
         await sheet.WaitForAsync();
         (await sheet.Locator("button[value='Breakfast']").IsHiddenAsync()).Should().BeTrue("current meal is omitted");
         (await sheet.Locator("button[value='Dinner']").IsVisibleAsync()).Should().BeTrue();

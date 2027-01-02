@@ -7,6 +7,30 @@ namespace Plate.E2E.Tests;
 
 public class EntryActionFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
 {
+    [Fact]
+    public async Task Back_after_selection_delete_leaves_the_food_diary()
+    {
+        await using var phone = await app.SignedInPhoneAsync(E2EFixture.Chromium);
+        await phone.WithTargetsAsync(app, false);
+        var page = phone.Page;
+        var id = await app.UserIdAsync(phone);
+        await using var db = app.Db.CreateContext(id);
+        var day = UserClock.Today(DateTimeOffset.UtcNow, UserProfile.DefaultTimeZoneId);
+        db.FoodLog.Add(new FoodLogEntry { UserId = id, Date = day, Meal = Meal.Lunch, Description = "Lunch", Grams = 100, Kcal = 200, CreatedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        await phone.GoAsync("/train");
+        await phone.GoAsync("/food");
+        await page.Locator("[data-select-entries]").TapAsync();
+        await page.ReloadAsync();
+        await page.Locator(".food-day.selecting").WaitForAsync();
+        await page.Locator(".entry-check").TapAsync();
+        await page.Locator("[data-batch-delete] button").TapAsync();
+        await page.Locator(".food-day:not(.selecting)").WaitForAsync();
+        await page.EvaluateAsync("history.back()");
+        await page.WaitForURLAsync("**/train", new() { Timeout = 5000 });
+        phone.ShouldHaveNoErrors();
+    }
+
     [Theory]
     [MemberData(nameof(PhoneLayouts.Cases), MemberType = typeof(PhoneLayouts))]
     public async Task Select_three_entries_and_move_to_yesterdays_dinner(string browser, int width, bool bulgarian, Theme theme)

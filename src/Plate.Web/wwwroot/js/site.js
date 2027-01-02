@@ -1291,6 +1291,8 @@
             refresh();
         }
         toggle.disabled = false;
+        // A reload or a trip back to this history entry restores selection mode with no rows checked.
+        if (history.state?.foodSelection) selecting(true);
         toggle.addEventListener("click", () => {
             if (bar.hidden) {
                 selecting(true);

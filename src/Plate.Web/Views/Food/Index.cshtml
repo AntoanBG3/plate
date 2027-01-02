@@ -354,8 +354,9 @@
             <div class="sheet-grabber" aria-hidden="true"></div>
             <div class="sheet-head"><span></span><span class="sheet-title" id="move-sheet-title" data-title="@L["Move to"]">@L["Move to"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
             <p id="move-sheet-entry" class="footnote move-sheet-entry" data-move-entry-name></p>
-            <form method="post" asp-antiforgery="true" asp-food-request="true" data-move-form>
+            <form method="post" asp-antiforgery="true" data-move-form>
                 <fieldset class="batch-date" data-batch-date hidden disabled>
+                    <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
                     <input type="hidden" name="day" value="@Iso(day.Date)" />
                     <input type="hidden" name="operation" />
                     <span data-ids hidden></span>
