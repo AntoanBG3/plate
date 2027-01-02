@@ -313,8 +313,9 @@ public class NavigationTests(E2EFixture app) : IClassFixture<E2EFixture>
 
         await moveBtn.EvaluateAsync("el => el.click()");
         var sheet = phone.Page.Locator("#move-sheet");
-        (await sheet.Locator("form").EvaluateAsync<bool>("f => new FormData(f).has('requestId')")).Should().BeFalse();
         await sheet.WaitForAsync();
+        (await sheet.Locator("[data-day-choice][aria-pressed=true]").InnerTextAsync()).Should().Be(bulgarian ? "Днес" : "Today", "a swiped row can go to another day too");
+        (await sheet.Locator("[data-move-names]").InnerTextAsync()).Should().Be("Swipe meal 4");
         (await sheet.Locator("button[value='Breakfast']").IsHiddenAsync()).Should().BeTrue("current meal is omitted");
         (await sheet.Locator("button[value='Dinner']").IsVisibleAsync()).Should().BeTrue();
 

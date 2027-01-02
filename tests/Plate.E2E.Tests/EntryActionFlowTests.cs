@@ -45,7 +45,21 @@ public class EntryActionFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
             db.FoodLog.Add(new FoodLogEntry { UserId = id, Date = day, Meal = Meal.Lunch, Description = name, Grams = 100, Kcal = 200, CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
         await phone.GoAsync("/food");
-        await page.Locator("[data-select-entries]").TapAsync();
+        const string Middle = "e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }";
+        (await page.Locator(".fd-step").First.EvaluateAsync<double>(Middle)).Should().BeApproximately(
+            await page.Locator("h1").EvaluateAsync<double>(Middle), 1, "the arrows are level with the day's name");
+        await page.EvaluateAsync("window.scrollTo(0, document.documentElement.scrollHeight)");
+        await page.WaitForFunctionAsync("() => document.querySelector('.topbar.is-compact')");
+        var select = page.Locator("[data-select-entries]");
+        (await select.EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }"))
+            .Should().BeTrue("Select stays in reach however far the page is scrolled");
+        const string Right = "e => e.getBoundingClientRect().right";
+        var kcal = page.Locator("#meal-lunch .fd-entry-kcal").First;
+        var (rowKcal, mealKcal) = (await kcal.EvaluateAsync<double>(Right), await page.Locator("#meal-lunch .fd-meal-kcal").EvaluateAsync<double>(Right));
+        await select.TapAsync();
+        await page.Locator(".food-day.selecting").WaitForAsync();
+        (await kcal.EvaluateAsync<double>(Right)).Should().BeApproximately(rowKcal, 0.5, "the checks take the chevrons' place");
+        (await page.Locator("#meal-lunch .fd-meal-kcal").EvaluateAsync<double>(Right)).Should().BeApproximately(mealKcal, 0.5);
         await page.EvaluateAsync("history.back()");
         await page.Locator(".food-day:not(.selecting)").WaitForAsync();
         await page.Locator("[data-select-entries]").TapAsync();
@@ -53,12 +67,20 @@ public class EntryActionFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         (await page.Locator("[data-selection-count]").InnerTextAsync()).Should().Be("3");
         (await page.Locator("[data-selection-kcal]").InnerTextAsync()).Should().Be("600");
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
+        (await page.EvaluateAsync<bool>("() => { const colour = s => getComputedStyle(document.querySelector(s)).backgroundColor; return colour('.entry-bar') !== colour('.fd-card') && !colour('.entry-bar').includes('rgba'); }"))
+            .Should().BeTrue("the bar stands out from the cards it floats over");
         await page.Locator("[data-batch=move]").TapAsync();
-        await page.Locator("[data-batch-date] button").Last.TapAsync();
+        (await page.Locator("[data-move-names]").InnerTextAsync()).Should().Be("Lunch, Bread, Fruit");
+        (await page.Locator("[data-move-option][value=Lunch]").IsVisibleAsync()).Should().BeFalse("they are in that meal already");
+        await page.Locator("[data-day-choice]").Last.TapAsync();
+        (await page.Locator("[data-move-option][value=Lunch]").IsVisibleAsync()).Should().BeTrue("yesterday's lunch is another place");
         await page.Locator("[data-move-option][value=Dinner]").TapAsync();
         await page.Locator(".fd-to-today").WaitForAsync();
         (await page.Locator("#meal-dinner .fd-entry").CountAsync()).Should().Be(3);
         (await db.FoodLog.CountAsync(e => e.Meal == Meal.Dinner && e.Date == day.AddDays(-1))).Should().Be(3);
+        await page.Locator("#toast:not([hidden]) .toast-action button").TapAsync();
+        await page.Locator(".food-day[data-today] #meal-lunch .fd-entry").Nth(2).WaitForAsync();
+        (await db.FoodLog.CountAsync(e => e.Meal == Meal.Lunch && e.Date == day)).Should().Be(3);
         phone.ShouldHaveNoErrors();
     }
 }

@@ -29,6 +29,9 @@ public record DayLog(DateOnly Date, IReadOnlyList<FoodLogEntry> Entries, Totals 
         For(meal).Aggregate(Totals.Zero, (t, e) => t.Add(FoodMath.TotalsOf(e)));
 }
 
+/// <summary>An entry and the meal it was in before a move.</summary>
+public record MovedEntry(int Id, Meal Before);
+
 public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, DailyTotals totals)
 {
     public Task<FoodDay?> NoteAsync(DateOnly date, CancellationToken ct) =>
@@ -303,25 +306,6 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         return previous;
     }
 
-    /// <summary>Moves a logged entry to another meal on the same day, returning its date and previous meal.</summary>
-    public async Task<(DateOnly Date, Meal PreviousMeal)> MoveAsync(int id, Meal meal, CancellationToken ct)
-    {
-        if (!Enum.IsDefined(meal))
-        {
-            throw new ValidationException("Choose a meal.");
-        }
-
-        var entry = await GetAsync(id, ct);
-        var previous = entry.Meal;
-        if (previous != meal)
-        {
-            entry.Meal = meal;
-            await db.SaveChangesAsync(ct);
-        }
-
-        return (entry.Date, previous);
-    }
-
     public async Task<DateOnly> DeleteAsync(int id, CancellationToken ct)
     {
         var entry = await GetAsync(id, ct);
@@ -496,7 +480,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     }
 
     /// <summary>Validate the whole selection before changing any entry. The request receipt and writes share a transaction.</summary>
-    public async Task<int> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, Guid group, CancellationToken ct)
+    public async Task<IReadOnlyList<MovedEntry>> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, Guid group, CancellationToken ct)
     {
         await FoodDays.EnsureNotFutureAsync(db, time, day, ct);
         if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
@@ -526,12 +510,29 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             }
             else
             {
+                var before = await selected.Select(e => new MovedEntry(e.Id, e.Meal)).ToListAsync(ct);
                 var moved = await selected.ExecuteUpdateAsync(p => p.SetProperty(e => e.Date, target)
                     .SetProperty(e => e.Meal, destination), ct);
-                if (moved != ids.Count) throw new NotFoundException();
+                if (moved != ids.Count || before.Count != ids.Count) throw new NotFoundException();
+                return before;
             }
         }
-        return ids[0];
+        return [];
+    }
+
+    /// <summary>Undoes a move. An entry that has left the place it was moved to since then stays where it is.</summary>
+    public async Task MoveBackAsync(DateOnly from, Meal meal, DateOnly day, IReadOnlyList<MovedEntry> entries, CancellationToken ct)
+    {
+        await FoodDays.EnsureNotFutureAsync(db, time, day, ct);
+        if (entries.Any(e => !Enum.IsDefined(e.Before))) throw new ValidationException("Choose a meal.");
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        foreach (var group in entries.GroupBy(e => e.Before, e => e.Id))
+        {
+            var ids = group.ToList();
+            await db.FoodLog.Where(e => ids.Contains(e.Id) && e.Date == from && e.Meal == meal)
+                .ExecuteUpdateAsync(p => p.SetProperty(e => e.Date, day).SetProperty(e => e.Meal, group.Key), ct);
+        }
+        await tx.CommitAsync(ct);
     }
 
     private static decimal? Round(decimal? value, int decimals = 1) => value is { } v ? Math.Round(v, decimals) : null;

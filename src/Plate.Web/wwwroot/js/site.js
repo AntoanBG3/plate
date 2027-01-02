@@ -1259,7 +1259,7 @@
     });
 
     window.gymModule("food-selection", root => {
-        const toggle = root.querySelector("[data-select-entries]");
+        const toggle = document.querySelector("[data-select-entries]"); // in the top bar
         if (!toggle) return;
         const bar = root.querySelector("[data-selection-bar]");
         const rows = [...root.querySelectorAll("[data-entry]")];
@@ -1283,7 +1283,9 @@
         function selecting(on) {
             window.gymCloseSwipes?.();
             root.classList.toggle("selecting", on);
-            toggle.textContent = on ? toggle.dataset.done : toggle.dataset.select;
+            toggle.setAttribute("aria-label", on ? toggle.dataset.done : toggle.dataset.select);
+            toggle.querySelector(".icon").toggleAttribute("hidden", on);
+            toggle.querySelector("span").hidden = !on;
             bar.hidden = !on;
             for (const row of rows) {
                 row.querySelector(".entry-check").hidden = !on;
@@ -1306,54 +1308,48 @@
         root.addEventListener("change", event => {
             if (event.target.matches(".entry-check input")) refresh();
         });
+
+        // Move, by swiping one row or for the selection, and Copy: one sheet and one request.
         const sheet = document.getElementById("move-sheet");
         const form = sheet.querySelector("[data-move-form]");
-        const dates = form.querySelector("[data-batch-date]");
-        dates.querySelectorAll("[data-date]").forEach(button => {
-            button.addEventListener("click", () => { form.elements.date.value = button.dataset.date; });
-        });
-        bar.querySelectorAll("[data-batch]").forEach(button => {
-            button.addEventListener("click", () => {
-                const entries = selected();
-                if (!entries.length) return;
-                dates.hidden = dates.disabled = false;
-                form.action = "/food/entries/batch";
-                form.setAttribute("data-replace", "");
-                form.elements.operation.value = button.dataset.batch;
-                ids(form, entries);
-                sheet.querySelector("#move-sheet-title").textContent = button.dataset.title;
-                sheet.querySelector("[data-move-entry-name]").hidden = true;
-                form.querySelectorAll("[data-move-option]").forEach(opt => { opt.hidden = false; });
-                window.gymSheet.show(sheet, button);
+        const { date, operation } = form.elements;
+        let moving = [];
+        function showDay(day) {
+            date.value = day || root.dataset.day; // a cleared date field goes back to the page's day
+            const choices = [...form.querySelectorAll("[data-day-choice]")];
+            choices.forEach(choice => {
+                choice.classList.toggle("is-active", choice.value === date.value);
+                choice.setAttribute("aria-pressed", String(choice.value === date.value));
             });
-        });
-    });
-
-    // Swipe Move on a food row opens the meal picker sheet for that entry, hiding its current meal.
-    document.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-move-entry]");
-        if (!button) return;
-        const sheet = document.getElementById("move-sheet");
-        const form = sheet?.querySelector("[data-move-form]");
-        if (!sheet || !form) return;
-        const dates = form.querySelector("[data-batch-date]");
-        if (dates) dates.hidden = dates.disabled = true;
-        const title = sheet.querySelector("#move-sheet-title");
-        if (title) title.textContent = title.dataset.title;
-        form.removeAttribute("data-replace");
-        form.action = `/food/entries/${button.dataset.moveEntry}/move`;
-        const name = sheet.querySelector("[data-move-entry-name]");
-        if (name) {
-            name.textContent = button.dataset.moveName || "";
-            name.hidden = !name.textContent;
+            date.parentElement.classList.toggle("is-active", choices.every(choice => choice.value !== date.value));
+            // The meal they are all in already isn't somewhere to move them.
+            const meals = new Set(moving.map(row => row.dataset.meal));
+            const here = operation.value === "move" && date.value === root.dataset.day && meals.size === 1 ? [...meals][0] : null;
+            form.querySelectorAll("[data-move-option]").forEach(option => { option.hidden = option.value === here; });
         }
-        const currentMeal = button.dataset.moveMeal;
-        form.querySelectorAll("[data-move-option]").forEach((opt) => {
-            opt.hidden = opt.value === currentMeal;
+        function choosePlace(entries, action, opener, keyboard) {
+            moving = entries;
+            operation.value = action.dataset.batch || "move";
+            sheet.querySelector("#move-sheet-title").textContent = bar.querySelector(`[data-batch="${operation.value}"]`).dataset.title;
+            sheet.querySelector("[data-move-names]").textContent = entries.map(row => row.dataset.name).join(", ");
+            ids(form, entries);
+            // Selecting added a Back step of its own, which a move to another day takes the place of.
+            form.toggleAttribute("data-replace", !bar.hidden);
+            showDay(root.dataset.day);
+            window.gymSheet.show(sheet, opener, { keyboard });
+        }
+        form.querySelectorAll("[data-day-choice]").forEach(choice => choice.addEventListener("click", () => showDay(choice.value)));
+        date.addEventListener("change", () => showDay(date.value));
+        bar.querySelectorAll("[data-batch]").forEach(button => {
+            button.addEventListener("click", event => choosePlace(selected(), button, button, event.detail === 0));
         });
-        const opener = button.closest("[data-swipe-row]")?.querySelector(".swipe-content") || button;
-        window.gymCloseSwipes?.();
-        window.gymSheet?.show(sheet, opener, { keyboard: event.detail === 0 });
+        root.addEventListener("click", event => {
+            const button = event.target.closest("[data-move-entry]");
+            if (!button) return;
+            const row = button.closest("[data-entry]");
+            window.gymCloseSwipes?.();
+            choosePlace([row], button, row.querySelector(".swipe-content"), event.detail === 0);
+        });
     });
 
     // A report or an error of the admin area (English only) as the CLI prints it, to paste somewhere.
