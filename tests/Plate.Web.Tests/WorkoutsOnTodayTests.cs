@@ -1,3 +1,4 @@
+using Plate.Core.Domain;
 using System.Net;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -16,26 +17,16 @@ public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
     private async Task<bool> ShownAsync(string userId)
     {
         await using var db = host.Db.CreateContext(userId);
-        return await db.Profiles.Select(p => p.ShowWorkoutsOnToday).SingleAsync();
+        return await db.Profiles.Select(p => (p.HiddenFeatures & HiddenFeatures.Workouts) == 0).SingleAsync();
     }
 
     private async Task HideAsync(string userId)
     {
         await using var db = host.Db.CreateContext(userId);
-        await db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.ShowWorkoutsOnToday, false));
+        await db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.HiddenFeatures, x => x.HiddenFeatures | HiddenFeatures.Workouts));
     }
 
     private static async Task<string> TodayAsync(HttpClient client) => WebUtility.HtmlDecode(await client.GetStringAsync("/today"));
-
-    [Fact]
-    public async Task Accounts_from_before_keep_workouts_on_Today()
-    {
-        await using var db = host.Db.CreateContext(null);
-        var added = await db.Database.SqlQuery<string>(
-            $"""SELECT column_default AS "Value" FROM information_schema.columns WHERE table_name = 'Profiles' AND column_name = 'ShowWorkoutsOnToday'""").SingleAsync();
-
-        added.Should().Be("true");
-    }
 
     [Fact]
     public async Task Someone_who_does_not_track_workouts_hides_them_and_can_undo_it()
@@ -147,5 +138,20 @@ public class WorkoutsOnTodayTests(AppFixture host) : IClassFixture<AppFixture>
         await HideAsync(userId);
 
         (await TodayAsync(client)).Should().Contain("data-module=\"push-card\"").And.NotContain("when your rest is over").And.Contain("at the time you choose");
+    }
+
+    [Fact]
+    public async Task Starting_a_session_preserves_switches_changed_on_another_device()
+    {
+        var (_, id) = await app.SignedInUserAsync();
+        await HideAsync(id);
+        await using var s = new UserScope(host.Db, id);
+        await s.Db.Profiles.SingleAsync();
+        await using var other = host.Db.CreateContext(id);
+        await other.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.HiddenFeatures, x => x.HiddenFeatures | HiddenFeatures.DayNotes));
+        await s.Sessions.StartAsync(null, default);
+        var saved = await other.Profiles.SingleAsync();
+        saved.HiddenFeatures.Enabled(HiddenFeatures.DayNotes).Should().BeFalse();
+        saved.ShowWorkoutsOnToday.Should().BeTrue();
     }
 }

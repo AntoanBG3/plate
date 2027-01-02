@@ -17,7 +17,7 @@ print(f'FOR u IN 2..{a.users} LOOP')
 print(r'''INSERT INTO "AspNetUsers" SELECT (jsonb_populate_record(NULL::"AspNetUsers",src || jsonb_build_object('Id','perf-user-'||u,'UserName','perf'||u||'@example.test','NormalizedUserName','PERF'||u||'@EXAMPLE.TEST','Email','perf'||u||'@example.test','NormalizedEmail','PERF'||u||'@EXAMPLE.TEST'))).* ON CONFLICT DO NOTHING;
 INSERT INTO "Profiles" SELECT (jsonb_populate_record(NULL::"Profiles",prof || jsonb_build_object('UserId','perf-user-'||u,'DisplayName','Synthetic '||u))).* ON CONFLICT DO NOTHING;
 END LOOP; END $$;
-UPDATE "Profiles" SET "OnboardedAt"='2026-10-01Z',"HeightCm"=180,"Sex"='Male',"BirthYear"=1996,"Goal"='Maintain',"ActivityLevel"='LowActive',"WeeklySummaryEnabled"=false;
+UPDATE "Profiles" SET "OnboardedAt"='2026-10-01Z',"HeightCm"=180,"Sex"='Male',"BirthYear"=1996,"Goal"='Maintain',"ActivityLevel"='LowActive',"HiddenFeatures"="HiddenFeatures" | 4;
 UPDATE "FoodItems" SET "Barcode"='4006381333931' WHERE "Id"=(SELECT min("Id") FROM "FoodItems");
 CREATE TEMP TABLE perf_users AS SELECT "Id" uid FROM "AspNetUsers" WHERE "Email"='demo@example.test' OR "Id" LIKE 'perf-user-%';
 DO $$ DECLARE u record; tid int; sid int; d int; eid int; seid int; k int; ex int[]; BEGIN

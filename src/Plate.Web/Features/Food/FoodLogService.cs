@@ -31,6 +31,28 @@ public record DayLog(DateOnly Date, IReadOnlyList<FoodLogEntry> Entries, Totals 
 
 public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvider time, DailyTotals totals)
 {
+    public Task<FoodDay?> NoteAsync(DateOnly date, CancellationToken ct) =>
+        db.FoodDays.AsNoTracking().SingleOrDefaultAsync(d => d.Date == date, ct);
+
+    public async Task SaveDayAsync(DateOnly date, string? note, bool incomplete, CancellationToken ct)
+    {
+        await FoodDays.EnsureNotFutureAsync(db, time, date, ct);
+        var user = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
+        var text = note?.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        if (text?.Length > FoodDay.MaxNoteLength)
+            throw new ValidationException(new LocalText("Notes can be at most {0} characters.", FoodDay.MaxNoteLength));
+        if (string.IsNullOrEmpty(text) && !incomplete)
+        {
+            await db.FoodDays.Where(d => d.Date == date).ExecuteDeleteAsync(ct);
+            return;
+        }
+
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "FoodDays" ("UserId", "Date", "Note", "Incomplete") VALUES ({user}, {date}, {text}, {incomplete})
+            ON CONFLICT ("UserId", "Date") DO UPDATE SET "Note" = EXCLUDED."Note", "Incomplete" = EXCLUDED."Incomplete"
+            """, ct);
+    }
+
     public async Task<DayLog> DayAsync(DateOnly date, CancellationToken ct)
     {
         var entries = await db.FoodLog
@@ -50,7 +72,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     /// <summary>Each logged day from <paramref name="from"/> up to, not including, <paramref name="until"/>.</summary>
     public async Task<List<DaySummary>> DaysBetweenAsync(DateOnly from, DateOnly until, CancellationToken ct)
     {
-        var entries = await db.FoodLog.AsNoTracking().Where(e => e.Date >= from && e.Date < until).ToListAsync(ct);
+        var entries = await db.CompleteFoodLog().AsNoTracking().Where(e => e.Date >= from && e.Date < until).ToListAsync(ct);
         return entries
             .GroupBy(e => e.Date)
             .Select(g => new DaySummary(g.Key, g.Aggregate(Totals.Zero, (t, e) => t.Add(FoodMath.TotalsOf(e))), DayQuality.Of(g.ToList())))
@@ -66,9 +88,28 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     public async Task<FoodLogEntry> GetAsync(int id, CancellationToken ct) =>
         await db.FoodLog.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
 
+    /// <summary>Replace a logged dish using the current recipe in the food receipt transaction.</summary>
+    public async Task<(DateOnly Date, Meal Meal)> SplitAsync(int id, RecipeService recipes, Guid group, CancellationToken ct)
+    {
+        var entry = await db.FoodLog.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
+        var recipe = await recipes.GetAsync(entry.FoodItemId ?? throw new NotFoundException(), ct);
+        var grams = RecipeMath.Split(recipe.Items.Select(i => i.Grams).ToArray(), recipe.YieldGrams, entry.Grams);
+        var ingredients = recipe.Items.Select((item, index) => new NewEntry(entry.Date, entry.Meal, item.Description,
+            grams[index], item.Per100, item.FoodItemId, EntrySource.Recent)).ToList();
+
+        // A second tab may be splitting the same entry under a different request ID.
+        var now = time.GetUtcNow();
+        var claimed = await db.FoodLog.Where(e => e.Id == id && e.FoodItemId == entry.FoodItemId && e.Grams == entry.Grams
+                && e.Date == entry.Date && e.Meal == entry.Meal)
+            .ExecuteUpdateAsync(p => p.SetProperty(e => e.DeletedAt, now).SetProperty(e => e.UndoGroup, group), ct);
+        if (claimed == 0) throw new NotFoundException();
+        await AddAsync(ingredients, ct, splitOrigin: group);
+        return (entry.Date, entry.Meal);
+    }
+
     /// <summary>Saves several entries at once, or none if any is invalid.</summary>
     /// <param name="feature">How they were logged, for the daily totals, when the entries' source doesn't say.</param>
-    public async Task AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct, string? feature = null)
+    public async Task AddAsync(IReadOnlyList<NewEntry> entries, CancellationToken ct, string? feature = null, Guid? splitOrigin = null)
     {
         var userId = currentUser.UserId ?? throw new InvalidOperationException("No signed-in user.");
         foreach (var date in entries.Select(e => e.Date).Distinct())
@@ -109,6 +150,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 SaturatedFatG = totals.SaturatedFatG,
                 FoodItemId = e.FoodItemId,
                 Source = e.Source,
+                SplitOrigin = splitOrigin,
                 AiModel = e.AiModel,
                 MatchModel = e.MatchModel is { Length: > 100 } m ? m[..100] : e.MatchModel,
                 ParseRunId = e.ParseRunId,
@@ -416,6 +458,18 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         }
 
         var source = await db.FoodLog.Where(e => e.Date == from && e.Meal == sourceMeal).OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
+        CopyEntries(source, to, meal);
+        await db.SaveChangesAsync(ct);
+        if (source.Count > 0)
+        {
+            totals.CountFeature(FoodFeatures.Recent);
+        }
+
+        return source.Count;
+    }
+
+    private void CopyEntries(IEnumerable<FoodLogEntry> source, DateOnly to, Meal meal)
+    {
         var now = time.GetUtcNow();
         foreach (var e in source)
         {
@@ -439,14 +493,45 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
                 CreatedAt = now,
             });
         }
+    }
 
-        await db.SaveChangesAsync(ct);
-        if (source.Count > 0)
+    /// <summary>Validate the whole selection before changing any entry. The request receipt and writes share a transaction.</summary>
+    public async Task<int> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, Guid group, CancellationToken ct)
+    {
+        await FoodDays.EnsureNotFutureAsync(db, time, day, ct);
+        if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
+            throw new ValidationException("Select one or more entries.");
+        // Keep ownership, day and soft-delete checks on the write. A concurrent split can
+        // claim an entry between a read and a tracked update. A short write rolls back with the receipt.
+        var selected = db.FoodLog.Where(e => e.Date == day && ids.Contains(e.Id));
+        if (operation == "delete")
         {
-            totals.CountFeature(FoodFeatures.Recent);
+            var now = time.GetUtcNow();
+            var deleted = await selected.ExecuteUpdateAsync(p => p.SetProperty(e => e.DeletedAt, now)
+                .SetProperty(e => e.UndoGroup, group), ct);
+            if (deleted != ids.Count) throw new NotFoundException();
         }
-
-        return source.Count;
+        else
+        {
+            if (operation is not ("move" or "copy") || date is not { } target || meal is not { } destination || !Enum.IsDefined(destination))
+                throw new ValidationException("Choose a day and meal.");
+            await FoodDays.EnsureNotFutureAsync(db, time, target, ct);
+            if (operation == "copy")
+            {
+                var entries = await selected.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
+                if (entries.Count != ids.Count) throw new NotFoundException();
+                CopyEntries(entries, target, destination);
+                await db.SaveChangesAsync(ct);
+                totals.CountFeature(FoodFeatures.Recent);
+            }
+            else
+            {
+                var moved = await selected.ExecuteUpdateAsync(p => p.SetProperty(e => e.Date, target)
+                    .SetProperty(e => e.Meal, destination), ct);
+                if (moved != ids.Count) throw new NotFoundException();
+            }
+        }
+        return ids[0];
     }
 
     private static decimal? Round(decimal? value, int decimals = 1) => value is { } v ? Math.Round(v, decimals) : null;

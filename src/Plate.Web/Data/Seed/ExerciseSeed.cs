@@ -8,7 +8,21 @@ namespace Plate.Web.Data.Seed;
 public static class ExerciseSeed
 {
     private static Exercise E(string name, Equipment equipment, Muscle primary, params Muscle[] secondary) =>
-        new() { Name = name, Equipment = equipment, PrimaryMuscle = primary, SecondaryMuscles = [.. secondary] };
+        new() { Name = name, Equipment = equipment, PrimaryMuscle = primary, SecondaryMuscles = [.. secondary],
+            BodyweightShare = name switch
+            {
+                "Pull-up" or "Neutral-grip pull-up" or "Chin-up" or "Dip" or "Hanging leg raise" or "Hanging knee raise"
+                    or "Assisted pull-up" or "Assisted dip" => 1m,
+                "Push-up" => .64m,
+                _ => null,
+            },
+            IsAssisted = name is "Assisted pull-up" or "Assisted dip",
+            IsUnilateral = name is "Bulgarian split squat" or "Dumbbell row" or "Concentration curl" or "Dumbbell lunge"
+                or "Cable hip abduction" or "Triceps kickback" or "Cable lateral raise" or "Bayesian curl",
+            DumbbellLoad = equipment == Dumbbell && name is not ("Dumbbell row" or "Concentration curl" or "Triceps kickback"
+                or "Goblet squat" or "Overhead dumbbell triceps extension" or "Dumbbell pullover")
+                ? DumbbellLoad.PerHand : DumbbellLoad.Total,
+        };
 
     private static Exercise Timed(Exercise exercise)
     {
@@ -26,6 +40,7 @@ public static class ExerciseSeed
         E("Machine chest press", Machine, Chest, Triceps, Shoulders),
         E("Cable fly", Cable, Chest),
         E("Dip", Bodyweight, Chest, Triceps, Shoulders),
+        E("Assisted dip", Machine, Chest, Triceps, Shoulders),
         E("Push-up", Bodyweight, Chest, Triceps, Shoulders),
         E("Decline bench press", Barbell, Chest, Triceps, Shoulders),
         E("Smith machine bench press", Machine, Chest, Triceps, Shoulders),
@@ -37,6 +52,7 @@ public static class ExerciseSeed
         // Back
         E("Deadlift", Barbell, Back, Glutes, Hamstrings, Forearms),
         E("Pull-up", Bodyweight, Back, Biceps),
+        E("Assisted pull-up", Machine, Back, Biceps),
         E("Chin-up", Bodyweight, Back, Biceps),
         E("Lat pulldown", Cable, Back, Biceps),
         E("Barbell row", Barbell, Back, Biceps),

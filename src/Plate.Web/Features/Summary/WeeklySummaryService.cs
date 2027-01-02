@@ -154,7 +154,7 @@ public class WeeklySummaryService(
         var until = monday.AddDays(7);
         return await SessionsInWeek(monday, profile.TimeZoneId).AnyAsync(ct)
             || await db.Bodyweights.CountAsync(w => w.Date >= monday && w.Date < until, ct) >= WeekFacts.MinWeighIns
-            || await db.FoodLog.Where(e => e.Date >= monday && e.Date < until).GroupBy(e => e.Date)
+            || await db.CompleteFoodLog().Where(e => e.Date >= monday && e.Date < until).GroupBy(e => e.Date)
                 .CountAsync(day => day.Sum(e => e.Kcal) >= AdaptiveMaintenance.MinLoggedKcal, ct) >= WeeklyNutrition.MinLoggedDays;
     }
 

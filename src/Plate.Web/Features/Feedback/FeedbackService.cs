@@ -244,7 +244,7 @@ public class FeedbackService(AppDbContext db, ICurrentUser currentUser, ProfileS
             ContentType = type,
             Width = Math.Clamp(shot.Width, 0, 20000),
             Height = Math.Clamp(shot.Height, 0, 20000),
-            Bytes = shot.Bytes,
+            Bytes = ImageMetadata.Strip(shot.Bytes, type) ?? throw new ValidationException("Attach a screenshot or photo (JPEG, PNG or WebP)."),
         };
     }
 

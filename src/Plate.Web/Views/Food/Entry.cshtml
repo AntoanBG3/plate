@@ -69,6 +69,13 @@
             <span class="row-main">@L["Edit recipe"]</span>
             @Ui.Icon("chevron", "row-chevron")
         </a>
+        <form method="post" asp-antiforgery="true" asp-food-request="true" action="/food/entries/@Model.Id/split">
+            <button type="submit" class="row row-link" style="width: 100%; text-align: left">
+                <span class="row-main">@L["Split into ingredients"]
+                    <span class="row-sub" style="display:block">@L["Uses the current recipe. If you edited it, the totals may change."]</span>
+                </span>
+            </button>
+        </form>
     }
 </div></div>
 

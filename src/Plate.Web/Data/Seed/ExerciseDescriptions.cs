@@ -22,6 +22,7 @@ public static class ExerciseDescriptions
         ["Machine chest press"] = "Set the seat so that the handles are level with the middle of your chest. Push them forward without lifting your back from the pad, then return slowly.",
         ["Cable fly"] = "Stand between the two pulleys with your elbows slightly bent. Bring your hands together in front of your chest in a wide arc and open them slowly.",
         ["Dip"] = "Hold yourself up on the parallel bars with straight arms. Lean slightly forward, lower yourself until your upper arms are level with the floor, and push back up.",
+        ["Assisted dip"] = "Rest your knees on the pad and lower yourself between the bars. Press back up. More counterweight makes the dip easier.",
         ["Push-up"] = "Place your hands a little wider than your shoulders and keep your body in a straight line. Lower your chest almost to the floor and push back up.",
         ["Decline bench press"] = "Lie on a bench that slopes down towards your head, with your feet held. Lower the bar to the bottom of your chest and press it up.",
         ["Smith machine bench press"] = "Place the bench so that the bar comes down to the middle of your chest. Turn the bar to unlock it, lower it to your chest and press it up along the rails.",
@@ -32,6 +33,7 @@ public static class ExerciseDescriptions
         // Back
         ["Deadlift"] = "Stand with the bar over the middle of your feet, bend down and take hold of it with a flat back. Push the floor away and stand up, keeping the bar close to your legs.",
         ["Pull-up"] = "Hang from the bar with your palms facing away, a little wider than your shoulders. Pull yourself up until your chin passes the bar and lower yourself slowly.",
+        ["Assisted pull-up"] = "Kneel on the pad and pull your chin above the bar. Lower slowly. More counterweight makes the pull-up easier.",
         ["Chin-up"] = "Hang from the bar with your palms facing you, at shoulder width. Pull yourself up until your chin passes the bar and lower yourself slowly.",
         ["Lat pulldown"] = "Sit with your thighs under the pads and hold the bar wider than your shoulders. Pull it down to your upper chest without swinging and let it up slowly.",
         ["Barbell row"] = "Bend forward with a flat back and the bar hanging from straight arms. Pull it to your stomach, squeeze your shoulder blades together and lower it.",

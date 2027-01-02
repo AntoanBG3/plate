@@ -3,6 +3,7 @@
 @inject TimeProvider Clock
 @{
     var session = Model.Session;
+    ViewData["ShowRpe"] = Model.ShowRpe;
     var name = session.Template?.Name ?? L["Freestyle"];
     ViewData["Title"] = name;
     ViewData["BackUrl"] = session.IsActive ? "/train" : "/train/history";
@@ -45,6 +46,9 @@
 <div id="queue-status" class="banner is-pending" role="status" hidden></div>
 <template id="pending-set-row">
     <partial name="_SetRow" model="SetRowViewModel.Blank(0, false)" />
+</template>
+<template id="pending-unilateral-row">
+    <partial name="_SetRow" model="SetRowViewModel.Blank(0, false, unilateral: true)" />
 </template>
 
 @{

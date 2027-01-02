@@ -9,6 +9,9 @@
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
+  "+kg": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "+{0} kg at top reps": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
@@ -44,6 +47,9 @@
     "src/Plate.Web/Views/Shared/_AdaptiveMissing.cshtml"
   ],
   "1 new reply": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
+  "1 off": [
     "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "1 pack": [
@@ -319,6 +325,9 @@
   "Add a food the database doesn't have. Only you see it.": [
     "src/Plate.Web/Views/OwnFoods/Index.cshtml"
   ],
+  "Add a note or mark a food day as incomplete.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Add a passkey": [
     "src/Plate.Web/Views/Settings/Security.cshtml"
   ],
@@ -454,6 +463,9 @@
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Shared/ExercisePicker.cshtml"
   ],
+  "All on": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "All recommendations ({0})": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
@@ -461,6 +473,9 @@
     "src/Plate.Core/Training/Progression.cs"
   ],
   "All sets hit {0}, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
+  "All sets hit {0}, −{1} kg of help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
   "Allow the microphone for this site to dictate.": [
@@ -537,6 +552,15 @@
     "src/Plate.Web/Views/Templates/Index.cshtml"
   ],
   "Arnold press": [
+    "exercise"
+  ],
+  "Assisted dip": [
+    "exercise"
+  ],
+  "Assisted machine": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Assisted pull-up": [
     "exercise"
   ],
   "At least {0} g protein in this meal": [
@@ -688,8 +712,17 @@
     "src/Plate.Web/Views/Progress/Index.cshtml",
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "Bodyweight exercise": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
+  "Bodyweight {0} kg counts in volume and 1RM": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Bodyweight: one more rep per set": [
     "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Both together": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Bread and grains": [
     "enum"
@@ -872,6 +905,9 @@
   "Choose Maintain: your target can't go any lower.": [
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
+  "Choose a day and meal.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
   "Choose a day between 1 January 2000 and today.": [
     "src/Plate.Web/Features/Body/MeasurementService.cs"
   ],
@@ -879,6 +915,7 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Choose a meal.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
     "src/Plate.Web/Features/Food/FoodLogService.cs"
   ],
   "Choose a period of a year or less.": [
@@ -921,6 +958,9 @@
   "Copied {0} items.": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
+  "Copy": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Copy from another day": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
@@ -935,6 +975,9 @@
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Copy previous day's snacks": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Copy to": [
     "src/Plate.Web/Views/Food/Index.cshtml"
   ],
   "Copy yesterday's breakfast": [
@@ -1003,6 +1046,9 @@
   "Couldn't turn that into text. Try again or type it.": [
     "src/Plate.Core/Speech/Dictation.cs",
     "wwwroot/js"
+  ],
+  "Count dumbbell weight": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Counted as weighed after cooking.": [
     "extra",
@@ -1085,11 +1131,15 @@
     "wwwroot/js"
   ],
   "Date": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml"
   ],
   "Day": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_CopyMeal.cshtml"
+  ],
+  "Day notes": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "Days between the first and the last one: {0}. The forecast needs at least {1}.": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
@@ -1206,6 +1256,7 @@
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
   "Done": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/Reorder.cshtml",
     "src/Plate.Web/Views/Shared/_Plates.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml",
@@ -1254,6 +1305,9 @@
   ],
   "EZ-bar curl": [
     "exercise"
+  ],
+  "Each hand": [
+    "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Each ingredient needs a name of up to 200 characters.": [
     "src/Plate.Web/Features/Food/RecipeService.cs"
@@ -1344,6 +1398,7 @@
     "src/Plate.Web/Features/Users/UserCreator.cs"
   ],
   "Enter a valid number.": [
+    "src/Plate.Web/Controllers/TrainController.cs",
     "src/Plate.Web/Features/DecimalBinding.cs"
   ],
   "Enter a weekly rate for a cut or bulk.": [
@@ -1368,7 +1423,9 @@
     "wwwroot/js"
   ],
   "Entry deleted.": [
-    "extra"
+    "extra",
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "Equipment": [
     "src/Plate.Web/Views/Exercises/Index.cshtml",
@@ -1448,6 +1505,10 @@
   "Fats and oils": [
     "enum"
   ],
+  "Features": [
+    "src/Plate.Web/Views/Settings/Features.cshtml",
+    "src/Plate.Web/Views/Settings/Index.cshtml"
+  ],
   "Female": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/Settings/Profile.cshtml"
@@ -1517,6 +1578,7 @@
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
   "Food": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Food/Add.cshtml",
     "src/Plate.Web/Views/Food/Entry.cshtml",
@@ -1728,6 +1790,9 @@
   "Held for time": [
     "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
   ],
+  "Help kg": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "Hip abduction machine": [
     "exercise"
   ],
@@ -1740,6 +1805,9 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Hit {0} at the top weight, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Hit {0} with the least help, −{1} kg of help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
   "Hold a dumbbell at each side and take a long step forward. Lower yourself until the back knee almost touches the floor and push back up.": [
@@ -1870,6 +1938,9 @@
   "Includes diagnostics": [
     "src/Plate.Web/Views/Feedback/New.cshtml"
   ],
+  "Incomplete days stay in your log and are left out of averages and new maintenance estimates.": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Ingredients (raw)": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
   ],
@@ -1912,6 +1983,9 @@
   "Keep it under {0} characters.": [
     "src/Plate.Web/Features/Feedback/FeedbackService.cs"
   ],
+  "Keep {0} kg of help, add a rep": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Kettlebell swing": [
     "exercise"
   ],
@@ -1923,6 +1997,12 @@
   ],
   "Kneel facing the high pulley and hold the rope beside your head. Curl your upper body down towards your knees using your abs and return slowly.": [
     "exercise"
+  ],
+  "Kneel on the pad and pull your chin above the bar. Lower slowly. More counterweight makes the pull-up easier.": [
+    "exercise"
+  ],
+  "L": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -1982,6 +2062,9 @@
   "Leave the bar empty to use {0} kg for barbell exercises. Set it on any exercise to get the plate calculator, 0 for a plate-loaded machine.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
+  "Left reps": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
   "Leg extension": [
     "exercise"
   ],
@@ -2039,10 +2122,10 @@
   "Loading…": [
     "src/Plate.Web/Views/Food/_RemoteSheetStatus.cshtml"
   ],
-  "Log a few workouts to see your strength trend.": [
+  "Log 1 to 12 reps with a positive load. For bodyweight exercises, record a weigh-in.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
-  "Log a set with added weight and 1 to 12 reps to see an estimate.": [
+  "Log a few workouts to see your strength trend.": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Log everything you eat, every day.": [
@@ -2466,6 +2549,9 @@
   "Not enough weigh-ins yet": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
+  "Not everything is logged": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
   "Not found": [
     "src/Plate.Web/Views/Food/Barcode.cshtml",
     "src/Plate.Web/Views/Home/Error.cshtml"
@@ -2483,12 +2569,14 @@
     "src/Plate.Web/Views/Settings/Profile.cshtml"
   ],
   "Note": [
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
   ],
   "Notes": [
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "Notes can be at most {0} characters.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs",
     "src/Plate.Web/Features/Training/ExerciseSettingsService.cs",
     "src/Plate.Web/Features/Training/SessionService.cs"
   ],
@@ -2597,6 +2685,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "One side at a time": [
+    "src/Plate.Web/Views/SettingsExercises/Edit.cshtml"
+  ],
   "Only the chosen exercises count. The food and the weight are for the whole period.": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
@@ -2610,6 +2701,9 @@
     "src/Plate.Core/Training/Progression.cs"
   ],
   "Only {0} of {1} sets last time. Hold {2} s on each": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
+  "Only {0} of {1} sets last time. Keep {2} kg of help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
   "Open Food Facts": [
@@ -2836,6 +2930,7 @@
     "src/Plate.Web/Controllers/SettingsController.cs"
   ],
   "Progress": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Analysis/Index.cshtml",
     "src/Plate.Web/Views/Measurements/Index.cshtml",
     "src/Plate.Web/Views/Progress/Index.cshtml",
@@ -2919,6 +3014,9 @@
   "Quick add, typed in": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
+  "R": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "RPE": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_RpeField.cshtml"
@@ -2944,7 +3042,11 @@
     "src/Plate.Web/Views/Settings/Goal.cshtml"
   ],
   "Rate sets (RPE)": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Reached {0} reps without help": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Read from the photo": [
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
@@ -2988,6 +3090,10 @@
   ],
   "Recipe saved.": [
     "src/Plate.Web/Controllers/RecipesController.cs"
+  ],
+  "Recipe split.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3121,6 +3227,9 @@
   "Rest your forearms on your thighs or a bench with your palms up. Let the bar pull your wrists down and curl it up using only the wrists.": [
     "exercise"
   ],
+  "Rest your knees on the pad and lower yourself between the bars. Press back up. More counterweight makes the dip easier.": [
+    "exercise"
+  ],
   "Rest your upper arms on the sloping pad. Lift the bar until your forearms are upright and lower it slowly until your arms are almost straight.": [
     "exercise"
   ],
@@ -3139,6 +3248,9 @@
   ],
   "Reverse pec deck": [
     "exercise"
+  ],
+  "Right reps": [
+    "src/Plate.Web/Views/Shared/_SetRow.cshtml"
   ],
   "Romanian deadlift": [
     "exercise"
@@ -3164,10 +3276,12 @@
   ],
   "Save": [
     "src/Plate.Web/Views/Food/Entry.cshtml",
+    "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Food/_SaveMealForm.cshtml",
     "src/Plate.Web/Views/Measurements/Edit.cshtml",
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml",
+    "src/Plate.Web/Views/Settings/Features.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Notifications.cshtml",
@@ -3293,6 +3407,12 @@
   "Seen": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
   ],
+  "Select": [
+    "src/Plate.Web/Views/Food/Index.cshtml"
+  ],
+  "Select one or more entries.": [
+    "src/Plate.Web/Features/Food/FoodLogService.cs"
+  ],
   "Selected foods": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -3367,6 +3487,7 @@
     "src/Plate.Web/Views/Join/Index.cshtml",
     "src/Plate.Web/Views/OwnFoods/Index.cshtml",
     "src/Plate.Web/Views/Reset/Index.cshtml",
+    "src/Plate.Web/Views/Settings/Features.cshtml",
     "src/Plate.Web/Views/Settings/General.cshtml",
     "src/Plate.Web/Views/Settings/Goal.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -3400,10 +3521,17 @@
   "Show": [
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
+  "Show last week’s summary on Today.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Show me how": [
     "src/Plate.Web/Views/Today/Index.cshtml"
   ],
+  "Show the effort field while logging sets.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
+  ],
   "Show workouts on Today": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Side plank": [
@@ -3530,6 +3658,9 @@
   ],
   "Speed": [
     "src/Plate.Web/Features/Feedback/FeedbackText.cs"
+  ],
+  "Split into ingredients": [
+    "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "Squat": [
     "exercise"
@@ -3659,6 +3790,9 @@
   ],
   "Straight-arm pulldown": [
     "exercise"
+  ],
+  "Suggest the next workout. Active and finished workouts still appear.": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs"
   ],
   "Suggested for you": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
@@ -4206,6 +4340,7 @@
     "src/Plate.Core/Analysis/Recommendations.cs"
   ],
   "Training": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Features/Feedback/FeedbackText.cs",
     "src/Plate.Web/Views/Report/Index.cshtml",
     "src/Plate.Web/Views/Settings/Index.cshtml",
@@ -4279,6 +4414,9 @@
   "Under {0} reps twice at {1} kg, deload to {2} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Under {0} reps twice, use {1} kg of help": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
   "Underweight": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -4326,6 +4464,9 @@
   ],
   "Use this plan": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
+  "Uses the current recipe. If you edited it, the totals may change.": [
+    "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
   "Usually {0} kcal off · {1} of {2} days within {3}%": [
     "src/Plate.Web/Views/Report/Index.cshtml"
@@ -4387,6 +4528,7 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "Weekly summary": [
+    "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/General.cshtml"
   ],
   "Weigh the finished dish without the pot. Left empty, the raw weights are used.": [
@@ -4838,6 +4980,9 @@
   "kg a week": [
     "src/Plate.Web/Views/Report/Index.cshtml"
   ],
+  "kg each": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
   "max {0}": [
     "src/Plate.Web/Views/Food/Index.cshtml",
     "src/Plate.Web/Views/Shared/_WeekCard.cshtml"
@@ -4908,6 +5053,10 @@
   ],
   "{0} days a week · about {1}–{2} min": [
     "src/Plate.Web/Views/Train/Plans.cshtml"
+  ],
+  "{0} entries deleted.": [
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "{0} exercises": [
     "src/Plate.Web/Views/Templates/Index.cshtml",
@@ -5040,6 +5189,9 @@
   "{0} of {1} sets": [
     "src/Plate.Web/Views/Train/Session.cshtml",
     "wwwroot/js"
+  ],
+  "{0} off": [
+    "src/Plate.Web/Views/Settings/Index.cshtml"
   ],
   "{0} over": [
     "src/Plate.Web/Views/Food/Index.cshtml"

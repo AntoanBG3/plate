@@ -43,7 +43,43 @@ public class ProfileService(AppDbContext db, TimeProvider time, IHttpContextAcce
             throw;
         }
 
+        await SaveWithFeaturesAsync(db, profile, ct);
+    }
+
+    // The older settings forms and automatic workout opt-in also share the same column.
+    // Keep their bit update in the transaction with the rest of the caller's changes.
+    internal static async Task SaveWithFeaturesAsync(AppDbContext db, UserProfile? profile, CancellationToken ct)
+    {
+        var flags = profile == null ? null : db.Entry(profile).Property(p => p.HiddenFeatures);
+        if (flags == null || flags.OriginalValue == flags.CurrentValue)
+        {
+            await db.SaveChangesAsync(ct);
+            return;
+        }
+
+        var changed = flags.OriginalValue ^ flags.CurrentValue;
+        var hidden = flags.CurrentValue & changed;
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(ct) : null;
+        await db.Profiles.ExecuteUpdateAsync(u => u.SetProperty(p => p.HiddenFeatures,
+            p => (p.HiddenFeatures & ~changed) | hidden), ct);
+        flags.OriginalValue = flags.CurrentValue;
+        flags.IsModified = false;
         await db.SaveChangesAsync(ct);
+        if (tx != null) await tx.CommitAsync(ct);
+    }
+
+    // Two switches can save at once. Only change the bit this request controls.
+    public async Task SetFeatureAsync(HiddenFeatures key, bool enabled, CancellationToken ct)
+    {
+        if (StartupWarmUp.IsWarmUpUser(http?.HttpContext)) throw new InvalidOperationException("Profile writes are disabled during startup warm-up.");
+        await db.Profiles.ExecuteUpdateAsync(u => u.SetProperty(p => p.HiddenFeatures,
+            p => enabled ? p.HiddenFeatures & ~key : p.HiddenFeatures | key), ct);
+        if (profile != null)
+        {
+            var flags = db.Entry(profile).Property(p => p.HiddenFeatures);
+            flags.CurrentValue = flags.OriginalValue = profile.HiddenFeatures.With(key, enabled);
+            flags.IsModified = false;
+        }
     }
 
     public async Task<DateOnly> TodayAsync(CancellationToken ct)

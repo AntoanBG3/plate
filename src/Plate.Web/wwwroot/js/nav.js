@@ -746,7 +746,8 @@
                     throw new FullLoad(finalUrl.href);
                 }
                 if (!redirected) {
-                    if (plain(early) === plain(text) || document.querySelector(".is-dirty, .sheet:not([hidden])") || isTyping()) {
+                    if (plain(early) === plain(text) || document.querySelector(".is-dirty, .sheet:not([hidden])") ||
+                        document.querySelector(".food-day.selecting") || isTyping()) {
                         return;
                     }
                     keepScroll = true;
@@ -771,15 +772,20 @@
             let keptScroll = isBack;
             let clearOrigin = false;
             // A change that comes back to the same page keeps the user's place on it (Phase 11).
-            if (keepScroll && (samePlace || shownEarly)) {
+            const closeSelection = posted && redirected && sameFoodDay && url.pathname === "/food/entries/batch" &&
+                history.state?.foodSelection && document.querySelector(".food-day.selecting");
+            if (!closeSelection && keepScroll && (samePlace || shownEarly)) {
                 scrollY = leaving.sheetOpen && !document.body?.classList?.contains?.("sheet-open") ? leaving.scrollY : currentScrollY();
                 open = unfolded();
                 keptScroll = true;
-            } else if (posted && !samePlace && toDepth < fromDepth && sameReturnPage(history.state?.from, finalUrl, history.state?.fromDay)) {
+            } else if (closeSelection || (posted && !samePlace && toDepth < fromDepth && sameReturnPage(history.state?.from, finalUrl, history.state?.fromDay))) {
                 // Saved or deleted on a subpage and redirected back to the page it was opened from: pop back to that
                 // parent history entry and swap in the already-fetched redirect response so Back never lands on a stale
                 // copy or the deleted subpage, and the parent keeps its own "from".
-                const originStateSaved = history.state;
+                // Selection adds its own Back step. Consume it when a batch action returns to this day.
+                const originStateSaved = closeSelection
+                    ? { from: currentUrl.href, fromDay: foodDay(), fromScrollY: leaving.scrollY, fromOpen: unfolded() }
+                    : history.state;
                 const originUrl = new URL(originStateSaved.from);
                 if (isSameFoodDay(originUrl, finalUrl, originStateSaved?.fromDay) && !originUrl.search) {
                     shown = originUrl;
@@ -961,6 +967,13 @@
             const { sheet } = sheetStep;
             sheetStep = null;
             window.gymSheet.hide(sheet);
+            return;
+        }
+        const selection = document.querySelector(".food-day.selecting");
+        if (selection && !event.state?.foodSelection) {
+            const sheet = document.getElementById("move-sheet");
+            if (sheet && !sheet.hidden) window.gymSheet.hide(sheet);
+            selection.dispatchEvent(new Event("selection:close"));
             return;
         }
         const state = event.state || {};

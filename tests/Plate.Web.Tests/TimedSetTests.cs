@@ -136,6 +136,26 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
     }
 
     [Fact]
+    public async Task Invalid_right_reps_do_not_turn_into_equal_sides()
+    {
+        var (client, id) = await app.SignedInUserAsync();
+        await using var s = new UserScope(fixture, id);
+        var slot = await StartWithAsync(s, await IdAsync(s, "Bulgarian split squat"));
+        var token = await AppFactory.TokenAsync(client, $"/train/sessions/{slot.SessionId}");
+        var stored = await s.Sessions.LogSetAsync(new(Guid.NewGuid(), slot.Id, 12, 10, null, false, null, 8), default);
+        var fields = Fields(slot.Id, "12", "10");
+        fields["repsRight"] = "8.5";
+        (await AppFactory.PostAsync(client, $"/train/sets/{stored.Id}/update", token, fields)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await s.Db.Sets.AsNoTracking().SingleAsync()).RepsRight.Should().Be(8);
+        (await AppFactory.PostAsync(client, "/train/sets", token, fields)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var batch = fields.ToDictionary(f => $"sets[0].{f.Key}", f => f.Value);
+        foreach (var pair in Fields(slot.Id, "12", "9")) batch[$"sets[1].{pair.Key}"] = pair.Value;
+        var response = await AppFactory.PostAsync(client, "/train/sets/batch", token, batch);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("data-status=\"400\"").And.Contain("data-status=\"200\"");
+        (await s.Db.Sets.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
     public async Task Rpe_shows_once_turned_on_and_a_later_edit_keeps_it()
     {
         var (client, userId) = await app.SignedInUserAsync();
@@ -161,8 +181,14 @@ public class TimedSetTests(AppFixture host) : IClassFixture<AppFixture>
 
         // Turned off again, a finished workout still shows what was rated.
         await s.Sessions.FinishAsync(slot.SessionId, default);
-        await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.TrackRpe, false));
+        await s.Db.Profiles.ExecuteUpdateAsync(p => p.SetProperty(x => x.HiddenFeatures, x => x.HiddenFeatures | Plate.Core.Domain.HiddenFeatures.RateSets));
         (await client.GetStringAsync(page)).Should().Contain("has-rpe");
+        var added = await AppFactory.PostAsync(client, $"/train/session-exercises/{slot.Id}/slots", token);
+        (await added.Content.ReadAsStringAsync()).Should().Contain("name=\"rpe\"");
+        var rated = await s.Db.Sets.SingleAsync();
+        await AppFactory.PostAsync(client, $"/train/sets/{rated.Id}/delete", token);
+        var another = await AppFactory.PostAsync(client, $"/train/session-exercises/{slot.Id}/slots", token);
+        (await another.Content.ReadAsStringAsync()).Should().Contain("name=\"rpe\"");
     }
 
     [Fact]

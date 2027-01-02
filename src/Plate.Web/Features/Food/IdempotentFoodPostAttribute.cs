@@ -1,4 +1,6 @@
+using Plate.Core.Text;
 using Plate.Web.Data;
+using Plate.Web.Features.Undo;
 using Plate.Web.Features.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -45,6 +47,21 @@ public sealed class IdempotentFoodPostFilter(bool review, AppDbContext db, ICurr
         {
             var previous = await db.FoodLogRequests.AsNoTracking().SingleAsync(x => x.RequestId == requestId, ct);
             if (review) ((Controller)context.Controller).TempData.SavedReview(requestId, alreadySaved: true);
+            // The first response (including its TempData cookie) may never have reached the phone.
+            // Only replay an undo that still belongs to this user and has not already been used.
+            if (!review && createdAt - previous.CreatedAt <= UndoService.Window)
+            {
+                var all = db.FoodLog.IgnoreQueryFilters([AppDbContext.SoftDeleteFilter]);
+                var deleted = await all.Where(e => e.UndoGroup == requestId && e.DeletedAt != null)
+                    .OrderBy(e => e.Id).Select(e => e.Id).ToListAsync(ct);
+                if (deleted.Count > 0)
+                {
+                    var text = await all.AnyAsync(e => e.SplitOrigin == requestId, ct)
+                        ? new LocalText("Recipe split.")
+                        : LocalText.Count(deleted.Count, "Entry deleted.", "{0} entries deleted.");
+                    ((Controller)context.Controller).TempData.Undo(text, $"/undo/entry/{deleted[0]}?group={requestId}");
+                }
+            }
             context.Result = new RedirectResult(previous.Location);
             return;
         }

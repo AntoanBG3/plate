@@ -1,0 +1,33 @@
+@model UserProfile
+@{
+    ViewData["Title"] = L["Features"];
+    ViewData["BackUrl"] = "/settings";
+    ViewData["BackLabel"] = L["Settings"];
+}
+<header class="page-head"><h1 class="large-title">@L["Features"]</h1></header>
+@foreach (var group in FeatureSwitches.All.GroupBy(f => f.Group))
+{
+    <section class="section">
+        <h2 class="section-title">@L[group.Key]</h2>
+        <div class="list">
+            @foreach (var feature in group)
+            {
+                <form method="post" asp-antiforgery="true" action="/settings/features" data-autosave
+                      hx-post="/settings/features" hx-trigger="change delay:150ms, submit" hx-sync="this:replace" hx-swap="none">
+                    <input type="hidden" name="autosave" value="true" />
+                    <input type="hidden" name="feature" value="@feature.Key" />
+                    <label class="field-row switch-row">
+                        <span class="row-main">
+                            <span class="row-title" style="display:block">@L[feature.Title]</span>
+                            <span class="row-sub" style="display:block">@L[feature.Description]</span>
+                        </span>
+                        <input type="checkbox" class="switch" name="enabled" value="true" id="feature-@feature.Key" checked="@Model.HiddenFeatures.Enabled(feature.Key)" />
+                        <input type="hidden" name="enabled" value="false" />
+                    </label>
+                    <partial name="_AutosaveStatus" />
+                    <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
+                </form>
+            }
+        </div>
+    </section>
+}

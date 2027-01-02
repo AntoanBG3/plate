@@ -106,6 +106,17 @@ public class SettingsController(
         decimal? GoalWeightKg,
         decimal? ProteinGramsPerKg);
 
+    [HttpGet("features")]
+    public async Task<IActionResult> Features(CancellationToken ct) => View(await profiles.GetAsync(ct));
+
+    [HttpPost("features")]
+    public async Task<IActionResult> Features(Plate.Core.Domain.HiddenFeatures feature, bool enabled, bool autosave, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || !Plate.Core.Domain.FeatureSwitches.All.Any(f => f.Key == feature)) return BadRequest();
+        await profiles.SetFeatureAsync(feature, enabled, ct);
+        return Saved(autosave, "/settings/features");
+    }
+
     [HttpGet("training")]
     public async Task<IActionResult> Training(CancellationToken ct) => View(await profiles.GetAsync(ct));
 

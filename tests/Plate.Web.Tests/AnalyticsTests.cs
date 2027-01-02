@@ -51,6 +51,24 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
     }
 
     [Fact]
+    public async Task Pull_ups_use_the_last_weigh_in_by_the_workout_day()
+    {
+        var (scope, _, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        s.Db.Bodyweights.AddRange(
+            new BodyweightEntry { UserId = s.UserId, WeightKg = 80, Date = new(2026, 8, 31) },
+            new BodyweightEntry { UserId = s.UserId, WeightKg = 85, Date = new(2026, 9, 2) });
+        await s.Db.SaveChangesAsync();
+        var pull = await s.Db.Exercises.SingleAsync(e => e.Name == "Pull-up");
+        var workout = await sessions.StartAsync(null, default);
+        var slot = await sessions.AddExerciseAsync(workout.Id, pull.Id, default);
+        await sessions.LogSetAsync(new(Guid.NewGuid(), slot, 0, 1, null, false, null), default);
+        await sessions.FinishAsync(workout.Id, default);
+        (await analytics.E1rmSeriesAsync(pull.Id, default)).Single().E1rmKg.Should().Be(80);
+        (await analytics.ExercisesWithHistoryAsync(default)).Single().HasE1rm.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Suggestion_uses_the_previous_sessions_of_that_exercise()
     {
         var (s, clock, sessions, _, templateId) = await SetupAsync();
@@ -234,5 +252,40 @@ public class AnalyticsTests(PostgresFixture fixture) : IClassFixture<PostgresFix
 
         reads.Count.Should().Be(1);
         reads.Commands[0].Should().Contain("FROM \"Exercises\"").And.Contain("EXISTS").And.NotContain("GROUP BY");
+    }
+
+    [Fact]
+    public async Task Switching_to_bodyweight_does_not_repeat_the_old_weight_as_added_weight()
+    {
+        var (scope, clock, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        var ex = await s.Exercises.CreateAsync("Custom press", Muscle.Chest, Equipment.Machine, [], false, default);
+        var template = await s.Templates.CreateAsync("Press", default);
+        await s.Templates.AddExerciseAsync(template.Id, ex.Id, default);
+        await SessionAsync(s, sessions, template.Id, (60, 10));
+        clock.Now = clock.Now.AddDays(1);
+        await s.Exercises.UpdateAsync(ex.Id, ex.Name, ex.PrimaryMuscle, ex.Equipment, [], false, default, bodyweight: true);
+        var current = await sessions.GetAsync((await sessions.StartAsync(template.Id, default)).Id, default);
+        var guidance = await analytics.GuidanceAsync(current, default);
+        guidance.LastTime.Should().BeEmpty();
+        guidance.Suggestions.Values.Single().Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Switching_from_total_to_each_hand_does_not_repeat_the_combined_weight()
+    {
+        var (scope, clock, sessions, analytics, _) = await SetupAsync();
+        await using var s = scope;
+        var press = await s.Db.Exercises.SingleAsync(e => e.Name == "Dumbbell bench press");
+        var template = await s.Templates.CreateAsync("Press", default);
+        await s.Templates.AddExerciseAsync(template.Id, press.Id, default);
+        await s.ExerciseSettings.SaveAsync(press.Id, null, null, null, default, DumbbellLoad.Total);
+        await SessionAsync(s, sessions, template.Id, (40, 9));
+        clock.Now = clock.Now.AddDays(1);
+        await s.ExerciseSettings.SaveAsync(press.Id, null, null, null, default, DumbbellLoad.PerHand);
+        var current = await sessions.GetAsync((await sessions.StartAsync(template.Id, default)).Id, default);
+        var guidance = await analytics.GuidanceAsync(current, default);
+        guidance.Suggestions.Values.Single().Should().BeNull();
+        guidance.LastTime.Should().BeEmpty();
     }
 }

@@ -429,6 +429,12 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("BodyweightShare")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("DumbbellLoad")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Equipment")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -437,7 +443,13 @@ namespace Plate.Web.Data.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsAssisted")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnilateral")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -588,6 +600,26 @@ namespace Plate.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("FeedbackAttachments");
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.FoodDay", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("UserId", "Date");
+
+                    b.ToTable("FoodDays");
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.FoodItem", b =>
@@ -787,9 +819,15 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("SplitOrigin")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("UndoGroup")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Unit")
                         .IsRequired()
@@ -1449,13 +1487,28 @@ namespace Plate.Web.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("BodyweightKg")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("BodyweightShare")
+                        .HasColumnType("numeric");
+
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DumbbellLoad")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ExerciseId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsAssisted")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsTimed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsUnilateral")
                         .HasColumnType("boolean");
 
                     b.Property<int>("RepMax")
@@ -1516,6 +1569,9 @@ namespace Plate.Web.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("Reps")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RepsRight")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("Rpe")
@@ -1601,6 +1657,9 @@ namespace Plate.Web.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
+                    b.Property<int?>("DumbbellLoad")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -1684,6 +1743,9 @@ namespace Plate.Web.Data.Migrations
                     b.Property<int?>("HeightCm")
                         .HasColumnType("integer");
 
+                    b.Property<int>("HiddenFeatures")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("InitialMaintenanceKcal")
                         .HasColumnType("integer");
 
@@ -1720,9 +1782,6 @@ namespace Plate.Web.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
-                    b.Property<bool>("ShowWorkoutsOnToday")
-                        .HasColumnType("boolean");
-
                     b.Property<decimal>("TargetRatePercentPerWeek")
                         .HasPrecision(4, 2)
                         .HasColumnType("numeric(4,2)");
@@ -1736,12 +1795,6 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<bool>("TrackRpe")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("WeeklySummaryEnabled")
-                        .HasColumnType("boolean");
 
                     b.Property<DateOnly?>("WeighInRemindedOn")
                         .HasColumnType("date");
@@ -2218,6 +2271,15 @@ namespace Plate.Web.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Feedback");
+                });
+
+            modelBuilder.Entity("Plate.Core.Domain.FoodDay", b =>
+                {
+                    b.HasOne("Plate.Web.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Plate.Core.Domain.FoodItem", b =>

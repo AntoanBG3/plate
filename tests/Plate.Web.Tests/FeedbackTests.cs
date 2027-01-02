@@ -153,13 +153,17 @@ public partial class FeedbackTests(AppFixture host) : IClassFixture<AppFixture>
         var clientId = ClientIdField().Match(html).Groups[1].Value;
         clientId.Should().NotBeEmpty();
 
-        var request = new HttpRequestMessage(HttpMethod.Post, "/feedback")
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>(Report("Plain form post", Guid.Parse(clientId))) { ["__RequestVerificationToken"] = token }),
-        };
+        using var form = new MultipartFormDataContent();
+        foreach (var (key, value) in Report("Plain form post", Guid.Parse(clientId))) form.Add(new StringContent(value), key);
+        form.Add(new StringContent(token), "__RequestVerificationToken");
+        form.Add(new ByteArrayContent(UploadFixtures.Read("gps.jpg")), "screenshot", "shot.jpg");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/feedback") { Content = form };
         var response = await client.SendAsync(request);
 
         AppFactory.IsRedirectTo(response, "/feedback").Should().BeTrue();
+        await using var db = fixture.CreateContext(null);
+        var saved = await db.Feedback.IgnoreQueryFilters().Include(f => f.Attachment).SingleAsync(f => f.ClientId == Guid.Parse(clientId));
+        saved.Attachment!.Bytes.Should().Equal(UploadFixtures.Read("clean.jpg"));
         var list = await client.GetStringAsync("/feedback");
         list.Should().Contain("Plain form post").And.Contain("Thanks. The answer will show here.");
     }

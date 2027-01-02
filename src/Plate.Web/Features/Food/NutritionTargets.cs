@@ -210,7 +210,7 @@ public class NutritionTargets(AppDbContext db, ICurrentUser currentUser, Profile
             .Take(AdaptiveMaintenance.RecentDays / AdaptiveMaintenance.CadenceDays)
             .ToListAsync(ct);
         var from = today.AddDays(-AdaptiveMaintenance.WindowDays);
-        var intake = await db.FoodLog
+        var intake = await db.CompleteFoodLog()
             .Where(e => e.Date >= from && e.Date < today)
             .GroupBy(e => e.Date)
             .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })

@@ -229,6 +229,9 @@ public class VisualTests(E2EFixture app) : IClassFixture<E2EFixture>
         await Check(phone, "check-foods");
         await phone.NavigateByAsync(() => phone.Page.Locator("form[action='/food/confirm'] button[type=submit]").ClickAsync());
         await Check(phone, "food");
+        await phone.Page.Locator("[data-select-entries]").TapAsync();
+        await phone.Page.Locator(".entry-check").First.TapAsync();
+        await Check(phone, "food-selection");
         await phone.GoAsync($"/food/add?date={Today}&meal=Dinner&tab=recent");
         await Check(phone, "add-recent");
 

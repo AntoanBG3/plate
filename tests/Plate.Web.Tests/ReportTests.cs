@@ -42,6 +42,23 @@ public class ReportTests(AppFixture host) : IClassFixture<AppFixture>
         };
     }
 
+    [Theory]
+    [InlineData(600)]
+    [InlineData(150)]
+    public async Task A_marked_day_has_no_effect_on_report_averages(int partialKcal)
+    {
+        await using var s = new UserScope(fixture, await fixture.CreateUserAsync());
+        var day = Today.AddDays(-2);
+        s.Db.FoodLog.AddRange(Eaten(s.UserId, day, partialKcal, 15, 10, 5), Eaten(s.UserId, day.AddDays(1), 2000, 100, 250, 65));
+        await s.Db.SaveChangesAsync();
+        var query = new ReportQuery(day, day.AddDays(1));
+        var before = await Reports(s).GetAsync(query, default);
+        before.Logged.Should().HaveCount(partialKcal >= 200 ? 2 : 1);
+        await s.FoodLog.SaveDayAsync(day, "Lunch out", true, default);
+        var report = await Reports(s).GetAsync(query, default);
+        report.Logged.Should().ContainSingle().Which.Kcal.Should().Be(2000);
+    }
+
     [Fact]
     public async Task Only_the_days_of_the_period_take_part_and_the_average_starts_before_it()
     {

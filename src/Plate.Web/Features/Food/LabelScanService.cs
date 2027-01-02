@@ -34,7 +34,9 @@ public class LabelScanService(AppDbContext db, ILabelReader reader, ICurrentUser
                 throw new ValidationException("That photo is too large.");
             }
 
-            images.Add(new LabelImage(photo.Bytes, ImageSniffer.ContentType(photo.Bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).")));
+            var type = ImageSniffer.ContentType(photo.Bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+            var clean = ImageMetadata.Strip(photo.Bytes, type) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+            images.Add(new LabelImage(clean, type));
         }
 
         var started = time.GetTimestamp();
@@ -57,7 +59,7 @@ public class LabelScanService(AppDbContext db, ILabelReader reader, ICurrentUser
                 ContentType = images[i].ContentType,
                 Width = Math.Clamp(p.Width, 0, 10_000),
                 Height = Math.Clamp(p.Height, 0, 10_000),
-                Bytes = p.Bytes,
+                Bytes = images[i].Bytes,
             }).ToList(),
         };
         db.LabelScans.Add(scan);

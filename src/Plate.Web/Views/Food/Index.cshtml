@@ -71,7 +71,7 @@
             : amount;
     }
 }
-<div class="food-day" data-day="@Iso(day.Date)" data-today="@(isToday ? "true" : null)">
+<div class="food-day" data-module="food-selection" data-day="@Iso(day.Date)" data-today="@(isToday ? "true" : null)">
 <header class="fd-head" data-module="food-review-saved" data-saved-review="@TempData[Notices.SavedReviewKey]">
     <div class="fd-head-text">
         <p class="fd-date">
@@ -83,7 +83,15 @@
             }
         </p>
         <h1 class="large-title">@title</h1>
+        @if (!isToday && Model.ShowNotes)
+        {
+            <p class="row-sub" data-day-note hidden="@string.IsNullOrEmpty(Model.Notes?.Note)" style="overflow-wrap:anywhere">@Model.Notes?.Note</p>
+        }
     </div>
+    @if (day.Entries.Count > 0)
+    {
+        <button type="button" class="tap fd-select" data-select-entries data-select="@L["Select"]" data-done="@L["Done"]" disabled>@L["Select"]</button>
+    }
     <nav class="fd-steps" aria-label="@L["Day"]">
         <a class="fd-step tap" href="/food?date=@Iso(day.Date.AddDays(-1))" aria-label="@L["Previous day"]"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></a>
         @if (isToday)
@@ -196,7 +204,10 @@
                 {
                     var status = Localizer.Beside(L.Status(e), L.Entry(e.Description));
                     var quick = e.Source == EntrySource.Quick;
-                    <div class="swipe-row" data-swipe-row>
+                    <div class="swipe-row" data-swipe-row data-entry="@e.Id" data-kcal="@e.Kcal.ToString(inv)">
+                        <label class="entry-check" hidden>
+                            <input type="checkbox" value="@e.Id" aria-label="@L.Entry(e.Description)" />
+                        </label>
                         <div class="swipe-actions">
                             <button type="button" class="swipe-move" data-move-entry="@e.Id" data-move-meal="@meal" data-move-name="@L.Entry(e.Description)" aria-label="@L["Move"]">@Ui.Icon("swap")</button>
                             <form method="post" asp-antiforgery="true" action="/food/entries/@e.Id/delete" class="set-delete-form"><button type="submit" class="set-delete" aria-label="@L["Delete"]">@Ui.Icon("trash")</button></form>
@@ -218,11 +229,45 @@
 }
 </div>
 
+@if (Model.ShowNotes)
+{
+    <form method="post" asp-antiforgery="true" action="/food/day" data-day-form data-autosave
+          hx-post="/food/day" hx-trigger="change delay:300ms, submit" hx-sync="this:replace" hx-swap="none">
+        <input type="hidden" name="date" value="@Iso(day.Date)" />
+        <div class="list">
+            <label class="field-row"><span>@L["Note"]</span>
+                <input type="text" name="note" value="@Model.Notes?.Note" maxlength="@FoodDay.MaxNoteLength" autocomplete="off" />
+            </label>
+            <label class="field-row switch-row"><span>@L["Not everything is logged"]</span>
+                <input type="checkbox" class="switch" name="incomplete" value="true" checked="@(Model.Notes?.Incomplete == true)" />
+            </label>
+        </div>
+        <p class="section-footer">@L["Incomplete days stay in your log and are left out of averages and new maintenance estimates."]</p>
+        <partial name="_AutosaveStatus" />
+        <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
+    </form>
+}
 @if (Model.Week is { } week)
 {
     <div><partial name="_WeekCard" model="week" /></div>
 }
 </div>
+@if (day.Entries.Count > 0)
+{
+    <div class="pick-bar entry-bar" data-selection-bar hidden>
+        <output class="num" aria-live="polite"><span data-selection-count>0</span> · <span data-selection-kcal>0</span> @L["kcal"]</output>
+        <div class="entry-actions">
+            <button type="button" class="tap" data-batch="move" data-title="@L["Move to"]">@L["Move"]</button>
+            <button type="button" class="tap" data-batch="copy" data-title="@L["Copy to"]">@L["Copy"]</button>
+            <form method="post" asp-antiforgery="true" asp-food-request="true" action="/food/entries/batch" data-batch-delete data-replace>
+                <input type="hidden" name="operation" value="delete" />
+                <input type="hidden" name="day" value="@Iso(day.Date)" />
+                <span data-ids hidden></span>
+                <button type="submit" class="tap destructive">@L["Delete"]</button>
+            </form>
+        </div>
+    </div>
+}
 </div>
 
 @section Overlays {
@@ -307,9 +352,18 @@
         <div class="sheet-scrim"></div>
         <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="move-sheet-title" aria-describedby="move-sheet-entry">
             <div class="sheet-grabber" aria-hidden="true"></div>
-            <div class="sheet-head"><span></span><span class="sheet-title" id="move-sheet-title">@L["Move to"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
+            <div class="sheet-head"><span></span><span class="sheet-title" id="move-sheet-title" data-title="@L["Move to"]">@L["Move to"]</span><button type="button" class="sheet-close" data-sheet-close>@L["Cancel"]</button></div>
             <p id="move-sheet-entry" class="footnote move-sheet-entry" data-move-entry-name></p>
             <form method="post" asp-antiforgery="true" data-move-form>
+                <fieldset class="batch-date" data-batch-date hidden disabled>
+                    <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                    <input type="hidden" name="day" value="@Iso(day.Date)" />
+                    <input type="hidden" name="operation" />
+                    <span data-ids hidden></span>
+                    <button class="tap" type="button" data-date="@Iso(Model.Today)">@L["Today"]</button>
+                    <button class="tap" type="button" data-date="@Iso(Model.Today.AddDays(-1))">@L["Yesterday"]</button>
+                    <input type="date" name="date" min="2000-01-01" max="@Iso(Model.Today)" value="@Iso(day.Date)" aria-label="@L["Date"]" required />
+                </fieldset>
                 <div class="list">
                     @foreach (var meal in Enum.GetValues<Meal>())
                     {

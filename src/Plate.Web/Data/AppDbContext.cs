@@ -25,6 +25,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<BodyweightEntry> Bodyweights => Set<BodyweightEntry>();
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
     public DbSet<FoodShortName> FoodShortNames => Set<FoodShortName>();
+    public DbSet<FoodDay> FoodDays => Set<FoodDay>();
     public DbSet<FoodLogEntry> FoodLog => Set<FoodLogEntry>();
     public DbSet<FoodLogRequest> FoodLogRequests => Set<FoodLogRequest>();
     public DbSet<SavedMeal> SavedMeals => Set<SavedMeal>();
@@ -52,6 +53,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
+    /// <summary>Entries for historical averages. A partial day remains visible in the food log.</summary>
+    public IQueryable<FoodLogEntry> CompleteFoodLog() =>
+        FoodDay.CompleteEntries(FoodLog, FoodDays);
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -62,6 +67,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         builder.Entity<UserProfile>(e =>
         {
             e.HasKey(p => p.UserId);
+            e.Ignore(p => p.WeeklySummaryEnabled);
+            e.Ignore(p => p.TrackRpe);
+            e.Ignore(p => p.ShowWorkoutsOnToday);
             e.HasOne<AppUser>().WithOne().HasForeignKey<UserProfile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(p => p.DisplayName).HasMaxLength(100);
             e.Property(p => p.TimeZoneId).HasMaxLength(64);
@@ -210,6 +218,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.Property(x => x.ShortName).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxLength);
             e.Property(x => x.Status).HasMaxLength(Plate.Core.Nutrition.FoodNaming.MaxStatusLength);
             e.HasOne<FoodItem>().WithMany().HasForeignKey(x => x.FoodItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<FoodDay>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.Date });
+            e.Property(x => x.Note).HasMaxLength(FoodDay.MaxNoteLength);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(x => x.UserId == CurrentUserId);
         });
 
         builder.Entity<FoodLogEntry>(e =>

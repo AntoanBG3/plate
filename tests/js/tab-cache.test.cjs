@@ -193,6 +193,7 @@ function createApp({
 
     let dirty = false;
     let sheetOpen = false;
+    let selecting = false;
     let fields = [];
     let activeElement = null;
     let currentMain = makeAttrElement(new Map([["id", "main"]]), "<p>initial</p>");
@@ -295,6 +296,7 @@ function createApp({
             if (sel === ".app-scale") return currentShell;
             if (sel === "#main [data-scroll-to]") return null;
             if (sel === "#main [autofocus]") return null;
+            if (sel === ".food-day.selecting") return selecting ? {} : null;
             if (sel === ".is-dirty") return dirty ? {} : null;
             if (sel === ".is-dirty, .is-saving") return dirty ? {} : null;
             if (sel === ".is-dirty, .sheet:not([hidden])") return (dirty || sheetOpen) ? {} : null;
@@ -398,6 +400,7 @@ function createApp({
         transitions,
         get mainHtml() { return currentMain.html; },
         set dirty(v) { dirty = v; },
+        set selecting(v) { selecting = v; },
         set sheetOpen(v) { sheetOpen = v; },
         set typed(v) { fields = v ? [{ value: "81.4", defaultValue: "" }] : []; },
         set focused(v) { fields = v ? [{ value: "", defaultValue: "" }] : []; activeElement = fields[0] || null; },
@@ -510,7 +513,7 @@ test("when fresh tab HTML has real content changes, swaps in place keeping scrol
 });
 
 test("dirty edit, open sheet or field in use prevents fresh re-swap from clobbering user interaction", async () => {
-    for (const mode of ["dirty", "sheetOpen", "typed", "focused", "untouched"]) {
+    for (const mode of ["dirty", "sheetOpen", "selecting", "typed", "focused", "untouched"]) {
         const pending = deferred();
         let foodCalls = 0;
         const app = createApp({

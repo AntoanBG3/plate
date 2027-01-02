@@ -16,14 +16,15 @@ public class UndoController(UndoService undo) : Controller
     };
 
     [HttpPost("{kind}/{id:int}")]
-    public async Task<IActionResult> Restore(string kind, int id, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> Restore(string kind, int id, string? returnUrl, [FromQuery] Guid? group, CancellationToken ct)
     {
         if (!Kinds.TryGetValue(kind, out var k))
         {
             return NotFound();
         }
 
-        await undo.RestoreAsync(k, id, ct);
+        if (!ModelState.IsValid) return BadRequest();
+        await undo.RestoreAsync(k, id, ct, group);
         return Redirect(Url.SafeReturnUrl(returnUrl));
     }
 }

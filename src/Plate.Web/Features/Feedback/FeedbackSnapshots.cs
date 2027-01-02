@@ -86,7 +86,7 @@ public class FeedbackSnapshots(AppDbContext db, TrainingAnalytics training, Prof
         var profile = await profiles.GetAsync(ct);
         var weighIns = (await bodyweights.WeighInsAsync(ct)).Where(w => w.Date < day).ToList();
         var from = day.AddDays(-AdaptiveMaintenance.WindowDays);
-        var intake = await db.FoodLog
+        var intake = await db.CompleteFoodLog()
             .Where(e => e.Date >= from && e.Date < day)
             .GroupBy(e => e.Date)
             .Select(g => new { Date = g.Key, Kcal = g.Sum(e => e.Kcal) })

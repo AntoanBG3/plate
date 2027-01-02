@@ -20,7 +20,7 @@ public static class Format
     /// <summary>A set in one line: "80 × 8", "80 × 8 @8.5", "10 × 45 s", or "45 s" for a timed set without weight.</summary>
     public static string Set(LoggedSet set, bool rpe = false)
     {
-        var amount = set.Seconds is { } s ? $"{s}{SecondsUnit}" : set.Reps.ToString(CultureInfo.InvariantCulture);
+        var amount = set.Seconds is { } s ? $"{s}{SecondsUnit}" : set.RepsRight is { } right && right != set.Reps ? $"{set.Reps}/{right}" : set.Reps.ToString(CultureInfo.InvariantCulture);
         return (set.Seconds is not null && set.WeightKg == 0 ? amount : $"{set.WeightKg.Kg()} × {amount}")
             + (rpe && set.Rpe is { } r ? $" @{r.ToString("0.#", CultureInfo.InvariantCulture)}" : "");
     }

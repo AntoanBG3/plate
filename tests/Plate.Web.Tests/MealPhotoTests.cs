@@ -36,7 +36,7 @@ public sealed class FakeMealPhotoReader : IMealPhotoReader
 public class MealPhotoTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
     private const string TypeTab = "/food/add?date=2026-10-05&meal=Lunch&tab=text";
-    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, .. new byte[200]];
+    private static readonly byte[] Jpeg = UploadFixtures.Read("gps.jpg");
 
     private (AppFactory App, FakeMealPhotoReader Reader) NewApp(Dictionary<string, string?>? settings = null)
     {
@@ -90,6 +90,7 @@ public class MealPhotoTests(PostgresFixture fixture) : IClassFixture<PostgresFix
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         reader.LastNote.Should().Be("half of it");
         reader.LastPhoto!.ContentType.Should().Be("image/jpeg");
+        reader.LastPhoto.Bytes.Should().Equal(UploadFixtures.Read("clean.jpg"));
         var url = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["url"]!.GetValue<string>();
         var html = WebUtility.HtmlDecode(await client.GetStringAsync(url));
         html.Should().Contain("On the photo").And.Contain("180 g пилешки гърди, 90 g варени яйца").And.NotContain("You wrote");

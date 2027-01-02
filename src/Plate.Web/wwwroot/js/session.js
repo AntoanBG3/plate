@@ -110,6 +110,8 @@
         form.querySelector('input[name="clientId"]').value = item.clientId;
         form.querySelector('input[name="weightKg"]').value = item.weightKg;
         form.querySelector('input[name="reps"]').value = item.reps;
+        const right = form.querySelector('input[name="repsRight"]');
+        if (right) right.value = item.repsRight ?? item.reps;
         const rpe = form.querySelector('select[name="rpe"]');
         if (rpe && item.rpe) {
             rpe.value = item.rpe;
@@ -316,6 +318,7 @@
                 body.set(`sets[${i}].${k}`, String(item[k]));
             }
             body.set(`sets[${i}].isWarmup`, item.isWarmup ? "true" : "false");
+            if (item.repsRight != null) body.set(`sets[${i}].repsRight`, item.repsRight);
             if (item.rpe) body.set(`sets[${i}].rpe`, item.rpe);
         });
         const answer = await post("/train/sets/batch", body);
@@ -400,6 +403,7 @@
             isWarmup: item.isWarmup ? "true" : "false",
             completedAt: item.completedAt,
         });
+        if (item.repsRight != null) body.set("repsRight", item.repsRight);
         if (item.rpe) body.set("rpe", item.rpe);
 
         const answer = await post("/train/sets", body);
@@ -459,6 +463,10 @@
     // This runs on the tap (and on Enter, which clicks the submit button) because the browser checks
     // required fields before the submit event fires.
     function fillSuggestions(form) {
+        const right = form.querySelector('input[name="repsRight"]');
+        if (right?.dataset.carriedRight && !right.value && !form.elements.reps.value) {
+            right.value = right.dataset.carriedRight;
+        }
         form.querySelectorAll("input[data-suggested]").forEach((input) => {
             if (input.value === "" && input.dataset.suggested) {
                 input.value = input.dataset.suggested;
@@ -473,6 +481,17 @@
             fillSuggestions(button.form);
         }
     }, true);
+
+    document.addEventListener("input", (event) => {
+        if (event.target.name !== "reps") return;
+        const right = event.target.form?.elements.repsRight;
+        if (right) right.placeholder = event.target.value || right.dataset.carriedRight || event.target.placeholder;
+    });
+
+    // An existing draft keeps its rating while the optional column is turned off.
+    function draftRating(row) {
+        return (row.querySelector('select[name="rpe"]')?.value ?? row.dataset.draftRpe) || undefined;
+    }
 
     function logSet(form) {
         fillSuggestions(form);
@@ -490,7 +509,8 @@
             weightKg: form.querySelector('input[name="weightKg"]').value.trim().replace(",", "."),
             // Seconds in a timed exercise; the server knows which it is.
             reps: form.querySelector('input[name="reps"]').value,
-            rpe: form.querySelector('select[name="rpe"]')?.value || undefined,
+            repsRight: form.querySelector('input[name="repsRight"]')?.value || undefined,
+            rpe: draftRating(form),
             isWarmup: form.querySelector('input[name="isWarmup"]').value === "true",
             completedAt: new Date().toISOString(),
         };
@@ -537,7 +557,13 @@
                 continue;
             }
             row.dataset.carried = "true";
-            [[kg, item.weightKg], [row.querySelector('input[name="reps"]'), item.reps]].forEach(([input, value]) => {
+            const reps = row.querySelector('input[name="reps"]');
+            const right = row.querySelector('input[name="repsRight"]');
+            if (right) {
+                right.dataset.carriedRight = item.repsRight ?? item.reps;
+                right.placeholder = reps.value || right.dataset.carriedRight;
+            }
+            [[kg, item.weightKg], [reps, item.reps]].forEach(([input, value]) => {
                 input.placeholder = value;
                 input.dataset.suggested = value;
             });
@@ -572,7 +598,7 @@
             const preferred = Number.isInteger(item.slot) && vacant(rows[item.slot], item.slot) ? rows[item.slot] : null;
             let blank = preferred || rows.find(vacant);
             if (!blank) {
-                const template = document.getElementById("pending-set-row");
+                const template = document.getElementById(container.closest(".unilateral") ? "pending-unilateral-row" : "pending-set-row");
                 blank = template.content.firstElementChild.cloneNode(true);
                 blank.dataset.pendingOverflow = "";
                 blank.classList.toggle("warmup", item.isWarmup);
@@ -581,6 +607,7 @@
                 container.append(blank);
             }
             markPending(blank, item);
+            if (!item.isWarmup) carryOver(blank, item);
         }
         saveQueue(kept);
         updateStatus();
@@ -645,9 +672,10 @@
             }
             const kg = row.querySelector('input[name="weightKg"]').value;
             const reps = row.querySelector('input[name="reps"]').value;
-            const rpe = row.querySelector('select[name="rpe"]')?.value || undefined;
-            if (kg !== "" || reps !== "" || rpe) {
-                drafts[draftKey(rows, i)] = { kg, reps, rpe, at: Date.now() };
+            const rpe = draftRating(row);
+            const repsRight = row.querySelector('input[name="repsRight"]')?.value || undefined;
+            if (kg !== "" || reps !== "" || repsRight || rpe) {
+                drafts[draftKey(rows, i)] = { kg, reps, repsRight, rpe, at: Date.now() };
             }
         });
         write(DRAFTS_KEY, Object.keys(drafts).length ? drafts : null);
@@ -668,8 +696,16 @@
                 const reps = row.querySelector('input[name="reps"]');
                 kg.value = kg.value || draft.kg;
                 reps.value = reps.value || draft.reps;
+                const right = row.querySelector('input[name="repsRight"]');
+                if (right) {
+                    right.value = right.value || draft.repsRight || "";
+                    right.placeholder = reps.value || right.dataset.carriedRight || reps.placeholder;
+                }
                 const rpe = row.querySelector('select[name="rpe"]');
-                if (rpe && draft.rpe) rpe.value = draft.rpe;
+                if (draft.rpe) {
+                    if (rpe) rpe.value = draft.rpe;
+                    else row.dataset.draftRpe = draft.rpe;
+                }
             });
         });
     }
@@ -1019,7 +1055,10 @@
         const kg = next ? next.querySelector('input[name="weightKg"]') : null;
         const reps = next ? next.querySelector('input[name="reps"]') : null;
         const kgValue = kg && (kg.value || kg.dataset.suggested);
-        const repsValue = reps && (reps.value || reps.dataset.suggested);
+        const left = reps && (reps.value || reps.dataset.suggested);
+        const right = next?.querySelector('input[name="repsRight"]');
+        const other = right && (right.value || (!reps.value && right.dataset.carriedRight));
+        const repsValue = left && other && other !== left ? left + "/" + other : left;
         const unit = card?.dataset.unit || ""; // " s" in a timed exercise
         const bare = unit && Number(String(kgValue).replace(",", ".")) === 0; // a hold without weight
         const shortSet = bare ? repsValue + unit : `${kgValue} × ${repsValue}${unit}`;
@@ -1141,7 +1180,7 @@
 
     // A card with a change that isn't saved, or a set the server refused, stays open so it can be dealt with.
     const holdsOpen = (card) => !!card.querySelector(".set-row:is(.is-dirty, .is-unsaved, .is-saving)")
-        || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps])")).some((input) => input.value !== "");
+        || Array.from(card.querySelectorAll("form[data-log-set]:not(.pending) input:is([name=weightKg], [name=reps], [name=repsRight])")).some((input) => input.value !== "");
 
     // Once the last planned set of a card (or every exercise in a superset) is logged, it folds and the next card opens.
     function advanceFrom(card) {
@@ -1178,8 +1217,11 @@
             // A card left with warm-ups only (its exercise swapped after a warm-up) shows those.
             const warmupOnly = working.length === 0;
             const rows = warmupOnly ? Array.from(card.querySelectorAll(".rows.warmups > .set-row")) : working;
-            const sets = rows.filter(logged).map((row) => [
-                row.querySelector('input[name="weightKg"]').value, row.querySelector('input[name="reps"]').value]);
+            const sets = rows.filter(logged).map((row) => {
+                const left = row.querySelector('input[name="reps"]').value;
+                const right = row.querySelector('input[name="repsRight"]')?.value;
+                return [row.querySelector('input[name="weightKg"]').value, right && right !== left ? left + "/" + right : left];
+            });
             if (!warmupOnly) {
                 done += sets.length;
                 planned += rows.length;

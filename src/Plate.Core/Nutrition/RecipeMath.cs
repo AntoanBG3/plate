@@ -69,6 +69,13 @@ public static class RecipeMath
         return null;
     }
 
+    /// <summary>Raw amounts in a logged portion, rounded to the food log's gram precision.</summary>
+    public static decimal[] Split(IReadOnlyList<decimal> grams, decimal? yieldGrams, decimal portion)
+    {
+        var weight = yieldGrams ?? grams.Sum();
+        return grams.Select(g => Round(g * portion / weight)).ToArray();
+    }
+
     /// <summary>The dish's values; call <see cref="Validate"/> first. Rounded like a label (6.6): kcal whole, the rest to 0.1.</summary>
     public static RecipeValues Calculate(IReadOnlyList<RecipePart> parts, decimal? yieldGrams)
     {

@@ -57,19 +57,19 @@ public record StarterPlansViewModel(IReadOnlyList<StarterPlan> Plans, string Rec
 /// <param name="Number">The working set's position in its card; rows sent alone get theirs from session.js.</param>
 /// <param name="Carried">The target is the last set logged, not a suggestion, so a newer logged set replaces it.</param>
 /// <param name="Last">The same set last time ("77.5 × 10"), for the Last column; session.js fills rows sent alone.</param>
-public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false)
+public record SetRowViewModel(int SessionExerciseId, bool IsWarmup, SetEntry? Logged, Guid ClientId, SetTarget? Target = null, int? Number = null, bool Carried = false, string? Last = null, bool Timed = false, bool Unilateral = false, int? CarriedRight = null)
 {
-    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, bool timed = false) =>
-        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Timed: timed);
+    public static SetRowViewModel Blank(int sessionExerciseId, bool isWarmup, SetTarget? target = null, bool timed = false, bool unilateral = false) =>
+        new(sessionExerciseId, isWarmup, null, Guid.NewGuid(), target, Timed: timed, Unilateral: unilateral);
 
-    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId, Timed: set.Seconds is not null);
+    public static SetRowViewModel For(SetEntry set) => new(set.SessionExerciseId, set.IsWarmup, set, set.ClientId, Timed: set.Seconds is not null, Unilateral: set.SessionExercise?.IsUnilateral == true || set.RepsRight != null);
 
     /// <summary>
     /// The row for a set the phone sent. Blank when that set was deleted meanwhile, or its exercise removed, so a retry
     /// from the offline queue doesn't put it back on screen.
     /// </summary>
     public static SetRowViewModel AfterLog(SetEntry set) =>
-        set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null);
+        set.DeletedAt is null && set.SessionExercise?.DeletedAt is null ? For(set) : Blank(set.SessionExerciseId, set.IsWarmup, timed: set.Seconds is not null, unilateral: set.SessionExercise?.IsUnilateral == true);
 }
 
 /// <summary>One result inside a batched set log response (<c>POST /train/sets/batch</c>).</summary>
@@ -248,7 +248,7 @@ public record ExerciseViewModel(Exercise Exercise, string? ReturnUrl);
 
 /// <summary>A custom exercise's form: new (Id null) or existing. AddTo is where a new one goes after it is made.</summary>
 /// <param name="Used">A workout or template has it, so it can be archived but not deleted.</param>
-public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false, bool IsTimed = false);
+public record CustomExerciseViewModel(int? Id, string Name, Muscle PrimaryMuscle, Equipment Equipment, IReadOnlyList<Muscle> SecondaryMuscles, (string Kind, int Id)? AddTo, bool Used = false, bool IsTimed = false, bool Bodyweight = false, bool Assisted = false, bool Unilateral = false);
 
 /// <summary>One exercise's fields in the template editor.</summary>
 public record TemplateExerciseFormViewModel(TemplateExercise Item, int DefaultWorkingSets, int DefaultRestSeconds);
@@ -279,7 +279,7 @@ public record FoodDayViewModel(
     Plate.Web.Features.Food.WeekCard? Week,
     DateOnly? TargetsStart = null,
     Plate.Web.Features.Food.DayLog? PreviousDay = null,
-    bool PhotoAvailable = false);
+    bool PhotoAvailable = false, bool ShowNotes = false, FoodDay? Notes = null);
 
 /// <summary>One food to log again (the Recent tab, typed suggestions).</summary>
 public record RecentRowModel(Plate.Web.Features.Food.RecentFood Food, DateOnly Date, Meal Meal);

@@ -133,6 +133,20 @@ public class FoodShortName
     public string? Status { get; set; }
 }
 
+/// <summary>Optional context for a local food day. Entries keep their own date and meal.</summary>
+public class FoodDay
+{
+    /// <summary>Entries eligible for historical averages, including days with a note alone.</summary>
+    public static IQueryable<FoodLogEntry> CompleteEntries(IQueryable<FoodLogEntry> entries, IQueryable<FoodDay> days) =>
+        entries.Where(e => !days.Any(d => d.UserId == e.UserId && d.Date == e.Date && d.Incomplete));
+
+    public const int MaxNoteLength = 100;
+    public string UserId { get; set; } = "";
+    public DateOnly Date { get; set; }
+    public bool Incomplete { get; set; }
+    public string? Note { get; set; }
+}
+
 /// <summary>One logged food. Totals are stored so the entry stays the same if its FoodItem changes.</summary>
 public class FoodLogEntry
 {
@@ -186,6 +200,8 @@ public class FoodLogEntry
 
     /// <summary>Set when deleted; the row is hidden and can be restored for a while (undo), then purged.</summary>
     public DateTimeOffset? DeletedAt { get; set; }
+    public Guid? UndoGroup { get; set; }
+    public Guid? SplitOrigin { get; set; }
 }
 
 /// <summary>Which food this account means by some typed words (SPEC 4, 6.1). Written on confirm, read before the ranking.</summary>

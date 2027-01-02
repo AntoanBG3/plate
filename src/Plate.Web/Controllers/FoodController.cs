@@ -61,7 +61,17 @@ public class FoodController(
 
         var week = shown == today && dayTargets is not null ? await log.WeekCardAsync(today, dayTargets, ct) : null;
         var previous = await log.DayAsync(shown.AddDays(-1), ct);
-        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct)));
+        var showNotes = (await profiles.GetAsync(ct)).HiddenFeatures.Enabled(HiddenFeatures.DayNotes);
+        return View(new FoodDayViewModel(day, today, dayTargets, week, start, previous, await parseRuns.PhotosAvailableAsync(ct),
+            showNotes, showNotes ? await log.NoteAsync(shown, ct) : null));
+    }
+
+    [HttpPost("day")]
+    public async Task<IActionResult> SaveDay(DateOnly date, string? note, bool incomplete, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        await log.SaveDayAsync(date, note, incomplete, ct);
+        return Request.Headers.ContainsKey("HX-Request") ? NoContent() : Redirect($"/food?date={date:yyyy-MM-dd}");
     }
 
     [HttpGet("add")]
@@ -159,6 +169,7 @@ public class FoodController(
         await photo.CopyToAsync(buffer, ct);
         var bytes = buffer.ToArray();
         var type = ImageSniffer.ContentType(bytes) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
+        bytes = ImageMetadata.Strip(bytes, type) ?? throw new ValidationException("Attach a photo (JPEG, PNG or WebP).");
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         var draft = await parseRuns.CreatePhotoReviewAsync(date, meal, new LabelImage(bytes, type), note is { Length: > Dictation.MaxTextLength } ? note[..Dictation.MaxTextLength] : note, ct);
         return draft.Items.Count == 0
@@ -536,6 +547,29 @@ public class FoodController(
             TempData.Undo(new LocalText(MovedTo[target]), $"/food/entries/{id}/move?meal={previous}&undo=true");
         }
         return this.BackToMeal(date, previous, fallbackOnly: true);
+    }
+
+    [HttpPost("entries/batch")]
+    [IdempotentFoodPost]
+    public async Task<IActionResult> Batch(DateOnly day, List<int> ids, string operation, DateOnly? date, Meal? meal, [FromForm] Guid requestId, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var first = await log.ApplySelectionAsync(day, ids, operation, date, meal, requestId, ct);
+        if (operation == "delete")
+        {
+            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{first}?group={requestId}");
+            return Redirect($"/food?date={day:yyyy-MM-dd}");
+        }
+        return this.BackToMeal(date!.Value, meal!.Value);
+    }
+
+    [HttpPost("entries/{id:int}/split")]
+    [IdempotentFoodPost]
+    public async Task<IActionResult> Split(int id, [FromForm] Guid requestId, CancellationToken ct)
+    {
+        var (date, meal) = await log.SplitAsync(id, recipes, requestId, ct);
+        TempData.Undo(new LocalText("Recipe split."), $"/undo/entry/{id}?group={requestId}");
+        return this.BackToMeal(date, meal, fallbackOnly: true);
     }
 
     [HttpGet("entries/{id:int}")]

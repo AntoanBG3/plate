@@ -15,6 +15,28 @@ public class WeeklyNutritionTests
     private static DaySummary Day(int daysAgo, decimal kcal, decimal protein, decimal fat, decimal? fiber = null, decimal fiberCoverage = 1) =>
         new(Today.AddDays(-daysAgo), new Totals(kcal, protein, 200, fat, fiber), new DayQuality(fiber, fiberCoverage, null, 0));
 
+    [Theory]
+    [InlineData(600)]
+    [InlineData(150)]
+    public void Marking_a_partial_day_excludes_it_from_weekly_intake_and_counts_it_as_missing(int partialKcal)
+    {
+        var entries = Enumerable.Range(1, 4).Select(n => new FoodLogEntry
+        {
+            UserId = "a", Date = Today.AddDays(-n), Kcal = n == 1 ? partialKcal : 2000,
+        }).AsQueryable();
+        var days = new FoodDay[]
+        {
+            new() { UserId = "a", Date = Today.AddDays(-1), Incomplete = true },
+            new() { UserId = "a", Date = Today.AddDays(-2), Note = "Lunch out" },
+            new() { UserId = "b", Date = Today.AddDays(-3), Incomplete = true },
+        };
+        var intake = FoodDay.CompleteEntries(entries, days.AsQueryable()).ToDictionary(e => e.Date, e => e.Kcal);
+        var week = WeeklyNutrition.Calculate(intake.Select(i => Day(Today.DayNumber - i.Key.DayNumber, i.Value, 120, 45)), Targets, Today)!;
+        (week.LoggedDays, week.Kcal).Should().Be((3, 2000m));
+        var weights = Enumerable.Range(1, 14).Select(n => new WeighIn(Today.AddDays(-n), 80)).ToArray();
+        AdaptiveMaintenance.Calculate(new(Today, 2000, null, weights, intake))!.Missing.FoodDays.Should().Be(7);
+    }
+
     [Fact]
     public void Averages_logged_days_and_counts_days_that_reached_the_minimums()
     {

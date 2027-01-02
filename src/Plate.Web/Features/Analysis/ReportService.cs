@@ -76,7 +76,8 @@ public record PeriodReport(
     PeriodStatistics Statistics,
     IReadOnlyList<FoodGroup> FoodGroups,
     TrainingTotals Training,
-    IReadOnlyList<TrainingGroup> TrainingGroups)
+    IReadOnlyList<TrainingGroup> TrainingGroups,
+    IReadOnlyList<FoodDay> Notes)
 {
     /// <summary>Eaten minus the daily need in force that day; null when either isn't known.</summary>
     public static decimal? Balance(CalorieDay day) => day is { Kcal: { } kcal, MaintenanceKcal: { } need } ? kcal - need : null;
@@ -126,7 +127,10 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
                 query.Muscle is null ? workouts.Aggregate(TimeSpan.Zero, (sum, w) => sum + w.Time) : null,
                 workouts.Sum(w => w.Sets.Count(s => !s.IsWarmup)),
                 workouts.Sum(w => Tonnage.Of(w.Sets))),
-            TrainingGroups(query.By == PeriodGrouping.Day ? PeriodGrouping.Week : query.By, first, last, workouts));
+            TrainingGroups(query.By == PeriodGrouping.Day ? PeriodGrouping.Week : query.By, first, last, workouts),
+            query.By == PeriodGrouping.Day || !profile.HiddenFeatures.Enabled(HiddenFeatures.DayNotes) ? [] :
+                await db.FoodDays.AsNoTracking().Where(d => d.Date >= first && d.Date <= last && d.Note != null && d.Note != "")
+                    .OrderBy(d => d.Date).ToListAsync(ct));
     }
 
     /// <summary>The period asked for, or the default one with the reason it can't be shown.</summary>
@@ -190,12 +194,14 @@ public class ReportService(AppDbContext db, ProfileService profiles, BodyweightS
                 s.StartedAt,
                 s.EndedAt,
                 Sets = s.Exercises.Where(e => muscle == null || e.Exercise.PrimaryMuscle == muscle)
-                    .SelectMany(e => e.Sets).Select(x => new { x.WeightKg, x.Reps, x.IsWarmup }).ToList(),
+                    .SelectMany(e => e.Sets).Select(x => new LoggedSet(x.WeightKg, x.Reps, x.IsWarmup, x.Seconds, x.Rpe, x.RepsRight,
+                    new LoadRules(x.SessionExercise.BodyweightShare, x.SessionExercise.BodyweightKg, x.SessionExercise.IsAssisted,
+                        x.SessionExercise.DumbbellLoad, x.SessionExercise.IsUnilateral))).ToList(),
             })
             .ToListAsync(ct);
         return rows
             .Select(r => new Workout(UserClock.Today(r.StartedAt, timeZoneId), WorkoutTime.Counted(r.StartedAt, r.EndedAt!.Value),
-                r.Sets.Select(x => new LoggedSet(x.WeightKg, x.Reps, x.IsWarmup)).ToList()))
+                r.Sets))
             .Where(w => w.Date >= from && w.Date <= to && (muscle is null || w.Sets.Any(s => !s.IsWarmup)))
             .ToList();
     }

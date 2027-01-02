@@ -167,6 +167,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
             (await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.Id == owned.SharedFoodId)).AddedByUserId.Should().Be(id,
                 "shared foods stay, still credited to an account that no longer exists, so others keep seeing it as another user's");
             (await db.LabelScanPhotos.IgnoreQueryFilters().AnyAsync(p => p.LabelScanId == owned.LabelScanId)).Should().BeFalse("label photos go with the account");
+            (await db.FoodDays.IgnoreQueryFilters().AnyAsync(d => d.UserId == id)).Should().BeFalse();
             (await db.FoodLogRequests.IgnoreQueryFilters().AnyAsync(r => r.UserId == id)).Should().BeFalse("request receipts go with the account");
             (await db.Recipes.IgnoreQueryFilters().AnyAsync(r => r.FoodItem.OwnerUserId == id)).Should().BeFalse("recipes go with the account");
             (await db.RecipeIngredients.IgnoreQueryFilters().AnyAsync(i => i.Recipe.FoodItem.OwnerUserId == id)).Should().BeFalse();
@@ -190,6 +191,7 @@ public class AccountCliTests(PostgresFixture fixture) : IAsyncLifetime, IClassFi
         await using var db = fixture.CreateContext(userId, connection);
         var user = new FixedCurrentUser(userId);
         db.NutritionTargetDays.Add(new NutritionTargetDay { UserId = userId, Date = new DateOnly(2026, 10, 1) });
+        db.FoodDays.Add(new FoodDay { UserId = userId, Date = new(2026, 10, 1), Note = "Lunch" });
         db.FoodLogRequests.Add(new FoodLogRequest { UserId = userId, RequestId = Guid.NewGuid(), CreatedAt = DateTimeOffset.UtcNow, Location = "/food" });
         var templates = new TemplateService(db, user, TimeProvider.System);
         var sessions = new SessionService(db, user, new ProfileLookup(db), TimeProvider.System);

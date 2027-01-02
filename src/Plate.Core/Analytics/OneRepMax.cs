@@ -20,5 +20,5 @@ public static class OneRepMax
 
     /// <summary>The best estimate among a session's working sets, or null if none qualify.</summary>
     public static decimal? Best(IEnumerable<LoggedSet> sets) =>
-        sets.Where(s => !s.IsWarmup).Select(s => Estimate(s.WeightKg, s.Reps)).Max();
+        sets.Where(s => !s.IsWarmup).Select(s => Estimate(EffectiveLoad.For(s), s.WorkingReps)).Max();
 }

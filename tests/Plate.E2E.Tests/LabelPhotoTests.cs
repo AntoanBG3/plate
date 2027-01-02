@@ -28,7 +28,8 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync(Manual);
         await phone.Page.SelectOptionAsync("#m-category", new SelectOptionValue { Label = "Напитки" });
 
-        await PickAsync(phone, "label.jpg");
+        await phone.Page.Locator("[data-label-form] [data-label-photo]").First.SetInputFilesAsync(
+            new FilePayload { Name = "label.jpg", MimeType = "image/jpeg", Buffer = Plate.Web.Tests.UploadFixtures.Read("gps.jpg") });
         await phone.Page.Locator("[data-label-form] .label-read").First.WaitForAsync();
 
         (await phone.Page.InputValueAsync("#m-category")).Should().Be("Drinks", "a label doesn't say it, so the choice stays");
@@ -55,6 +56,8 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await using var db = app.Db.CreateContext(null);
         var userId = await db.Users.Where(u => u.Email == phone.Email).Select(u => u.Id).SingleAsync();
         (await db.FoodItems.IgnoreQueryFilters().SingleAsync(f => f.AddedByUserId == userId)).Category.Should().Be(FoodCategory.Drinks);
+        var stored = await db.LabelScans.IgnoreQueryFilters().Where(s => s.UserId == userId).SelectMany(s => s.Photos).SingleAsync();
+        stored.Bytes.AsSpan().IndexOf("Exif"u8).Should().Be(-1);
         phone.ShouldHaveNoErrors();
     }
 
@@ -147,11 +150,14 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
         await phone.GoAsync(Manual);
 
         var status = await phone.Page.EvaluateAsync<int>("""
-            async () => {
+            async encoded => {
+              const jpeg = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
               const data = new FormData();
               for (let i = 0; i < 3; i++) {
                 const bytes = new Uint8Array(1_950_000);
-                bytes.set([0xFF, 0xD8, 0xFF]);
+                bytes.set(jpeg.subarray(0, 2));
+                bytes.fill(0xff, 2);
+                bytes.set(jpeg.subarray(2), bytes.length - jpeg.length + 2);
                 data.append("photo", new Blob([bytes], { type: "image/jpeg" }), `label${i}.jpg`);
                 data.append("width", "2000");
                 data.append("height", "1500");
@@ -160,7 +166,7 @@ public class LabelPhotoTests(E2EFixture app) : IClassFixture<E2EFixture>
               const r = await fetch("/food/label", { method: "POST", body: data, headers: { "RequestVerificationToken": window.gymToken(), "HX-Request": "true" } });
               return r.status;
             }
-            """);
+            """, Convert.ToBase64String(Plate.Web.Tests.UploadFixtures.Read("clean.jpg")));
 
         status.Should().Be(200);
     }

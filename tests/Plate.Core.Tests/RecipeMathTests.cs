@@ -10,6 +10,15 @@ public class RecipeMathTests
     private static readonly RecipePart Rice = new(200, new Per100g(365, 7.1m, 80, 0.7m, 1.3m, 0.2m));
     private static readonly RecipePart Chicken = new(300, new Per100g(120, 22.5m, 0, 2.6m, 0, 0.6m));
 
+    [Theory]
+    [InlineData(0, 100, 40, 60)]
+    [InlineData(400, 100, 50, 75)]
+    [InlineData(750, 100, 26.7, 40)]
+    public void Split_scales_each_stored_ingredient_to_the_eaten_portion(decimal cooked, decimal portion, decimal rice, decimal chicken)
+    {
+        RecipeMath.Split([200, 300], cooked == 0 ? null : cooked, portion).Should().Equal(rice, chicken);
+    }
+
     [Fact]
     public void Without_a_cooked_weight_the_raw_weight_is_used()
     {
