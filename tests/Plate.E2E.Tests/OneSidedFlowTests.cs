@@ -41,4 +41,28 @@ public class OneSidedFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         var set = await db.Sets.Include(x => x.SessionExercise).SingleAsync();
         (set.Reps, set.RepsRight, set.SessionExercise.IsUnilateral, set.SessionExercise.DumbbellLoad).Should().Be((12, 11, true, DumbbellLoad.Total));
     }
+
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 390)]
+    [InlineData(E2EFixture.WebKit, 320)]
+    public async Task A_change_that_waits_for_the_next_workout_says_so_in_view_and_keeps_its_exercise_open(string browser, int width)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width: width);
+        await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Arms", "Barbell curl", "Hammer curl", "Push-up", "Lateral raise"));
+        var page = phone.Page;
+        var card = page.Locator(".session-card").Nth(3);
+        await card.Locator("[data-ex-toggle]").TapAsync();
+        await phone.LogSetAsync(card.Locator(".rows.working .set-row").First, "8", "12");
+        await card.Locator(".set-row.done").WaitForAsync();
+        await card.EvaluateAsync("e => e.scrollIntoView({ block: 'start', behavior: 'instant' })");
+
+        await card.Locator("[data-menu-trigger]").TapAsync();
+        await card.Locator("[role=menuitem][hx-get*='/settings']").TapAsync();
+        await page.Locator("#dumbbell-load").SelectOptionAsync("Total");
+        await phone.NavigateByAsync(() => page.Locator("#exercise-sheet button[type=submit]").TapAsync());
+
+        await page.Locator("#toast:not([hidden])", new() { HasText = "the change starts with the next one" }).WaitForAsync(new() { Timeout = 5000 });
+        (await card.GetAttributeAsync("class")).Should().NotContain("is-folded");
+        (await card.EvaluateAsync<bool>("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }")).Should().BeTrue("the exercise just changed is in view");
+    }
 }

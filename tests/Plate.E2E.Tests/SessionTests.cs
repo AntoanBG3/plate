@@ -361,6 +361,33 @@ public class SessionTests(E2EFixture app) : IClassFixture<E2EFixture>
     }
 
     /// <summary>
+    /// The menu is longer than a card with few sets. Playwright scrolls inside a box that clips, which a finger can't, so
+    /// this asks what is really under the middle of each row.
+    /// </summary>
+    [Theory]
+    [InlineData(E2EFixture.Chromium, 320)]
+    [InlineData(E2EFixture.WebKit, 390)]
+    public async Task Every_row_of_an_exercises_menu_is_in_reach(string browser, int width)
+    {
+        await using var phone = await app.SignedInPhoneAsync(browser, width: width);
+        var page = phone.Page;
+        await phone.StartSessionAsync(await phone.CreateTemplateAsync(app, "Arms", "Barbell curl", "Lateral raise", "Push-up"));
+        var card = page.Locator(".exercise").Nth(1);
+        await card.Locator("[data-ex-toggle]").TapAsync();
+        await card.Locator("[data-menu-trigger]").TapAsync();
+        await card.Locator(".menu.is-open").WaitForAsync();
+        await phone.AnimationsDoneAsync(".menu.is-open");
+        var hidden = await card.Locator(".menu").EvaluateAsync<string[]>("""
+            menu => [...menu.querySelectorAll("[role=menuitem]")].filter(item => {
+                window.scrollTo({ top: item.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: "instant" });
+                const r = item.getBoundingClientRect();
+                return !item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+            }).map(item => item.textContent.trim())
+            """);
+        hidden.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// SPEC 7: an exercise swapped after sets are logged keeps them, the new one gets the sets left, and a set still
     /// waiting on the phone is sent before the picker opens, so it is never saved under the new exercise.
     /// </summary>

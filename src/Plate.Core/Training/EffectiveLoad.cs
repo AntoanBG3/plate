@@ -14,6 +14,13 @@ public static class EffectiveLoad
         return set.Load.IsAssisted ? Math.Max(0, body - set.WeightKg) : body + set.WeightKg;
     }
 
+    /// <summary>The set as it would have been typed the other way: 20 kg in each hand is 40 kg together.</summary>
+    public static LoggedSet CountedAs(this LoggedSet set, DumbbellLoad load) => set.Load.DumbbellLoad == load ? set : set with
+    {
+        WeightKg = load == DumbbellLoad.Total ? set.WeightKg * 2 : set.WeightKg / 2,
+        Load = set.Load with { DumbbellLoad = load },
+    };
+
     public static decimal Volume(LoggedSet set)
     {
         if (set.IsWarmup || set.Seconds != null) return 0;

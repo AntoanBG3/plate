@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Plate.Core.Domain;
 using Plate.Core.Training;
 
 namespace Plate.Core.Tests;
@@ -22,6 +23,19 @@ public class ExerciseHistoryTests
         h.Best.Should().Be(new DatedValue(Day.AddDays(1), 112));
         h.Heaviest.Should().Be(new DatedValue(Day.AddDays(2), 100));
         h.Series.Select(p => p.Value).Should().Equal(112, 100, 105);
+    }
+
+    [Fact]
+    public void Dumbbells_counted_another_way_since_compare_in_one_way_and_are_listed_as_typed()
+    {
+        static LoggedSet Dumbbells(decimal kg, DumbbellLoad load) => new(kg, 1, Load: new(DumbbellLoad: load));
+        DoneSets[] sessions = [On(2, Dumbbells(40, DumbbellLoad.Total)), On(1, Dumbbells(22, DumbbellLoad.PerHand))];
+
+        var h = ExerciseHistory.Of(sessions, false, false, Today);
+
+        h.Heaviest.Should().Be(new DatedValue(Day.AddDays(1), 44), "the last workout counted them together");
+        h.Sessions.Should().Equal(sessions);
+        ExerciseHistory.Of(sessions, false, false, Today, DumbbellLoad.PerHand).Series.Select(p => p.Value).Should().Equal(22, 20);
     }
 
     [Fact]

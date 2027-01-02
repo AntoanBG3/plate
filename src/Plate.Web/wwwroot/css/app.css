@@ -82,7 +82,7 @@ body.no-tabs .page { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-
     border-bottom: 0.5px solid transparent;
     transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
 }
-.topbar.is-compact {
+.topbar:is(.is-compact, .is-covering) {
     background: var(--material);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
@@ -606,9 +606,14 @@ body.sheet-open .toast { z-index: 78; bottom: calc(env(safe-area-inset-bottom) +
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary .row-chevron { flex: none; transition: transform var(--dur-small) var(--ease-out); }
 .fold[open] > summary .row-chevron { transform: rotate(90deg); }
-.fd-fits { margin-top: var(--s-3); }
-.fd-fits .fd-meta > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Food suggestions: as far from the totals as from the meals, and with an icon, so it doesn't read as one of the meals. */
+.fd-fits { margin-top: var(--s-6); }
+.fd-fits > summary { gap: var(--s-3); }
+.fd-fits-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); }
+.fd-fits[open] .fd-fits-names, .fd-fits:not([open]) .fd-fits-left { display: none; }
+.fd-fits-names { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-fits-list { margin: var(--s-3) calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); border-top: 0.5px solid var(--separator); }
+.fd-fits-list .row-title { font-size: var(--text-subhead); line-height: 1.3333; font-weight: var(--weight-regular); }
 
 /* Meals: one card each, name and one meta line, kcal, then + (always there, so every kcal ends at the same x). */
 .fd-meals { margin-top: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
@@ -841,7 +846,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .session-progress { height: 6px; margin-top: var(--s-2); border-radius: 3px; background: var(--meter-track); overflow: hidden; }
 .session-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur-small) var(--ease-out); }
 .exercise { margin-top: var(--s-6); scroll-margin-top: 60px; }
-.ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+/* Not clipped: the card's menu is longer than a card with few sets. */
+.ex-card { --set-cols: 1.6rem minmax(0, 1fr) 76px 64px 44px; margin-top: var(--s-3); background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
 .session-card.is-foldable:not(.is-folded) { box-shadow: var(--shadow-card), 0 0 0 1.5px var(--accent-soft); }
 .ex-fold { display: none; width: 100%; min-height: 68px; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); text-align: left; color: inherit; }
 .session-card.is-folded .ex-fold { display: flex; }
@@ -857,6 +863,7 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 }
 .session-card.is-complete .ex-badge { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .superset-card { border-left: 3px solid var(--accent); }
+.superset-card .ss-banner { border-radius: calc(var(--r-lg) - 3px) var(--r-lg) 0 0; }
 .superset-member { margin-top: 0; border-top: 1px solid var(--separator); }
 .ss-banner { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); font-size: var(--text-caption); color: var(--label-2); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .ss-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--weight-semibold); font-size: var(--text-caption); letter-spacing: 0.02em; }

@@ -48,6 +48,15 @@ public class EntryActionFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
         const string Middle = "e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }";
         (await page.Locator(".fd-step").First.EvaluateAsync<double>(Middle)).Should().BeApproximately(
             await page.Locator("h1").EvaluateAsync<double>(Middle), 1, "the arrows are level with the day's name");
+        const string Clear = "() => getComputedStyle(document.querySelector('.topbar')).backgroundColor === 'rgba(0, 0, 0, 0)'";
+        (await page.EvaluateAsync<bool>(Clear)).Should().BeTrue("nothing is under the bar yet");
+        // The date and the arrows are under the bar now, and the day's name still shows.
+        await page.EvaluateAsync("window.scrollTo(0, 45)");
+        await page.WaitForFunctionAsync("() => document.querySelector('.topbar.is-covering:not(.is-compact)')");
+        await phone.AnimationsDoneAsync(".topbar");
+        (await page.EvaluateAsync<bool>(Clear)).Should().BeFalse("Select isn't drawn over the arrows");
+        await page.EvaluateAsync("window.scrollTo(0, 0)");
+        await page.WaitForFunctionAsync("() => !document.querySelector('.topbar.is-covering')");
         await page.EvaluateAsync("window.scrollTo(0, document.documentElement.scrollHeight)");
         await page.WaitForFunctionAsync("() => document.querySelector('.topbar.is-compact')");
         var select = page.Locator("[data-select-entries]");

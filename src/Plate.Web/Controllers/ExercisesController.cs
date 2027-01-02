@@ -24,12 +24,14 @@ public class ExercisesController(ExerciseService exercises, ExerciseSettingsServ
 
     /// <summary>What the account did with it before, loaded into the exercise sheet over a running workout.</summary>
     /// <param name="oneSided">As the card counts it; workouts done the other way have a history of their own.</param>
+    /// <param name="load">As the card counts dumbbells, so the best weights are in what gets typed there.</param>
     [HttpGet("{id:int}/history")]
-    public async Task<IActionResult> History(int id, bool? oneSided, CancellationToken ct)
+    public async Task<IActionResult> History(int id, bool? oneSided, Plate.Core.Domain.DumbbellLoad? load, CancellationToken ct)
     {
+        if (!ModelState.IsValid) return BadRequest();
         var exercise = await exercises.GetAsync(id, ct);
         var profile = await profiles.GetAsync(ct);
-        var (history, otherWay) = await analytics.HistoryAsync(exercise, oneSided, ct);
+        var (history, otherWay) = await analytics.HistoryAsync(exercise, oneSided, load, ct);
         var increment = (await settings.GetAsync(id, ct))?.WeightIncrementKg ?? profile.DefaultWeightIncrementKg;
         return PartialView("_History", new ExerciseHistoryViewModel(exercise, history, await profiles.TodayAsync(ct), profile.TrackRpe, increment, otherWay));
     }
@@ -47,11 +49,15 @@ public class ExercisesController(ExerciseService exercises, ExerciseSettingsServ
     public async Task<IActionResult> Save(int id, string? note, decimal? barWeightKg, decimal? weightIncrementKg, Plate.Core.Domain.DumbbellLoad? dumbbellLoad, bool? oneSided, string? returnUrl, CancellationToken ct)
     {
         await settings.SaveAsync(id, note, barWeightKg, weightIncrementKg, ct, dumbbellLoad, oneSided);
-        if (!await sessions.ApplySidesAsync(id, ct))
+        var (applied, slot) = await sessions.ApplyCountingAsync(id, ct);
+        if (!applied)
         {
-            TempData.Notice(new LocalText("This workout already has sets of it, so the change starts with the next one."));
+            TempData.Info(new LocalText("This workout already has sets of it, so the change starts with the next one."));
         }
 
-        return Redirect(Url.SafeReturnUrl(returnUrl));
+        var back = Url.SafeReturnUrl(returnUrl);
+        // Back in the workout, its card is the one that stays open.
+        if (slot is not null && back.StartsWith("/train/sessions/", StringComparison.Ordinal)) TempData.Focus($"ex-{slot}");
+        return Redirect(back);
     }
 }
