@@ -14,6 +14,8 @@ public static class ExerciseSeed
                 "Pull-up" or "Neutral-grip pull-up" or "Chin-up" or "Dip" or "Hanging leg raise" or "Hanging knee raise"
                     or "Assisted pull-up" or "Assisted dip" => 1m,
                 "Push-up" => .64m,
+                // An estimate: the feet carry the rest, and no measurement was found (SPEC 5.2).
+                "Bench dip" => .65m,
                 _ => null,
             },
             IsAssisted = name is "Assisted pull-up" or "Assisted dip",

@@ -46,4 +46,42 @@ public class LoadMigrationTests(PostgresFixture fixture) : IClassFixture<Postgre
         (await reports.GetAsync(query, default)).Training.TonnageKg.Should().Be(1520);
         (await db.Sets.SumAsync(s => s.WeightKg)).Should().Be(35);
     }
+
+    [Fact]
+    public async Task Bench_dips_already_logged_count_their_share_of_the_bodyweight_of_that_day()
+    {
+        var connection = await fixture.CopyDatabaseAsync();
+        await using var db = fixture.CreateContext("a", connection);
+        db.Users.Add(new AppUser { Id = "a", UserName = "a@test" });
+        db.Profiles.Add(new UserProfile { UserId = "a" });
+        var day = new DateOnly(2026, 8, 1);
+        db.Bodyweights.AddRange(new BodyweightEntry { UserId = "a", Date = day, WeightKg = 80 },
+            new BodyweightEntry { UserId = "a", Date = day.AddDays(1), WeightKg = 90 });
+        var own = new Exercise { Name = "Bench dip", Equipment = Equipment.Bodyweight, PrimaryMuscle = Muscle.Triceps, OwnerUserId = "a" };
+        db.Exercises.Add(own);
+        await db.SaveChangesAsync();
+        var shared = await db.Exercises.SingleAsync(e => e.Name == "Bench dip" && e.OwnerUserId == null);
+        shared.BodyweightShare.Should().Be(.65m, "a new library has the same share as a migrated one");
+        var start = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+        SessionExercise Done(int exercise, int order) => new()
+        {
+            ExerciseId = exercise,
+            SortOrder = order,
+            Sets = [new SetEntry { ClientId = Guid.NewGuid(), WeightKg = 5, Reps = 10, CompletedAt = start }],
+        };
+        db.Sessions.Add(new WorkoutSession { UserId = "a", StartedAt = start, EndedAt = start.AddHours(1), Exercises = [Done(shared.Id, 0), Done(own.Id, 1)] });
+        await db.SaveChangesAsync();
+
+        db.ChangeTracker.Clear();
+        await db.GetService<IMigrator>().MigrateAsync("ExerciseOneSided");
+        (await db.Exercises.AsNoTracking().SingleAsync(e => e.Id == shared.Id)).BodyweightShare.Should().BeNull();
+        await db.Database.MigrateAsync();
+
+        (await db.Exercises.AsNoTracking().SingleAsync(e => e.Id == shared.Id)).BodyweightShare.Should().Be(.65m);
+        var logged = await db.SessionExercises.AsNoTracking().OrderBy(e => e.SortOrder).ToListAsync();
+        logged.Select(e => (e.BodyweightShare, e.BodyweightKg)).Should().Equal((.65m, 80m), (null, null));
+        var body = new BodyweightService(db, new FixedCurrentUser("a"));
+        var reports = new ReportService(db, new ProfileService(db, TimeProvider.System), body, new BodyAnalytics(db, body));
+        (await reports.GetAsync(new ReportQuery(day, day), default)).Training.TonnageKg.Should().Be(10 * (.65m * 80 + 5) + 10 * 5);
+    }
 }
