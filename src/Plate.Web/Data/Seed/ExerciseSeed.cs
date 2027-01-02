@@ -140,6 +140,7 @@ public static class ExerciseSeed
         // Abs
         E("Hanging leg raise", Bodyweight, Abs),
         E("Cable crunch", Cable, Abs),
+        E("Machine crunch", Machine, Abs),
         Timed(E("Plank", Bodyweight, Abs)),
         E("Crunch", Bodyweight, Abs),
         E("Hanging knee raise", Bodyweight, Abs),
