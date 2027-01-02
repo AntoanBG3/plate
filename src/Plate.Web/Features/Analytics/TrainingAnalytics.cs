@@ -81,7 +81,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
 
             var previous = earlier
                 .Where(s => s.ExerciseId == group.Key)
-                .Select(s => OneRepMax.Estimate(EffectiveLoad.For(s.Set), s.Set.WorkingReps))
+                .Select(s => OneRepMax.Estimate(EffectiveLoad.For(s.Set), s.Set.WorkingReps, s.Set.Rpe))
                 .Max();
 
             // The first time an exercise is done is not a record, just a baseline.
@@ -174,7 +174,7 @@ public class TrainingAnalytics(AppDbContext db, TimeProvider time)
             .OrderByDescending(g => g.Key.StartedAt).ThenByDescending(g => g.Key.SessionId)
             .Select(g => new DoneSets(Plate.Core.Time.UserClock.Today(g.Key.StartedAt, zone), g.Select(r => r.Set).ToList()))
             .ToList();
-        return ExerciseHistory.Of(sessions, exercise.IsTimed, exercise.IsAssisted);
+        return ExerciseHistory.Of(sessions, exercise.IsTimed, exercise.IsAssisted, Plate.Core.Time.UserClock.Today(time.GetUtcNow(), zone));
     }
 
     /// <summary>Working sets per muscle for this ISO week and the one before, in the user's time zone.</summary>

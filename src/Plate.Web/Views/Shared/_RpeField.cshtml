@@ -1,11 +1,14 @@
 @model decimal?
+@{
+    // The values are RPE on either scale, so a rating waiting in the queue or a draft means the same after a change.
+    var scale = Context.Preferences().Effort;
+}
 <label class="set-field set-rpe">
-    <select name="rpe" aria-label="@L["RPE"]" autocomplete="off">
+    <select name="rpe" aria-label="@(scale == EffortScale.Rir ? L["RIR"] : L["RPE"])" autocomplete="off">
         <option value="">–</option>
-        @for (var r = 10m; r >= 5m; r -= 0.5m)
+        @for (var r = Plate.Core.Training.Effort.Hardest; r >= Plate.Core.Training.Effort.Easiest; r -= Plate.Core.Training.Effort.Step)
         {
-            var value = r.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-            <option value="@value" selected="@(Model == r)">@value</option>
+            <option value="@Format.Rating(EffortScale.Rpe, r)" selected="@(Model == r)">@Format.Rating(scale, r)</option>
         }
     </select>
 </label>

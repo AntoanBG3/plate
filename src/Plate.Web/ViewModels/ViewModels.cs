@@ -205,7 +205,13 @@ public record ExerciseCardViewModel(
 }
 
 /// <summary>The exercise sheet inside a workout: what was done before (SPEC 7).</summary>
-public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe);
+public record ExerciseHistoryViewModel(Exercise Exercise, ExerciseHistory History, DateOnly Today, bool ShowRpe, decimal IncrementKg)
+{
+    /// <summary>Only where the estimate is of the weight entered: with bodyweight or a counterweight in it, or for a hold, it isn't.</summary>
+    public IReadOnlyList<LoadRow> Loads =>
+        History.RecentBest is { } best && Exercise is { IsTimed: false, IsAssisted: false, BodyweightShare: null } && Exercise.Equipment != Equipment.Bodyweight
+            ? LoadTable.For(best.Value, IncrementKg) : [];
+}
 
 /// <param name="FirstTimes">Exercises done for the first time: a baseline, listed apart from the records.</param>
 public record SummaryViewModel(SessionSummary Summary, IReadOnlyList<PersonalRecord> Records, IReadOnlyList<PersonalRecord> FirstTimes);

@@ -9,7 +9,7 @@ namespace Plate.Web.Tests;
 /// <summary>The exercise's history, opened over a running workout (SPEC 7).</summary>
 public class ExerciseHistoryPageTests(AppFixture host) : IClassFixture<AppFixture>
 {
-    private static async Task<string> TextAsync(HttpClient client, string path) => WebUtility.HtmlDecode(await client.GetStringAsync(path));
+    private static async Task<string> TextAsync(HttpClient client, string path) => WebUtility.HtmlDecode(await client.GetStringAsync(path)).Replace('\u00a0', ' ');
 
     private static IEnumerable<string> Sessions(string html) =>
         Regex.Matches(html, "row-sub\">[^<]*</span>\\s*<span class=\"num\">([^<]*)</span>").Select(m => m.Groups[1].Value);

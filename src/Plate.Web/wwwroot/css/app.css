@@ -878,8 +878,11 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 /* On a narrow phone the chart gives way, not the number. */
 .ex-history .row-main { min-width: min-content; }
 .ex-history .spark { flex: 0 1 128px; min-width: 0; margin-right: 3px; }
-.ex-history-row { align-items: baseline; font-size: var(--text-subhead); }
-.ex-history-row .row-sub { flex: none; min-width: 5.5em; margin: 0; }
+.ex-loads { margin-top: var(--s-3); }
+.ex-loads > summary { padding-block: var(--s-2); }
+.ex-loads .footnote { display: block; }
+:is(.ex-history-row, .ex-load) { align-items: baseline; font-size: var(--text-subhead); }
+:is(.ex-history-row, .ex-load) .row-sub { flex: none; min-width: 5.5em; margin: 0; }
 .ex-history-row .num { min-width: 0; overflow-wrap: anywhere; }
 .ex-card .ex-head { padding: var(--s-3) var(--s-2) var(--s-3) var(--s-4); }
 .ex-card .ex-head > div:first-child { padding-top: var(--s-1); }
@@ -899,7 +902,8 @@ form.is-busy + .thinking, form.is-busy .thinking { display: flex; }
 .plate-choices-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .plate-choices-grid .plate-choice span { width: 100%; min-width: 0; padding: 0 var(--s-1); }
 /* When to remind is asked only while the reminder is on. */
-.list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when] { display: none; }
+.list:has([name="weighInReminder"][type="checkbox"]:not(:checked)) [data-reminder-when],
+.list:has([name="trackRpe"]:not(:checked)) .effort-scale { display: none; }
 .day-choices { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
 .plate-choice { position: relative; display: inline-flex; }
 .plate-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; }

@@ -46,7 +46,7 @@
             @if (Model.LastTime is { Count: > 0 } lastTime)
             {
                 @* The Last column says the same per set; on a phone narrower than 360 px there is no room for it. *@
-                <p class="ex-meta ex-last-line num" data-last-time>@L["Last time: {0}", string.Join(" · ", lastTime.Select(s => Format.Set(s, Model.ShowRpe)))]</p>
+                <p class="ex-meta ex-last-line num" data-last-time>@L["Last time: {0}", Format.Sets(lastTime, Model.ShowRpe ? Context.Preferences().Effort : null)]</p>
             }
             else if (Model.IsActive && Model.Suggestion is null && working.Count == 0)
             {
@@ -106,7 +106,7 @@
             {
                 <span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span>
             }
-            @if (Model.ShowRpe) { <span class="set-rpe">@L["RPE"]</span> }<span></span></div>
+            @if (Model.ShowRpe) { <span class="set-rpe">@(Context.Preferences().Effort == EffortScale.Rir ? L["RIR"] : L["RPE"])</span> }<span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {

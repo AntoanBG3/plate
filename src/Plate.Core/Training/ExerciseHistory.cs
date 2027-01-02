@@ -12,13 +12,15 @@ public record DatedValue(DateOnly Date, decimal Value);
 /// <param name="Heaviest">The heaviest weight used, or the least help on an assisted exercise; null when no weight was.</param>
 /// <param name="Series">The best of each of the last sessions that have one, oldest first.</param>
 /// <param name="Sessions">The last sessions, newest first.</param>
-public record ExerciseHistory(DatedValue? Best, DatedValue? Heaviest, IReadOnlyList<DatedValue> Series, IReadOnlyList<DoneSets> Sessions)
+/// <param name="RecentBest">As <paramref name="Best"/>, but of the last <see cref="RecentDays"/> days: what the account can do now.</param>
+public record ExerciseHistory(DatedValue? Best, DatedValue? Heaviest, IReadOnlyList<DatedValue> Series, IReadOnlyList<DoneSets> Sessions, DatedValue? RecentBest = null)
 {
     public const int SeriesCount = 10;
     public const int SessionCount = 8;
+    public const int RecentDays = 90;
 
     /// <param name="sessions">Newest first.</param>
-    public static ExerciseHistory Of(IReadOnlyList<DoneSets> sessions, bool timed, bool assisted)
+    public static ExerciseHistory Of(IReadOnlyList<DoneSets> sessions, bool timed, bool assisted, DateOnly today)
     {
         // An own exercise can change between repetitions and time; sets of the other kind are listed but not compared.
         var oldestFirst = sessions.Reverse()
@@ -37,6 +39,7 @@ public record ExerciseHistory(DatedValue? Best, DatedValue? Heaviest, IReadOnlyL
             bests.MaxBy(b => b.Value),
             assisted ? weights.MinBy(w => w.Value) : weights.MaxBy(w => w.Value),
             bests.TakeLast(SeriesCount).ToList(),
-            sessions.Take(SessionCount).ToList());
+            sessions.Take(SessionCount).ToList(),
+            bests.Where(b => b.Date > today.AddDays(-RecentDays)).MaxBy(b => b.Value));
     }
 }

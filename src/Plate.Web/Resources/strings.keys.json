@@ -447,7 +447,7 @@
   "Added: {0}": [
     "src/Plate.Web/Controllers/FoodController.cs"
   ],
-  "Adds an optional field to every set for how hard it was, from 5 to 10. 10 means you couldn't do another rep, 8 that you had two left. It doesn't change the suggested weights.": [
+  "Adds an optional field to every set for how hard it was. RPE goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. RIR is the reps you had left, from 0 to 5.": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Admin": [
@@ -485,6 +485,9 @@
     "src/Plate.Web/Views/Progress/Index.cshtml"
   ],
   "All sets held {0} s. Add weight or pick a harder variation": [
+    "src/Plate.Core/Training/Progression.cs"
+  ],
+  "All sets hit {0} with reps to spare, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
   "All sets hit {0}, +{1} kg": [
@@ -1690,6 +1693,9 @@
     "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml",
     "src/Plate.Web/Views/OwnFoods/Edit.cshtml"
   ],
+  "From your best in the last {0} days: {1} kg": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
+  ],
   "From your earlier logs": [
     "src/Plate.Web/Views/Analysis/Index.cshtml"
   ],
@@ -1839,6 +1845,9 @@
     "src/Plate.Web/Views/Train/History.cshtml",
     "src/Plate.Web/Views/Train/Index.cshtml",
     "src/Plate.Web/Views/Train/Session.cshtml"
+  ],
+  "Hit {0} at the top weight with reps to spare, +{1} kg": [
+    "src/Plate.Core/Training/Progression.cs"
   ],
   "Hit {0} at the top weight, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
@@ -3061,7 +3070,13 @@
   "R": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
+  "RIR": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
+    "src/Plate.Web/Views/Shared/_RpeField.cshtml"
+  ],
   "RPE": [
+    "src/Plate.Web/Views/Settings/Training.cshtml",
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml",
     "src/Plate.Web/Views/Shared/_RpeField.cshtml"
   ],
@@ -3087,6 +3102,9 @@
   ],
   "Rate sets (RPE)": [
     "src/Plate.Core/Domain/FeatureSwitches.cs",
+    "src/Plate.Web/Views/Settings/Training.cshtml"
+  ],
+  "Rated sets make the estimated 1RM more accurate. When every set reaches the top of its range with 3 or more reps left, the next workout can suggest twice the weight increase.": [
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Reached {0} reps without help": [
@@ -3386,6 +3404,9 @@
   "Saving…": [
     "src/Plate.Web/Views/Shared/_AutosaveStatus.cshtml",
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
+  ],
+  "Scale": [
+    "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
   "Scan a barcode": [
     "src/Plate.Web/Views/Food/Add.cshtml",
@@ -4654,6 +4675,9 @@
   ],
   "Weight when cooked": [
     "src/Plate.Web/Views/Recipes/Recipe.cshtml"
+  ],
+  "Weights by reps": [
+    "src/Plate.Web/Views/Exercises/_History.cshtml"
   ],
   "Welcome": [
     "src/Plate.Web/Views/Onboarding/Index.cshtml"

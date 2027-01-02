@@ -30,7 +30,7 @@ public class ExerciseHistoryFlowTests(E2EFixture app) : IClassFixture<E2EFixture
         await phone.AnimationsDoneAsync("#exercise-sheet .sheet-panel");
 
         (await sheet.Locator(".ex-history-row").CountAsync()).Should().Be(8);
-        (await sheet.Locator(".ex-history-row .num").First.InnerTextAsync()).Should().StartWith("91 × 5", "the running workout isn't history yet");
+        (await sheet.Locator(".ex-history-row .num").First.InnerTextAsync()).Should().StartWith("91\u00a0×\u00a05", "the running workout isn't history yet");
         (await sheet.Locator("svg.spark circle").CountAsync()).Should().Be(10);
         (await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth")).Should().BeTrue();
         await sheet.Locator("[data-sheet-close]").TapAsync();

@@ -18,7 +18,7 @@ Open **Train** and pick a starting plan, create a template, or start a freestyle
 
 - **Choose a weight.** Each exercise shows your last sets alongside the suggested weight and reps. For example, with three sets of 6–10 reps, Plate suggests adding reps until all three reach 10, then increasing the load. See the [progression rules](../SPEC.md#51-progression-double-progression) for mixed weights and deloads.
 - **Log the set.** Change the suggested numbers if needed and tap the circle. For a timed exercise such as a plank, start the timer and tap to record the elapsed seconds. You can edit a set after logging it.
-- **Rest between sets.** The timer shows the next set. For a superset, it starts after the round. Change the default rest time or turn on perceived effort ratings (RPE) in **Settings → Training**.
+- **Rest between sets.** The timer shows the next set. For a superset, it starts after the round. Change the default rest time or turn on effort ratings (RPE, or reps in reserve) in **Settings → Training**.
 - **Calculate plates.** Set your bar weight and available plates in **Settings → Training**. Use **Plates** on a barbell exercise to see what goes on each side. You can override the bar weight for a particular exercise.
 
 Finish the workout to see new records. Add a note to a template workout and Plate will show it the next time you use that template. If you only track food, you can hide the workout section on **Today** in **Settings → Training**.

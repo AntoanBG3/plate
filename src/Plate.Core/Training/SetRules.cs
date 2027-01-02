@@ -32,7 +32,7 @@ public static class SetRules
             return new LocalText("Reps must be between 0 and {0}.", MaxReps);
         }
 
-        if (rpe is { } r && (r < 5 || r > 10 || r * 2 != decimal.Truncate(r * 2)))
+        if (rpe is { } r && (r < Effort.Easiest || r > Effort.Hardest || r % Effort.Step != 0))
         {
             return "RPE must be between 5 and 10 in steps of 0.5.";
         }

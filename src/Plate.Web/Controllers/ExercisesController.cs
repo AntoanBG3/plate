@@ -26,7 +26,9 @@ public class ExercisesController(ExerciseService exercises, ExerciseSettingsServ
     {
         var exercise = await exercises.GetAsync(id, ct);
         var profile = await profiles.GetAsync(ct);
-        return PartialView("_History", new ExerciseHistoryViewModel(exercise, await analytics.HistoryAsync(exercise, ct), await profiles.TodayAsync(ct), profile.TrackRpe));
+        var history = await analytics.HistoryAsync(exercise, ct);
+        var increment = (await settings.GetAsync(id, ct))?.WeightIncrementKg ?? profile.DefaultWeightIncrementKg;
+        return PartialView("_History", new ExerciseHistoryViewModel(exercise, history, await profiles.TodayAsync(ct), profile.TrackRpe, increment));
     }
 
     /// <summary>The exercise settings form (note, weight increase, bar), loaded into the exercise sheet.</summary>

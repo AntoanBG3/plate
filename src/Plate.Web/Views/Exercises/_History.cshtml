@@ -45,13 +45,23 @@ else
             </div>
         }
     </div>
+    @if (Model.Loads is { Count: > 0 } loads)
+    {
+        <details class="list fold ex-loads">
+            <summary><span class="row-main">@L["Weights by reps"]<span class="footnote">@L["From your best in the last {0} days: {1} kg", Plate.Core.Training.ExerciseHistory.RecentDays, h.RecentBest!.Value.Kg(1)]</span></span>@Ui.Icon("chevron", "row-chevron")</summary>
+            @foreach (var load in loads)
+            {
+                <div class="row ex-load num"><span class="row-sub">@load.Percent%</span><span>@load.WeightKg.Kg() × @load.Reps</span></div>
+            }
+        </details>
+    }
     <h3 class="section-header ex-history-head">@L["Last workouts"]</h3>
     <div class="list">
         @foreach (var session in h.Sessions)
         {
             <div class="row ex-history-row">
                 <span class="row-sub">@Day(session.Date)</span>
-                <span class="num">@string.Join(" · ", session.Sets.Select(s => Format.Set(s, Model.ShowRpe)))</span>
+                <span class="num">@Format.Sets(session.Sets, Model.ShowRpe ? Context.Preferences().Effort : null)</span>
             </div>
         }
     </div>

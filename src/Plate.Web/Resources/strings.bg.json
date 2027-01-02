@@ -1465,7 +1465,8 @@
   "Held for time": "Задържане за време",
   "Effort": "Усилие",
   "Rate sets (RPE)": "Оценявай сериите (RPE)",
-  "Adds an optional field to every set for how hard it was, from 5 to 10. 10 means you couldn't do another rep, 8 that you had two left. It doesn't change the suggested weights.": "Добавя към всяка серия поле по желание колко тежка е била, от 5 до 10. 10 значи, че не можеш да направиш нито едно повторение повече, 8 – че са ти оставали две. Не променя предложените тегла.",
+  "Adds an optional field to every set for how hard it was. RPE goes from 5 to 10: 10 means you couldn't do another rep, 8 that you had two left. RIR is the reps you had left, from 0 to 5.": "Добавя към всяка серия поле по желание колко тежка е била. RPE е от 5 до 10: 10 значи, че не можеш да направиш нито едно повторение повече, 8 – че са ти оставали две. RIR е колко повторения са ти оставали, от 0 до 5.",
+  "Rated sets make the estimated 1RM more accurate. When every set reaches the top of its range with 3 or more reps left, the next workout can suggest twice the weight increase.": "С оценени серии прогнозният максимум (1ПМ) е по-точен. Когато всички серии стигнат горната граница с поне 3 повторения в запас, следващата тренировка може да предложи двойно по-голямо увеличение.",
   "RPE": "RPE",
   "Seconds": "Секунди",
   "seconds": "сек.",
@@ -1597,5 +1598,11 @@
   "Least help": "Най-малко помощ",
   "Longest hold": "Най-дълго задържане",
   "No finished workouts with this exercise yet.": "Още нямаш завършена тренировка с това упражнение.",
-  "The best of each of the last {0} workouts": "Най-доброто от всяка от последните {0} тренировки"
+  "The best of each of the last {0} workouts": "Най-доброто от всяка от последните {0} тренировки",
+  "Scale": "Скала",
+  "RIR": "RIR",
+  "All sets hit {0} with reps to spare, +{1} kg": "Всички серии достигнаха {0} с повторения в запас, +{1} кг",
+  "Hit {0} at the top weight with reps to spare, +{1} kg": "Достигна {0} с най-голямото тегло и повторения в запас, +{1} кг",
+  "Weights by reps": "Тегла според повторенията",
+  "From your best in the last {0} days: {1} kg": "Според най-доброто ти от последните {0} дни: {1} кг"
 }

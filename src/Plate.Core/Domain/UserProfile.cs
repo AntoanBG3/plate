@@ -82,6 +82,8 @@ public class UserProfile
         set => HiddenFeatures = HiddenFeatures.With(HiddenFeatures.RateSets, value);
     }
 
+    public EffortScale EffortScale { get; set; } = EffortScale.Rpe;
+
     /// <summary>
     /// Whether Today suggests workouts (SPEC 7). Off for people who don't train with the app; one in progress or finished
     /// today shows either way.
