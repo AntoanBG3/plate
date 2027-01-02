@@ -122,11 +122,11 @@ public class ListLineTests(E2EFixture app) : IClassFixture<E2EFixture>
         // The sheets of a running workout.
         await phone.StartSessionAsync(template);
         await CheckAsync(phone, "a workout");
-        foreach (var sheet in new[] { "exercise", "plates" })
+        foreach (var (sheet, from) in new[] { ("exercise", "[hx-get*='/settings']"), ("plates", "") })
         {
             // The exercise's settings are in its menu, which a script's click needn't open.
-            await phone.Page.EvaluateAsync($"() => document.querySelector('main [data-sheet-open={sheet}-sheet]').click()");
-            await phone.Page.Locator($"#{sheet}-sheet :is(.list, .plate-stack)").First.WaitForAsync();
+            await phone.Page.EvaluateAsync($"() => document.querySelector(\"main [data-sheet-open={sheet}-sheet]{from}\").click()");
+            await phone.Page.Locator($"#{sheet}-sheet :is(.list, .barbell)").First.WaitForAsync();
             await phone.AnimationsDoneAsync($"#{sheet}-sheet");
             await CheckAsync(phone, $"the {sheet} sheet");
             await phone.Page.ReloadAsync();

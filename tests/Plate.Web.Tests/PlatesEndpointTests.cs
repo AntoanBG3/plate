@@ -33,7 +33,8 @@ public class PlatesEndpointTests(AppFixture host) : IClassFixture<AppFixture>
 
         var html = await client.GetStringAsync($"/train/session-exercises/{id}/plates?weight=100");
 
-        html.Should().Contain("data-plate=\"25\"").And.Contain("data-plate=\"15\"").And.Contain("data-total=\"100\"");
+        foreach (var plate in new[] { "25", "15" }) System.Text.RegularExpressions.Regex.Count(html, $"data-plate=\"{plate}\"").Should().Be(2, "one on each side");
+        html.Should().Contain("data-total=\"100\"").And.Contain("aria-label=\"Per side: 25 &#x2B; 15\"");
     }
 
     [Fact]
