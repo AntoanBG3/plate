@@ -19,30 +19,30 @@ public class UndoService(AppDbContext db, TimeProvider time)
 
     private static readonly string[] SoftDelete = [AppDbContext.SoftDeleteFilter];
 
-    public async Task RestoreAsync(UndoKind kind, int id, CancellationToken ct)
+    public async Task RestoreAsync(UndoKind kind, int id, CancellationToken ct, Guid? expectedGroup = null)
     {
         switch (kind)
         {
             case UndoKind.Entry:
                 var entry = await db.FoodLog.IgnoreQueryFilters(SoftDelete).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException();
-                if (Restorable(entry.DeletedAt))
+                // A late tap or retry must not undo a later deletion of the same entry.
+                if (entry.UndoGroup != expectedGroup || !Restorable(entry.DeletedAt)) return;
+                if (expectedGroup is { } group)
                 {
-                    if (entry.UndoGroup is { } group)
+                    var all = db.FoodLog.IgnoreQueryFilters(SoftDelete);
+                    await using var tx = await db.Database.BeginTransactionAsync(ct);
+                    var restored = await all.Where(e => e.UndoGroup == group)
+                        .ExecuteUpdateAsync(p => p.SetProperty(e => e.DeletedAt, (DateTimeOffset?)null)
+                            .SetProperty(e => e.UndoGroup, (Guid?)null), ct);
+                    if (restored > 0)
                     {
-                        var deleted = await db.FoodLog.IgnoreQueryFilters(SoftDelete)
-                            .Where(e => e.UndoGroup == group).ToListAsync(ct);
-                        foreach (var original in deleted)
-                        {
-                            original.DeletedAt = null;
-                            original.UndoGroup = null;
-                        }
                         // A split replaces one entry with ingredients. A bulk deletion has no replacements.
-                        db.FoodLog.RemoveRange(await db.FoodLog.IgnoreQueryFilters(SoftDelete)
-                            .Where(e => e.SplitOrigin == group).ToListAsync(ct));
+                        await all.Where(e => e.SplitOrigin == group).ExecuteDeleteAsync(ct);
                     }
-                    else entry.DeletedAt = null;
+                    await tx.CommitAsync(ct);
+                    return;
                 }
-
+                entry.DeletedAt = null;
                 break;
 
             case UndoKind.Set:

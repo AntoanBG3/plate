@@ -1424,7 +1424,8 @@
   ],
   "Entry deleted.": [
     "extra",
-    "src/Plate.Web/Controllers/FoodController.cs"
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "Equipment": [
     "src/Plate.Web/Views/Exercises/Index.cshtml",
@@ -1806,11 +1807,11 @@
   "Hit {0} at the top weight, +{1} kg": [
     "src/Plate.Core/Training/Progression.cs"
   ],
-  "Hold a dumbbell at each side and take a long step forward. Lower yourself until the back knee almost touches the floor and push back up.": [
-    "exercise"
   "Hit {0} with the least help, −{1} kg of help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Hold a dumbbell at each side and take a long step forward. Lower yourself until the back knee almost touches the floor and push back up.": [
+    "exercise"
   ],
   "Hold a dumbbell at each side with straight arms. Lift your shoulders straight up towards your ears, pause and lower them.": [
     "exercise"
@@ -2702,11 +2703,11 @@
   "Only {0} of {1} sets last time. Hold {2} s on each": [
     "src/Plate.Core/Training/Progression.cs"
   ],
-  "Open Food Facts": [
-    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
   "Only {0} of {1} sets last time. Keep {2} kg of help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Open Food Facts": [
+    "src/Plate.Web/Views/Food/_ReviewCard.cshtml",
     "wwwroot/js"
   ],
   "Open Food Facts didn't answer. Enter it from the label, or try again later.": [
@@ -3044,11 +3045,11 @@
     "src/Plate.Core/Domain/FeatureSwitches.cs",
     "src/Plate.Web/Views/Settings/Training.cshtml"
   ],
-  "Read from the photo": [
-    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   "Reached {0} reps without help": [
     "src/Plate.Core/Training/Progression.cs"
   ],
+  "Read from the photo": [
+    "src/Plate.Web/Views/Food/_ManualFoodForm.cshtml"
   ],
   "Read it": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -3091,7 +3092,8 @@
     "src/Plate.Web/Controllers/RecipesController.cs"
   ],
   "Recipe split.": [
-    "src/Plate.Web/Controllers/FoodController.cs"
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "Recipes": [
     "src/Plate.Web/Views/Food/Add.cshtml"
@@ -5053,7 +5055,8 @@
     "src/Plate.Web/Views/Train/Plans.cshtml"
   ],
   "{0} entries deleted.": [
-    "src/Plate.Web/Controllers/FoodController.cs"
+    "src/Plate.Web/Controllers/FoodController.cs",
+    "src/Plate.Web/Features/Food/IdempotentFoodPostAttribute.cs"
   ],
   "{0} exercises": [
     "src/Plate.Web/Views/Templates/Index.cshtml",

@@ -220,7 +220,7 @@ Seed about 90 common exercises, each with a Bulgarian name in the gym vocabulary
 - Optional one-line Note up to 100 characters and Incomplete. Export as `food_days.csv`. Clearing both removes the row.
 
 **FoodLogEntry**
-- `UndoGroup` (nullable Guid) links entries removed together. `SplitOrigin` links replacement ingredients to that group.
+- `UndoGroup` (nullable Guid) links entries removed together. `SplitOrigin` links replacement ingredients to that group. Undo includes the group ID so a retry cannot restore a later group.
 - `Id`, `UserId`, `Date`, `Meal` (Breakfast, Lunch, Dinner, Snack)
 - `Description` (what is shown in the log, e.g. "Chicken breast, grilled")
 - `Grams`: the amount, in `Unit`

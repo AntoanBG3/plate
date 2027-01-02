@@ -551,13 +551,13 @@ public class FoodController(
 
     [HttpPost("entries/batch")]
     [IdempotentFoodPost]
-    public async Task<IActionResult> Batch(DateOnly day, List<int> ids, string operation, DateOnly? date, Meal? meal, CancellationToken ct)
+    public async Task<IActionResult> Batch(DateOnly day, List<int> ids, string operation, DateOnly? date, Meal? meal, [FromForm] Guid requestId, CancellationToken ct)
     {
         if (!ModelState.IsValid) return BadRequest();
-        var first = await log.ApplySelectionAsync(day, ids, operation, date, meal, ct);
+        var first = await log.ApplySelectionAsync(day, ids, operation, date, meal, requestId, ct);
         if (operation == "delete")
         {
-            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{first}");
+            TempData.Undo(LocalText.Count(ids.Count, "Entry deleted.", "{0} entries deleted."), $"/undo/entry/{first}?group={requestId}");
             return Redirect($"/food?date={day:yyyy-MM-dd}");
         }
         return this.BackToMeal(date!.Value, meal!.Value);
@@ -565,10 +565,10 @@ public class FoodController(
 
     [HttpPost("entries/{id:int}/split")]
     [IdempotentFoodPost]
-    public async Task<IActionResult> Split(int id, CancellationToken ct)
+    public async Task<IActionResult> Split(int id, [FromForm] Guid requestId, CancellationToken ct)
     {
-        var (date, meal) = await log.SplitAsync(id, recipes, ct);
-        TempData.Undo(new LocalText("Recipe split."), $"/undo/entry/{id}");
+        var (date, meal) = await log.SplitAsync(id, recipes, requestId, ct);
+        TempData.Undo(new LocalText("Recipe split."), $"/undo/entry/{id}?group={requestId}");
         return this.BackToMeal(date, meal, fallbackOnly: true);
     }
 

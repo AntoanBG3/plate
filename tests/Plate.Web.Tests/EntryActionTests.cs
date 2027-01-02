@@ -45,12 +45,24 @@ public class EntryActionTests(AppFixture host) : IClassFixture<AppFixture>
         (await Send("copy", mine, request)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await db.FoodLog.CountAsync()).Should().Be(6);
         (await db.FoodLog.CountAsync(e => e.Date == Day.AddDays(-1) && e.Meal == Meal.Dinner && e.Kcal == 320)).Should().Be(3);
-        (await Send("delete", mine)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var deletion = Guid.NewGuid();
+        for (var i = 0; i < 2; i++)
+        {
+            var response = await Send("delete", mine, deletion);
+            response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+            (await client.GetStringAsync(response.Headers.Location!)).Should().Contain("/undo/entry/");
+        }
         (await db.FoodLog.CountAsync()).Should().Be(3);
-        (await AppFactory.PostAsync(client, $"/undo/entry/{mine[0]}", token)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var undo = $"/undo/entry/{mine[0]}?group={deletion}";
+        (await AppFactory.PostAsync(client, undo, token)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await db.FoodLog.CountAsync()).Should().Be(6);
+        var later = Guid.NewGuid();
+        (await Send("delete", mine[..2], later)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        await AppFactory.PostAsync(client, undo, token);
+        (await db.FoodLog.CountAsync()).Should().Be(4);
+        await AppFactory.PostAsync(client, $"/undo/entry/{mine[0]}?group={later}", token);
         (await Send("move", mine)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         (await db.FoodLog.CountAsync(e => e.Meal == Meal.Dinner)).Should().Be(6);
-        (await db.FoodLogRequests.CountAsync()).Should().Be(3);
+        (await db.FoodLogRequests.CountAsync()).Should().Be(4);
     }
 }

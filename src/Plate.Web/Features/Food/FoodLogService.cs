@@ -89,7 +89,7 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
         await db.FoodLog.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
 
     /// <summary>Replace a logged dish using the current recipe in the food receipt transaction.</summary>
-    public async Task<(DateOnly Date, Meal Meal)> SplitAsync(int id, RecipeService recipes, CancellationToken ct)
+    public async Task<(DateOnly Date, Meal Meal)> SplitAsync(int id, RecipeService recipes, Guid group, CancellationToken ct)
     {
         var entry = await db.FoodLog.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new NotFoundException();
         var recipe = await recipes.GetAsync(entry.FoodItemId ?? throw new NotFoundException(), ct);
@@ -98,7 +98,6 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
             grams[index], item.Per100, item.FoodItemId, EntrySource.Recent)).ToList();
 
         // A second tab may be splitting the same entry under a different request ID.
-        var group = Guid.NewGuid();
         var now = time.GetUtcNow();
         var claimed = await db.FoodLog.Where(e => e.Id == id && e.FoodItemId == entry.FoodItemId && e.Grams == entry.Grams
                 && e.Date == entry.Date && e.Meal == entry.Meal)
@@ -497,40 +496,42 @@ public class FoodLogService(AppDbContext db, ICurrentUser currentUser, TimeProvi
     }
 
     /// <summary>Validate the whole selection before changing any entry. The request receipt and writes share a transaction.</summary>
-    public async Task<int> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, CancellationToken ct)
+    public async Task<int> ApplySelectionAsync(DateOnly day, IReadOnlyList<int> ids, string operation, DateOnly? date, Meal? meal, Guid group, CancellationToken ct)
     {
         await FoodDays.EnsureNotFutureAsync(db, time, day, ct);
         if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
             throw new ValidationException("Select one or more entries.");
-        var entries = await db.FoodLog.Where(e => e.Date == day && ids.Contains(e.Id))
-            .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
-        if (entries.Count != ids.Count) throw new NotFoundException();
-
+        // Keep ownership, day and soft-delete checks on the write. A concurrent split can
+        // claim an entry between a read and a tracked update. A short write rolls back with the receipt.
+        var selected = db.FoodLog.Where(e => e.Date == day && ids.Contains(e.Id));
         if (operation == "delete")
         {
-            var group = Guid.NewGuid();
             var now = time.GetUtcNow();
-            foreach (var entry in entries)
-            {
-                entry.UndoGroup = group;
-                entry.DeletedAt = now;
-            }
+            var deleted = await selected.ExecuteUpdateAsync(p => p.SetProperty(e => e.DeletedAt, now)
+                .SetProperty(e => e.UndoGroup, group), ct);
+            if (deleted != ids.Count) throw new NotFoundException();
         }
         else
         {
             if (operation is not ("move" or "copy") || date is not { } target || meal is not { } destination || !Enum.IsDefined(destination))
                 throw new ValidationException("Choose a day and meal.");
             await FoodDays.EnsureNotFutureAsync(db, time, target, ct);
-            if (operation == "copy") CopyEntries(entries, target, destination);
-            else foreach (var entry in entries)
+            if (operation == "copy")
             {
-                entry.Date = target;
-                entry.Meal = destination;
+                var entries = await selected.OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
+                if (entries.Count != ids.Count) throw new NotFoundException();
+                CopyEntries(entries, target, destination);
+                await db.SaveChangesAsync(ct);
+                totals.CountFeature(FoodFeatures.Recent);
+            }
+            else
+            {
+                var moved = await selected.ExecuteUpdateAsync(p => p.SetProperty(e => e.Date, target)
+                    .SetProperty(e => e.Meal, destination), ct);
+                if (moved != ids.Count) throw new NotFoundException();
             }
         }
-        await db.SaveChangesAsync(ct);
-        if (operation == "copy") totals.CountFeature(FoodFeatures.Recent);
-        return entries[0].Id;
+        return ids[0];
     }
 
     private static decimal? Round(decimal? value, int decimals = 1) => value is { } v ? Math.Round(v, decimals) : null;

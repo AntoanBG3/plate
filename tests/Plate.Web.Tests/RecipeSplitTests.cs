@@ -47,14 +47,18 @@ public class RecipeSplitTests(AppFixture host) : IClassFixture<AppFixture>
         (await AppFactory.PostAsync(other, url + "/split", await AppFactory.TokenAsync(other, "/food"), request))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
         for (var i = 0; i < 2; i++)
-            (await AppFactory.PostAsync(client, url + "/split", token, request)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        {
+            var response = await AppFactory.PostAsync(client, url + "/split", token, request);
+            response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+            (await client.GetStringAsync(response.Headers.Location!)).Should().Contain($"/undo/entry/{original.Id}?group={request["requestId"]}");
+        }
         var entries = await s.Db.FoodLog.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
         entries.Should().OnlyContain(e => e.Meal == Meal.Dinner && e.Date == day);
         entries.Select(e => e.Grams).Should().Equal(400m, 250m, 15m);
         entries[0].Kcal.Should().Be(320);
         entries[0].FoodItemId.Should().Be(potato.FoodItemId).And.NotBeNull();
         entries[2].SaturatedFatG.Should().Be(2.3m);
-        (await AppFactory.PostAsync(client, $"/undo/entry/{original.Id}", token)).StatusCode.Should().Be(HttpStatusCode.Redirect);
+        (await AppFactory.PostAsync(client, $"/undo/entry/{original.Id}?group={request["requestId"]}", token)).StatusCode.Should().Be(HttpStatusCode.Redirect);
         var restored = await s.Db.FoodLog.AsNoTracking().SingleAsync();
         restored.Id.Should().Be(original.Id);
         restored.Kcal.Should().Be(original.Kcal);
