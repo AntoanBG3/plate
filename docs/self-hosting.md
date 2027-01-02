@@ -60,3 +60,5 @@ docker compose exec -T db pg_restore --exit-on-error --no-owner -U plate -d plat
 `setup.sh` keeps the restored settings and loads the image. Check sign-in and recent logs. To restore over an existing install, first run `docker compose down` and `mv state/db state/db-old`, because `pg_restore` stops at tables that already exist. Delete the old copy once the restored one works.
 
 For an upgrade, verify and extract the next release in a temporary directory. Copy only `compose.yaml`, `setup.sh` and `plate-image.tar` into the current install, then rerun `./setup.sh`. For a source install, update the checkout and rerun the script. Keep the previous version and backup together. A database migration may require restoring the backup to roll back.
+
+**From v1.0.0**, later versions can't upgrade the database directly: they begin with a single combined migration and stop at startup with "relation already exists". Go through commit `31ad0019` first: check it out, put your `.env` and `state/` in its `self-host` directory if they aren't there, and run `./setup.sh`. Once you can sign in, upgrade to the version you want. The same goes for restoring a backup of v1.0.0.

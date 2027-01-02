@@ -142,6 +142,18 @@ docker run --rm --log-driver none -v /mnt/storage:/mnt/storage:ro alpine cat /mn
 docker compose -f docker/docker-compose.yml start app
 ```
 
+**A backup from 2 January 2027 or earlier** needs one step more. Later images begin with a single combined migration, so on that database they stop at startup with "relation already exists". Restore it as above, but in place of the last line start `sha-31ad001` once, the first image with every earlier migration, and then the current one:
+
+```sh
+docker pull ghcr.io/antoanbg3/plate:sha-31ad001
+docker tag ghcr.io/antoanbg3/plate:sha-31ad001 ghcr.io/antoanbg3/plate:main
+docker compose -f docker/docker-compose.yml up -d app    # brings the database up to date; wait until you can sign in
+docker pull ghcr.io/antoanbg3/plate:main
+docker compose -f docker/docker-compose.yml up -d app
+```
+
+If that image is gone, build commit `31ad0019` instead. Databases dumped after that version went live on 2 January need none of this.
+
 ### Restore drill
 
 [tools/restore-drill.sh](../tools/restore-drill.sh) verifies backups non-destructively inside a throwaway `postgres:18` container on an internal-only Docker network:
