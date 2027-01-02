@@ -26,6 +26,13 @@ public class LoadFlowTests(E2EFixture app) : IClassFixture<E2EFixture>
             box.Width.Should().BeGreaterThanOrEqualTo(40, field);
             (box.X + box.Width).Should().BeLessThanOrEqualTo(width);
         }
+        var heads = page.Locator(".exercise").First.Locator(".set-head > span");
+        foreach (var (index, text) in new[] { (3, bulgarian ? "ляво" : "Left"), (4, bulgarian ? "дясно" : "Right") })
+        {
+            (await heads.Nth(index).InnerTextAsync()).Should().Be(text);
+            (await heads.Nth(index).EvaluateAsync<bool>("h => h.scrollWidth <= h.clientWidth")).Should().BeTrue("the word fits its column");
+        }
+
         phone.ShouldHaveNoErrors();
         await page.Context.SetOfflineAsync(true);
         await row.Locator("input[name=weightKg]").FillAsync("12");

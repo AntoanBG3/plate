@@ -96,16 +96,17 @@
         <p class="suggestion @suggestion.Kind.ToString().ToLowerInvariant()">@Ui.Icon(suggestion.Kind == Plate.Core.Training.ProgressionKind.Deload ? "deload" : "trend")<span>@L[suggestion.Reason]</span></p>
     }
     <div class="ex-body">
+        @* Beside Left and Right, "left" would read as the side and not as the reps left. *@
         <div class="set-head" aria-hidden="true"><span>#</span><span class="set-last-head">@L["Last time"]</span><span>@(Ex.IsAssisted ? L["Help kg"] : Ex.BodyweightShare != null ? L["+kg"] : Ex.DumbbellLoad == DumbbellLoad.PerHand ? L["kg each"] : L["kg"])</span>
             @if (Ex.IsUnilateral)
             {
-                <span>@L["L"]</span><span>@L["R"]</span>
+                <span>@L["Left"]</span><span>@L["Right"]</span>
             }
             else
             {
                 <span>@(Ex.IsTimed ? L["seconds"] : L["reps"])</span>
             }
-            @if (Model.ShowRpe) { <span class="set-rpe">@(Context.Preferences().Effort == EffortScale.Rir ? L["left"] : L["effort"])</span> }<span></span></div>
+            @if (Model.ShowRpe) { <span class="set-rpe">@(Context.Preferences().Effort != EffortScale.Rir ? L["effort"] : Ex.IsUnilateral ? L["spare"] : L["left"])</span> }<span></span></div>
         <div class="rows warmups" id="warmups-@Ex.Id">
             @foreach (var set in warmups)
             {

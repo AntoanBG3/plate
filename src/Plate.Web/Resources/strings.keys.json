@@ -2056,9 +2056,6 @@
   "Kneel on the pad and pull your chin above the bar. Lower slowly. More counterweight makes the pull-up easier.": [
     "exercise"
   ],
-  "L": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
-  ],
   "Label": [
     "src/Plate.Web/Views/Food/Add.cshtml"
   ],
@@ -2122,6 +2119,9 @@
   ],
   "Leave the bar empty to use {0} kg for barbell exercises. Set it on any exercise to get the plate calculator, 0 for a plate-loaded machine.": [
     "src/Plate.Web/Views/Shared/_ExerciseSettingsForm.cshtml"
+  ],
+  "Left": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Left reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -3099,9 +3099,6 @@
   "Quick add, typed in": [
     "src/Plate.Web/Views/Food/Entry.cshtml"
   ],
-  "R": [
-    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
-  ],
   "Raised to the minimum for your sex.": [
     "src/Plate.Web/Views/Onboarding/_SetupForm.cshtml"
   ],
@@ -3336,6 +3333,9 @@
   ],
   "Reverse pec deck": [
     "exercise"
+  ],
+  "Right": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "Right reps": [
     "src/Plate.Web/Views/Shared/_SetRow.cshtml"
@@ -5170,6 +5170,9 @@
     "src/Plate.Web/Views/Train/Session.cshtml"
   ],
   "seconds": [
+    "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
+  ],
+  "spare": [
     "src/Plate.Web/Views/Shared/_ExerciseCard.cshtml"
   ],
   "srvs": [
