@@ -18,6 +18,8 @@ public static class EffectiveLoad
     {
         if (set.IsWarmup || set.Seconds != null) return 0;
         var reps = set.Reps + (set.Load.IsUnilateral ? set.RepsRight ?? set.Reps : 0);
-        return For(set) * reps * (set.Load.DumbbellLoad == DumbbellLoad.PerHand ? 2 : 1);
+        // Two dumbbells change the external load, never the bodyweight contribution.
+        var total = set.Load.DumbbellLoad == DumbbellLoad.PerHand ? set with { WeightKg = set.WeightKg * 2 } : set;
+        return For(total) * reps;
     }
 }

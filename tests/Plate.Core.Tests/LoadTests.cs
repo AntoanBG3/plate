@@ -17,6 +17,7 @@ public class LoadTests
         Tonnage.Of([pull with { Load = new(.64m, 80) }]).Should().Be(51.2m);
         Tonnage.Of([pull with { WeightKg = 20, Load = new(1, 80, true) }]).Should().Be(60);
         Tonnage.Of([pull with { WeightKg = 90, Load = new(1, 80, true) }]).Should().Be(0);
+        Tonnage.Of([pull with { WeightKg = 20, Load = new(1, null, true) }]).Should().Be(20);
         Tonnage.Of([pull with { Seconds = 20, Reps = 0 }]).Should().Be(0);
     }
 
@@ -31,6 +32,14 @@ public class LoadTests
         Tonnage.Of([row]).Should().Be(240);
         Tonnage.Of([row with { RepsRight = null }]).Should().Be(288);
         Progression.Suggest(new(8, 12, 1, 2, false), [[row]])!.Sets.Single().Reps.Should().Be(9);
+    }
+
+    [Fact]
+    public void Per_hand_volume_counts_the_body_only_once()
+    {
+        var set = new LoggedSet(10, 10, Load: new(1, 80, DumbbellLoad: DumbbellLoad.PerHand));
+        Tonnage.Of([set]).Should().Be(1000);
+        EffectiveLoad.For(set).Should().Be(90);
     }
 
     [Theory]

@@ -287,7 +287,7 @@ Edge cases to test: no history, one prior session only (deload cannot trigger), 
 
 ### 5.2 Estimated 1RM
 
-For estimates and records, add the bodyweight share to the entered weight. On assisted machines subtract the entered counterweight from the share, floored at zero. Without a weigh-in use the entered weight. Pull-ups (including neutral grip), chin-ups, dips, hanging leg and knee raises, and assisted variants count full bodyweight. Standard push-ups use 64% ([Ebben et al., 2011](https://doi.org/10.1519/JSC.0b013e31820c8587)). Dumbbell estimates use the typed weight. Uneven sides use the lower reps.
+For estimates and records, add the bodyweight share to the entered weight. On assisted machines subtract the entered counterweight from the share, floored at zero. Without a weigh-in use the entered weight, including the counterweight for assisted exercises. Pull-ups (including neutral grip), chin-ups, dips, hanging leg and knee raises, and assisted variants count full bodyweight. Standard push-ups use 64% ([Ebben et al., 2011](https://doi.org/10.1519/JSC.0b013e31820c8587)). Dumbbell estimates use the typed weight. Uneven sides use the lower reps.
 
 The migration applies these defaults to existing shared exercises and past workouts using each account's local workout date. Past reports and records can change. A missing right count means equal sides. Previous custom exercises retain their rules.
 
@@ -503,7 +503,7 @@ Statistics and charts between two dates (`/progress/report`, opened from Progres
 - **Weight:** the weigh-ins, their 7-day average (the mean of the weigh-ins in the last 7 days, also from before the period; a day without one takes no part) and the regression line of 5.13 with its R². It needs 3 weigh-ins.
 - **Calorie balance:** eaten minus the daily need. **Off the target:** eaten minus the target, with the mean (days above and below cancel out), the mean without the sign, and how many days were within 5%.
 - **Macronutrients:** protein, carbs and fat in kcal (4, 4 and 9 a gram), and their share of the calories in the whole period.
-- **Training volume:** weight × repetitions of the working sets, by week or month. Use effective weight (5.2), double per-hand dumbbell weights, and add left and right reps for one-sided work. Next to it: workouts, working sets and the time from start to end, where a workout left open counts as at most 4 hours.
+- **Training volume:** weight × repetitions of the working sets, by week or month. Use effective weight (5.2), double only the per-hand dumbbell weight before adding the bodyweight share, and add left and right reps for one-sided work. Next to it: workouts, working sets and the time from start to end, where a workout left open counts as at most 4 hours.
 
 **By day, week or month.** Weeks begin on Monday, and every one the period touches has its place in the charts, also without data. A week's or month's food is a day's average over its days that count. By week and by month there is also a table with the calories, protein, workouts and volume of each. The training is by week when the rest is by day.
 
