@@ -14,8 +14,7 @@
             {
                 <form method="post" asp-antiforgery="true" action="/settings/features" data-autosave
                       hx-post="/settings/features" hx-trigger="change delay:150ms, submit" hx-sync="this:replace" hx-swap="none">
-                    <input type="hidden" name="autosave" value="true" />
-                    <input type="hidden" name="feature" value="@feature.Key" />
+                    @* First in the form, which is what gives a row in a list the line above it. *@
                     <label class="field-row switch-row">
                         <span class="row-main">
                             <span class="row-title" style="display:block">@L[feature.Title]</span>
@@ -24,6 +23,8 @@
                         <input type="checkbox" class="switch" name="enabled" value="true" id="feature-@feature.Key" checked="@Model.HiddenFeatures.Enabled(feature.Key)" />
                         <input type="hidden" name="enabled" value="false" />
                     </label>
+                    <input type="hidden" name="autosave" value="true" />
+                    <input type="hidden" name="feature" value="@feature.Key" />
                     <partial name="_AutosaveStatus" />
                     <noscript><button class="btn" type="submit">@L["Save"]</button></noscript>
                 </form>
